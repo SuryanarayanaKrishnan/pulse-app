@@ -1,0 +1,50 @@
+Central Depository Services (India) Limited
+Statement for the period from 1 October 2026 to 31 October 2026
+Generated on: 3 November 2026
+
+Name of the Account Holder : ZARA SAMPLEKAR
+PAN : XXXXX6653F
+BO ID : 1208778592056998
+DP Name : SBICAP SECURITIES LTD
+Address : 70, Fictional Lane, Sample Nagar, Imaginary City 479210
+
+PORTFOLIO SUMMARY
+Asset Class                              Value (Rs.)
+Equity                                   4,97,990.94
+Debt Securities                         23,86,605.42
+Mutual Funds                          1,19,64,310.29
+Total                                 1,48,48,906.65
+
+DEBT SECURITIES
+MUTHOOT FINANCE LTD SR-III 9.50 NCD 04AG32
+   INE530Y07353   Qty 294 @ 989.24 = 2,90,836.56
+7.62% UTTAR PRADESH SDL 2036
+   IN3320202028   Qty 4900 @ 102.86 = 5,04,014.00
+91 DAY T-BILL 22/11/2026
+   IN002026X768   Qty 7,100 @ 98.69 = 7,00,699.00
+GOI 6.99% 2028
+   IN0020163260   Qty 4,600 @ 100.98 = 4,64,508.00
+Tata Capital Ltd 8.60 Bonds 23-Jan-2028
+   INE589W087X4   Qty 2 @ 99,000.33 = 1,98,000.66   Redemption: 23 January 2028
+Indiabulls Housing Finance 10.00% Secured NCD 17-Mar-2027
+   INE664Y08267   Qty 228 @ 1,002.40 = 2,28,547.20   Redemption: 17 March 2027
+
+EQUITY
+INFOSYS LIMITED
+   INE738E01C11   Qty 9 @ 2,000.51 = 18,004.59
+ZOMATO LIMITED
+   INE847P01I77   Qty 218 @ 680.26 = 1,48,296.68
+WIPRO LTD
+   INE986A01A57   Qty 11 @ 1,535.29 = 16,888.19
+TITAN COMPANY LIMITED
+   INE673A01I73   Qty 182 @ 218.30 = 39,730.60
+ASIAN PAINTS LTD
+   INE360R01F18   Qty 238 @ 1,155.76 = 2,75,070.88
+
+MUTUAL FUNDS (DEMAT)
+PARAG PARIKH FLEXI CAP FUND DIRECT GROWTH
+   INF398A1FE25   Units 1360.048 @ 1,761.71 = 23,96,010.16
+MIRAE ASSET NYSE FANG+ ETF
+   INF087C01P12   Units 1335.193 @ 7,166.23 = 95,68,300.13
+
+This is a computer generated statement and does not require a signature.

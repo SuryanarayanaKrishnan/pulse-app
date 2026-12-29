@@ -1,0 +1,28 @@
+CDSL Consolidated Account Statement
+Statement for the period from 2026-12-01 to 2026-12-15
+Generated on: 2026-12-23
+
+Name of the Account Holder : NISHA DEMOAN
+PAN : XXXXX2588E
+BO ID : 1208246945507751
+DP Name : UPSTOX SECURITIES PVT LTD
+Address : 34, Fictional Lane, Sample Nagar, Imaginary City 788614
+
+Statement of Holdings
+----------------------------------------------------------------------------------------------------
+ISIN / Security                                    Qty   Coupon    Mat. Date       Rate           Value
+----------------------------------------------------------------------------------------------------
+INE911V01W23 TITAN COMPANY LIMITED                 289                         2,890.40     8,35,325.60
+INE980F01E54 TATA CONSULTANCY SERVICES LTD         278                         1,578.29     4,38,764.62
+INE431E01M92 LARSEN AND TOUBRO LTD                  22                         2,684.31       59,054.82
+INE107Z01X97 ASIAN PAINTS LTD                      280                         4,199.71    11,75,918.80
+INE141K01D13 RELIANCE INDUSTRIES LTD               339                         3,168.64    10,74,168.96
+INE632R01B06 WIPRO LTD                              56                         2,758.07     1,54,451.92
+INE581E07KA9 Muthoot Finance Ltd 10.25% Sec         64    10.25   16-04-2029   1,041.37       66,647.68
+             ured NCD 16-Apr-2029
+IN0020246925 SGBNOV28 II-GR 27-Nov-2028             40     2.50   27-11-2028  11,714.52     4,68,580.80
+IN0020199637 SGBAPR32 IV-GB 16-Apr-2032             42     2.50   16-04-2032  12,252.03     5,14,585.26
+INF960K1KV15 NIPPON INDIA ETF GOLD BEES       2521.700                         6,574.68  1,65,79,370.56
+----------------------------------------------------------------------------------------------------
+
+Please report discrepancies, if any, to your Depository Participant within 30 days.

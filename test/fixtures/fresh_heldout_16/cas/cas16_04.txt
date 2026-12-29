@@ -1,0 +1,28 @@
+CDSL Consolidated Account Statement
+Holding statement as on 30-SEP-2026
+
+
+Name of the Account Holder : RAHUL EXAMPLESON
+PAN : XXXXX8284B
+BO ID : 1208101898815232
+DP Name : GROWW INVEST TECH PVT LTD
+Address : 32, Fictional Lane, Sample Nagar, Imaginary City 453582
+
+HOLDING DETAILS
+ISIN          Security Name                                  Current Bal    Free Bal  Pledge Bal  Lock-in Bal      Rate     Value(INR)
+INF650G1KB48  ICICI PRUDENTIAL NIFTY NEXT 50 ETF                 2116.917    2116.917       0.000        0.000   5695.71 1,20,57,345.33
+INE063X01988  TATA MOTORS LIMITED                                 231.000     231.000       0.000        0.000   2869.92    6,62,951.52
+INE822M08RS5  PFC 8.53% TAX FREE BONDS 2034                       337.000     337.000       0.000        0.000   1125.69    3,79,357.53
+INE921G01628  WIPRO LTD                                            10.000      10.000       0.000        0.000    509.80       5,098.00
+IN0020185511  SOVEREIGN GOLD BOND 2.50% SEP 2027 SERIES I          28.000      28.000       0.000        0.000  12742.28    3,56,783.84
+INF977W01D07  PARAG PARIKH FLEXI CAP FUND DIRECT GROWTH          2880.140    2880.140       0.000        0.000   6162.83 1,77,49,813.20
+INE809R01N33  NTPC LIMITED                                        395.000     395.000       0.000        0.000    690.83    2,72,877.85
+INE779M082R9  TATA CAPITAL LTD SR-IV 10.25 NCD 06MR30             213.000     213.000       0.000        0.000   1063.38    2,26,499.94
+IN3320232298  UP SDL 7.62% 26-Feb-2035                            400.000     400.000       0.000        0.000    104.06      41,624.00
+INE666A01Y64  LARSEN AND TOUBRO LTD                                56.000      56.000       0.000        0.000   2384.17    1,33,513.52
+INE130Z01D50  RELIANCE INDUSTRIES LTD                             281.000     281.000       0.000        0.000   3307.86    9,29,508.66
+INE124W07NF3  UNI 8.50 BD PERP SR-II                                1.000       1.000       0.000        0.000 103000.69    1,03,000.69
+INE852S01S82  SUN PHARMACEUTICAL IND LTD                           64.000      64.000       0.000        0.000   2129.10    1,36,262.40
+IN0020200492  GOI 6.37% 2032                                      800.000     800.000       0.000        0.000     99.33      79,464.00
+
+In case of any query, contact your DP or write to us.

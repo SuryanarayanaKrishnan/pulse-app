@@ -1,0 +1,23 @@
+CDSL - CAS for the month
+Holding statement as on 31 October 2026
+Generated on: 3 November 2026
+
+Name of the Account Holder : FATIMA EXAMPLESON
+PAN : XXXXX3828H
+BO ID : 1208013925649654
+DP Name : UPSTOX SECURITIES PVT LTD
+Address : 20, Fictional Lane, Sample Nagar, Imaginary City 167110
+
+HOLDING DETAILS
+ISIN          Security Name                                  Current Bal    Free Bal  Pledge Bal  Lock-in Bal      Rate     Value(INR)
+INF798K01Z69  SBI ETF NIFTY 50                                   1989.839    1989.839       0.000        0.000   2194.01   4,365,726.66
+INE641G07MW6  NABARD 7.28% TAX FREE BONDS 2029                    199.000     199.000       0.000        0.000   1060.68     211,075.32
+INE380U01E36  TATA MOTORS LIMITED                                 320.000     320.000       0.000        0.000   2608.28     834,649.60
+INE110G07658  BAJAJ FINANCE LIMITED SR-I 8.90 NCD 30JN33          327.000     327.000       0.000        0.000   1033.52     337,961.04
+INE658Q01I41  HDFC BANK LIMITED                                   372.000     372.000       0.000        0.000   3378.99   1,256,984.28
+INE378L08KU1  CAN 8.50 BD PERP SR-I                                 1.000       1.000       0.000        0.000 101000.53     101,000.53
+INE007N01G10  LARSEN AND TOUBRO LTD                               190.000     190.000       0.000        0.000   4315.15     819,878.50
+INE170D01504  HINDUSTAN UNILEVER LTD                              139.000     139.000       0.000        0.000   2792.77     388,195.03
+INE104N07E00  Bajaj Finance Limited 9.40% Secured NCD 03-Apr      157.000     157.000       0.000        0.000   1022.88     160,592.16
+
+In case of any query, contact your DP or write to us.

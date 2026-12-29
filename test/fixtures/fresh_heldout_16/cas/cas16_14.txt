@@ -1,0 +1,50 @@
+Central Depository Services (India) Limited
+Holding statement as on 31 October 2026
+Generated on: 6 November 2026
+
+Name of the Account Holder : TARIQ EXAMPLESON
+PAN : XXXXX3216H
+BO ID : 1208596302752646
+DP Name : ANGEL ONE LIMITED
+Address : 89, Fictional Lane, Sample Nagar, Imaginary City 069103
+
+ISIN          SECURITY                                        BALANCE    FACE VAL   CPN%    MATURITY           VALUE
+====================================================================================================================
+INF335U1K172  ICICI PRUDENTIAL NIFTY NEXT 50 ETF             1037.546                                   59,94,152.25
+INE571L07TE8  MUTHOOT FINANCE LTD SR-IV 10.00 NCD 18OT32           26     1000.00  10.00  18/10/2032       27,175.72
+INE175S01493  MARUTI SUZUKI INDIA LTD                             276                                    7,54,848.96
+INF146F1FP57  MIRAE ASSET NYSE FANG+ ETF                     2344.915                                   58,59,051.52
+
+Page 1 of 4
+
+TARIQ EXAMPLESON  (continued)
+
+ISIN          SECURITY                                        BALANCE    FACE VAL   CPN%    MATURITY           VALUE
+====================================================================================================================
+INE357Z089A5  L&T FINANCE LTD SR-III 9.50 NCD 04AG33              342     1000.00   9.50  04/08/2033     3,57,834.60
+INF167G1FE70  NIPPON INDIA ETF GOLD BEES                     2539.031                                 1,01,51,249.06
+INE287B01D75  HINDUSTAN UNILEVER LTD                              238                                    5,61,665.72
+IN0020243278  GOVT OF INDIA FLOATING RATE BOND 2029              2100      100.00         15/11/2029     2,12,814.00
+
+Page 2 of 4
+
+TARIQ EXAMPLESON  (continued)
+
+ISIN          SECURITY                                        BALANCE    FACE VAL   CPN%    MATURITY           VALUE
+====================================================================================================================
+IN0020190628  GOI 7.10% 2037                                      400      100.00   7.10  28/12/2037       41,064.00
+IN0020199405  SOVEREIGN GOLD BOND 2.50% DEC 2031 SERIES VI         10               2.50  11/12/2031     1,30,492.00
+INE135Q01T25  LARSEN AND TOUBRO LTD                               144                                    3,79,931.04
+INE583D078Q6  SHRIRAM FINANCE LTD SR-V 9.25 NCD 15JN33            125     1000.00   9.25  15/06/2033     1,27,322.50
+
+Page 3 of 4
+
+TARIQ EXAMPLESON  (continued)
+
+ISIN          SECURITY                                        BALANCE    FACE VAL   CPN%    MATURITY           VALUE
+====================================================================================================================
+INE595G077Y5  Indiabulls Housing Finance 10.25% Secured NC        292     1000.00  10.25  06/06/2029     3,04,477.16
+
+Page 4 of 4
+
+This is a computer generated statement and does not require a signature.

@@ -1,0 +1,30 @@
+CONSOLIDATED ACCOUNT STATEMENT (CAS)
+Statement for the period from 01-Nov-2026 to 15-Nov-2026
+
+
+Name of the Account Holder : ROHAN DEMOAN
+PAN : XXXXX3311E
+DP ID : IN302909    Client ID : 93389475
+DP Name : HDFC SECURITIES LTD
+Address : 70, Fictional Lane, Sample Nagar, Imaginary City 357393
+
+Statement of Holdings
+----------------------------------------------------------------------------------------------------
+ISIN / Security                                    Qty   Coupon    Mat. Date       Rate           Value
+----------------------------------------------------------------------------------------------------
+INE264P01A38 TATA CONSULTANCY SERVICES LTD          95                         1,815.22      172,445.90
+INE873A01W08 IRCTC LTD                             156                         4,297.98      670,484.88
+INE735U01C30 MARUTI SUZUKI INDIA LTD               284                           440.82      125,192.88
+INE889B01W17 BHARTI AIRTEL LTD                      92                         1,292.56      118,915.52
+INE371K01U88 ITC LIMITED                           231                         1,659.03      383,235.93
+INE986M07FC9 STA 8.50 BD PERP SR-III                 3     8.50         PERP1,040,000.28    3,120,000.84
+IN0020225572 GOI 7.10% 2036                       3100     7.10   04-02-2036     104.01      322,431.00
+INE763Z074A5 Indiabulls Housing Finance 9.5        291     9.50   26-05-2031     994.49      289,396.59
+             0% Secured NCD 26-May-2031
+IN0020203918 SOVEREIGN GOLD BOND 2.50% NOV          23     2.50   12-11-2032  11,685.35      268,763.05
+             2032 SERIES V
+IN0020252352 GOI 7.34% 2037                        700     7.34   22-03-2037     105.30       73,710.00
+INF497W01X20 BHARAT BOND ETF APRIL 2030       2503.717                         5,925.10   14,834,773.60
+----------------------------------------------------------------------------------------------------
+
+Please report discrepancies, if any, to your Depository Participant within 30 days.

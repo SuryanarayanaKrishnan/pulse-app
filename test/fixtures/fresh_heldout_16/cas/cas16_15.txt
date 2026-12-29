@@ -1,0 +1,21 @@
+Central Depository Services (India) Limited
+Holding statement as on 15-NOV-2026
+Generated on: 21-NOV-2026
+
+Name of the Account Holder : SALMA FAKENAME
+PAN : XXXXX1481E
+BO ID : 1208100219201420
+DP Name : UPSTOX SECURITIES PVT LTD
+Address : 29, Fictional Lane, Sample Nagar, Imaginary City 782434
+
+Summary of your demat holdings:
+- You hold 1200 units of 7.27% KERALA SDL 2040 (ISIN IN1920244226) valued at Rs. 125,940.00 at a price of Rs. 104.95.
+- You hold 3700 units of GOI T-BILL 364D 10-May-2027 (ISIN IN002027X915) valued at Rs. 362,341.00 at a price of Rs. 97.93.
+- You hold 382 shares of POWER GRID CORP OF INDIA LTD (ISIN INE850Q01F57) valued at Rs. 891,305.32.
+- You hold 1761.814 units of MIRAE ASSET NYSE FANG+ ETF (ISIN INF905T0QI13) valued at Rs. 13,869,863.10.
+- You hold 2358.610 units of PARAG PARIKH FLEXI CAP FUND DIRECT GROWTH (ISIN INF374S01S54) valued at Rs. 7,709,706.44.
+- You hold 2900 units of GOI FRB 2029 (ISIN IN0020244110) valued at Rs. 289,246.00 at a price of Rs. 99.74.
+- You hold 2722.941 units of AXIS LIQUID FUND - DIRECT GROWTH (ISIN INF718V1F871) valued at Rs. 12,839,510.93.
+- You hold 157 shares of COAL INDIA LTD (ISIN INE937X01P61) valued at Rs. 615,918.85.
+
+Please report discrepancies, if any, to your Depository Participant within 30 days.

@@ -1,0 +1,93 @@
+CDSL - CAS for the month
+Statement for the period from 1 November 2026 to 30 November 2026
+Generated on: 4 December 2026
+
+Name of the Account Holder : POOJA EXAMPLESON
+PAN : XXXXX6328D
+BO ID : 1208338681355543
+DP Name : ANGEL ONE LIMITED
+Address : 74, Fictional Lane, Sample Nagar, Imaginary City 864817
+
+Your holdings:
+
+Security Name: SGB 2.50% 2031 SR-X
+ISIN: IN0020212737
+Category: Sovereign Gold Bond
+Maturity Date: 7 August 2031
+Quantity: 15
+Closing Price: 12,861.84
+Market Value: Rs. 1,92,927.60
+
+Security Name: ASIAN PAINTS LTD
+ISIN: INE347W01G00
+Category: Equity
+Quantity: 84
+Closing Price: 2,700.62
+Market Value: Rs. 2,26,852.08
+
+Security Name: TATA CONSULTANCY SERVICES LTD
+ISIN: INE993K01272
+Category: Equity
+Quantity: 387
+Closing Price: 2,897.88
+Market Value: Rs. 11,21,479.56
+
+Security Name: RELIANCE INDUSTRIES LTD
+ISIN: INE396L01C72
+Category: Equity
+Quantity: 112
+Closing Price: 1,125.31
+Market Value: Rs. 1,26,034.72
+
+Security Name: POWER GRID CORP OF INDIA LTD
+ISIN: INE563W01807
+Category: Equity
+Quantity: 311
+Closing Price: 2,096.01
+Market Value: Rs. 6,51,859.11
+
+Security Name: GOVT OF INDIA 7.25 GS 14 FEB 2052
+ISIN: IN0020185529
+Category: G-Sec / T-Bill / SDL
+Face Value: 100.00
+Maturity Date: 14 February 2052
+Quantity: 3400
+Closing Price: 101.01
+Market Value: Rs. 3,43,434.00
+
+Security Name: MIRAE ASSET NYSE FANG+ ETF
+ISIN: INF978W1FP41
+Category: Mutual Fund
+Quantity: 1,760.248
+Closing Price: 8,805.79
+Market Value: Rs. 1,55,00,374.24
+
+Security Name: TITAN COMPANY LIMITED
+ISIN: INE896B01748
+Category: Equity
+Quantity: 232
+Closing Price: 2,436.53
+Market Value: Rs. 5,65,274.96
+
+Security Name: SBI ETF NIFTY 50
+ISIN: INF397F01U66
+Category: ETF
+Quantity: 125.654
+Closing Price: 2,624.49
+Market Value: Rs. 3,29,777.67
+
+Security Name: 182 DAY T-BILL 26/01/2027
+ISIN: IN002027X964
+Category: Government Security
+Quantity: 7,700
+Closing Price: 97.37
+Market Value: Rs. 7,49,749.00
+
+Security Name: SUN PHARMACEUTICAL IND LTD
+ISIN: INE262T01U81
+Category: Equity
+Quantity: 264
+Closing Price: 416.99
+Market Value: Rs. 1,10,085.36
+
+This is a computer generated statement and does not require a signature.

@@ -1,0 +1,37 @@
+CDSL Consolidated Account Statement
+Holding statement as on 15/11/2026
+Generated on: 24/11/2026
+
+Name of the Account Holder : IMRAN SAMPLEKAR
+PAN : XXXXX6705F
+BO ID : 1208307127722828
+DP Name : SBICAP SECURITIES LTD
+Address : 84, Fictional Lane, Sample Nagar, Imaginary City 064307
+
+### Equities
+| ISIN | Description | Units | Rate (Rs.) | Value (Rs.) |
+|---|---|---:|---:|---:|
+| INE110P01538 | IRCTC LTD | 286 | 1,024.14 | 292,904.04 |
+| INE730T01493 | TATA MOTORS LIMITED | 143 | 366.19 | 52,365.17 |
+| INE575K01Z20 | MARUTI SUZUKI INDIA LTD | 56 | 4,491.56 | 251,527.36 |
+| INE691Z01825 | WIPRO LTD | 22 | 2,818.50 | 62,007.00 |
+| INE503W01K46 | TATA CONSULTANCY SERVICES LTD | 69 | 3,613.60 | 249,338.40 |
+| INE444Y01962 | POWER GRID CORP OF INDIA LTD | 341 | 107.23 | 36,565.43 |
+| | **Sub Total** | | | **944,707.40** |
+
+### Bonds and Government Securities
+| ISIN | Description | Units | Rate (Rs.) | Value (Rs.) |
+|---|---|---:|---:|---:|
+| IN002026X255 | 182 DTB 26 DEC 2026 | 7400 | 96.96 | 717,504.00 |
+| IN3120193088 | TN SDL 7.12% 17-Jun-2030 | 600 | 97.56 | 58,536.00 |
+| | **Sub Total** | | | **776,040.00** |
+
+### Mutual Fund Units
+| ISIN | Description | Units | Rate (Rs.) | Value (Rs.) |
+|---|---|---:|---:|---:|
+| INF613K1K771 | SBI ETF NIFTY 50 | 267.130 | 1,488.51 | 397,625.68 |
+| INF201Z01517 | AXIS LIQUID FUND - DIRECT GROWTH | 906.983 | 6,910.22 | 6,267,452.07 |
+| | **Sub Total** | | | **6,665,077.75** |
+
+
+In case of any query, contact your DP or write to us.

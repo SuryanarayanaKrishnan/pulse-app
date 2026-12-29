@@ -1,0 +1,26 @@
+CONSOLIDATED ACCOUNT STATEMENT (CAS)
+Holding statement as on 30-SEP-2026
+
+
+Name of the Account Holder : NISHA PRETENDO
+PAN : XXXXX2659G
+DP ID : IN302966    Client ID : 12615115
+DP Name : ZERODHA BROKING LIMITED
+Address : 30, Fictional Lane, Sample Nagar, Imaginary City 407766
+
+Summary of your demat holdings:
+- You hold 2500 units of GOI 7.10% 2042 (ISIN IN0020252907) valued at Rs. 246,775.00 at a price of Rs. 98.71.
+- You hold 196 shares of NTPC LIMITED (ISIN INE179L01G48) valued at Rs. 247,169.72.
+- You hold 321 shares of RELIANCE INDUSTRIES LTD (ISIN INE305P01161) valued at Rs. 1,060,352.88.
+- You hold 364 bonds of EDELWEISS FINANCIAL SERVICES SR-II 8.90 NCD 20JL29 (ISIN INE567T07QD7) valued at Rs. 368,262.44 at a price of Rs. 1,011.71.
+- You hold 1660.834 units of SBI ETF NIFTY 50 (ISIN INF286G1KF05) valued at Rs. 3,551,710.12.
+- You hold 944.158 units of BHARAT BOND ETF APRIL 2030 (ISIN INF743R01G79) valued at Rs. 8,401,910.98.
+- You hold 1600 units of 7.34% GS 2030 (ISIN IN0020170141) valued at Rs. 160,864.00 at a price of Rs. 100.54.
+- You hold 1354.506 units of KOTAK SILVER ETF (ISIN INF491P0QN72) valued at Rs. 1,044,351.22.
+- You hold 283 bonds of Cholamandalam Inv & Fin Co Ltd 9.25% Secured NCD 05-Aug-2032 (ISIN INE472S08ZB5) valued at Rs. 283,475.44 at a price of Rs. 1,001.68.
+- You hold 55 grams of SGB 2.50% 2030 SR-X (ISIN IN0020198845) valued at Rs. 654,975.20 at a price of Rs. 11,908.64.
+- You hold 9000 units of 91 DAY T-BILL 09/12/2026 (ISIN IN002026X453) valued at Rs. 866,880.00 at a price of Rs. 96.32.
+- You hold 2637.726 units of AXIS LIQUID FUND - DIRECT GROWTH (ISIN INF377R0QV53) valued at Rs. 12,246,170.50.
+- You hold 12 grams of SGB 2.50% 2032 SR-II (ISIN IN0020241892) valued at Rs. 150,537.96 at a price of Rs. 12,544.83.
+
+In case of any query, contact your DP or write to us.

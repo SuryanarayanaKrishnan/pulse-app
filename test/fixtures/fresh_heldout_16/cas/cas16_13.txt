@@ -1,0 +1,43 @@
+NSDL Consolidated Account Statement
+Statement for the period from 1 September 2026 to 30 September 2026
+Generated on: 7 October 2026
+
+Name of the Account Holder : SNEHA TESTWALA
+PAN : XXXXX5467G
+DP ID : IN302087    Client ID : 56948918
+DP Name : ICICI SECURITIES LTD
+Address : 76, Fictional Lane, Sample Nagar, Imaginary City 290321
+
+ISIN          SECURITY                                        BALANCE    FACE VAL   CPN%    MATURITY           VALUE
+====================================================================================================================
+INE240E01297  TITAN COMPANY LIMITED                               243                                   10,13,535.99
+INF381N0QP52  KOTAK SILVER ETF                               2870.269                                 1,61,45,349.23
+INE690U01I94  LARSEN AND TOUBRO LTD                               362                                   14,49,770.18
+IN0020234442  SOVEREIGN GOLD BOND 2.50% JUN 2028 SERIES VI          2               2.50  03/06/2028       25,706.42
+INF544V1KW88  AXIS LIQUID FUND - DIRECT GROWTH               2842.104                                 1,38,93,369.61
+IN0020181650  GOVT OF INDIA FLOATING RATE BOND 2032              1000      100.00         17/07/2032     1,02,340.00
+
+Page 1 of 3
+
+SNEHA TESTWALA  (continued)
+
+ISIN          SECURITY                                        BALANCE    FACE VAL   CPN%    MATURITY           VALUE
+====================================================================================================================
+INF751S01X76  ICICI PRUDENTIAL NIFTY NEXT 50 ETF             2103.115                                 1,21,89,002.57
+INE665H01C98  POWER GRID CORP OF INDIA LTD                        214                                    7,29,759.26
+INE367A01N44  MARUTI SUZUKI INDIA LTD                             107                                      62,434.50
+INE134M01469  IRCTC LTD                                           177                                    5,01,117.09
+INF448Q01331  MIRAE ASSET NYSE FANG+ ETF                      266.396                                   21,46,949.30
+INE434W01F13  BHARTI AIRTEL LTD                                     3                                       3,361.38
+
+Page 2 of 3
+
+SNEHA TESTWALA  (continued)
+
+ISIN          SECURITY                                        BALANCE    FACE VAL   CPN%    MATURITY           VALUE
+====================================================================================================================
+INE505W01O40  NTPC LIMITED                                        354                                   13,44,184.02
+
+Page 3 of 3
+
+Please report discrepancies, if any, to your Depository Participant within 30 days.

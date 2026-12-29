@@ -1,0 +1,42 @@
+CDSL Consolidated Account Statement
+Statement for the period from 01/11/2026 to 15/11/2026
+
+
+Name of the Account Holder : RAHUL TESTWALA
+PAN : XXXXX3166A
+BO ID : 1208776261000425
+DP Name : GROWW INVEST TECH PVT LTD
+Address : 15, Fictional Lane, Sample Nagar, Imaginary City 569251
+
+PORTFOLIO SUMMARY
+Asset Class                              Value (Rs.)
+Equity                                  17,44,225.92
+Debt Securities                         13,73,938.27
+Mutual Funds                          1,14,82,392.62
+Total                                 1,46,00,556.81
+
+DEBT SECURITIES
+GOVT OF INDIA 6.54 GS 27 NOV 2039
+   IN0020151364   Qty 5,300 @ 100.78 = 5,34,134.00
+NHAI 8.53 TF BD 19NV32
+   INE410N07YT3   Qty 403 @ 1,025.12 = 4,13,123.36
+STATE BANK OF INDIA 8.99% BASEL III AT1 PERPETUAL BONDS
+   INE008L08ZB2   Qty 1 @ 1,00,000.77 = 1,00,000.77
+SGB 2.50% 2027 SR-X
+   IN0020215698   Qty 19 @ 11,983.16 = 2,27,680.04   Redemption: 26/04/2027
+L&T FINANCE LTD 8.00% NCD 14JN30 (PP)
+   INE708V083D2   Qty 1 @ 99,000.10 = 99,000.10   Redemption: 14/06/2030
+
+EQUITY
+IRCTC LTD
+   INE535T01P55   Qty 42 @ 656.74 = 27,583.08
+SUN PHARMACEUTICAL IND LTD
+   INE648Z01G60   Qty 363 @ 3,773.02 = 13,69,606.26
+COAL INDIA LTD
+   INE488Y01V24   Qty 198 @ 1,752.71 = 3,47,036.58
+
+MUTUAL FUNDS (DEMAT)
+PARAG PARIKH FLEXI CAP FUND DIRECT GROWTH
+   INF723G1F709   Units 2305.743 @ 4,979.91 = 1,14,82,392.62
+
+This is a computer generated statement and does not require a signature.

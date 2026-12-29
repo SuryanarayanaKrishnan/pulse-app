@@ -1,0 +1,34 @@
+National Securities Depository Limited - Consolidated Account Statement
+Statement for the period from 01/10/2026 to 31/10/2026
+
+
+Name of the Account Holder : HIBA INVENTOR
+PAN : XXXXX4428C
+DP ID : IN303108    Client ID : 34514417
+DP Name : KOTAK SECURITIES LTD
+Address : 36, Fictional Lane, Sample Nagar, Imaginary City 887911
+
+EQUITY SHARES (E)
+ISIN          Security                                    Shares       Price     Value (Rs.)
+INE164C01F70  LARSEN AND TOUBRO LTD                          337    1,508.39      508,327.43
+INE080P01B70  MARUTI SUZUKI INDIA LTD                         46    2,089.92       96,136.32
+INE861Z01A90  RELIANCE INDUSTRIES LTD                        383    2,885.06    1,104,977.98
+INE549R01X51  HDFC BANK LIMITED                              331    1,741.89      576,565.59
+
+CORPORATE BONDS / DEBENTURES
+ISIN          Security                                        Coupon     Maturity    Face Value  No. of Bonds  Market Price       Value (Rs.)
+INE822C07GS1  MUTHOOT FINANCE LTD SR-III 8.90 NCD 01AP30       8.90%  01-Apr-2030      1,000.00            65        991.05         64,418.25
+INE970C078A2  HUDCO 7.28% TAX FREE BONDS 2034                  7.28%  15-Apr-2034      1,000.00           551      1,126.29        620,585.79
+INE011T08J75  UNI 8.10 BD PERP SR-III                          8.10%    PERPETUAL  1,000,000.00             3  1,000,000.49      3,000,001.47
+INE093E07C14  Edelweiss Financial Services 10.00% Secured     10.00%  01-May-2029      1,000.00            13      1,063.01         13,819.13
+
+GOVERNMENT SECURITIES
+ISIN          Security                                        Coupon     Maturity    Face Value  No. of Bonds  Market Price       Value (Rs.)
+IN0020189091  7.34% GS 2039                                    7.34%  08-Jan-2039        100.00          5600        102.23        572,488.00
+IN1820214519  SDL Karnataka 7.12 29FB32                        7.12%  29-Feb-2032        100.00          1900         98.43        187,017.00
+
+MUTUAL FUND UNITS HELD IN DEMAT (M)
+ISIN          Scheme                                                   Units         NAV     Value (Rs.)
+INF061K0Q967  ICICI PRUDENTIAL NIFTY NEXT 50 ETF                   2,500.599    8,666.88   21,672,391.46
+
+This is a computer generated statement and does not require a signature.

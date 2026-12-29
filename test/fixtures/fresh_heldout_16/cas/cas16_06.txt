@@ -1,0 +1,139 @@
+NSDL Consolidated Account Statement
+Statement for the period from 2026-11-01 to 2026-11-15
+
+
+Name of the Account Holder : YUSUF PLACEHOLDERI
+PAN : XXXXX5206C
+DP ID : IN302185    Client ID : 32097450
+DP Name : ZERODHA BROKING LIMITED
+Address : 81, Fictional Lane, Sample Nagar, Imaginary City 402954
+
+Your holdings:
+
+Security Name: ZOMATO LIMITED
+ISIN: INE264R01U73
+Category: Equity
+Quantity: 22
+Closing Price: 2,203.55
+Market Value: Rs. 48,478.10
+
+Security Name: Muthoot Finance Ltd 8.40 Bonds 01-Feb-2028
+ISIN: INE374P074B6
+Category: Corporate Bond
+Face Value: 1,00,000.00
+Quantity: 2
+Closing Price: 1,01,000.55
+Market Value: Rs. 2,02,001.10
+
+Security Name: INFOSYS LIMITED
+ISIN: INE248D01P85
+Category: Equity
+Quantity: 93
+Closing Price: 1,558.04
+Market Value: Rs. 1,44,897.72
+
+Security Name: 7.45% RAJASTHAN SDL 2039
+ISIN: IN2920200291
+Category: G-Sec / T-Bill / SDL
+Quantity: 900
+Closing Price: 100.67
+Market Value: Rs. 90,603.00
+
+Security Name: COAL INDIA LTD
+ISIN: INE335K01Z62
+Category: Equity
+Quantity: 253
+Closing Price: 591.28
+Market Value: Rs. 1,49,593.84
+
+Security Name: SBI ETF NIFTY 50
+ISIN: INF853W01V79
+Category: Mutual Fund
+Quantity: 2,855.223
+Closing Price: 917.86
+Market Value: Rs. 26,20,694.98
+
+Security Name: RELIANCE INDUSTRIES LTD
+ISIN: INE072A01X14
+Category: Equity
+Quantity: 229
+Closing Price: 3,569.56
+Market Value: Rs. 8,17,429.24
+
+Security Name: IRCTC LTD
+ISIN: INE542Z01Q65
+Category: Equity
+Quantity: 124
+Closing Price: 3,556.58
+Market Value: Rs. 4,41,015.92
+
+Security Name: HDFC FLEXI CAP FUND - DIRECT PLAN - GROWTH
+ISIN: INF790D1KQ34
+Category: Mutual Fund
+Quantity: 2,116.165
+Closing Price: 1,692.33
+Market Value: Rs. 35,81,249.51
+
+Security Name: Muthoot Finance Ltd 8.90% Secured NCD 11-Dec-2033
+ISIN: INE422P08X90
+Category: Corporate Bond
+Face Value: 1,000.00
+Maturity Date: 2033-12-11
+Quantity: 357
+Closing Price: 1,031.93
+Market Value: Rs. 3,68,399.01
+
+Security Name: NIPPON INDIA ETF GOLD BEES
+ISIN: INF903H1F601
+Category: ETF
+Quantity: 2,910.991
+Closing Price: 918.22
+Market Value: Rs. 26,72,930.16
+
+Security Name: TATA MOTORS LIMITED
+ISIN: INE593Z01P31
+Category: Equity
+Quantity: 34
+Closing Price: 2,650.41
+Market Value: Rs. 90,113.94
+
+Security Name: HDFC BANK LIMITED
+ISIN: INE531A01A32
+Category: Equity
+Quantity: 131
+Closing Price: 530.36
+Market Value: Rs. 69,477.16
+
+Security Name: SGBSEP32 II-GR 22-Sep-2032
+ISIN: IN0020233188
+Category: Sovereign Gold Bond
+Maturity Date: 2032-09-22
+Quantity: 15
+Closing Price: 13,507.47
+Market Value: Rs. 2,02,612.05
+
+Security Name: Tata Capital Ltd 8.60 Bonds 05-Jun-2031
+ISIN: INE133M07Y51
+Category: Debenture / Bond
+Quantity: 2
+Closing Price: 1,03,000.06
+Market Value: Rs. 2,06,000.12
+
+Security Name: 91 DAY T-BILL 01/02/2027
+ISIN: IN002027X899
+Category: Government Security
+Maturity Date: 2027-02-01
+Quantity: 9900
+Closing Price: 97.30
+Market Value: Rs. 9,63,270.00
+
+Security Name: Iifl Finance Ltd 9.50% Secured NCD 09-Oct-2027
+ISIN: INE411Q08YO3
+Category: Debenture / Bond
+Face Value: 1,000.00
+Maturity Date: 2027-10-09
+Quantity: 119
+Closing Price: 1,021.13
+Market Value: Rs. 1,21,514.47
+
+In case of any query, contact your DP or write to us.

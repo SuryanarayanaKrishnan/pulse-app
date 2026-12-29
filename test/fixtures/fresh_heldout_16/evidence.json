@@ -1,0 +1,3902 @@
+{
+ "ins16_001": [
+  {
+   "field": "policy_last4",
+   "printed": "36485/107/26/876494"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Personal Accident Cover"
+  }
+ ],
+ "ins16_002": [
+  {
+   "field": "policy_last4",
+   "printed": "OG-25-7325-5790-81417099"
+  },
+  {
+   "field": "start_on",
+   "printed": "28-DEC-2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "27-DEC-2027"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "INR10,289.60"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "INR 247,406"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Comprehensive Motor Policy"
+  }
+ ],
+ "ins16_003": [
+  {
+   "field": "policy_last4",
+   "printed": "xxxx-xxxx-8872"
+  },
+  {
+   "field": "claim_amount_minor",
+   "printed": "Rs.136655.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Private Car Package Policy"
+  }
+ ],
+ "ins16_004": [
+  {
+   "field": "policy_last4",
+   "printed": "25789603079811"
+  }
+ ],
+ "ins16_005": [
+  {
+   "field": "policy_last4",
+   "printed": "xxxx-xxxx-3286"
+  },
+  {
+   "field": "start_on",
+   "printed": "08-12-2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "07-12-2027"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "AED 2,440"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "AED 80000"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Comprehensive Motor Policy"
+  }
+ ],
+ "ins16_006": [
+  {
+   "field": "policy_last4",
+   "printed": "8753/8929/654411"
+  },
+  {
+   "field": "claim_amount_minor",
+   "printed": "Rs. 1,72,311/-"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Individual Health Plan"
+  }
+ ],
+ "ins16_007": [
+  {
+   "field": "policy_last4",
+   "printed": "****7566"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "84 USD"
+  },
+  {
+   "field": "paid_on",
+   "printed": "23/11/2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "23/12/2026"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Unit Linked Insurance Plan"
+  }
+ ],
+ "ins16_008": [
+  {
+   "field": "policy_last4",
+   "printed": "AUH/26/9994224"
+  },
+  {
+   "field": "claim_amount_minor",
+   "printed": "AED 12,651.68"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Medical Insurance"
+  }
+ ],
+ "ins16_009": [
+  {
+   "field": "policy_last4",
+   "printed": "P191E49644062"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "INR 2,381.24"
+  },
+  {
+   "field": "paid_on",
+   "printed": "18-11-2026"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Two Wheeler Insurance"
+  }
+ ],
+ "ins16_010": [
+  {
+   "field": "policy_last4",
+   "printed": "•••• 2611"
+  },
+  {
+   "field": "start_on",
+   "printed": "13Nov2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "12Nov2027"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "6,326.25 AED"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "AED228,000.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Car Takaful"
+  }
+ ],
+ "ins16_011": [
+  {
+   "field": "policy_last4",
+   "printed": "4957/5284/519644"
+  },
+  {
+   "field": "start_on",
+   "printed": "04.12.2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "03.12.2027"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "INR 17,252.78"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "Rs. 7,46,832/-"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Motor Insurance"
+  }
+ ],
+ "ins16_012": [
+  {
+   "field": "policy_last4",
+   "printed": "XXXXXXXXXX9415"
+  },
+  {
+   "field": "start_on",
+   "printed": "10th November 2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "9th November 2027"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "Rs. 4,022"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "INR 25 Lakhs"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Householder Policy"
+  }
+ ],
+ "ins16_013": [
+  {
+   "field": "policy_last4",
+   "printed": "27D6643334679"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Medical Insurance"
+  }
+ ],
+ "ins16_014": [
+  {
+   "field": "policy_last4",
+   "printed": "•••• 4533"
+  },
+  {
+   "field": "claim_amount_minor",
+   "printed": "AED 16,000.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Motor Comprehensive Cover"
+  }
+ ],
+ "ins16_015": [
+  {
+   "field": "policy_last4",
+   "printed": "C7456986163"
+  }
+ ],
+ "ins16_016": [
+  {
+   "field": "policy_last4",
+   "printed": "•••• 9168"
+  },
+  {
+   "field": "start_on",
+   "printed": "November 16, 2026"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "₹ 21,469.84"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "Rs.5000000.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Term Assurance Plan"
+  }
+ ],
+ "ins16_017": [
+  {
+   "field": "renews_on",
+   "printed": "24.12.2026"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "•••• 0192"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "INR 168,082.74"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Unit Linked Insurance Plan"
+  }
+ ],
+ "ins16_018": [
+  {
+   "field": "policy_last4",
+   "printed": "39218/813/26/359235"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Mediclaim Policy"
+  }
+ ],
+ "ins16_019": [
+  {
+   "field": "policy_last4",
+   "printed": "xxxx-xxxx-7487"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "355 AED"
+  },
+  {
+   "field": "paid_on",
+   "printed": "08-11-2026"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Schengen Travel Plan"
+  }
+ ],
+ "ins16_020": [
+  {
+   "field": "renews_on",
+   "printed": "17Dec2026"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "98D6095380875"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "Dhs 4,951.80"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "AED 1,000,000.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Mediclaim Policy"
+  }
+ ],
+ "ins16_021": [
+  {
+   "field": "policy_last4",
+   "printed": "P/31/6691/212148"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "USD 124.60"
+  },
+  {
+   "field": "paid_on",
+   "printed": "02-DEC-2026"
+  }
+ ],
+ "ins16_022": [
+  {
+   "field": "policy_last4",
+   "printed": "DXB-MTR-4997444"
+  },
+  {
+   "field": "claim_amount_minor",
+   "printed": "17,695 AED"
+  }
+ ],
+ "ins16_023": [
+  {
+   "field": "policy_last4",
+   "printed": "HLT/25/356848"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Motor Insurance"
+  }
+ ],
+ "ins16_024": [
+  {
+   "field": "policy_last4",
+   "printed": "3535613444"
+  },
+  {
+   "field": "start_on",
+   "printed": "4 Nov 2026"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "₹ 1,45,799"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "Rs. 3 L"
+  }
+ ],
+ "ins16_025": [
+  {
+   "field": "renews_on",
+   "printed": "06.01.2027"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "AUH/25/9514509"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "USD 1,652.70"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Endowment Plan"
+  }
+ ],
+ "ins16_026": [
+  {
+   "field": "policy_last4",
+   "printed": "46297388926068"
+  },
+  {
+   "field": "claim_amount_minor",
+   "printed": "Rs.63402"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Family Floater Health Plan"
+  }
+ ],
+ "ins16_027": [
+  {
+   "field": "policy_last4",
+   "printed": "67069476"
+  },
+  {
+   "field": "start_on",
+   "printed": "24th November 2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "24th February 2027"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "INR4,381"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "Rs.20000000.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Term Assurance Plan"
+  }
+ ],
+ "ins16_028": [
+  {
+   "field": "policy_last4",
+   "printed": "MTR/TKF/26/582543"
+  },
+  {
+   "field": "start_on",
+   "printed": "22-Dec-2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "21-Dec-2027"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "AED 1560"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "AED 80500"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Comprehensive Motor Takaful Cover"
+  }
+ ],
+ "ins16_029": [
+  {
+   "field": "policy_last4",
+   "printed": "TK-0436-564044"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Schengen Travel Plan"
+  }
+ ],
+ "ins16_030": [
+  {
+   "field": "renews_on",
+   "printed": "07Dec2026"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "XXXXXX8378"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "AED6,124.65"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Comprehensive Motor Policy"
+  }
+ ],
+ "ins16_031": [
+  {
+   "field": "policy_last4",
+   "printed": "•••• 9115"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Schengen Travel Plan"
+  }
+ ],
+ "ins16_032": [
+  {
+   "field": "policy_last4",
+   "printed": "59492219418380"
+  },
+  {
+   "field": "claim_amount_minor",
+   "printed": "S$3,505.67"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Overseas Travel Policy"
+  }
+ ],
+ "ins16_033": [
+  {
+   "field": "renews_on",
+   "printed": "17 Dec 2026"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "C3749301874"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "AED 9852.15"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Individual Health Plan"
+  }
+ ],
+ "ins16_034": [
+  {
+   "field": "policy_last4",
+   "printed": "45C4879238087"
+  },
+  {
+   "field": "start_on",
+   "printed": "04-DEC-2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "12-DEC-2026"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "AED72.45"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Annual Multi-trip Travel Cover"
+  }
+ ],
+ "ins16_035": [
+  {
+   "field": "policy_last4",
+   "printed": "•••• 7460"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "Rs 3,020.80"
+  },
+  {
+   "field": "paid_on",
+   "printed": "31 Oct 2026"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "Rs. 59,993"
+  }
+ ],
+ "ins16_036": [
+  {
+   "field": "renews_on",
+   "printed": "30-DEC-2026"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "P/91/4459/236864"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "Dh 1,509"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Term Assurance Plan"
+  }
+ ],
+ "ins16_037": [
+  {
+   "field": "claim_amount_minor",
+   "printed": "Rs.14306.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Health Insurance"
+  }
+ ],
+ "ins16_038": [
+  {
+   "field": "policy_last4",
+   "printed": "TK-7600-543764"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "AED8,681.40"
+  },
+  {
+   "field": "paid_on",
+   "printed": "03.11.2026"
+  },
+  {
+   "field": "start_on",
+   "printed": "09.11.2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "08.11.2027"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "250,000.00 AED"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Family Floater Health Plan"
+  }
+ ],
+ "ins16_039": [
+  {
+   "field": "policy_last4",
+   "printed": "TK-4431-416178"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Family Floater Health Plan"
+  }
+ ],
+ "ins16_040": [
+  {
+   "field": "policy_last4",
+   "printed": "****2593"
+  },
+  {
+   "field": "start_on",
+   "printed": "2026-12-04"
+  },
+  {
+   "field": "renews_on",
+   "printed": "2027-12-04"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "USD 666.75"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Savings Plan"
+  }
+ ],
+ "ins16_041": [
+  {
+   "field": "policy_last4",
+   "printed": "DXB-MED-8932592"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "2,699.55 AED"
+  },
+  {
+   "field": "paid_on",
+   "printed": "18.11.2026"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "Dhs 250,000"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Medical Insurance"
+  }
+ ],
+ "ins16_042": [
+  {
+   "field": "policy_last4",
+   "printed": "8571343921"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "₹ 57,421"
+  },
+  {
+   "field": "paid_on",
+   "printed": "10-12-2026"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Savings Plan"
+  }
+ ],
+ "ins16_043": [
+  {
+   "field": "policy_last4",
+   "printed": "OG-26-2453-9982-20948522"
+  },
+  {
+   "field": "start_on",
+   "printed": "09/12/2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "08/12/2027"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "₹11,500.28"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "INR 5,000,000.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Householder Policy"
+  }
+ ],
+ "ins16_044": [
+  {
+   "field": "renews_on",
+   "printed": "2026-11-29"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "P397G61217376"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "Rs.11,143.00"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "INR 1,00,00,000.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Family Floater Health Plan"
+  }
+ ],
+ "ins16_045": [
+  {
+   "field": "policy_last4",
+   "printed": "XXXXXXXXXXXX5969"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "INR 58,459.56"
+  },
+  {
+   "field": "paid_on",
+   "printed": "01-DEC-2026"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "Rs. 15,00,000.00"
+  }
+ ],
+ "ins16_046": [
+  {
+   "field": "policy_last4",
+   "printed": "HLT/26/058674"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Schengen Travel Plan"
+  }
+ ],
+ "ins16_047": [
+  {
+   "field": "policy_last4",
+   "printed": "C577553420"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "INR87,948.94"
+  },
+  {
+   "field": "paid_on",
+   "printed": "18 December 2026"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "ULIP"
+  }
+ ],
+ "ins16_048": [
+  {
+   "field": "policy_last4",
+   "printed": "56506275742905"
+  },
+  {
+   "field": "start_on",
+   "printed": "November 8, 2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "December 13, 2026"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "₹ 1,104.48"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Travel Insurance"
+  }
+ ],
+ "ins16_049": [
+  {
+   "field": "renews_on",
+   "printed": "2026-12-12"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "HLT/25/378361"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "Rs.13,851"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Mediclaim Policy"
+  }
+ ],
+ "ins16_050": [
+  {
+   "field": "policy_last4",
+   "printed": "02C8718471540"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "AED 1045.80"
+  },
+  {
+   "field": "paid_on",
+   "printed": "24Nov2026"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "AED250,000.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Home Insurance"
+  }
+ ],
+ "ins16_051": [
+  {
+   "field": "policy_last4",
+   "printed": "P107G77131793"
+  },
+  {
+   "field": "claim_amount_minor",
+   "printed": "₹ 47,036.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Health Insurance"
+  }
+ ],
+ "ins16_052": [
+  {
+   "field": "policy_last4",
+   "printed": "xxxx-xxxx-7192"
+  },
+  {
+   "field": "claim_amount_minor",
+   "printed": "Rs.10,448.81"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Two Wheeler Insurance"
+  }
+ ],
+ "ins16_053": [
+  {
+   "field": "policy_last4",
+   "printed": "•••• 5278"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Term Insurance Plan"
+  }
+ ],
+ "ins16_054": [
+  {
+   "field": "policy_last4",
+   "printed": "79107152982530"
+  },
+  {
+   "field": "start_on",
+   "printed": "November 23, 2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "November 22, 2027"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "₹3,588.38"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "Rs.862395.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Motor Comprehensive Cover"
+  }
+ ],
+ "ins16_055": [
+  {
+   "field": "policy_last4",
+   "printed": "P/68/3962/054225"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "Dhs 691.00"
+  },
+  {
+   "field": "paid_on",
+   "printed": "11-Nov-2026"
+  },
+  {
+   "field": "start_on",
+   "printed": "15-Nov-2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "14-Nov-2027"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Personal Accident Plan"
+  }
+ ],
+ "ins16_056": [
+  {
+   "field": "renews_on",
+   "printed": "17Dec2026"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "TK-2913-752237"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "Dh 9,430"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "AED150,000"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Mediclaim Takaful Cover"
+  }
+ ],
+ "ins16_057": [
+  {
+   "field": "policy_last4",
+   "printed": "88327082022542"
+  },
+  {
+   "field": "start_on",
+   "printed": "24 November 2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "23 November 2027"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "Rs.1,745.22"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "₹42,316"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Two Wheeler Package Policy"
+  }
+ ],
+ "ins16_058": [
+  {
+   "field": "policy_last4",
+   "printed": "OG-25-3549-8866-36079118"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Annual Multi-trip Travel Cover"
+  }
+ ],
+ "ins16_059": [
+  {
+   "field": "policy_last4",
+   "printed": "AUH/25/4933763"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Health Policy"
+  }
+ ],
+ "ins16_060": [
+  {
+   "field": "policy_last4",
+   "printed": "•••• 4524"
+  },
+  {
+   "field": "claim_amount_minor",
+   "printed": "Rs. 3,06,445"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Family Floater Health Plan"
+  }
+ ],
+ "ins16_061": [
+  {
+   "field": "renews_on",
+   "printed": "27-Nov-2026"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "XXXXXXXXX0143"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "AED 1664.25"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "Dh 192,500.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Private Car Package Policy"
+  }
+ ],
+ "ins16_062": [
+  {
+   "field": "policy_last4",
+   "printed": "OG-25-1645-6925-64114851"
+  },
+  {
+   "field": "start_on",
+   "printed": "10-DEC-2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "09-DEC-2027"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "₹3,235.56"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "Rs. 50 L"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Personal Accident Policy"
+  }
+ ],
+ "ins16_063": [
+  {
+   "field": "policy_last4",
+   "printed": "00B8962916336"
+  },
+  {
+   "field": "start_on",
+   "printed": "24Dec2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "23Dec2027"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "10,416.00 AED"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "AED 250000.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Family Floater Health Plan"
+  }
+ ],
+ "ins16_064": [
+  {
+   "field": "policy_last4",
+   "printed": "TK-6306-208546"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "AED 1462.65"
+  },
+  {
+   "field": "paid_on",
+   "printed": "10Nov2026"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Car Takaful"
+  }
+ ],
+ "ins16_065": [
+  {
+   "field": "claim_amount_minor",
+   "printed": "Dhs 6,306.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Individual Health Plan"
+  }
+ ],
+ "ins16_066": [
+  {
+   "field": "policy_last4",
+   "printed": "****6243"
+  },
+  {
+   "field": "start_on",
+   "printed": "07/12/2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "06/12/2027"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "Rs 9,841.20"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "INR 10,000,000"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Home Insurance"
+  }
+ ],
+ "ins16_067": [
+  {
+   "field": "renews_on",
+   "printed": "06-Jan-2027"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "HLT/25/208513"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "INR9,441.18"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Comprehensive Motor Policy"
+  }
+ ],
+ "ins16_068": [
+  {
+   "field": "policy_last4",
+   "printed": "•••• 5582"
+  },
+  {
+   "field": "claim_amount_minor",
+   "printed": "₹34,346"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Medical Insurance"
+  }
+ ],
+ "ins16_069": [
+  {
+   "field": "policy_last4",
+   "printed": "DXB-MTR-1711946"
+  },
+  {
+   "field": "start_on",
+   "printed": "11 Dec 2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "10 Dec 2027"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "AED 4590.60"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "Dh 49,000.00"
+  }
+ ],
+ "ins16_070": [
+  {
+   "field": "renews_on",
+   "printed": "December 17, 2026"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "C046212838"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "Rs.4,792"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Savings Plan"
+  }
+ ],
+ "ins16_071": [
+  {
+   "field": "renews_on",
+   "printed": "2 Feb 2027"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "HC92428103"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "US$ 13,110.30"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Individual Health Plan"
+  }
+ ],
+ "ins16_072": [
+  {
+   "field": "policy_last4",
+   "printed": "AUH/26/3109777"
+  },
+  {
+   "field": "start_on",
+   "printed": "2026-11-10"
+  },
+  {
+   "field": "renews_on",
+   "printed": "2027-11-09"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "Dhs 1,691.00"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "Dhs 250,000"
+  }
+ ],
+ "ins16_073": [
+  {
+   "field": "policy_last4",
+   "printed": "AUH/26/1244156"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "AED 2612.40"
+  },
+  {
+   "field": "paid_on",
+   "printed": "09-DEC-2026"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Householder Policy"
+  }
+ ],
+ "ins16_074": [
+  {
+   "field": "policy_last4",
+   "printed": "34437/040/25/783303"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Critical Illness Policy"
+  }
+ ],
+ "ins16_075": [
+  {
+   "field": "renews_on",
+   "printed": "29Dec2026"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "21C4348560987"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "AED 3921.00"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "AED 67,500.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Private Car Package Policy"
+  }
+ ],
+ "ins16_076": [
+  {
+   "field": "policy_last4",
+   "printed": "C4839421760"
+  },
+  {
+   "field": "start_on",
+   "printed": "23Dec2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "22Dec2027"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "Dhs 5,790.75"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "AED 130,000"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Comprehensive Motor Takaful Cover"
+  }
+ ],
+ "ins16_077": [
+  {
+   "field": "policy_last4",
+   "printed": "HC22524050"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "US$11,515.35"
+  },
+  {
+   "field": "paid_on",
+   "printed": "13-Dec-2026"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Medical Insurance"
+  }
+ ],
+ "ins16_078": [
+  {
+   "field": "renews_on",
+   "printed": "2027-01-08"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "47573152699093"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "INR 2,608"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "Rs. 74,572/-"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Bike Insurance"
+  }
+ ],
+ "ins16_079": [
+  {
+   "field": "renews_on",
+   "printed": "11 January 2027"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "HLT/25/358941"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "INR59,939.28"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "INR 15 L"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Family Floater Health Plan"
+  }
+ ],
+ "ins16_080": [
+  {
+   "field": "policy_last4",
+   "printed": "HLT/26/832590"
+  },
+  {
+   "field": "claim_amount_minor",
+   "printed": "Rs.79839.50"
+  }
+ ],
+ "ins16_081": [
+  {
+   "field": "policy_last4",
+   "printed": "TK-7721-207087"
+  },
+  {
+   "field": "claim_amount_minor",
+   "printed": "Dh 32,371.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Health Takaful Cover"
+  }
+ ],
+ "ins16_082": [
+  {
+   "field": "policy_last4",
+   "printed": "MED/TKF/26/302848"
+  },
+  {
+   "field": "claim_amount_minor",
+   "printed": "Dhs 35,029.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Mediclaim Takaful Cover"
+  }
+ ],
+ "ins16_083": [
+  {
+   "field": "policy_last4",
+   "printed": "HC27352117"
+  },
+  {
+   "field": "claim_amount_minor",
+   "printed": "AED 8919.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Private Car Package Policy"
+  }
+ ],
+ "ins16_084": [
+  {
+   "field": "policy_last4",
+   "printed": "HLT/25/556784"
+  },
+  {
+   "field": "claim_amount_minor",
+   "printed": "Rs. 2,49,202/-"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Medical Insurance"
+  }
+ ],
+ "ins16_085": [
+  {
+   "field": "policy_last4",
+   "printed": "C8082474263"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Private Car Package Takaful Cover"
+  }
+ ],
+ "ins16_086": [
+  {
+   "field": "policy_last4",
+   "printed": "MED/TKF/26/978981"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Family Floater Health Plan"
+  }
+ ],
+ "ins16_087": [
+  {
+   "field": "renews_on",
+   "printed": "05/12/2026"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "59581065"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "INR 5,198.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Term Plan"
+  }
+ ],
+ "ins16_088": [
+  {
+   "field": "policy_last4",
+   "printed": "****8196"
+  },
+  {
+   "field": "paid_on",
+   "printed": "25-Nov-2026"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Group Health Insurance"
+  }
+ ],
+ "ins16_089": [
+  {
+   "field": "policy_last4",
+   "printed": "•••• 4062"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "INR 11,038"
+  },
+  {
+   "field": "paid_on",
+   "printed": "29-NOV-2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "28-FEB-2027"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Term Plan"
+  }
+ ],
+ "ins16_090": [
+  {
+   "field": "policy_last4",
+   "printed": "0549261971"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Money Back Plan"
+  }
+ ],
+ "ins16_091": [
+  {
+   "field": "renews_on",
+   "printed": "20 January 2027"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "OG-25-9015-9905-83902061"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "INR 16,802.00"
+  }
+ ],
+ "ins16_092": [
+  {
+   "field": "policy_last4",
+   "printed": "47A2142256625"
+  },
+  {
+   "field": "start_on",
+   "printed": "08Dec2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "07Dec2027"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "Dhs 8,898.75"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "Dh 150,000.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Mediclaim Policy"
+  }
+ ],
+ "ins16_093": [
+  {
+   "field": "policy_last4",
+   "printed": "xxxx-xxxx-8818"
+  },
+  {
+   "field": "start_on",
+   "printed": "2026-12-12"
+  },
+  {
+   "field": "renews_on",
+   "printed": "2027-01-13"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "AED 526.05"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Overseas Travel Policy"
+  }
+ ],
+ "ins16_094": [
+  {
+   "field": "renews_on",
+   "printed": "14-JAN-2027"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "105001787"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "₹ 819"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "Rs 1,50,00,000/-"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Term Plan"
+  }
+ ],
+ "ins16_095": [
+  {
+   "field": "renews_on",
+   "printed": "27.12.2026"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "XXXXXXXXXXXX1246"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "Rs.17,468.72"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Medical Insurance"
+  }
+ ],
+ "ins16_096": [
+  {
+   "field": "policy_last4",
+   "printed": "06E9062852324"
+  },
+  {
+   "field": "claim_amount_minor",
+   "printed": "Dhs 20,507.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Medical Insurance"
+  }
+ ],
+ "ins16_097": [
+  {
+   "field": "renews_on",
+   "printed": "16Dec2026"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "C5739648102"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "5,954.00 AED"
+  }
+ ],
+ "ins16_098": [
+  {
+   "field": "policy_last4",
+   "printed": "****7477"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Private Car Package Takaful Cover"
+  }
+ ],
+ "ins16_099": [
+  {
+   "field": "policy_last4",
+   "printed": "OG-25-8473-7446-13189274"
+  },
+  {
+   "field": "start_on",
+   "printed": "1 January 2027"
+  },
+  {
+   "field": "renews_on",
+   "printed": "31 December 2027"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "INR3,718"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "Rs.2500000.00"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Personal Accident Policy"
+  }
+ ],
+ "ins16_100": [
+  {
+   "field": "policy_last4",
+   "printed": "•••• 1683"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "AED 3,931.20"
+  },
+  {
+   "field": "paid_on",
+   "printed": "December 7, 2026"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Private Car Package Policy"
+  }
+ ],
+ "ins16_101": [
+  {
+   "field": "renews_on",
+   "printed": "11-Jan-2027"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "98574050615260"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "Rs.8644.68"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Critical Illness Cover"
+  }
+ ],
+ "ins16_102": [
+  {
+   "field": "renews_on",
+   "printed": "2026-12-17"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "6700406581"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "Rs.8119.00"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "₹1 crore"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Term Plan"
+  }
+ ],
+ "ins16_103": [
+  {
+   "field": "renews_on",
+   "printed": "11 Jan 2027"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "XXXXXXXXX5558"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "AED 60.90"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Schengen Travel Plan"
+  }
+ ],
+ "ins16_104": [
+  {
+   "field": "policy_last4",
+   "printed": "2026-ME-7381040"
+  },
+  {
+   "field": "claim_amount_minor",
+   "printed": "Rs.2,26,702.50"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Family Floater Health Plan"
+  }
+ ],
+ "ins16_105": [
+  {
+   "field": "policy_last4",
+   "printed": "OG-25-9644-0361-16383559"
+  },
+  {
+   "field": "claim_amount_minor",
+   "printed": "Rs.3,02,513.50"
+  }
+ ],
+ "ins16_106": [
+  {
+   "field": "policy_last4",
+   "printed": "P/01/3271/076304"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "AED 412.65"
+  },
+  {
+   "field": "paid_on",
+   "printed": "11 Dec 2026"
+  },
+  {
+   "field": "start_on",
+   "printed": "16 Dec 2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "15 Dec 2027"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "AED 250000.00"
+  }
+ ],
+ "ins16_107": [
+  {
+   "field": "policy_last4",
+   "printed": "P006G03154354"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "INR 4,446.24"
+  },
+  {
+   "field": "paid_on",
+   "printed": "4 Nov 2026"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Personal Accident Policy"
+  }
+ ],
+ "ins16_108": [
+  {
+   "field": "policy_last4",
+   "printed": "HLT/26/744834"
+  },
+  {
+   "field": "claim_amount_minor",
+   "printed": "INR 263,102"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Health Insurance"
+  }
+ ],
+ "ins16_109": [
+  {
+   "field": "policy_last4",
+   "printed": "HC31088349"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Private Car Package Policy"
+  }
+ ],
+ "ins16_110": [
+  {
+   "field": "policy_last4",
+   "printed": "HC52152129"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Comprehensive Motor Policy"
+  }
+ ],
+ "ins16_111": [
+  {
+   "field": "renews_on",
+   "printed": "2 January 2027"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "62742058692733"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "INR7,231"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Health Insurance"
+  }
+ ],
+ "ins16_112": [
+  {
+   "field": "renews_on",
+   "printed": "11/12/2026"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "32525/885/26/489395"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "INR 34,275.46"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "₹25 L"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Mediclaim Policy"
+  }
+ ],
+ "ins16_113": [
+  {
+   "field": "policy_last4",
+   "printed": "2990/9661/128861"
+  },
+  {
+   "field": "claim_amount_minor",
+   "printed": "Rs. 3,86,152.00"
+  }
+ ],
+ "ins16_114": [
+  {
+   "field": "policy_last4",
+   "printed": "HC68842319"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "Dhs 402.15"
+  },
+  {
+   "field": "paid_on",
+   "printed": "05Nov2026"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "250,000 AED"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Personal Accident Policy"
+  }
+ ],
+ "ins16_115": [
+  {
+   "field": "policy_last4",
+   "printed": "7707/0522/422467"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "INR 15,774.24"
+  },
+  {
+   "field": "paid_on",
+   "printed": "12-11-2026"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "Rs 7,47,087"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Car Insurance"
+  }
+ ],
+ "ins16_116": [
+  {
+   "field": "renews_on",
+   "printed": "09-11-2026"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "915433967"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "INR 95,152.84"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "ULIP"
+  }
+ ],
+ "ins16_117": [
+  {
+   "field": "policy_last4",
+   "printed": "C885594161"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "INR 25,656"
+  },
+  {
+   "field": "paid_on",
+   "printed": "20 November 2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "20 November 2027"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Term Plan"
+  }
+ ],
+ "ins16_118": [
+  {
+   "field": "policy_last4",
+   "printed": "0322104612"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "Rs. 16,758.54"
+  },
+  {
+   "field": "paid_on",
+   "printed": "November 25, 2026"
+  },
+  {
+   "field": "renews_on",
+   "printed": "May 25, 2027"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "Rs. 1,00,00,000"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Term Insurance Plan"
+  }
+ ],
+ "ins16_119": [
+  {
+   "field": "policy_last4",
+   "printed": "0721933701"
+  },
+  {
+   "field": "policy_kind",
+   "printed": "Guaranteed Savings Plan"
+  }
+ ],
+ "ins16_120": [
+  {
+   "field": "renews_on",
+   "printed": "25Dec2026"
+  },
+  {
+   "field": "policy_last4",
+   "printed": "xxxx-xxxx-6333"
+  },
+  {
+   "field": "premium_minor",
+   "printed": "Rs.8174.00"
+  },
+  {
+   "field": "sum_insured_minor",
+   "printed": "INR3,63,761.00"
+  }
+ ],
+ "fd16_001": [
+  {
+   "field": "last4",
+   "printed": "847-118603-4360"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "AED 145000.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "4.75%"
+  },
+  {
+   "field": "start_on",
+   "printed": "20/12/2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "AED 159381.94"
+  }
+ ],
+ "fd16_002": [
+  {
+   "field": "last4",
+   "printed": "0919755211"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "₹ 9,02,196.36"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "7.50% p.a."
+  },
+  {
+   "field": "start_on",
+   "printed": "2026-11-12"
+  },
+  {
+   "field": "matures_on",
+   "printed": "2028-05-12"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "₹ 10,08,469.10"
+  }
+ ],
+ "fd16_003": [
+  {
+   "field": "last4",
+   "printed": "4714986434143"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Dhs 168,395"
+  },
+  {
+   "field": "start_on",
+   "printed": "February 9, 2024"
+  },
+  {
+   "field": "matures_on",
+   "printed": "November 5, 2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "Dhs 190,309.42"
+  }
+ ],
+ "fd16_004": [
+  {
+   "field": "last4",
+   "printed": "WK-1833871513"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "AED455,000"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "4.750%"
+  },
+  {
+   "field": "start_on",
+   "printed": "2023-12-07"
+  },
+  {
+   "field": "matures_on",
+   "printed": "2026-12-07"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "AED524,312.21"
+  }
+ ],
+ "fd16_005": [
+  {
+   "field": "last4",
+   "printed": "WK-2582291097"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "US$ 89,824.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "3.00 %"
+  },
+  {
+   "field": "matures_on",
+   "printed": "04-12-2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "US$ 97,488.78"
+  }
+ ],
+ "fd16_006": [
+  {
+   "field": "last4",
+   "printed": "XXXXXXXXX4041"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Dhs 393,364"
+  },
+  {
+   "field": "start_on",
+   "printed": "17.09.2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "Dhs 395,780.76"
+  }
+ ],
+ "fd16_007": [
+  {
+   "field": "last4",
+   "printed": "95987916124991"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "INR4,92,000.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "8.50%"
+  },
+  {
+   "field": "start_on",
+   "printed": "15-Dec-2021"
+  },
+  {
+   "field": "matures_on",
+   "printed": "15-Dec-2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "INR7,49,387.72"
+  }
+ ],
+ "fd16_008": [
+  {
+   "field": "last4",
+   "printed": "WK-3468264611"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "USD 268,800.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "3.00 %"
+  },
+  {
+   "field": "start_on",
+   "printed": "17.12.2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "17.12.2028"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "USD 285,381.14"
+  }
+ ],
+ "fd16_009": [
+  {
+   "field": "last4",
+   "printed": "6686503205848"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Dh 426,000"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "4.75% p.a."
+  },
+  {
+   "field": "start_on",
+   "printed": "2 December 2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "2 June 2027"
+  }
+ ],
+ "fd16_010": [
+  {
+   "field": "last4",
+   "printed": "XXXXXXXXX3439"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Dhs 260,000.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "3.50% p.a."
+  },
+  {
+   "field": "start_on",
+   "printed": "December 21, 2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "March 21, 2028"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "Dhs 271,569.33"
+  }
+ ],
+ "fd16_011": [
+  {
+   "field": "last4",
+   "printed": "****7822"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "AED 320000.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "5% per annum"
+  },
+  {
+   "field": "start_on",
+   "printed": "17Jun2026"
+  }
+ ],
+ "fd16_012": [
+  {
+   "field": "last4",
+   "printed": "****1093"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "INR 10,50,000"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "8.5% per annum"
+  },
+  {
+   "field": "start_on",
+   "printed": "2024-03-30"
+  },
+  {
+   "field": "matures_on",
+   "printed": "2026-12-25"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "INR 12,94,896.76"
+  }
+ ],
+ "fd16_013": [
+  {
+   "field": "last4",
+   "printed": "****5296"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Dhs 157,236.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "3.25% p.a."
+  },
+  {
+   "field": "start_on",
+   "printed": "24-06-2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "24-12-2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "Dhs 159,798.09"
+  }
+ ],
+ "fd16_014": [
+  {
+   "field": "last4",
+   "printed": "FD561227323597"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Rs 1,24,884"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "9.05%"
+  },
+  {
+   "field": "start_on",
+   "printed": "28/11/2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "27/02/2027"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "Rs 1,27,701.76"
+  }
+ ],
+ "fd16_015": [
+  {
+   "field": "last4",
+   "printed": "****4322"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "AED 365,000.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "4.75% per annum"
+  },
+  {
+   "field": "start_on",
+   "printed": "15th November 2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "15th May 2027"
+  }
+ ],
+ "fd16_016": [
+  {
+   "field": "last4",
+   "printed": "DEP72756907045"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "AED 362400.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "3.750%"
+  },
+  {
+   "field": "start_on",
+   "printed": "05-Mar-2024"
+  },
+  {
+   "field": "matures_on",
+   "printed": "30-Nov-2026"
+  }
+ ],
+ "fd16_017": [
+  {
+   "field": "last4",
+   "printed": "WK-5730127060"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "USD 222,000.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "4.10 %"
+  },
+  {
+   "field": "start_on",
+   "printed": "02-DEC-2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "28-AUG-2029"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "USD 248,249.52"
+  }
+ ],
+ "fd16_018": [
+  {
+   "field": "last4",
+   "printed": "37446710321168"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "US$ 385,963.76"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "4.25 %"
+  },
+  {
+   "field": "start_on",
+   "printed": "20-12-2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "21-03-2027"
+  }
+ ],
+ "fd16_019": [
+  {
+   "field": "last4",
+   "printed": "TD/6284/4940"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "INR 787,794.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "7.750%"
+  },
+  {
+   "field": "start_on",
+   "printed": "07Dec2026"
+  }
+ ],
+ "fd16_020": [
+  {
+   "field": "last4",
+   "printed": "****5067"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "7.00%"
+  },
+  {
+   "field": "matures_on",
+   "printed": "27th November 2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "INR 9,65,085.48"
+  }
+ ],
+ "fd16_021": [
+  {
+   "field": "last4",
+   "printed": "TD/3865/8831"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "6.70% p.a."
+  },
+  {
+   "field": "start_on",
+   "printed": "15Sep2025"
+  },
+  {
+   "field": "matures_on",
+   "printed": "15Dec2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "INR 1,66,558.88"
+  }
+ ],
+ "fd16_022": [
+  {
+   "field": "last4",
+   "printed": "FD515417731886"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "₹13,00,000"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "6.00 %"
+  },
+  {
+   "field": "start_on",
+   "printed": "4 December 2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "4 December 2031"
+  }
+ ],
+ "fd16_023": [
+  {
+   "field": "last4",
+   "printed": "WK-4993653501"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "AED 130,000"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "4.10% p.a."
+  },
+  {
+   "field": "start_on",
+   "printed": "13 Dec 2021"
+  },
+  {
+   "field": "matures_on",
+   "printed": "13 Dec 2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "AED 156,664.60"
+  }
+ ],
+ "fd16_024": [
+  {
+   "field": "last4",
+   "printed": "FD219984206415"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "INR 70,000"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "9.10%"
+  },
+  {
+   "field": "start_on",
+   "printed": "08-Mar-2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "08-Sep-2027"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "INR 73,976.77"
+  }
+ ],
+ "fd16_025": [
+  {
+   "field": "last4",
+   "printed": "TD/4993/3024"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Rs.2,50,000.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "8.75 %"
+  },
+  {
+   "field": "start_on",
+   "printed": "08-Nov-2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "08-May-2028"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "Rs.2,84,626.39"
+  }
+ ],
+ "fd16_026": [
+  {
+   "field": "last4",
+   "printed": "xxxx-xxxx-1626"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "₹ 12,50,000"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "7.1% per annum"
+  },
+  {
+   "field": "start_on",
+   "printed": "23-Nov-2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "23-Nov-2027"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "₹ 13,41,141.05"
+  }
+ ],
+ "fd16_027": [
+  {
+   "field": "last4",
+   "printed": "xxxx-xxxx-6079"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "INR 3,01,000"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "9.25% p.a."
+  },
+  {
+   "field": "start_on",
+   "printed": "15-SEP-2025"
+  },
+  {
+   "field": "matures_on",
+   "printed": "15-DEC-2026"
+  }
+ ],
+ "fd16_028": [
+  {
+   "field": "last4",
+   "printed": "****9292"
+  },
+  {
+   "field": "start_on",
+   "printed": "05-04-2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "05-04-2029"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "₹15,49,238.01"
+  }
+ ],
+ "fd16_029": [
+  {
+   "field": "last4",
+   "printed": "•••• 5150"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "₹ 7,90,829"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "9.00% p.a."
+  },
+  {
+   "field": "matures_on",
+   "printed": "16 Jan 2028"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "₹ 8,71,851.12"
+  }
+ ],
+ "fd16_030": [
+  {
+   "field": "last4",
+   "printed": "2976555771"
+  },
+  {
+   "field": "start_on",
+   "printed": "26-Apr-2025"
+  },
+  {
+   "field": "matures_on",
+   "printed": "02-Nov-2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "INR 6,11,207.20"
+  }
+ ],
+ "fd16_031": [
+  {
+   "field": "last4",
+   "printed": "18742524297857"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Rs.77000.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "8.00%"
+  },
+  {
+   "field": "start_on",
+   "printed": "03-MAY-2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "03-NOV-2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "Rs.80105.32"
+  }
+ ],
+ "fd16_032": [
+  {
+   "field": "last4",
+   "printed": "4708881046"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "INR 619,490.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "7% per annum"
+  },
+  {
+   "field": "start_on",
+   "printed": "10.12.2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "10.12.2028"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "INR 711,856.10"
+  }
+ ],
+ "fd16_033": [
+  {
+   "field": "last4",
+   "printed": "25207355782131"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Rs.10,71,000/-"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "9.50%"
+  },
+  {
+   "field": "start_on",
+   "printed": "December 9, 2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "September 4, 2029"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "Rs.13,85,171.68"
+  }
+ ],
+ "fd16_034": [
+  {
+   "field": "last4",
+   "printed": "63511646714916"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Rs.218924.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "9.00 %"
+  },
+  {
+   "field": "start_on",
+   "printed": "11 May 2025"
+  },
+  {
+   "field": "matures_on",
+   "printed": "17 November 2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "Rs.250649.89"
+  }
+ ],
+ "fd16_035": [
+  {
+   "field": "last4",
+   "printed": "****9675"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "AED209,100"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "4.50% p.a."
+  },
+  {
+   "field": "start_on",
+   "printed": "11-Dec-2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "AED219,609.80"
+  }
+ ],
+ "fd16_036": [
+  {
+   "field": "last4",
+   "printed": "xxxx-xxxx-2457"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "AED 98,891.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "4.25%"
+  },
+  {
+   "field": "start_on",
+   "printed": "28 Nov 2024"
+  },
+  {
+   "field": "matures_on",
+   "printed": "28 Nov 2026"
+  }
+ ],
+ "fd16_037": [
+  {
+   "field": "last4",
+   "printed": "13185909629011"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Rs.1,44,409"
+  },
+  {
+   "field": "start_on",
+   "printed": "07-Oct-2025"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "Rs.1,57,777.71"
+  }
+ ],
+ "fd16_038": [
+  {
+   "field": "last4",
+   "printed": "xxxx-xxxx-2717"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "USD 409,500"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "4.50% p.a."
+  },
+  {
+   "field": "start_on",
+   "printed": "25/11/2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "25/02/2027"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "USD 414,144.74"
+  }
+ ],
+ "fd16_039": [
+  {
+   "field": "last4",
+   "printed": "WK-2762873133"
+  },
+  {
+   "field": "start_on",
+   "printed": "18 September 2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "189,937.18 AED"
+  }
+ ],
+ "fd16_040": [
+  {
+   "field": "last4",
+   "printed": "TD/0049/5445"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Rs 3,49,856"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "7.000%"
+  },
+  {
+   "field": "start_on",
+   "printed": "2026-06-13"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "Rs 3,61,185.58"
+  }
+ ],
+ "fd16_041": [
+  {
+   "field": "last4",
+   "printed": "XXXXXXXXX6701"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Dh 401,000"
+  },
+  {
+   "field": "start_on",
+   "printed": "21.10.2025"
+  },
+  {
+   "field": "matures_on",
+   "printed": "21.11.2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "Dh 421,665.23"
+  }
+ ],
+ "fd16_042": [
+  {
+   "field": "last4",
+   "printed": "xxxx-xxxx-6600"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "US$59,340.00"
+  },
+  {
+   "field": "matures_on",
+   "printed": "15-11-2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "US$66,873.09"
+  }
+ ],
+ "fd16_043": [
+  {
+   "field": "last4",
+   "printed": "•••• 7709"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "INR3,83,000"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "8.75% p.a."
+  },
+  {
+   "field": "start_on",
+   "printed": "June 28, 2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "December 28, 2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "INR3,99,802.16"
+  }
+ ],
+ "fd16_044": [
+  {
+   "field": "last4",
+   "printed": "xxxx-xxxx-3936"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Dh 239,000"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "5.00%"
+  },
+  {
+   "field": "start_on",
+   "printed": "20 November 2026"
+  }
+ ],
+ "fd16_045": [
+  {
+   "field": "last4",
+   "printed": "5911465876887"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "AED 332,662.05"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "3.75% p.a."
+  }
+ ],
+ "fd16_046": [
+  {
+   "field": "last4",
+   "printed": "03272782219952"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "INR1,11,180"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "9.50 %"
+  },
+  {
+   "field": "start_on",
+   "printed": "08-Nov-2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "08-Nov-2027"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "INR1,22,124.37"
+  }
+ ],
+ "fd16_047": [
+  {
+   "field": "last4",
+   "printed": "xxxx-xxxx-6609"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "INR8,67,000.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "7.10%"
+  },
+  {
+   "field": "start_on",
+   "printed": "25Nov2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "25Nov2029"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "INR10,71,016.52"
+  }
+ ],
+ "fd16_048": [
+  {
+   "field": "last4",
+   "printed": "xxxx-xxxx-8032"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Rs.6,82,625.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "6.25 %"
+  },
+  {
+   "field": "matures_on",
+   "printed": "5 Jul 2027"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "Rs.7,05,512.11"
+  }
+ ],
+ "fd16_049": [
+  {
+   "field": "last4",
+   "printed": "****7387"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "AED 395000.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "3.25%"
+  },
+  {
+   "field": "start_on",
+   "printed": "10-Dec-2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "10-Mar-2028"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "AED 411300.65"
+  }
+ ],
+ "fd16_050": [
+  {
+   "field": "last4",
+   "printed": "****1114"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "AED 494,000.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "4.100%"
+  },
+  {
+   "field": "matures_on",
+   "printed": "16 November 2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "AED 525,258.28"
+  }
+ ],
+ "fd16_051": [
+  {
+   "field": "last4",
+   "printed": "WK-6358699087"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "AED53,433.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "3% per annum"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "AED54,197.17"
+  }
+ ],
+ "fd16_052": [
+  {
+   "field": "last4",
+   "printed": "•••• 3368"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Rs.1,50,000.00"
+  },
+  {
+   "field": "matures_on",
+   "printed": "1st December 2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "Rs.1,55,958.13"
+  }
+ ],
+ "fd16_053": [
+  {
+   "field": "last4",
+   "printed": "****3436"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "₹7,50,000.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "8.750%"
+  },
+  {
+   "field": "start_on",
+   "printed": "21 Aug 2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "₹7,68,950.34"
+  }
+ ],
+ "fd16_054": [
+  {
+   "field": "last4",
+   "printed": "21174750487494"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "₹8,36,195"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "9% per annum"
+  },
+  {
+   "field": "start_on",
+   "printed": "04/10/2025"
+  },
+  {
+   "field": "matures_on",
+   "printed": "04/11/2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "₹9,20,966.25"
+  }
+ ],
+ "fd16_055": [
+  {
+   "field": "last4",
+   "printed": "60479205792850"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "GBP 388,800"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "4.50 %"
+  },
+  {
+   "field": "start_on",
+   "printed": "08Dec2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "08Dec2027"
+  }
+ ],
+ "fd16_056": [
+  {
+   "field": "last4",
+   "printed": "****7243"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "AED528,650"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "4.75% p.a."
+  },
+  {
+   "field": "start_on",
+   "printed": "15/12/2026"
+  }
+ ],
+ "fd16_057": [
+  {
+   "field": "last4",
+   "printed": "xxxx-xxxx-6384"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "AED 448,000"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "4.10 %"
+  },
+  {
+   "field": "start_on",
+   "printed": "30 Nov 2024"
+  },
+  {
+   "field": "matures_on",
+   "printed": "30 Nov 2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "AED 486,081.27"
+  }
+ ],
+ "fd16_058": [
+  {
+   "field": "last4",
+   "printed": "•••• 6869"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "₹2,81,294"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "7.4% per annum"
+  },
+  {
+   "field": "start_on",
+   "printed": "03-11-2026"
+  }
+ ],
+ "fd16_059": [
+  {
+   "field": "last4",
+   "printed": "xxxx-xxxx-3141"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "INR3,57,114"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "6.25%"
+  },
+  {
+   "field": "matures_on",
+   "printed": "November 30, 2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "INR3,85,948.30"
+  }
+ ],
+ "fd16_060": [
+  {
+   "field": "last4",
+   "printed": "TD/3422/8486"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Rs.250000.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "9.50% p.a."
+  },
+  {
+   "field": "matures_on",
+   "printed": "November 9, 2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "Rs.276808.11"
+  }
+ ],
+ "fd16_061": [
+  {
+   "field": "last4",
+   "printed": "FD437039028405"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "INR 8,64,414.10"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "7.75% p.a."
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "INR 8,81,299.78"
+  }
+ ],
+ "fd16_062": [
+  {
+   "field": "last4",
+   "printed": "53018976252470"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "INR 268,000"
+  },
+  {
+   "field": "start_on",
+   "printed": "09-OCT-2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "INR 271,162.04"
+  }
+ ],
+ "fd16_063": [
+  {
+   "field": "last4",
+   "printed": "FD813737246980"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Rs. 6,25,255.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "7.75%"
+  },
+  {
+   "field": "start_on",
+   "printed": "16Dec2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "16Dec2027"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "Rs. 6,75,138.83"
+  }
+ ],
+ "fd16_064": [
+  {
+   "field": "last4",
+   "printed": "72098380735911"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "₹ 13,00,000"
+  },
+  {
+   "field": "start_on",
+   "printed": "29 September 2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "29 December 2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "₹ 13,11,317.12"
+  }
+ ],
+ "fd16_065": [
+  {
+   "field": "last4",
+   "printed": "xxxx-xxxx-3947"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Rs 4,04,000/-"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "7.05 %"
+  },
+  {
+   "field": "start_on",
+   "printed": "05/12/2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "04/06/2027"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "Rs 4,18,123.95"
+  }
+ ],
+ "fd16_066": [
+  {
+   "field": "last4",
+   "printed": "TD2317941559"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "AED 38,523.58"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "5% per annum"
+  },
+  {
+   "field": "start_on",
+   "printed": "02.12.2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "AED 40,923.95"
+  }
+ ],
+ "fd16_067": [
+  {
+   "field": "last4",
+   "printed": "4439868856423"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "USD 195,849"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "3.75% p.a."
+  },
+  {
+   "field": "start_on",
+   "printed": "15-DEC-2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "15-DEC-2031"
+  }
+ ],
+ "fd16_068": [
+  {
+   "field": "last4",
+   "printed": "109-804631-9719"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "AED 395,000.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "4.10% p.a."
+  },
+  {
+   "field": "start_on",
+   "printed": "18 Sep 2025"
+  },
+  {
+   "field": "matures_on",
+   "printed": "6 Dec 2026"
+  }
+ ],
+ "fd16_069": [
+  {
+   "field": "last4",
+   "printed": "5063641281097"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "AED212,930.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "4.10 %"
+  },
+  {
+   "field": "start_on",
+   "printed": "19th December 2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "19th January 2028"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "AED222,401.59"
+  }
+ ],
+ "fd16_070": [
+  {
+   "field": "last4",
+   "printed": "911577162567"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "INR 53,000"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "9.250%"
+  },
+  {
+   "field": "start_on",
+   "printed": "2026-11-04"
+  }
+ ],
+ "fd16_071": [
+  {
+   "field": "last4",
+   "printed": "•••• 1326"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Rs.1173000"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "8% per annum"
+  },
+  {
+   "field": "start_on",
+   "printed": "04Dec2026"
+  }
+ ],
+ "fd16_072": [
+  {
+   "field": "last4",
+   "printed": "18441582755820"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Rs 1,79,000"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "6.80%"
+  },
+  {
+   "field": "start_on",
+   "printed": "20/11/2024"
+  },
+  {
+   "field": "matures_on",
+   "printed": "20/11/2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "Rs 2,04,842.78"
+  }
+ ],
+ "fd16_073": [
+  {
+   "field": "last4",
+   "printed": "00872703188096"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "INR 1,50,000"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "9.00%"
+  },
+  {
+   "field": "start_on",
+   "printed": "15Nov2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "INR 1,71,402.92"
+  }
+ ],
+ "fd16_074": [
+  {
+   "field": "last4",
+   "printed": "4914931116873"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Dhs 139,000.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "3.25%"
+  },
+  {
+   "field": "start_on",
+   "printed": "December 2, 2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "August 28, 2029"
+  }
+ ],
+ "fd16_075": [
+  {
+   "field": "last4",
+   "printed": "XXXXXXXX3135"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "AED 394,601.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "2.50%"
+  },
+  {
+   "field": "matures_on",
+   "printed": "05/12/2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "AED 399,547.03"
+  }
+ ],
+ "fd16_076": [
+  {
+   "field": "last4",
+   "printed": "****9699"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Dh 345,000"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "3.50 %"
+  },
+  {
+   "field": "matures_on",
+   "printed": "09-SEP-2029"
+  }
+ ],
+ "fd16_077": [
+  {
+   "field": "last4",
+   "printed": "31772760226299"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "INR 2,92,000.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "7.05% p.a."
+  },
+  {
+   "field": "start_on",
+   "printed": "24th June 2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "INR 2,99,405.20"
+  }
+ ],
+ "fd16_078": [
+  {
+   "field": "last4",
+   "printed": "050626548410"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "8.500%"
+  },
+  {
+   "field": "matures_on",
+   "printed": "12 December 2026"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "Rs.1444038.20"
+  }
+ ],
+ "fd16_079": [
+  {
+   "field": "last4",
+   "printed": "xxxx-xxxx-6753"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "AED320,000.00"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "4.25% p.a."
+  },
+  {
+   "field": "start_on",
+   "printed": "22/11/2026"
+  },
+  {
+   "field": "matures_on",
+   "printed": "18/08/2029"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "AED357,260.27"
+  }
+ ],
+ "fd16_080": [
+  {
+   "field": "last4",
+   "printed": "xxxx-xxxx-7181"
+  },
+  {
+   "field": "principal_minor",
+   "printed": "Dhs 145,563"
+  },
+  {
+   "field": "rate_bps",
+   "printed": "4.50% p.a."
+  },
+  {
+   "field": "start_on",
+   "printed": "15-OCT-2025"
+  },
+  {
+   "field": "matures_on",
+   "printed": "02-JAN-2027"
+  },
+  {
+   "field": "maturity_amount_minor",
+   "printed": "Dhs 153,531.08"
+  }
+ ]
+}
