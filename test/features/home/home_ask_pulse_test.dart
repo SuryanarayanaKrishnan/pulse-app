@@ -9,8 +9,8 @@ import '../../qa/seed.dart';
 /// "Ask Pulse highlight please, AI is hidden" (#498, build 51, Home). Ask
 /// Pulse has its own full-width row on Home, with the AI sparkle and one
 /// line on what it is for, right under Review and on the first screen. It is not a second
-/// floating button, and free users still get the Plus page when they open
-/// it.
+/// floating button, and free users get a few questions when they open it
+/// (#730).
 void main() {
   Future<QaApp> open(
     WidgetTester tester, {
@@ -87,13 +87,15 @@ void main() {
     });
   }
 
-  testWidgets('a free user who opens it sees the Plus page', (tester) async {
+  testWidgets('a free user who opens it can ask at once', (tester) async {
     final app = await open(tester);
     await qaGuard(app, () async {
       await tester.tap(ask);
       await app.settle(3);
-      expect(find.byKey(const Key('assistant_needs_plus')), findsOneWidget);
-      expect(find.text('See Plus'), findsOneWidget);
+      // Three free questions first, the paid page after (#730).
+      expect(find.byKey(const Key('assistant_needs_plus')), findsNothing);
+      expect(find.byKey(const Key('assistant_input')), findsOneWidget);
+      expect(find.text('3 free questions left'), findsOneWidget);
     });
     await shutDown(tester);
   });

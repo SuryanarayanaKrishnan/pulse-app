@@ -22,7 +22,7 @@ class AnswerView extends StatelessWidget {
     this.checks = const [],
     this.elapsed,
     required this.onPick,
-    required this.onCorrect,
+    this.onCorrect,
   });
   final AnswerCard card;
 
@@ -30,7 +30,9 @@ class AnswerView extends StatelessWidget {
   final List<String> checks;
   final Duration? elapsed;
   final void Function(String) onPick;
-  final VoidCallback onCorrect;
+
+  /// Null where a correction could not be acted on (no model).
+  final VoidCallback? onCorrect;
 
   @override
   Widget build(BuildContext context) {
@@ -67,11 +69,12 @@ class AnswerView extends StatelessWidget {
           children: [
             for (final f in card.followUps.take(3))
               AnswerChip(f, followUp: true, onTap: () => onPick(f)),
-            AnswerChip(
-              'That’s not right',
-              icon: Icons.flag_outlined,
-              onTap: onCorrect,
-            ),
+            if (onCorrect != null)
+              AnswerChip(
+                'That’s not right',
+                icon: Icons.flag_outlined,
+                onTap: onCorrect!,
+              ),
           ],
         ),
       ],
