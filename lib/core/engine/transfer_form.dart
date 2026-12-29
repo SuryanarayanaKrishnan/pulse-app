@@ -59,7 +59,7 @@ final _amount = RegExp(
   caseSensitive: false,
 );
 final _done = RegExp(
-  r'\b(?:was|is|has been|have been) (?:processed |completed |executed |initiated )?success(?:ful(?:ly)?)?\b|\b(?:processed|completed|executed|initiated) successfully\b|\bsuccessfully (?:processed|completed|executed|initiated|sent)\b|\bended with success\b|\bstatus\s*:?\s*(?:success(?:ful)?|completed|processed|executed|initiated)\b',
+  r'\b(?:was|is|has been|have been) (?:processed |completed |executed |initiated )?success(?:ful(?:ly)?)?\b|\b(?:processed|completed|executed|initiated) successfully\b|\bsuccessfully (?:processed|completed|executed|initiated|sent)\b|\btransfer (?:is|was|has been) completed?\b|\bended with success\b|\bstatus\s*:?\s*(?:success(?:ful)?|completed|processed|executed|initiated)\b',
   caseSensitive: false,
 );
 final _undone = RegExp(
@@ -141,6 +141,13 @@ final _booked = RegExp(
   caseSensitive: false,
 );
 
+/// "Amount: AED 2,800.00 Debited from: XXXX8163 Paid to: LEENA DEMO": laid out
+/// field by field, so it is the confirmation, though it says "debited".
+final _askedAsForm = RegExp(
+  r'^(?=[\s\S]*\bamount(?: (?:debited|remitted|sent))?\s*:\s*[A-Z]{3} ?\d)(?=[\s\S]*\b(?:beneficiary|paid to|payee|recipient)(?: name)?\s*:\s*[A-Za-z])(?=[\s\S]*\b(?:transfer|remittance|payment)\b)',
+  caseSensitive: false,
+);
+
 /// A bank often tells one transfer twice by the same channel: first what the
 /// person asked for, then the account's own debit minutes or hours later.
 enum MoveNotice {
@@ -158,7 +165,9 @@ enum MoveNotice {
   MoveNotice get other => this == request ? alert : request;
 
   static MoveNotice? of(String text) =>
-      parseTransferForm(text) != null || paidCardDigits(text) != null
+      parseTransferForm(text) != null ||
+          paidCardDigits(text) != null ||
+          _askedAsForm.hasMatch(text)
       ? request
       : _booked.hasMatch(text)
       ? alert

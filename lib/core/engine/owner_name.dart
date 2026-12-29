@@ -23,21 +23,29 @@ List<String> _words(String s) => [
 /// "Dear OSCAR LINDQVIST," as "oscar lindqvist". One word alone, or a word for
 /// anybody, is no name.
 String? greetedName(String text) {
-  final m = _greeting.firstMatch(text.replaceAll(RegExp(r'\s+'), ' '));
+  final flat = text.replaceAll(RegExp(r'\s+'), ' ');
+  final m = _yourself.firstMatch(flat) ?? _greeting.firstMatch(flat);
   if (m == null) return null;
   final w = _words(m.namedGroup('n')!);
   if (w.length < 2 || w.length > 5 || w.any(_nobody.contains)) return null;
   return w.join(' ');
 }
 
+/// "You're sending 60,725.00 INR to NOOR TESTA (yourself)": a remittance firm
+/// names the person outright.
+final _yourself = RegExp(
+  r'\bto (?<n>[A-Za-z][A-Za-z .\x27\-]{4,40}?) \((?:yourself|you|self)\)',
+  caseSensitive: false,
+);
+
 /// What stands before the name at the other end: "transfer to", "NEFT Cr-SBIN-",
 /// "INWARD UAEFTS".
 final _otherEnd = RegExp(
-  r'(?:\b(?:to|from|by|via|beneficiary|beneficiary name|payee|sender|remitter|info|trf|transfer|remittance|rem|uaefts|ipp|aani|swift|neft|rtgs|imps|upi|inward|outward|desc|description|details|narration|remarks)\b|/|-\d*)[^.!?]{0,45}$',
+  r'(?:\b(?:to|from|by|via|beneficiary|beneficiary name|payee|sender|remitter|recipient|info|trf|transfer|remittance|rem|uaefts|ipp|aani|swift|neft|rtgs|imps|upi|inward|outward|desc|description|details|narration|remarks)\b|/|-\d*)[^.!?]{0,45}$',
   caseSensitive: false,
 );
 final _justAName = RegExp(
-  r'\b(?:dear|hi|hello|mr|mrs|ms|dr|account name|customer name|name|cardholder|statement of)\b[\s.:]*$',
+  r'\b(?:dear|hi|hello|mr|mrs|ms|dr|account name|customer name|(?<!\b(?:beneficiary|payee|recipient|sender|remitter)(?:\x27s)? )name|cardholder|statement of)\b[\s.:]*$',
   caseSensitive: false,
 );
 
@@ -46,8 +54,13 @@ bool otherEndIs(String text, String owner) {
   final w = _words(owner);
   if (w.length < 2) return false;
   final t = text.replaceAll(RegExp(r'\s+'), ' ');
+  // Banks print the surname first as often as last.
+  final orders = [
+    w,
+    if (w.length == 2) [w[1], w[0]] else [w.last, ...w.take(w.length - 1)],
+  ];
   final re = RegExp(
-    '(?<![A-Za-z])${w.join('[ .\\-]+(?:[A-Za-z]\\.?[ ]+)?')}(?![A-Za-z])',
+    '(?<![A-Za-z])(?:${[for (final o in orders) o.join('[ .\\-]+(?:[A-Za-z]\\.?[ ]+)?')].join('|')})(?![A-Za-z])',
     caseSensitive: false,
   );
   return re.allMatches(t).any((m) {

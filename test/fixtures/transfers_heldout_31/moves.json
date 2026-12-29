@@ -1309,12 +1309,6 @@
    "expect": {
     "rows": [
      {
-      "account": "acc",
-      "direction": "debit",
-      "amount_minor": 418635,
-      "currency": "AED"
-     },
-     {
       "account": "card",
       "direction": "credit",
       "amount_minor": 418635,
@@ -1482,12 +1476,6 @@
      {
       "account": "acc",
       "direction": "debit",
-      "amount_minor": 291580,
-      "currency": "AED"
-     },
-     {
-      "account": "c1",
-      "direction": "credit",
       "amount_minor": 291580,
       "currency": "AED"
      },

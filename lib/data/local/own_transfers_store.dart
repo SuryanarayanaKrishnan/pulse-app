@@ -78,6 +78,23 @@ Future<void> learnOwnerName(PulseDatabase db, String text) async {
   final all = await ownerNames(db);
   if (all.contains(name)) return;
   await db.putSetting(_ownerKey, jsonEncode([name, ...all].take(4).toList()));
+  // A mailbox read newest first meets the name after some of the transfers.
+  final told =
+      await (db.select(db.rawIngests)..where(
+            (r) =>
+                r.transactionId.isNotNull() &
+                r.payload.like('%${name.split(' ').last}%'),
+          ))
+          .get();
+  for (final r in told) {
+    final said = '${(jsonDecode(r.payload) as Map)['raw_text'] ?? ''}';
+    if (!otherEndIs(said, name)) continue;
+    final t = await (db.select(
+      db.transactions,
+    )..where((t) => t.id.equals(r.transactionId!))).getSingleOrNull();
+    if (t == null || t.reviewed) continue;
+    await detectOwnTransfer(db, t.id, text: said);
+  }
 }
 
 /// Looks at the stored line [txId] and, when it is money moving between the

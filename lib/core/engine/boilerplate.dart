@@ -10,7 +10,7 @@ final _boiler = RegExp(
   r'\bwill never (?:ask|call|request|contact|send)\b|\bnever (?:ask|asks|request)\b|^(?:important|security tip|reminder|note|tip|please note)?\s*[:\-]?\s*(?:never|do not|don.t|please (?:do not|never)|kindly do not) (?:ever )?(?:share|disclose|reveal|click|reply|respond|open)\b'
   r'|\b(?:always type (?:our|the)|type our web address|links in unexpected|suspicious (?:messages?|e-?mails?|calls?|activity)|asking for your (?:banking|card|account)|banking details, hang up)\b'
   // Legal and postal lines.
-  r'|\bthis (?:e-?mail|message)(?: and any| was| is|,)|\bin(?:formation)? contained in this\b|\b(?:in error|intended (?:solely|only)|confidential)\b|\bunauthori[sz]ed (?:copying|use|disclosure|access)\b|\baccepts? no (?:liability|responsibility)\b|\bstrictly prohibited\b|\bviruses\b|\b(?:automated|system.generated|auto.generated)\b|\b(?:replies to this|this mailbox|unmonitored|not monitored)\b'
+  r'|\bthis (?:e-?mail|message)(?: and any| was| is|,)|\bin(?:formation)? contained in this\b|\b(?:in error|intended (?:solely|only)|confidential)\b|\bunauthori[sz]ed (?:copying|use|disclosure|access)\b|\baccepts? no (?:liability|responsibility)\b|\bstrictly prohibited\b|\bviruses\b|\b(?:automated|automatically generated|system.generated|auto.generated)\b|\b(?:replies to this|this mailbox|unmonitored|not monitored)\b'
   r'|\b(?:licen[sc]ed|regulated) (?:and regulated )?by\b|\ball rights reserved\b|\bcopyright\b|©|\bregistered office\b|\bp\.? ?o\.? box\b|\bterms (?:and|&) conditions\b'
   // What to do if something is wrong.
   r'|^if (?:you (?:did not|didn.t|do not|don.t|have not|haven.t|have any|need|receive|recogni[sz]e|suspect|believe|think|wish|would like|no longer)|this (?:was|is|wasn)|the)\b(?![\s\S]*\b(?:will|would) (?:be )?(?:credit|debit|charg|deduct))'
@@ -30,7 +30,7 @@ final _split = RegExp(
 /// Where such a line starts with no full stop before it: "Receipt No. :
 /// 6650921 Regards, ... Important: never share".
 final _runsOn = RegExp(
-  r'\s+(?=(?:(?:Kind |Best |Warm )?[Rr]egards,|Important\s*:|Security (?:tip|advice)\s*:|This is an? (?:automated|system)|This e-?mail (?:and|is|was)|For (?:assistance|queries|enquiries|help),|Replies to this|The amount in UAE|If you (?:did not|do not|have any|recogni)))|(?<=[\u0600-\u06FF\d])\s+(?=Dear [A-Z])',
+  r'\s+(?=(?:(?:Kind |Best |Warm )?[Rr]egards,|Important\s*:|Security (?:tip|advice)\s*:|This is an? (?:automat|system)|This e-?mail (?:and|is|was)|For (?:assistance|queries|enquiries|help),|Replies to this|The amount in UAE|If you (?:did not|do not|have any|recogni)))|(?<=[\u0600-\u06FF\d])\s+(?=Dear [A-Z])',
 );
 final _ended = RegExp(r'[.!?:,]$');
 final _onlyArabic = RegExp('^[^A-Za-z]*[\u0600-\u06FF][^A-Za-z]*\$');

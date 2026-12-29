@@ -161,13 +161,27 @@ class OwnTransferNotice {
     required this.currency,
     required this.fromDigits,
     required this.toDigits,
+    this.arrivedMinor,
+    this.arrivedCurrency,
   });
   final int amountMinor;
   final String currency, fromDigits, toDigits;
+
+  /// What reached the other account when it is in another currency.
+  final int? arrivedMinor;
+  final String? arrivedCurrency;
 }
 
+/// "Your transfer between your own accounts was successful. From: XXXX7719
+/// (AED) Amount debited: AED 7,350.00 To: XXXX7727 (USD) Amount credited: USD
+/// 2,000.00".
+final _bothAmounts = RegExp(
+  r'\bbetween your (?:own )?accounts\b[\s\S]*?\bfrom\s*:?\s[^:]{0,24}?(?<f>\d{4})(?![\dXx*])[\s\S]{0,40}?\bamount debited\s*:\s*(?<c>[A-Z]{3}) ?(?<a>\d[\d,]*\.\d\d)[\s\S]{0,20}?\bto\s*:?\s[^:]{0,24}?(?<t>\d{4})(?![\dXx*])[\s\S]{0,40}?\bamount credited\s*:\s*(?<c2>[A-Z]{3}) ?(?<a2>\d[\d,]*\.\d\d)',
+  caseSensitive: false,
+);
+
 final _bothOwn = RegExp(
-  r'\bfrom\s+(?:your\s+)?(?<f>[^.;]{0,60}?\d{3,4})(?!\d)\s*,?\s*to\s+your\s+(?<t>[^.;]{0,60}?\d{3,4})(?!\d)'
+  r'\bfrom\s+(?:your\s+)?(?<f>[^.;]{0,60}?\d{3,4})(?![\dXx*])\s*,?\s*to\s+your\s+(?<t>[^.;]{0,60}?\d{3,4})(?![\dXx*])'
   r'|\bbetween\s+your\s+(?:own\s+)?(?<f2>[^.;]{0,50}?\d{3,4})(?!\d)\s+and\s+(?<t2>[^.;]{0,50}?\d{3,4})(?!\d)',
   caseSensitive: false,
 );
@@ -188,6 +202,17 @@ final _notDone = RegExp(
 /// the person's, neither of them a card, with one amount.
 OwnTransferNotice? parseOwnTransferNotice(String text) {
   final t = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  final two = _bothAmounts.firstMatch(t);
+  if (two != null && _done.hasMatch(t) && !_notDone.hasMatch(t)) {
+    return OwnTransferNotice(
+      amountMinor: parseMinorUnits(two.namedGroup('a')!)!,
+      currency: two.namedGroup('c')!.toUpperCase(),
+      fromDigits: two.namedGroup('f')!,
+      toDigits: two.namedGroup('t')!,
+      arrivedMinor: parseMinorUnits(two.namedGroup('a2')!),
+      arrivedCurrency: two.namedGroup('c2')!.toUpperCase(),
+    );
+  }
   final m = _bothOwn.firstMatch(t);
   if (m == null || !_done.hasMatch(t) || _notDone.hasMatch(t)) return null;
   final f = m.namedGroup('f') ?? m.namedGroup('f2')!;

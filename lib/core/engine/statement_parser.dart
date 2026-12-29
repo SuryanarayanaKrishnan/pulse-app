@@ -131,7 +131,7 @@ final _iban = RegExp(
   caseSensitive: false,
 );
 final _ccyLabel = RegExp(
-  r'(?:account |statement )?currency[:\s]+([A-Z]{3})\b',
+  r'(?<!foreign )(?:account |statement )?currency[:\s]+([A-Z]{3})\b',
   caseSensitive: false,
 );
 final _period = RegExp(
@@ -1495,6 +1495,15 @@ ParsedStatement? parseStatement(
 /// Rows dated "Nov 30, 2026", "15 Jan '26" or "03Mar26" as "30 Nov 2026", and
 /// "MAY19", "04MAY" or "October 1" as "19 MAY".
 String _plainDates(String text) => text
+    // "01/Apr/2026", but not the head of a Sharjah Islamic card summary.
+    .replaceAllMapped(
+      RegExp(
+        '(?<=^[ \\t]*(?:\\d{1,2}/$_month/\\d{2,4}[ \\t]+)?)(\\d{1,2})/($_month)/(\\d{2,4})(?=[ \\t]+(?!\\d{4,6}X))',
+        caseSensitive: false,
+        multiLine: true,
+      ),
+      (m) => '${m[1]!.padLeft(2, '0')} ${m[2]} ${m[3]}',
+    )
     .replaceAllMapped(
       RegExp(
         '(?<=\\S[ \\t]*)\\b($_month) (\\d{1,2}), (\\d{4})\\b',
@@ -1513,11 +1522,12 @@ String _plainDates(String text) => text
     )
     .replaceAllMapped(
       RegExp(
-        '^([ \\t]*)(\\d{2})($_month)(?=[ \\t]{2,}\\S)',
+        '^([ \\t]*)(\\d{2})($_month)(?:([ \\t]{2,})(\\d{2})($_month))?(?=[ \\t]{2,}\\S)',
         caseSensitive: false,
         multiLine: true,
       ),
-      (m) => '${m[1]}${m[2]} ${m[3]}',
+      (m) =>
+          '${m[1]}${m[2]} ${m[3]}${m[4] == null ? '' : '${m[4]}${m[5]} ${m[6]}'}',
     )
     .replaceAllMapped(
       RegExp(
@@ -1559,14 +1569,16 @@ String _purchaseDayOnly(String text) {
     final t = b == null ? null : made.allMatches(lines[i], b.end).firstOrNull;
     if (b == null || t == null || t.start - b.end > 16) continue;
     // "Date  Value Date  Transaction details" is the other way round.
-    if (day.hasMatch(lines[i].substring(0, b.start))) return text;
+    final before = lines[i].substring(0, b.start);
+    if (day.hasMatch(before) || made.hasMatch(before)) return text;
     final next = i + 1 < lines.length ? lines[i + 1] : '';
     if (day.allMatches('${lines[i]} $next').length < 2) continue;
     swap = true;
   }
   if (!swap) return text;
+  const one = '(?:$lineDate|\\d{1,2}[ \\-]$_month(?![ \\-]\\d))';
   final two = RegExp(
-    '^(\\s*(?:\\d{1,4}\\s+)?)($lineDate)(\\s+)($lineDate)(?=\\s)',
+    '^(\\s*(?:\\d{1,4}\\s+)?)($one)(\\s+)($one)(?=\\s)',
     caseSensitive: false,
   );
   return [
@@ -1585,14 +1597,16 @@ final _bookedFirst = RegExp(
 
 /// A hotel's folio, a fund's units: lists of dated amounts on no bank account.
 final _notABank = RegExp(
-  r'\b(?:guest folio|folio no\b|registration no\b[^\n]*\bguest\b|tax invoice|unit balance|nav on|proforma|quotation)\b',
+  r'\b(?:guest folio|folio no\b|registration no\b[^\n]*\bguest\b|tax invoice|unit balance|nav on|itinerary|booking id|inpatient|outpatient|patient name|final bill|proforma|quotation)\b',
   caseSensitive: false,
 );
 
 /// A loan's repayment table: instalments with their principal and interest,
 /// none of them paid. Not a statement, whatever the page is called.
 bool _isSchedule(String text) =>
-    _notABank.hasMatch(text.split('\n').take(18).join('\n')) ||
+    _notABank.hasMatch(
+      text.split('\n').take(18).where((l) => !_datedRow.hasMatch(l)).join('\n'),
+    ) ||
     // "Premium due date   Base premium   GST   Total premium".
     RegExp(
       r'^\s*(?:premium|instal?l?ment|emi|rent|fee) due (?:date|on)\b[^\n]*\b(?:premium|instal?l?ment|emi|rent|fee|amount)\b',
@@ -1732,7 +1746,7 @@ String? _headingDigits(String text) {
 }
 
 final _dayMonthRow = RegExp(
-  '^(\\s*)(\\d{1,2}[ \\-]$_month)(?:\\s+(\\d{1,2}[ \\-]$_month))?(?=\\s+[^\\d\\s,]|\\s*\\||\\s+\\d{6,}\\s)',
+  '^(\\s*)(\\d{1,2}[ \\-]$_month)(?:\\s+(\\d{1,2}[ \\-]$_month))?(?=\\s+[^\\d\\s,]|\\s*\\||\\s+\\d{6,}\\s|\\s{2,}\\d+[\\-&A-Za-z]*[A-Za-z])',
   caseSensitive: false,
 );
 
@@ -1861,7 +1875,7 @@ String _spellMarkers(String text) {
     RegExp(r'(\s)- (?=[\d,]+\.\d{2}\s*$)', multiLine: true),
     (m) => '${m[1]}-',
   );
-  final re = RegExp(r'(\d\.\d{2}) ([DC])[ \t]*$', multiLine: true);
+  final re = RegExp(r'(\d\.\d{2}) {1,3}([DC])[ \t]*$', multiLine: true);
   if (re.allMatches(text).length < 2) return text;
   return text.replaceAllMapped(re, (m) => '${m[1]} ${m[2]}R');
 }

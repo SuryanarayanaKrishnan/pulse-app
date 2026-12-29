@@ -108,6 +108,27 @@ void main() {
     expect(saysCameBack('Refund of AED 230.00 credited'), isFalse);
   });
 
+  test('one message about both accounts, two currencies', () {
+    final n = parseOwnTransferNotice(
+      'Your transfer between your own accounts was successful. From: '
+      '101XXXXXX7719 (AED) Amount debited: AED 735.00 To: 101XXXXXX7727 (USD) '
+      'Amount credited: USD 200.00 Exchange rate: 1 USD = 3.6750 AED',
+    )!;
+    expect((n.fromDigits, n.amountMinor, n.currency), ('7719', 73500, 'AED'));
+    expect(
+      (n.toDigits, n.arrivedMinor, n.arrivedCurrency),
+      ('7727', 20000, 'USD'),
+    );
+  });
+
+  test('a name either way round, and one a firm calls "yourself"', () {
+    expect(otherEndIs('credited from TESTA NOOR', 'noor testa'), isTrue);
+    expect(
+      greetedName('You are sending 500.00 INR to NOOR TESTA (yourself).'),
+      'noor testa',
+    );
+  });
+
   group('card statements by their totals', () {
     test('a box beside the rows does not lend its figures', () {
       final rows = cardRowsByTotals('''

@@ -14,6 +14,7 @@ const returnedWindow = Duration(days: 14);
 
 final _returned = RegExp(
   r'\b(?:transfer|payment|remittance|funds?)\b[\s\S]{0,220}?\b(?:returned|rejected|could not be applied)\b[\s\S]{0,220}?\bcredited\b'
+  r'|\b(?:transfer|payment|remittance)\b[\s\S]{0,220}?\breturned to your (?:account|a/c)\b'
   r'|\bcredited\b[\s\S]{0,120}?\b(?:returned|rejected) (?:transfer|payment|remittance|by the beneficiary)\b',
   caseSensitive: false,
 );

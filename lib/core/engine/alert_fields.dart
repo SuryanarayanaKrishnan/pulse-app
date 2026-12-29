@@ -140,8 +140,8 @@ final _wentOut = RegExp(
 final _surelyIn = RegExp(
   r'^\s*credit (?:alert|notification|advice)\b|^\s*credit\s*:\s*[a-z]{3} ?\d|\ba credit of [a-z]{3} ?[\d,.]+ (?:was|has|is)\b'
   r'|\bis (?:now )?in your (?:[\w&]+ ){0,4}(?:account|a/c)\b|\byour\b[^.]{0,40}?\b(?:account|a/c)\b[^.]{0,24}? received [a-z]{3} ?\d'
-  r'|\bwe(?:[\x27’]ve| have) credited\b|\bcredited back to your\b'
-  r'|\bthank you for your payment of (?:[a-z]{3}|rs\.?) ?[\d,.]+ (?:to|towards|for)\b(?![^.]*\bfrom\b)[^.]{0,40}?\bcard\b',
+  r'|\bwe(?:[\x27’]ve| have) credited\b|\bcredited back to your\b|\b(?:was|has been) returned to your (?:account|a/c)\b'
+  r'|\bthank you for (?:your|the) payment of (?:[a-z]{3}|rs\.?) ?[\d,.]+ (?:to|towards|for)\b(?![^.]*\bfrom\b)[^.]{0,40}?\bcard\b',
   caseSensitive: false,
 );
 

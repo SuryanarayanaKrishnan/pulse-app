@@ -12,7 +12,8 @@ import '../../core/engine/dedupe.dart';
 import '../../core/engine/habit_model.dart';
 import '../../core/engine/holds.dart';
 import '../../core/engine/account_digits.dart';
-import '../../core/engine/indian_banks.dart' show indianBankNamed;
+import '../../core/engine/indian_banks.dart'
+    show indianBankFromSender, indianBankNamed;
 import '../../core/engine/institutions.dart';
 import '../../core/engine/mail_detector.dart' show descriptorAliasesFor;
 import '../../core/engine/receipts/receipt_booking.dart';
@@ -29,6 +30,7 @@ import '../../core/engine/salary.dart';
 import '../../core/engine/sms_parser.dart';
 import '../../core/engine/superapps.dart';
 import '../../core/engine/transfer_form.dart';
+import '../../core/engine/transfer_match.dart' show namesBank;
 import '../../core/engine/types.dart';
 import '../../core/engine/unread_message.dart';
 import 'card_cycles.dart';
@@ -212,6 +214,13 @@ final _refundWords = RegExp(
   r'\b(refund(?:ed)?|reversal|reversed|returned to your card)\b',
   caseSensitive: false,
 );
+
+/// Firms that send money abroad greet the person by name too.
+final _moneyFirm = RegExp(
+  r'@(?:[\w\-]+\.)*(?:wise|remitly|westernunion|alansariexchange|luluexchange|luluone)\.',
+  caseSensitive: false,
+);
+
 bool looksLikeRefund(String text) => _refundWords.hasMatch(text);
 
 class RewardOutcome {
@@ -349,12 +358,15 @@ class IngestPipeline {
     if (input.fields == null &&
         input.sender != null &&
         (bankFromEmailSender(input.sender) != null ||
+            indianBankFromSender(input.sender) != null ||
+            _moneyFirm.hasMatch(input.sender!) ||
             institutions.fromSender(input.sender!) != null)) {
       await learnOwnerName(db, text);
     }
     // One message about both of the person's own accounts (#704).
     if (input.fields == null) {
-      final own = parseOwnTransferNotice(text);
+      final own =
+          parseOwnTransferNotice(text) ?? await _formBetweenOwn(input, text);
       if (own != null) {
         final done = await _ingestOwnTransfer(input, own, text);
         if (done != null) return done;
@@ -456,6 +468,42 @@ class IngestPipeline {
   /// Books both sides of a transfer the bank told in one message, on the
   /// accounts that are in Pulse. Null when neither is: the message is then
   /// left out as before, so nobody gets accounts they never added.
+  /// A confirmation form whose two ends are both bank accounts the person has
+  /// here ("From account: ***5038 To account: ***4821 Beneficiary bank: Liv"):
+  /// one message about both. The other bank's own message, if it writes, is
+  /// the same credit told again.
+  Future<OwnTransferNotice?> _formBetweenOwn(
+    IngestInput input,
+    String text,
+  ) async {
+    final f = parseTransferForm(text);
+    if (f == null || f.toCard || f.fromDigits == f.toDigits) return null;
+    // What arrives in another currency is not on the form for certain.
+    if (sendsAbroad(text)) return null;
+    final accounts = await (db.select(
+      db.accounts,
+    )..where((a) => a.deletedAt.isNull() & a.type.equals('bank'))).get();
+    AccountRow? at(String digits) {
+      final hit = accounts.where((a) => a.last4 == digits).toList();
+      return hit.length == 1 ? hit.single : null;
+    }
+
+    final from = at(f.fromDigits), to = at(f.toDigits);
+    if (from == null || to == null) return null;
+    if (from.currency != f.currency || to.currency != f.currency) return null;
+    // Digits alone can be a stranger's: the name or the bank has to agree.
+    final same = from.institution == to.institution;
+    if (!sentToOwnName(text) && !same && !namesBank(text, to.institution)) {
+      return null;
+    }
+    return OwnTransferNotice(
+      amountMinor: f.amountMinor,
+      currency: f.currency,
+      fromDigits: f.fromDigits,
+      toDigits: f.toDigits,
+    );
+  }
+
   Future<IngestOutcome?> _ingestOwnTransfer(
     IngestInput input,
     OwnTransferNotice n,
@@ -471,8 +519,12 @@ class IngestPipeline {
             : institutions.fromSender(input.sender!) ??
                   bankFromEmailSender(input.sender));
     ParsedTransaction side(String digits, Direction d) => ParsedTransaction(
-      amountMinor: n.amountMinor,
-      currency: n.currency,
+      amountMinor: d == Direction.credit
+          ? n.arrivedMinor ?? n.amountMinor
+          : n.amountMinor,
+      currency: d == Direction.credit
+          ? n.arrivedCurrency ?? n.currency
+          : n.currency,
       direction: d,
       merchantRaw: d == Direction.debit
           ? 'Transfer to own account'

@@ -99,7 +99,7 @@ List<CardRow>? cardRowsByTotals(String text) {
   final rows = <_Row>[];
   final spent = <int>{}, paid = <int>{}, before = <int>{}, after = <int>{};
   CalDate? day;
-  var labels = '';
+  var labels = '', fresh = false;
   for (final line in text.replaceAll('|', ' ').split('\n')) {
     if (line.trim().isEmpty) continue;
     final heading = _dayHeading.firstMatch(line);
@@ -144,9 +144,14 @@ List<CardRow>? cardRowsByTotals(String text) {
     }
     // A total under its label, or beside it.
     if (figs.isEmpty) {
-      if (RegExp('[A-Za-z]{3}').hasMatch(line)) labels = line;
+      // Labels can run over two lines.
+      if (RegExp('[A-Za-z]{3}').hasMatch(line)) {
+        labels = fresh ? '$labels $line' : line;
+        fresh = true;
+      }
       continue;
     }
+    fresh = false;
     var from = 0;
     for (final f in figs) {
       // The words just before the figure, or else all there are.
