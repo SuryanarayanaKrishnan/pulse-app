@@ -1024,7 +1024,11 @@ class _Reader {
 
   /// What [top] becomes when plain words speak against it; null when the
   /// sentence is not for the app at all.
-  VoiceSense? meant(VoiceSense top) {
+  VoiceSense? meant(VoiceSense heard) {
+    // "Paid 89 on my Mashreq card at noon": the card paid the shop.
+    final top = heard == VoiceSense.bill && _cardAtShop()
+        ? VoiceSense.expense
+        : heard;
     final saves = _money.contains(top);
     if (!saves &&
         const {VoiceSense.correct, VoiceSense.ask}.contains(top) &&
@@ -1133,6 +1137,31 @@ class _Reader {
 
   static final _mayI = RegExp(
     r' (can|could|should) (i|we) (?!(please )?(log|add|record|note|put|set|have|tell|say|split|pay ))',
+  );
+
+  /// An amount, "on my … card" and then "at" a shop, with no word of a bill.
+  bool _cardAtShop() {
+    if (s.of(VoiceUnitKind.number).isEmpty || _billWord.hasMatch(_said)) {
+      return false;
+    }
+    final card = units.lastIndexWhere(
+      (u) => u.has(VoiceUnitKind.cardWord) || u.has(VoiceUnitKind.card),
+    );
+    if (card < 0) return false;
+    final by = units
+        .sublist(card > 4 ? card - 4 : 0, card)
+        .any((u) => const {'on', 'with', 'using', 'by'}.contains(u.text));
+    if (!by) return false;
+    for (var i = card + 1; i + 1 < units.length; i++) {
+      if (units[i].text == 'at' && units[i + 1].has(VoiceUnitKind.shop)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  static final _billWord = RegExp(
+    r' (bills?|dues?|statements?|outstanding|balance|minimum|debt|loan|emi|off|full) ',
   );
   static final _cardPaid = RegExp(
     r' card (is |was |has been |bill |ka bill )?(fully )?(paid|settled|cleared) ',

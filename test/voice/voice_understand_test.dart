@@ -306,4 +306,39 @@ void main() {
       expect(d.splitWith, ['KP']);
     }
   });
+
+  test('a card that pays a shop is a payment there, not a card bill', () {
+    for (final said in [
+      'PAID EIGHTY-NINE DURAMS ON MY MASHWORK CARD AT NOON AND',
+      'paid 89 dirhams on my mashreq card at noon',
+      'paid 89 dirhams with my mashreq card at noon',
+    ]) {
+      final c = hear(said);
+      expect(c.intent, VoiceIntent.log, reason: said);
+      expect(c.drafts.single.merchant, 'Noon', reason: said);
+      expect(c.drafts.single.amount, 89, reason: said);
+    }
+    for (final said in [
+      'paid 500 to my mashreq card',
+      'paid 2000 on my mashreq card bill',
+      'paid my mashreq card bill at noon',
+    ]) {
+      expect(hear(said).intent, VoiceIntent.payCardBill, reason: said);
+    }
+  });
+
+  test('Carrefour, as the recogniser wrote it on a phone', () {
+    final d = bestVoiceReading(
+      const [
+        'ONE FIFTY AT GEREFUR IN',
+        'ONE FIFTY AT GEREFUR ONE',
+        'ONE FIFTY AT GUARRAFUR ONE',
+        'ONE FIFTY AT GEIRAFUR',
+      ],
+      ctx,
+      model: model,
+    ).drafts.single;
+    expect(d.merchant, 'Carrefour');
+    expect(d.amount, 150);
+  });
 }
