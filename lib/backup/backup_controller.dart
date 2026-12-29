@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthException, StorageException;
 
 import '../core/analytics/analytics.dart';
+import '../core/network/connection_errors.dart';
 import '../capture/kv_store.dart';
 import '../data/local/database.dart';
 import 'archive_file.dart';
@@ -73,9 +74,7 @@ class BackupAlreadyExists implements Exception {
       reason: 'wrong_passphrase',
     );
   }
-  if (e is SocketException ||
-      e is TimeoutException ||
-      e.runtimeType.toString().contains('ClientException')) {
+  if (isConnectionProblem(e)) {
     return (
       message: 'No connection right now. We will try again on Wi-Fi.',
       reason: 'offline',

@@ -1079,7 +1079,7 @@ final SmsParser mashreqParser = SmsParser(
     ),
     tpl(r'{AMT} spent using mashreq (?:credit|debit) card {L4} at {M}'),
     tpl(r'{AMT} is credited to your account {L4}', _cr),
-    // Card alerts by email: "Your Mashreq Cashback Card ending with 9333 was used for a purchase of
+    // Card alerts by email: "Your Mashreq Cashback Card ending with 7302 was used for a purchase of
     // EUR .93 at ORACLE IRELAND 3531 IE on 25-NOV-2026". Foreign amounts stay in their currency.
     tpl(r'card ending (?:with )?{L4} was used for a purchase of {AMT} at {M}'),
     // Mashreq NEO account emails ("Transaction notification on your Mashreq NEO Account").

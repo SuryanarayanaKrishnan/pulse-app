@@ -20,10 +20,10 @@ const neoA2A =
     'Your AC No: XXXXXXXX1262 is credited with AED 125.00 as Account to Account Transfer. Login to Online Banking for details.';
 const card =
     'Dear Customer, Thank you for banking with Mashreq Bank. Please note the details of a recent transaction on '
-    'your Mashreq Card. Your Mashreq Cashback Card ending with 9333 was used for a purchase of EUR .93 at '
+    'your Mashreq Card. Your Mashreq Cashback Card ending with 7302 was used for a purchase of EUR .93 at '
     'ORACLE IRELAND 35318033509 IE on 25-NOV-2026 05:01 PM. Available limit is AED 32,596.10 This is a system generated alert.';
 const cardAed =
-    'Your Mashreq Cashback Card ending with 9333 was used for a purchase of AED 56.50 at CARREFOUR MOE on 25-NOV-2026 05:01 PM. '
+    'Your Mashreq Cashback Card ending with 7302 was used for a purchase of AED 56.50 at CARREFOUR MOE on 25-NOV-2026 05:01 PM. '
     'Available limit is AED 32,596.10';
 
 void main() {
@@ -69,7 +69,7 @@ void main() {
     final x = p(card)!;
     expect(
       (x.amountMinor, x.currency, x.direction, x.last4),
-      (93, 'EUR', Direction.debit, '9333'),
+      (93, 'EUR', Direction.debit, '7302'),
     );
     expect(x.merchantRaw, startsWith('ORACLE IRELAND'));
     final y = p(cardAed)!;
@@ -82,7 +82,7 @@ void main() {
   test('promotions, surveys, card-viewed notices and statements are not transactions', () {
     for (final t in [
       'Get up to 40% off on noon Food with your Mashreq Credit Card Dear Customer, More savings, more reasons to order from noon Food.',
-      'Your credit card details were viewed successfully Dear SURYANARAYANA KRISHNAN, You have successfully viewed your credit card details on your Mashreq Mobile Banking App for the card ending with ****9333',
+      'Your credit card details were viewed successfully Dear SAMPLE CARDHOLDER, You have successfully viewed your credit card details on your Mashreq Mobile Banking App for the card ending with ****4821',
       'Help us serve you better Dear Customer, We value your relationship with Mashreq and request your participation in a short survey.',
     ]) {
       expect(p(t), isNull, reason: t);

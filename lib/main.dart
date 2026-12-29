@@ -21,6 +21,7 @@ import 'core/analytics/analytics.dart';
 import 'core/analytics/gated_analytics.dart';
 import 'core/analytics/privacy_controller.dart';
 import 'core/env/env.dart';
+import 'core/log/release_logging.dart';
 import 'core/network/api_client.dart';
 import 'core/engine/sms_parser.dart' show defaultParserRegistry;
 import 'core/packs/content_packs.dart';
@@ -55,6 +56,8 @@ var _started = false;
 List<Override> qaOverrides = const [];
 
 Future<void> main() async {
+  // Release builds print nothing to the device log.
+  quietConsoleInRelease();
   WidgetsFlutterBinding.ensureInitialized();
   registerFontLicences();
   // "Sign out" runs main again to rebuild everything: set these up only once.

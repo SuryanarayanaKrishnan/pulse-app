@@ -8,8 +8,9 @@ send feedback with a screenshot. Nothing here uses a paid service.
 1. A shake (three firm jolts inside about a second, then a 3 second pause)
    is read from the accelerometer, only while the app is open and only if
    **Settings > Beta tools > Shake to report a bug** is on. It defaults to on
-   in beta builds (`--dart-define=BETA_BUILD=false` turns the default off) and
-   the choice is remembered.
+   in beta builds and the choice is remembered. Store builds
+   (`--dart-define=STORE_BUILD=true`) have no Beta tools and no shake; see
+   docs/RELEASE_BUILDS.md.
 2. The current screen is captured **before** the sheet opens.
 3. The sheet shows the screenshot (pen in two colours, hide-box, undo, clear,
    and a switch that pixelates all text, on by default), a note, a category

@@ -11,6 +11,7 @@ import '../core/household/household_models.dart';
 import '../core/household/household_rows.dart';
 import '../core/household/household_scope.dart';
 import '../core/household/household_store.dart';
+import '../core/network/connection_errors.dart';
 import '../core/sync/sync_engine.dart';
 import '../core/sync/sync_state.dart';
 import '../core/sync/sync_transport.dart';
@@ -541,11 +542,7 @@ class HouseholdService {
         (e is SyncException && e.reason == 'signed_out')) {
       return 'Sign in to share with your household.';
     }
-    final t = e.runtimeType.toString();
-    if (t.contains('Socket') ||
-        t.contains('Timeout') ||
-        t.contains('ClientException') ||
-        t.contains('Handshake')) {
+    if (isConnectionProblem(e)) {
       return "You're offline. Changes are shared when you're back.";
     }
     return "Couldn't sync just now. Your data is safe on this phone.";
