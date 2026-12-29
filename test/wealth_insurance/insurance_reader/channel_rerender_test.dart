@@ -171,5 +171,21 @@ void main() {
     print('$plainItems plain positives detected\n$out');
     final miss = Platform.environment['RERENDER_MISSES'];
     if (miss != null) File(miss).writeAsStringSync(misses.join('\n'));
+    // Floors from the first full measurement (Dec 29 2026, #749): a channel
+    // may only get better. The misses left are listed in RERENDER_MISSES.
+    const floors = {
+      'email_html': 98.0,
+      'email_html_stacked': 97.5,
+      'whatsapp': 98.5,
+      'sms': 98.5,
+    };
+    for (final k in renders.keys) {
+      final it = items[k]!;
+      expect(
+        100 * it[1] / it[0],
+        greaterThanOrEqualTo(floors[k]!),
+        reason: '$k: items with every field kept',
+      );
+    }
   });
 }

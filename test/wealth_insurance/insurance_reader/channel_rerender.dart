@@ -22,7 +22,7 @@ final _moneyRe = RegExp(
 String _esc(String s) =>
     s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
-/// The sender's display name ("SBI Life <renewals@sbilife.co.in>" gives
+/// The sender's display name (`SBI Life <renewals@sbilife.co.in>` gives
 /// "SBI Life"), else its domain's first word.
 String displayName(String from) {
   final m = RegExp(r'^\s*"?([^"<]+?)"?\s*<').firstMatch(from);
