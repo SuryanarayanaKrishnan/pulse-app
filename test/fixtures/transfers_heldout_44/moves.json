@@ -1,0 +1,3700 @@
+{
+ "cases": [
+  {
+   "id": "b44_01",
+   "about": "ADCB AED to own USD account, amount in USD only on the receiving side, promotion as noise",
+   "accounts": [
+    [
+     "aed",
+     "bank",
+     "ADCB",
+     "2931",
+     "AED"
+    ],
+    [
+     "usd",
+     "bank",
+     "ADCB",
+     "2949",
+     "USD"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "ADCBAlert",
+     "text": "AED7352.00 debited from A/C XXX2931 on 15/12/2026. Currency transfer to own account.",
+     "at": "2026-12-15T09:27:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "ADCBAlert",
+     "text": "USD2000.00 credited to A/C XXX2949 on 15/12/2026. Currency transfer from own account.",
+     "at": "2026-12-15T09:27:00Z"
+    },
+    {
+     "channel": "email",
+     "sender": "offers@adcb.com",
+     "subject": "A holiday loan, just for you",
+     "text": "Get up to AED 200,000 at a special rate this December. Apply before 31 December 2026. Terms and conditions apply. Subject to credit approval.",
+     "at": "2026-12-15T13:00:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "aed",
+      "direction": "debit",
+      "amount_minor": 735200,
+      "currency": "AED"
+     },
+     {
+      "account": "usd",
+      "direction": "credit",
+      "amount_minor": 200000,
+      "currency": "USD"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_02",
+   "about": "ADIB to own Federal NRE to own Canara, last leg has only Canara writing",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "ADIB",
+     "7332",
+     "AED"
+    ],
+    [
+     "nre",
+     "bank",
+     "Federal",
+     "1849",
+     "INR"
+    ],
+    [
+     "loc",
+     "bank",
+     "Canara",
+     "6097",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "email",
+     "sender": "notifications@adib.com",
+     "subject": "ADIB transfer notification",
+     "text": "Dear Deepa Unni Warrier,\n\nAED 1,250.00 has been remitted from your account no. ***7332.\nIn favour of: DEEPA UNNI WARRIER\nBank: The Federal Bank Limited, Kochi\nValue date: 24/12/2026\n\nAbu Dhabi Islamic Bank",
+     "at": "2026-12-24T07:11:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "JD-FEDBNK-S",
+     "text": "Hi Deepa Unni Warrier, INR 30,350.00 has reached your NRE a/c XX1849. Remitter DEEPA UNNI WARRIER. -Federal Bank",
+     "at": "2026-12-24T08:49:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "CP-CANBNK-S",
+     "text": "INR 12,000.00 CREDITED to your A/c XXX6097 on 25/12/2026 by IMPS, sender DEEPA UNNI WARRIER. - Canara Bank",
+     "at": "2026-12-25T04:00:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 125000,
+      "currency": "AED"
+     },
+     {
+      "account": "nre",
+      "direction": "credit",
+      "amount_minor": 3035000,
+      "currency": "INR"
+     },
+     {
+      "account": "loc",
+      "direction": "credit",
+      "amount_minor": 1200000,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_03",
+   "about": "Emirates Islamic AED to own HSBC GBP account, sending side only, no digits",
+   "accounts": [
+    [
+     "aed",
+     "bank",
+     "Emirates Islamic",
+     "8208",
+     "AED"
+    ],
+    [
+     "gbp",
+     "bank",
+     "HSBC UAE",
+     "4319",
+     "GBP"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "Em Islamic",
+     "text": "Dear Customer, AED 2,475.00 was paid out of account 8208 to your own account at HSBC in GBP on 22.12.2026. Queries: 600 599 995",
+     "at": "2026-12-22T08:01:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "aed",
+      "direction": "debit",
+      "amount_minor": 247500,
+      "currency": "AED"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_04",
+   "about": "Al Ansari by debit card from ADIB to own ICICI NRE, card purchase told by SMS and email",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "ADIB",
+     "2683",
+     "AED"
+    ],
+    [
+     "nre",
+     "bank",
+     "ICICI",
+     "7551",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "ADIB",
+     "text": "AED 3,015.00 spent using Debit Card on acct XXX2683 at ALANSARI EXCHANGE-DEIRA. 20/12/26 19:12",
+     "at": "2026-12-20T15:12:00Z"
+    },
+    {
+     "channel": "email",
+     "sender": "notifications@adib.com",
+     "subject": "Debit card transaction",
+     "text": "Dear Customer,\n\nYour debit card was used at ALANSARI EXCHANGE-DEIRA for AED 3,015.00 on 20/12/2026. The amount was taken from account ***2683.\n\nAbu Dhabi Islamic Bank",
+     "at": "2026-12-20T15:13:00Z"
+    },
+    {
+     "channel": "email",
+     "sender": "noreply@alansariexchange.com",
+     "subject": "Al Ansari Exchange - payment slip",
+     "text": "Sender: Vivek Chandra Saxena\nReceiver: Vivek Chandra Saxena\nReceiver bank: ICICI Bank Limited\nAED 3,000.00 x 24.30 = INR 72,900.00\nCharges AED 15.00\nGrand total AED 3,015.00\nSlip date: 20-12-2026",
+     "at": "2026-12-20T15:20:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "AD-ICICIT-S",
+     "text": "Acct XX7551 is credited with Rs 72,900.00 on 21-Dec-26 by Al Ansari Exch-VIVEK CHANDRA SAXENA. ICICI Bank NRI",
+     "at": "2026-12-21T05:17:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 301500,
+      "currency": "AED"
+     },
+     {
+      "account": "nre",
+      "direction": "credit",
+      "amount_minor": 7290000,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_05",
+   "about": "ICICI NRE to own Canara by NEFT bounced, second attempt by IMPS arrives",
+   "accounts": [
+    [
+     "nre",
+     "bank",
+     "ICICI",
+     "2160",
+     "INR"
+    ],
+    [
+     "loc",
+     "bank",
+     "Canara",
+     "8541",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "AD-ICICIT-S",
+     "text": "Rs 35,000.00 debited from ICICI Bank Acct XX2160 on 14-Dec-26 - NEFT to SURESH BABU KAMATH, Canara Bank. UTR ICIN634890211",
+     "at": "2026-12-14T05:35:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "AD-ICICIT-S",
+     "text": "NEFT UTR ICIN634890211 returned by Canara Bank, reason: account description does not tally. Rs 35,000.00 reversed to Acct XX2160 on 14-Dec-26.",
+     "at": "2026-12-14T08:05:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "AD-ICICIT-S",
+     "text": "Rs 35,000.00 debited from ICICI Bank Acct XX2160 on 14-Dec-26 - IMPS to SURESH BABU KAMATH, Canara Bank. RRN 634817200931",
+     "at": "2026-12-14T11:50:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "CP-CANBNK-S",
+     "text": "Dear SURESH BABU KAMATH, INR 35,000.00 CREDITED to your account XXX8541 on 14/12/2026, IMPS 634817200931 from SURESH BABU KAMATH. - Canara Bank",
+     "at": "2026-12-14T11:51:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "nre",
+      "direction": "debit",
+      "amount_minor": 3500000,
+      "currency": "INR"
+     },
+     {
+      "account": "nre",
+      "direction": "credit",
+      "amount_minor": 3500000,
+      "currency": "INR"
+     },
+     {
+      "account": "nre",
+      "direction": "debit",
+      "amount_minor": 3500000,
+      "currency": "INR"
+     },
+     {
+      "account": "loc",
+      "direction": "credit",
+      "amount_minor": 3500000,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_06",
+   "about": "RAKBANK card part-paid twice from two different own banks",
+   "accounts": [
+    [
+     "a",
+     "bank",
+     "CBD",
+     "7117",
+     "AED"
+    ],
+    [
+     "b",
+     "bank",
+     "DIB",
+     "0654",
+     "AED"
+    ],
+    [
+     "cc",
+     "card",
+     "RAKBANK",
+     "8291",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "CBD",
+     "text": "CBD: AED 1,500.00 debited, Acct 7117, 21-Dec-26. Payment to RAKBANK credit card.",
+     "at": "2026-12-21T06:25:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "RAKBANK",
+     "text": "Credit Card XXXX8291: payment of AED 1,500.00 received on 21-Dec-2026.",
+     "at": "2026-12-21T06:40:00Z"
+    },
+    {
+     "channel": "email",
+     "sender": "ebanking@dib.ae",
+     "subject": "Bill payment executed",
+     "text": "Dear Valued Customer,\n\nService: Credit card payment\nBiller: RAKBANK Credit Cards\nPaid from: XXXXXXXXXXX0654\nPaid amount: AED 640.75\nPayment date: 23/12/2026\n\nDubai Islamic Bank PJSC",
+     "at": "2026-12-23T12:16:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "RAKBANK",
+     "text": "Credit Card XXXX8291: payment of AED 640.75 received on 23-Dec-2026.",
+     "at": "2026-12-23T12:41:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "a",
+      "direction": "debit",
+      "amount_minor": 150000,
+      "currency": "AED"
+     },
+     {
+      "account": "cc",
+      "direction": "credit",
+      "amount_minor": 150000,
+      "currency": "AED"
+     },
+     {
+      "account": "b",
+      "direction": "debit",
+      "amount_minor": 64075,
+      "currency": "AED"
+     },
+     {
+      "account": "cc",
+      "direction": "credit",
+      "amount_minor": 64075,
+      "currency": "AED"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_07",
+   "about": "HSBC UAE to own Liv, plus money sent to another person",
+   "accounts": [
+    [
+     "hs",
+     "bank",
+     "HSBC UAE",
+     "7001",
+     "AED"
+    ],
+    [
+     "liv",
+     "bank",
+     "Liv",
+     "4820",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "email",
+     "sender": "hsbc.uae@notification.hsbc.ae",
+     "subject": "You've sent a payment",
+     "text": "Hi Claire Louise Bennett,\n\nYou've sent AED 1,200.00 from your account ending 7001 to Claire Louise Bennett (Liv).\n\nWhen: 11 Dec 2026, 09:20\n\nIf this wasn't you, call us right away.",
+     "at": "2026-12-11T05:20:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "Liv",
+     "text": "Yay! AED 1,200.00 just landed in your Liv account **4820 from Claire Louise Bennett.",
+     "at": "2026-12-11T05:21:00Z"
+    },
+    {
+     "channel": "email",
+     "sender": "hsbc.uae@notification.hsbc.ae",
+     "subject": "You've sent a payment",
+     "text": "Hi Claire Louise Bennett,\n\nYou've sent AED 340.00 from your account ending 7001 to Tomas Lindqvist (Emirates NBD).\n\nWhen: 11 Dec 2026, 18:55\n\nIf this wasn't you, call us right away.",
+     "at": "2026-12-11T14:55:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "hs",
+      "direction": "debit",
+      "amount_minor": 120000,
+      "currency": "AED"
+     },
+     {
+      "account": "liv",
+      "direction": "credit",
+      "amount_minor": 120000,
+      "currency": "AED"
+     },
+     {
+      "account": "hs",
+      "direction": "debit",
+      "amount_minor": 34000,
+      "currency": "AED"
+     }
+    ],
+    "spending": [
+     {
+      "account": "hs",
+      "amount_minor": 34000
+     }
+    ],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_08",
+   "about": "Wio AED to own Standard Chartered EUR, both write with the full name",
+   "accounts": [
+    [
+     "aed",
+     "bank",
+     "Wio",
+     "7626",
+     "AED"
+    ],
+    [
+     "eur",
+     "bank",
+     "Standard Chartered",
+     "1905",
+     "EUR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "email",
+     "sender": "no-reply@wio.io",
+     "subject": "You sent €1,500.00",
+     "text": "Hi Elena Marie Fischer,\n\nYour transfer is complete.\n\nThey get\n€1,500.00\n\nYou paid\nAED 6,427.50\n\nRecipient\nElena Marie Fischer, Standard Chartered\n\nFrom\nAccount 7626",
+     "at": "2026-12-10T12:21:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "StanChart",
+     "text": "Dear Client, EUR 1,500.00 was credited to your account ending 1905 on 11-Dec-2026 by order of ELENA MARIE FISCHER.",
+     "at": "2026-12-11T06:02:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "aed",
+      "direction": "debit",
+      "amount_minor": 642750,
+      "currency": "AED"
+     },
+     {
+      "account": "eur",
+      "direction": "credit",
+      "amount_minor": 150000,
+      "currency": "EUR"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_09",
+   "about": "Al Fardan Exchange to own Canara NRO, exchange mail and Canara credit only",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "DIB",
+     "9361",
+     "AED"
+    ],
+    [
+     "nro",
+     "bank",
+     "Canara",
+     "7208",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "email",
+     "sender": "alerts@alfardanexchange.com",
+     "subject": "AlfaPay receipt",
+     "text": "Receipt no. AF-2612-90417\nCustomer name SWATI NARAYAN PRABHU\nReceiver name SWATI NARAYAN PRABHU\nReceiver bank Canara Bank\nLocal amount AED 1,600.00\nForeign amount INR 38,848.00\nDate 11 Dec 2026\nStatus Paid out\n\nAl Fardan Exchange LLC",
+     "at": "2026-12-11T09:00:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "CP-CANBNK-S",
+     "text": "INR 38,848.00 credited in NRO A/C XXX7208 on 11-12-2026. By AL FARDAN EXCHANGE O/B SWATI NARAYAN PRABHU. -Canara Bank",
+     "at": "2026-12-11T10:52:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "nro",
+      "direction": "credit",
+      "amount_minor": 3884800,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_10",
+   "about": "Federal NRE to own HDFC, only Federal writes, says own account with no digits",
+   "accounts": [
+    [
+     "nre",
+     "bank",
+     "Federal",
+     "3056",
+     "INR"
+    ],
+    [
+     "loc",
+     "bank",
+     "HDFC",
+     "8164",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "email",
+     "sender": "alerts@federalbank.co.in",
+     "subject": "Debit in your NRE account",
+     "text": "Dear Customer,\n\nRs 32,400.00 has been debited from your NRE account ending 3056 on 13-12-2026.\n\nParticulars: FT-RTGS-OWN ACCOUNT-HDFC BANK\n\nIn case you have not initiated this transfer to your own account, please contact us on 1800 425 1199.\n\nFederal Bank",
+     "at": "2026-12-13T10:20:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "nre",
+      "direction": "debit",
+      "amount_minor": 3240000,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_11",
+   "about": "Emirates NBD to own HDFC NRE returned two days later in full",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "Emirates NBD",
+     "6129",
+     "AED"
+    ],
+    [
+     "nre",
+     "bank",
+     "HDFC",
+     "0883",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "EmiratesNBD",
+     "text": "Dear Lakshmi Devan Nair, AED 1,900.00 debited from account 6129 for remittance to LAKSHMI DEVAN NAIR, HDFC Bank. Ref FX2612071188",
+     "at": "2026-12-07T05:45:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "EmiratesNBD",
+     "text": "Dear Lakshmi Devan Nair, your remittance FX2612071188 was returned by the beneficiary bank. AED 1,900.00 has been credited back to account 6129 on 09-Dec-2026.",
+     "at": "2026-12-09T10:30:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 190000,
+      "currency": "AED"
+     },
+     {
+      "account": "uae",
+      "direction": "credit",
+      "amount_minor": 190000,
+      "currency": "AED"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_12",
+   "about": "SBI NRO to own IDFC FIRST, both write, a transfer from another person too",
+   "accounts": [
+    [
+     "nro",
+     "bank",
+     "SBI",
+     "5278",
+     "INR"
+    ],
+    [
+     "loc",
+     "bank",
+     "IDFC FIRST",
+     "6920",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "AX-SBIINB-S",
+     "text": "Dear Customer, INR 10,000.00 withdrawn from NRO A/c XX5278 on 17Dec26, trf to Harsh Vinod Chawla Ref 635172201184. If not done by u, fwd to 9223008333 -SBI",
+     "at": "2026-12-17T04:10:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "BX-IDFCFB-S",
+     "text": "Hi Harsh Vinod Chawla, INR 10,000.00 received in A/C XX6920 from HARSH VINOD CHAWLA. IMPS 635172201184. IDFC FIRST Bank",
+     "at": "2026-12-17T04:11:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "BX-IDFCFB-S",
+     "text": "Hi Harsh Vinod Chawla, INR 3,650.00 received in A/C XX6920 from ROHIT BANSAL. UPI 635320087415. IDFC FIRST Bank",
+     "at": "2026-12-19T14:42:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "nro",
+      "direction": "debit",
+      "amount_minor": 1000000,
+      "currency": "INR"
+     },
+     {
+      "account": "loc",
+      "direction": "credit",
+      "amount_minor": 1000000,
+      "currency": "INR"
+     },
+     {
+      "account": "loc",
+      "direction": "credit",
+      "amount_minor": 365000,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": [
+     {
+      "account": "loc",
+      "amount_minor": 365000
+     }
+    ]
+   }
+  },
+  {
+   "id": "b44_13",
+   "about": "Two accounts at Wio, one push-style email",
+   "accounts": [
+    [
+     "main",
+     "bank",
+     "Wio",
+     "3301",
+     "AED"
+    ],
+    [
+     "sp",
+     "bank",
+     "Wio",
+     "3319",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "email",
+     "sender": "no-reply@wio.io",
+     "subject": "Transfer between your accounts",
+     "text": "You moved AED 620.00\n\nOut of  Everyday (3301)\nInto  Rainy day (3319)\nTuesday 22 December, 7:05 PM\n\nNo fees, as always.",
+     "at": "2026-12-22T15:05:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "main",
+      "direction": "debit",
+      "amount_minor": 62000,
+      "currency": "AED"
+     },
+     {
+      "account": "sp",
+      "direction": "credit",
+      "amount_minor": 62000,
+      "currency": "AED"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_14",
+   "about": "FAB to own SBI NRO, only SBI writes, name matches greeting",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "FAB",
+     "1450",
+     "AED"
+    ],
+    [
+     "nro",
+     "bank",
+     "SBI",
+     "8829",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "email",
+     "sender": "donotreply.sbiatm@alerts.sbi.co.in",
+     "subject": "Credit in your NRO account",
+     "text": "Dear SHALINI RAGHAV IYER,\n\nYour NRO A/C XXXXX8829 has a credit by transfer of Rs 48,740.00 on 08/12/26 from SHALINI RAGHAV IYER, First Abu Dhabi Bank UAE. Avl Bal Rs 1,02,316.55.\n\n-State Bank of India",
+     "at": "2026-12-08T12:40:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "nro",
+      "direction": "credit",
+      "amount_minor": 4874000,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_15",
+   "about": "Lulu Exchange from CBD to own Kotak NRE, rate alert promo and a real salary",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "CBD",
+     "6893",
+     "AED"
+    ],
+    [
+     "nre",
+     "bank",
+     "Kotak",
+     "9402",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "CBD",
+     "text": "CBD: Salary credit AED 9,750.00 in Acct 6893 on 24-Dec-26.",
+     "at": "2026-12-24T04:05:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "LuluExch",
+     "text": "Best INR rate today at LuLu Exchange 24.33! Send now on LuLu Money and win gold.",
+     "at": "2026-12-24T05:00:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "CBD",
+     "text": "CBD: AED 4,010.00 debited from Acct 6893 on 24-Dec-26 18:48. Merchant payment LULU EXCHANGE.",
+     "at": "2026-12-24T14:48:00Z"
+    },
+    {
+     "channel": "email",
+     "sender": "support@luluexchange.com",
+     "subject": "Transaction LX7780214 successful",
+     "text": "Dear Farhan Aziz Merchant,\n\nYour remittance is successful.\n\nPrincipal | AED 4,000.00\nFee | AED 10.00\nReceives | INR 97,320.00\nBeneficiary | FARHAN AZIZ MERCHANT\nKotak Mahindra Bank\n\nLuLu International Exchange",
+     "at": "2026-12-24T14:52:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "VK-KOTAKB-S",
+     "text": "Rs. 97,320.00 credited to Kotak AC X9402 on 24-12-26 remitter FARHAN AZIZ MERCHANT, LULU INTL EXCHANGE",
+     "at": "2026-12-24T16:31:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "credit",
+      "amount_minor": 975000,
+      "currency": "AED"
+     },
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 401000,
+      "currency": "AED"
+     },
+     {
+      "account": "nre",
+      "direction": "credit",
+      "amount_minor": 9732000,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": [
+     {
+      "account": "uae",
+      "amount_minor": 975000
+     }
+    ]
+   }
+  },
+  {
+   "id": "b44_16",
+   "about": "Kotak NRE to own ICICI, email from Kotak and SMS from ICICI, RTGS charge separately",
+   "accounts": [
+    [
+     "nre",
+     "bank",
+     "Kotak",
+     "7745",
+     "INR"
+    ],
+    [
+     "loc",
+     "bank",
+     "ICICI",
+     "0319",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "email",
+     "sender": "bankalerts@kotak.com",
+     "subject": "RTGS transaction successful",
+     "text": "Dear Ananya Girish Rao,\n\nYour RTGS request is processed.\n\nAccount debited : XXXXXX7745\nAmount : Rs. 2,50,000.00\nBeneficiary name : Ananya Girish Rao\nBeneficiary bank : ICICI Bank\nUTR : KKBKR52026122300781\nDate : 23/12/2026\n\nThis is a system generated mail.",
+     "at": "2026-12-23T05:48:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "AD-ICICIT-S",
+     "text": "Dear Customer, Acct XX0319 is credited with Rs 2,50,000.00 on 23-Dec-26 from ANANYA GIRISH RAO. RTGS:KKBKR52026122300781 -ICICI Bank.",
+     "at": "2026-12-23T05:52:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "VK-KOTAKB-S",
+     "text": "Rs. 23.60 deducted from Kotak AC X7745 on 23-12-26 towards RTGS charges incl GST.",
+     "at": "2026-12-23T06:00:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "nre",
+      "direction": "debit",
+      "amount_minor": 25000000,
+      "currency": "INR"
+     },
+     {
+      "account": "nre",
+      "direction": "debit",
+      "amount_minor": 2360,
+      "currency": "INR"
+     },
+     {
+      "account": "loc",
+      "direction": "credit",
+      "amount_minor": 25000000,
+      "currency": "INR"
+     }
+    ],
+    "spending": [
+     {
+      "account": "nre",
+      "amount_minor": 2360
+     }
+    ],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_17",
+   "about": "Emirates NBD DirectRemit to own HDFC NRE, both banks write",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "Emirates NBD",
+     "8812",
+     "AED"
+    ],
+    [
+     "nre",
+     "bank",
+     "HDFC",
+     "2047",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "EmiratesNBD",
+     "text": "Dear Arjun Prakash Nambiar, DirectRemit of AED 5,000.00 (INR 121,550.00) from account 8812 to ARJUN PRAKASH NAMBIAR, HDFC Bank India is successful. Ref DR26120398",
+     "at": "2026-12-03T06:30:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "AD-HDFCBK-S",
+     "text": "Rs.1,21,550.00 credited to HDFC Bank NRE A/c XX2047 on 03-12-26 by ARJUN PRAKASH NAMBIAR (Ref 633711209845)",
+     "at": "2026-12-03T06:32:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 500000,
+      "currency": "AED"
+     },
+     {
+      "account": "nre",
+      "direction": "credit",
+      "amount_minor": 12155000,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_18",
+   "about": "ADIB to own HDFC NRO, both amounts and endings in one SMS, then HDFC credits interest",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "ADIB",
+     "0486",
+     "AED"
+    ],
+    [
+     "nro",
+     "bank",
+     "HDFC",
+     "3372",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "ADIB",
+     "text": "Remittance completed. AED 750.00 from acct XXX0486 / INR 18,225.00 to acct XXX3372 at HDFC Bank India. 21/12/26",
+     "at": "2026-12-21T12:45:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "VM-HDFCBK-S",
+     "text": "Update! INR 1,206.00 deposited in HDFC Bank A/c XX3372 on 28-Dec-26 for Credit Interest Capitalised. Avl bal INR 58,440.12",
+     "at": "2026-12-28T00:50:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 75000,
+      "currency": "AED"
+     },
+     {
+      "account": "nro",
+      "direction": "credit",
+      "amount_minor": 1822500,
+      "currency": "INR"
+     },
+     {
+      "account": "nro",
+      "direction": "credit",
+      "amount_minor": 120600,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": [
+     {
+      "account": "nro",
+      "amount_minor": 120600
+     }
+    ]
+   }
+  },
+  {
+   "id": "b44_19",
+   "about": "Two accounts at HDFC, one text naming both, salary the same day",
+   "accounts": [
+    [
+     "sal",
+     "bank",
+     "HDFC",
+     "6612",
+     "INR"
+    ],
+    [
+     "sav",
+     "bank",
+     "HDFC",
+     "9934",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "VM-HDFCBK-S",
+     "text": "Update! INR 1,12,450.00 deposited in HDFC Bank A/c XX6612 on 01-Dec-26 for SALARY-DEC26-BLUEPINE ANALYTICS PVT LTD. Avl bal INR 1,31,008.77",
+     "at": "2026-12-01T02:05:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "VM-HDFCBK-S",
+     "text": "Money Transfer: Rs 40,000.00 from HDFC Bank A/c **6612 on 01-12-26 to HDFC Bank A/c **9934. Not you? Call 18002586161",
+     "at": "2026-12-01T15:40:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "sal",
+      "direction": "credit",
+      "amount_minor": 11245000,
+      "currency": "INR"
+     },
+     {
+      "account": "sal",
+      "direction": "debit",
+      "amount_minor": 4000000,
+      "currency": "INR"
+     },
+     {
+      "account": "sav",
+      "direction": "credit",
+      "amount_minor": 4000000,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": [
+     {
+      "account": "sal",
+      "amount_minor": 11245000
+     }
+    ]
+   }
+  },
+  {
+   "id": "b44_20",
+   "about": "Standard Chartered card settled by direct debit from own account there, one message for both sides",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "Standard Chartered",
+     "8432",
+     "AED"
+    ],
+    [
+     "cc",
+     "card",
+     "Standard Chartered",
+     "0921",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "email",
+     "sender": "uae.service@sc.com",
+     "subject": "Direct debit for your credit card",
+     "text": "Dear Client,\n\nPayment received on credit card ending 0921: AED 4,087.35. This amount was debited from your account ending 8432 under your standing instruction on 15 Dec 2026.\n\nStandard Chartered Bank",
+     "at": "2026-12-15T02:30:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 408735,
+      "currency": "AED"
+     },
+     {
+      "account": "cc",
+      "direction": "credit",
+      "amount_minor": 408735,
+      "currency": "AED"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_21",
+   "about": "ADCB card paid from Emirates NBD, bank debit and card payment received",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "Emirates NBD",
+     "9553",
+     "AED"
+    ],
+    [
+     "cc",
+     "card",
+     "ADCB",
+     "7788",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "EmiratesNBD",
+     "text": "Bill payment successful. AED 3,418.65 paid to ADCB CREDIT CARD xx7788 from account 9553 on 04-12-2026.",
+     "at": "2026-12-04T17:18:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "ADCBAlert",
+     "text": "Thank you. A payment of AED3418.65 has been received on your credit card XXX7788 on Dec 05 2026. Available limit AED 21,300.00.",
+     "at": "2026-12-05T04:03:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 341865,
+      "currency": "AED"
+     },
+     {
+      "account": "cc",
+      "direction": "credit",
+      "amount_minor": 341865,
+      "currency": "AED"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_22",
+   "about": "Two accounts at Emirates NBD, a single text covers both",
+   "accounts": [
+    [
+     "cur",
+     "bank",
+     "Emirates NBD",
+     "5521",
+     "AED"
+    ],
+    [
+     "sav",
+     "bank",
+     "Emirates NBD",
+     "5539",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "EmiratesNBD",
+     "text": "AED 10,000.00 has been moved from your account 5521 to your account 5539 on 04-Dec-2026 22:15. If you did not do this, call 600 54 0000.",
+     "at": "2026-12-04T18:15:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "cur",
+      "direction": "debit",
+      "amount_minor": 1000000,
+      "currency": "AED"
+     },
+     {
+      "account": "sav",
+      "direction": "credit",
+      "amount_minor": 1000000,
+      "currency": "AED"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_23",
+   "about": "Wise from own HSBC to own HDFC NRE, and a Wise payment to someone else",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "HSBC UAE",
+     "0762",
+     "AED"
+    ],
+    [
+     "nre",
+     "bank",
+     "HDFC",
+     "5825",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "HSBC UAE",
+     "text": "You paid AED 5,018.20 to WISE from your account ending 0762 on 16 Dec.",
+     "at": "2026-12-16T04:30:00Z"
+    },
+    {
+     "channel": "email",
+     "sender": "noreply@wise.com",
+     "subject": "Your transfer to Aditya Jayant Phadke is complete",
+     "text": "Hi Aditya Jayant Phadke,\n\nAditya Jayant Phadke should now have 121,500.00 INR in their HDFC Bank account.\n\nYou sent 5,018.20 AED in total, fee included.\nReference: savings",
+     "at": "2026-12-16T04:36:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "VM-HDFCBK-S",
+     "text": "Rs.1,21,500.00 credited to HDFC Bank A/c XX5825 on 16-12-26 from ADITYA JAYANT PHADKE via WISE PAYMENTS",
+     "at": "2026-12-16T04:50:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "HSBC UAE",
+     "text": "You paid AED 830.00 to WISE from your account ending 0762 on 19 Dec.",
+     "at": "2026-12-19T10:03:00Z"
+    },
+    {
+     "channel": "email",
+     "sender": "noreply@wise.com",
+     "subject": "Your transfer to Sunita Wagle is complete",
+     "text": "Hi Aditya Jayant Phadke,\n\nSunita Wagle should now have 20,000.00 INR in their Bank of Baroda account.\n\nYou sent 830.00 AED in total, fee included.\nReference: New Year gift",
+     "at": "2026-12-19T10:10:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 501820,
+      "currency": "AED"
+     },
+     {
+      "account": "nre",
+      "direction": "credit",
+      "amount_minor": 12150000,
+      "currency": "INR"
+     },
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 83000,
+      "currency": "AED"
+     }
+    ],
+    "spending": [
+     {
+      "account": "uae",
+      "amount_minor": 83000
+     }
+    ],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_24",
+   "about": "Wio to own FAB rejected, money returned by email, separate shop purchase",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "Wio",
+     "9489",
+     "AED"
+    ],
+    [
+     "fab",
+     "bank",
+     "FAB",
+     "3670",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "email",
+     "sender": "no-reply@wio.io",
+     "subject": "You sent AED 2,340.00",
+     "text": "Hi Karim Nabil Haddad,\n\nAED 2,340.00 has been sent from account 9489 to your own account at First Abu Dhabi Bank.\n\n26 Dec 2026, 15:10",
+     "at": "2026-12-26T11:10:00Z"
+    },
+    {
+     "channel": "email",
+     "sender": "no-reply@wio.io",
+     "subject": "Your transfer was returned",
+     "text": "Hi Karim Nabil Haddad,\n\nFirst Abu Dhabi Bank couldn't accept your transfer, so we've put AED 2,340.00 back into account 9489. You can check the details and send it again whenever you like.\n\nWio",
+     "at": "2026-12-26T14:02:00Z"
+    },
+    {
+     "channel": "email",
+     "sender": "no-reply@wio.io",
+     "subject": "You spent AED 74.25",
+     "text": "AED 74.25 at KINOKUNIYA DUBAI MALL\nWio debit card, account 9489\n27 Dec 2026",
+     "at": "2026-12-27T08:33:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 234000,
+      "currency": "AED"
+     },
+     {
+      "account": "uae",
+      "direction": "credit",
+      "amount_minor": 234000,
+      "currency": "AED"
+     },
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 7425,
+      "currency": "AED"
+     }
+    ],
+    "spending": [
+     {
+      "account": "uae",
+      "amount_minor": 7425
+     }
+    ],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_25",
+   "about": "Mashreq to Wio to ICICI NRE, middle credit silent bank names digits",
+   "accounts": [
+    [
+     "a",
+     "bank",
+     "Mashreq",
+     "5583",
+     "AED"
+    ],
+    [
+     "b",
+     "bank",
+     "Wio",
+     "2098",
+     "AED"
+    ],
+    [
+     "nre",
+     "bank",
+     "ICICI",
+     "9446",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "email",
+     "sender": "alerts@mashreq.com",
+     "subject": "Funds transfer successful",
+     "text": "Hi there,\n\nTransfer status: Successful\nPaid from: A/c ending 5583\nPaid to: A/c ending 2098, Wio Bank PJSC\nAED 3,000.00\n07 Dec 2026 | 08:15 Gulf time\n\nTeam Mashreq",
+     "at": "2026-12-07T04:15:00Z"
+    },
+    {
+     "channel": "email",
+     "sender": "no-reply@wio.io",
+     "subject": "AED 2,980.00 sent to India",
+     "text": "Hi Tanvi Ashok Joshi,\n\nYou sent AED 2,980.00 from account 2098.\nTanvi Ashok Joshi gets INR 72,324.60 at ICICI Bank.\nRate 24.27\n\nWio",
+     "at": "2026-12-07T04:50:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "AD-ICICIT-S",
+     "text": "ICICI Bank NRE Account XX9446 credited:Rs. 72,324.60 on 07-Dec-26. Info INF*REM*TANVI ASHOK JOSHI.",
+     "at": "2026-12-07T05:28:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "a",
+      "direction": "debit",
+      "amount_minor": 300000,
+      "currency": "AED"
+     },
+     {
+      "account": "b",
+      "direction": "credit",
+      "amount_minor": 300000,
+      "currency": "AED"
+     },
+     {
+      "account": "b",
+      "direction": "debit",
+      "amount_minor": 298000,
+      "currency": "AED"
+     },
+     {
+      "account": "nre",
+      "direction": "credit",
+      "amount_minor": 7232460,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_26",
+   "about": "Liv to own Mashreq, money in from another person at Mashreq",
+   "accounts": [
+    [
+     "liv",
+     "bank",
+     "Liv",
+     "2274",
+     "AED"
+    ],
+    [
+     "msq",
+     "bank",
+     "Mashreq",
+     "8036",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "Liv",
+     "text": "You moved AED 700.00 from your Liv account ending 2274 to Neha Suresh Kulkarni at Mashreq. New balance AED 1,945.60",
+     "at": "2026-12-20T10:10:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "Mashreq",
+     "text": "Dear NEHA SURESH KULKARNI, your a/c 8036 is credited with AED 700.00 on 20-Dec-2026, by order of NEHA SURESH KULKARNI. Available bal. AED 5,218.90",
+     "at": "2026-12-20T10:12:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "Mashreq",
+     "text": "Dear NEHA SURESH KULKARNI, your a/c 8036 is credited with AED 215.00 on 20-Dec-2026, by order of PRIYANKA DESHMUKH. Available bal. AED 5,433.90",
+     "at": "2026-12-20T16:26:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "liv",
+      "direction": "debit",
+      "amount_minor": 70000,
+      "currency": "AED"
+     },
+     {
+      "account": "msq",
+      "direction": "credit",
+      "amount_minor": 70000,
+      "currency": "AED"
+     },
+     {
+      "account": "msq",
+      "direction": "credit",
+      "amount_minor": 21500,
+      "currency": "AED"
+     }
+    ],
+    "spending": [],
+    "income": [
+     {
+      "account": "msq",
+      "amount_minor": 21500
+     }
+    ]
+   }
+  },
+  {
+   "id": "b44_27",
+   "about": "ADCB to Emirates NBD to HDFC NRE to SBI, a full chain with every leg told",
+   "accounts": [
+    [
+     "a",
+     "bank",
+     "ADCB",
+     "8850",
+     "AED"
+    ],
+    [
+     "b",
+     "bank",
+     "Emirates NBD",
+     "1206",
+     "AED"
+    ],
+    [
+     "nre",
+     "bank",
+     "HDFC",
+     "7093",
+     "INR"
+    ],
+    [
+     "loc",
+     "bank",
+     "SBI",
+     "4467",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "ADCBAlert",
+     "text": "AED6000.00 was transferred from your A/C XXX8850 to SANJAY KUMAR BHATIA at Emirates NBD on 04/12/2026.",
+     "at": "2026-12-04T05:00:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "EmiratesNBD",
+     "text": "Dear Sanjay Kumar Bhatia, AED 6,000.00 received in account 1206 from SANJAY KUMAR BHATIA. Balance AED 6,412.09.",
+     "at": "2026-12-04T05:02:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "EmiratesNBD",
+     "text": "Dear Sanjay Kumar Bhatia, AED 6,000.00 left account 1206 via DirectRemit to India. Beneficiary SANJAY KUMAR BHATIA. Balance AED 412.09.",
+     "at": "2026-12-04T05:30:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "VM-HDFCBK-S",
+     "text": "INR 1,46,040.00 credited to NRE A/c XX7093 on 04-Dec-26. Info: INWARD REMITTANCE SANJAY KUMAR BHATIA. HDFC Bank",
+     "at": "2026-12-04T06:40:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "VM-HDFCBK-S",
+     "text": "Rs 1,00,000.00 debited from HDFC Bank NRE A/c XX7093 on 05-Dec-26 to SBI A/c XX4467 by NEFT.",
+     "at": "2026-12-05T04:35:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "AX-SBIINB-S",
+     "text": "Your A/C XXXXX4467 Credited INR 1,00,000.00 on 05/12/26 -Deposit by transfer from SANJAY KUMAR BHATIA. Avl Bal INR 1,18,930.40-SBI",
+     "at": "2026-12-05T05:32:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "a",
+      "direction": "debit",
+      "amount_minor": 600000,
+      "currency": "AED"
+     },
+     {
+      "account": "b",
+      "direction": "credit",
+      "amount_minor": 600000,
+      "currency": "AED"
+     },
+     {
+      "account": "b",
+      "direction": "debit",
+      "amount_minor": 600000,
+      "currency": "AED"
+     },
+     {
+      "account": "nre",
+      "direction": "credit",
+      "amount_minor": 14604000,
+      "currency": "INR"
+     },
+     {
+      "account": "nre",
+      "direction": "debit",
+      "amount_minor": 10000000,
+      "currency": "INR"
+     },
+     {
+      "account": "loc",
+      "direction": "credit",
+      "amount_minor": 10000000,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_28",
+   "about": "Al Ansari Exchange to own SBI NRE, bank debit, exchange mail and SBI credit",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "Emirates NBD",
+     "7384",
+     "AED"
+    ],
+    [
+     "nre",
+     "bank",
+     "SBI",
+     "1960",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "EmiratesNBD",
+     "text": "AED 2,515.00 was paid from account 7384 to AL ANSARI EXCHANGE LLC on 02-12-2026 17:50. Avl balance AED 3,082.36.",
+     "at": "2026-12-02T13:50:00Z"
+    },
+    {
+     "channel": "email",
+     "sender": "noreply@alansariexchange.com",
+     "subject": "Your remittance 2612-448190 is confirmed",
+     "text": "Dear GAUTAM SHEKHAR DAS,\n\nThank you for choosing Al Ansari Exchange.\n\nTransaction no: 2612-448190\nSending amount: AED 2,500.00\nService fee: AED 15.00\nTotal paid: AED 2,515.00\nPayout: INR 60,825.00\nBeneficiary: GAUTAM SHEKHAR DAS\nBank: State Bank of India\n\nAl Ansari Exchange",
+     "at": "2026-12-02T13:58:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "AX-SBIINB-S",
+     "text": "Dear GAUTAM SHEKHAR DAS, INR 60,825.00 credited to your NRE A/c No XX1960 on 03/12/2026 through NEFT by AL ANSARI EXCHANGE LLC, INFO: GAUTAM SHEKHAR DAS-SBI",
+     "at": "2026-12-03T05:44:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 251500,
+      "currency": "AED"
+     },
+     {
+      "account": "nre",
+      "direction": "credit",
+      "amount_minor": 6082500,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_29",
+   "about": "RAKBANK to own DIB, only the receiving bank writes, name matches greeting, salary earlier",
+   "accounts": [
+    [
+     "rak",
+     "bank",
+     "RAKBANK",
+     "6640",
+     "AED"
+    ],
+    [
+     "dib",
+     "bank",
+     "DIB",
+     "2085",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "RAKBANK",
+     "text": "Your salary of AED 14,300.00 is now in your account XXXX6640. Bal: AED 15,912.63",
+     "at": "2026-12-01T04:22:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "DIB",
+     "text": "Dear Leena Harish Pillai, you have received AED 3,000.00 in account XX2085 from LEENA HARISH PILLAI, National Bank of Ras Al Khaimah, on 03-Dec-2026. Ref IPP7740213",
+     "at": "2026-12-03T13:31:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "rak",
+      "direction": "credit",
+      "amount_minor": 1430000,
+      "currency": "AED"
+     },
+     {
+      "account": "dib",
+      "direction": "credit",
+      "amount_minor": 300000,
+      "currency": "AED"
+     }
+    ],
+    "spending": [],
+    "income": [
+     {
+      "account": "rak",
+      "amount_minor": 1430000
+     }
+    ]
+   }
+  },
+  {
+   "id": "b44_30",
+   "about": "ADCB to own ICICI NRE, only ADCB writes, both endings and both amounts shown",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "ADCB",
+     "6277",
+     "AED"
+    ],
+    [
+     "nre",
+     "bank",
+     "ICICI",
+     "5190",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "email",
+     "sender": "noreply@adcb.com",
+     "subject": "International transfer advice",
+     "text": "Dear Customer,\n\nPlease find the details of your remittance:\n\nDebit Account: XXXXXXXX6277\nDebit Amount: AED 3,200.00\nExchange Rate: 24.28\nCredit Amount: INR 77,696.00\nCredit Account: XXXXXXXX5190\nBeneficiary Bank: ICICI Bank Ltd, India\nTransaction Date: 05/12/2026\n\nRegards,\nAbu Dhabi Commercial Bank PJSC",
+     "at": "2026-12-05T11:25:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 320000,
+      "currency": "AED"
+     },
+     {
+      "account": "nre",
+      "direction": "credit",
+      "amount_minor": 7769600,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_31",
+   "about": "ADIB to own Wio, sending bank only, no digits of the other account, OTP first",
+   "accounts": [
+    [
+     "adib",
+     "bank",
+     "ADIB",
+     "5512",
+     "AED"
+    ],
+    [
+     "wio",
+     "bank",
+     "Wio",
+     "8843",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "ADIB",
+     "text": "Do not share this code with anyone. 604118 is your OTP to approve a transfer of AED 1,850.00. ADIB staff will never ask for it.",
+     "at": "2026-12-07T17:02:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "ADIB",
+     "text": "Dear Customer, AED 1,850.00 was deducted from your account XXX5512 for a transfer to your own account at Wio Bank. 07/12/26 21:03",
+     "at": "2026-12-07T17:03:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "adib",
+      "direction": "debit",
+      "amount_minor": 185000,
+      "currency": "AED"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_32",
+   "about": "Lulu Money to own Federal NRE, bank debit and Lulu mail, Indian bank silent",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "Sharjah Islamic Bank",
+     "5636",
+     "AED"
+    ],
+    [
+     "nre",
+     "bank",
+     "Federal",
+     "2712",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "SIB",
+     "text": "Your account ***5636 debited with AED 1,000.00 on 05/12/2026 at LULU INTERNATIONAL EXCHANGE.",
+     "at": "2026-12-05T14:33:00Z"
+    },
+    {
+     "channel": "email",
+     "sender": "support@luluexchange.com",
+     "subject": "LuLu Money: transfer received",
+     "text": "Hello Shibu Thomas Varghese\n\nWe have got your order LM55120873.\nYou pay AED 1,000.00 and SHIBU THOMAS VARGHESE receives INR 24,260.00 in the Federal Bank account held in the same name.\n\nTeam LuLu Money",
+     "at": "2026-12-05T14:40:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 100000,
+      "currency": "AED"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_33",
+   "about": "FAB card paid from FAB account, only the account debit told, statement notice before it",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "FAB",
+     "2241",
+     "AED"
+    ],
+    [
+     "cc",
+     "card",
+     "FAB",
+     "5096",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "email",
+     "sender": "cardservices@bankfab.com",
+     "subject": "Your credit card e-statement is ready",
+     "text": "Dear Customer,\n\nYour statement for card ending 5096 is available.\nTotal amount due: AED 1,964.10\nMinimum due: AED 100.00\nPayment due date: 28/12/2026",
+     "at": "2026-12-06T03:00:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "FAB",
+     "text": "AED 1,964.10 debited from your account XX2241 towards settlement of your FAB credit card on 09/12/2026 12:42.",
+     "at": "2026-12-09T08:42:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 196410,
+      "currency": "AED"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_34",
+   "about": "CBD to own Canara NRO, both write, separate SWIFT fee text",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "CBD",
+     "2560",
+     "AED"
+    ],
+    [
+     "nro",
+     "bank",
+     "Canara",
+     "4783",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "CBD",
+     "text": "CBD: AED 1,000.00 was paid from Acct 2560 on 15-Dec-26. Overseas transfer in favour of Meenakshi Rajan Bhat, Canara Bank.",
+     "at": "2026-12-15T08:12:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "CBD",
+     "text": "CBD: Overseas transfer charge AED 52.50 taken from Acct 2560 on 15-Dec-26.",
+     "at": "2026-12-15T08:12:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "CP-CANBNK-S",
+     "text": "Dear MEENAKSHI RAJAN BHAT, an amount of INR 24,250.00 has been CREDITED to your NRO account XXX4783 on 16/12/2026 towards inward remittance by MEENAKSHI RAJAN BHAT. - Canara Bank",
+     "at": "2026-12-16T05:14:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 100000,
+      "currency": "AED"
+     },
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 5250,
+      "currency": "AED"
+     },
+     {
+      "account": "nro",
+      "direction": "credit",
+      "amount_minor": 2425000,
+      "currency": "INR"
+     }
+    ],
+    "spending": [
+     {
+      "account": "uae",
+      "amount_minor": 5250
+     }
+    ],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_35",
+   "about": "CBD to own Emirates Islamic, told by SMS and email at CBD, SMS at Emirates Islamic",
+   "accounts": [
+    [
+     "cbd",
+     "bank",
+     "CBD",
+     "1194",
+     "AED"
+    ],
+    [
+     "ei",
+     "bank",
+     "Emirates Islamic",
+     "3367",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "CBD",
+     "text": "CBD: Acct 1194 debited AED 8,200.00 09-Dec-26 11:47. Instant transfer to Omar Khalid Siddiqui, Emirates Islamic Bank.",
+     "at": "2026-12-09T07:47:00Z"
+    },
+    {
+     "channel": "email",
+     "sender": "alerts@cbd.ae",
+     "subject": "Transfer confirmation - Commercial Bank of Dubai",
+     "text": "Dear Omar Khalid Siddiqui\n\nYour local transfer has been sent.\n\nDebited account     xxxxxxxx1194\nBeneficiary         Omar Khalid Siddiqui\nBeneficiary bank    Emirates Islamic Bank PJSC\nAmount              AED 8,200.00\nDate                09 December 2026\nPurpose             Own savings\n\nCommercial Bank of Dubai",
+     "at": "2026-12-09T07:48:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "Em Islamic",
+     "text": "Dear Customer, an amount of AED 8,200.00 was deposited in your account no. ending with 3367 by OMAR KHALID SIDDIQUI. Your balance: AED 40,655.18",
+     "at": "2026-12-09T07:49:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "cbd",
+      "direction": "debit",
+      "amount_minor": 820000,
+      "currency": "AED"
+     },
+     {
+      "account": "ei",
+      "direction": "credit",
+      "amount_minor": 820000,
+      "currency": "AED"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_36",
+   "about": "DIB to own IDFC FIRST NRE, receiving bank tells it by SMS and email",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "DIB",
+     "3894",
+     "AED"
+    ],
+    [
+     "nre",
+     "bank",
+     "IDFC FIRST",
+     "5507",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "DIB",
+     "text": "AED 2,600.00 has been debited from a/c XX3894 for Intl Transfer to IRFAN SALIM QURESHI on 18-Dec-2026 09:03. Avl Bal AED 7,390.02",
+     "at": "2026-12-18T05:03:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "BX-IDFCFB-S",
+     "text": "Your A/C XX5507 is credited by INR 63,310.00 on 18/12/26 11:30. IDFC FIRST Bank",
+     "at": "2026-12-18T06:00:00Z"
+    },
+    {
+     "channel": "email",
+     "sender": "noreply@idfcfirstbank.com",
+     "subject": "Credit alert: NRE savings account XX5507",
+     "text": "Dear Irfan Salim Qureshi,\n\nGreetings from IDFC FIRST Bank! Your NRE savings account ending XX5507 has been credited with INR 63,310.00 on 18-Dec-2026.\n\nRemitter: Irfan Salim Qureshi\nMode: Foreign inward remittance\n\nWarm regards,\nTeam IDFC FIRST Bank",
+     "at": "2026-12-18T06:01:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 260000,
+      "currency": "AED"
+     },
+     {
+      "account": "nre",
+      "direction": "credit",
+      "amount_minor": 6331000,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_37",
+   "about": "HSBC UAE to own Kotak NRE, fee included in the one debit",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "HSBC UAE",
+     "6345",
+     "AED"
+    ],
+    [
+     "nre",
+     "bank",
+     "Kotak",
+     "1178",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "email",
+     "sender": "hsbc.uae@notification.hsbc.ae",
+     "subject": "Your international payment has gone",
+     "text": "Hello Kabir Anand Sethi,\n\nWe've taken AED 4,026.25 from your account ending 6345. That's AED 4,000.00 for your payment to Kabir Anand Sethi at Kotak Mahindra Bank, plus our AED 26.25 fee.\n\nDate: 14 December 2026",
+     "at": "2026-12-14T04:40:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "VK-KOTAKB-S",
+     "text": "Received Rs. 97,080.00 in your Kotak Bank NRE AC X1178 from KABIR ANAND SETHI on 14-12-26. Bal: Rs. 1,45,220.31",
+     "at": "2026-12-14T09:25:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 402625,
+      "currency": "AED"
+     },
+     {
+      "account": "nre",
+      "direction": "credit",
+      "amount_minor": 9708000,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_38",
+   "about": "ICICI NRE to own Kotak, only ICICI writes and shows both endings",
+   "accounts": [
+    [
+     "nre",
+     "bank",
+     "ICICI",
+     "6841",
+     "INR"
+    ],
+    [
+     "loc",
+     "bank",
+     "Kotak",
+     "2293",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "AD-ICICIT-S",
+     "text": "ICICI Bank NRE Acct XX6841 debited for Rs 60,000.00 on 06-Dec-26; Kotak Mahindra Acct XX2293 credited. NEFT:ICIN634012877. Call 18002662 for dispute.",
+     "at": "2026-12-06T06:35:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "nre",
+      "direction": "debit",
+      "amount_minor": 6000000,
+      "currency": "INR"
+     },
+     {
+      "account": "loc",
+      "direction": "credit",
+      "amount_minor": 6000000,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_39",
+   "about": "HSBC UAE AED to own HSBC GBP account, one email for each side, plus coffee",
+   "accounts": [
+    [
+     "aed",
+     "bank",
+     "HSBC UAE",
+     "9240",
+     "AED"
+    ],
+    [
+     "gbp",
+     "bank",
+     "HSBC UAE",
+     "9257",
+     "GBP"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "email",
+     "sender": "hsbc.uae@notification.hsbc.ae",
+     "subject": "Money out of your account ending 9240",
+     "text": "AED 4,930.00 has left your account ending 9240.\n\nIt went to: your own account in GBP\nOn: 06 Dec 2026",
+     "at": "2026-12-06T05:32:00Z"
+    },
+    {
+     "channel": "email",
+     "sender": "hsbc.uae@notification.hsbc.ae",
+     "subject": "Money into your account ending 9257",
+     "text": "GBP 1,000.00 has arrived in your account ending 9257.\n\nIt came from: your own account in AED\nOn: 06 Dec 2026",
+     "at": "2026-12-06T05:32:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "HSBC UAE",
+     "text": "Card payment of AED 23.50 made at COSTA COFFEE MIRDIF from your account ending 9240.",
+     "at": "2026-12-06T07:15:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "aed",
+      "direction": "debit",
+      "amount_minor": 493000,
+      "currency": "AED"
+     },
+     {
+      "account": "gbp",
+      "direction": "credit",
+      "amount_minor": 100000,
+      "currency": "GBP"
+     },
+     {
+      "account": "aed",
+      "direction": "debit",
+      "amount_minor": 2350,
+      "currency": "AED"
+     }
+    ],
+    "spending": [
+     {
+      "account": "aed",
+      "amount_minor": 2350
+     }
+    ],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_40",
+   "about": "HDFC card paid from SBI savings, SBI debit and HDFC card receipt by SMS and email",
+   "accounts": [
+    [
+     "loc",
+     "bank",
+     "SBI",
+     "3745",
+     "INR"
+    ],
+    [
+     "cc",
+     "card",
+     "HDFC",
+     "8010",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "AX-SBIINB-S",
+     "text": "Rs 27,316.00 debited from A/C X3745 on 13Dec26 for BBPS biller HDFC CREDIT CARD. Ref 634781120056 -SBI",
+     "at": "2026-12-13T14:25:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "VM-HDFCBK-S",
+     "text": "DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 27316.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 8010 ON 13-12-2026. YOUR AVAILABLE LIMIT IS RS. 3,00,000.00",
+     "at": "2026-12-13T14:33:00Z"
+    },
+    {
+     "channel": "email",
+     "sender": "alerts@hdfcbank.net",
+     "subject": "Payment received on your HDFC Bank Credit Card",
+     "text": "Dear Customer,\n\nWe have received a payment of Rs. 27,316.00 on 13-12-2026 towards your HDFC Bank Credit Card ending 8010.\n\nThank you for the timely payment.",
+     "at": "2026-12-13T14:36:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "loc",
+      "direction": "debit",
+      "amount_minor": 2731600,
+      "currency": "INR"
+     },
+     {
+      "account": "cc",
+      "direction": "credit",
+      "amount_minor": 2731600,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_41",
+   "about": "Mashreq AED to own FAB USD account, only Mashreq writes with both endings and amounts, then a shop refund",
+   "accounts": [
+    [
+     "aed",
+     "bank",
+     "Mashreq",
+     "6187",
+     "AED"
+    ],
+    [
+     "usd",
+     "bank",
+     "FAB",
+     "0548",
+     "USD"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "email",
+     "sender": "alerts@mashreq.com",
+     "subject": "Transfer advice TT261218-5521",
+     "text": "TELEGRAPHIC TRANSFER ADVICE\n\nOrdering account......: XXXXXXXX6187\nAmount debited........: AED 1,837.50\nBeneficiary account...: XXXXXXXX0548\nBeneficiary bank......: First Abu Dhabi Bank\nAmount credited.......: USD 500.00\nExecution date........: 18.12.2026",
+     "at": "2026-12-18T06:48:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "Mashreq",
+     "text": "AED 245.00 reversed to a/c no. 6187 by IKEA FESTIVAL CITY - refund of an earlier purchase.",
+     "at": "2026-12-20T11:16:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "aed",
+      "direction": "debit",
+      "amount_minor": 183750,
+      "currency": "AED"
+     },
+     {
+      "account": "usd",
+      "direction": "credit",
+      "amount_minor": 50000,
+      "currency": "USD"
+     },
+     {
+      "account": "aed",
+      "direction": "credit",
+      "amount_minor": 24500,
+      "currency": "AED"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_42",
+   "about": "RAKBANK RAKMoneyTransfer to own Federal NRE, SMS and email from RAKBANK, SMS from Federal",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "RAKBANK",
+     "9918",
+     "AED"
+    ],
+    [
+     "nre",
+     "bank",
+     "Federal",
+     "7032",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "RAKBANK",
+     "text": "RMT request accepted: AED 2,000.00 debited from XXXX9918 for remittance to Joseph Mathew Kurian, Federal Bank. TT no 77120934",
+     "at": "2026-12-12T07:00:00Z"
+    },
+    {
+     "channel": "email",
+     "sender": "rakmoneytransfer@rakbank.ae",
+     "subject": "RAKMoneyTransfer receipt 77120934",
+     "text": "Dear Joseph Mathew Kurian,\n\nThank you for using RAKMoneyTransfer.\n\nYou send            AED 2,000.00\nThey get            INR 48,620.00\nRate                1 AED = 24.31 INR\nBeneficiary         JOSEPH MATHEW KURIAN\nBank                Federal Bank Ltd\nFrom account        XXXX9918\nBooked on           12-Dec-2026\n\nYours sincerely, RAKBANK",
+     "at": "2026-12-12T07:01:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "JD-FEDBNK-S",
+     "text": "Joseph Mathew Kurian, Rs 48,620.00 credited to your NRE a/c XX7032 on 12Dec2026. Sender: JOSEPH MATHEW KURIAN. Bal Rs 2,60,114.09 -Federal Bank",
+     "at": "2026-12-12T07:50:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 200000,
+      "currency": "AED"
+     },
+     {
+      "account": "nre",
+      "direction": "credit",
+      "amount_minor": 4862000,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_43",
+   "about": "FAB to Kotak NRE to Kotak savings, last step one text for both sides",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "FAB",
+     "6069",
+     "AED"
+    ],
+    [
+     "nre",
+     "bank",
+     "Kotak",
+     "3511",
+     "INR"
+    ],
+    [
+     "loc",
+     "bank",
+     "Kotak",
+     "3529",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "FAB",
+     "text": "Dear Imran Yusuf Shaikh, AED 1,800.00 was debited from account XX6069 for an international transfer to IMRAN YUSUF SHAIKH on 09/12/2026 14:00. Balance AED 2,955.70",
+     "at": "2026-12-09T10:00:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "VK-KOTAKB-S",
+     "text": "Rs. 43,830.00 credited to your Kotak NRE AC X3511 on 09-12-26. Foreign remittance from IMRAN YUSUF SHAIKH.",
+     "at": "2026-12-09T12:05:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "VK-KOTAKB-S",
+     "text": "Rs. 20,000.00 shifted from Kotak AC X3511 to Kotak AC X3529 on 10-12-26. Not you? kotak.com/fraud",
+     "at": "2026-12-10T02:42:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 180000,
+      "currency": "AED"
+     },
+     {
+      "account": "nre",
+      "direction": "credit",
+      "amount_minor": 4383000,
+      "currency": "INR"
+     },
+     {
+      "account": "nre",
+      "direction": "debit",
+      "amount_minor": 2000000,
+      "currency": "INR"
+     },
+     {
+      "account": "loc",
+      "direction": "credit",
+      "amount_minor": 2000000,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_44",
+   "about": "Two accounts at ADCB, one text for each side, coffee on the debit card",
+   "accounts": [
+    [
+     "cur",
+     "bank",
+     "ADCB",
+     "3140",
+     "AED"
+    ],
+    [
+     "sav",
+     "bank",
+     "ADCB",
+     "3158",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "ADCBAlert",
+     "text": "Your Debit Card linked to A/C XXX3140 was used for AED27.00 at TIM HORTONS ABU DHABI. Avl.Bal AED 6,880.15",
+     "at": "2026-12-06T04:51:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "ADCBAlert",
+     "text": "Own account transfer: AED2500.00 debited from XXX3140 on 06/12/2026.",
+     "at": "2026-12-06T06:19:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "ADCBAlert",
+     "text": "Own account transfer: AED2500.00 credited to XXX3158 on 06/12/2026.",
+     "at": "2026-12-06T06:19:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "cur",
+      "direction": "debit",
+      "amount_minor": 2700,
+      "currency": "AED"
+     },
+     {
+      "account": "cur",
+      "direction": "debit",
+      "amount_minor": 250000,
+      "currency": "AED"
+     },
+     {
+      "account": "sav",
+      "direction": "credit",
+      "amount_minor": 250000,
+      "currency": "AED"
+     }
+    ],
+    "spending": [
+     {
+      "account": "cur",
+      "amount_minor": 2700
+     }
+    ],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_45",
+   "about": "Sharjah Islamic Bank to own Standard Chartered, both write, transfer fee in its own text",
+   "accounts": [
+    [
+     "sib",
+     "bank",
+     "Sharjah Islamic Bank",
+     "9075",
+     "AED"
+    ],
+    [
+     "sc",
+     "bank",
+     "Standard Chartered",
+     "2316",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "SIB",
+     "text": "Transaction alert\nA/C: ***9075\nType: Outward transfer\nAmt: AED 6,000.00\nTo: YUSUF ADEL RAHMANI / SCB\nDate: 14/12/2026",
+     "at": "2026-12-14T08:30:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "SIB",
+     "text": "A/C ***9075 has been charged AED 1.05 being transfer fee incl. VAT on 14/12/2026.",
+     "at": "2026-12-14T08:31:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "StanChart",
+     "text": "Dear Yusuf Adel Rahmani, we have credited AED 6,000.00 to your account ending 2316. Sender YUSUF ADEL RAHMANI. Thank you for banking with Standard Chartered.",
+     "at": "2026-12-14T08:36:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "sib",
+      "direction": "debit",
+      "amount_minor": 600000,
+      "currency": "AED"
+     },
+     {
+      "account": "sib",
+      "direction": "debit",
+      "amount_minor": 105,
+      "currency": "AED"
+     },
+     {
+      "account": "sc",
+      "direction": "credit",
+      "amount_minor": 600000,
+      "currency": "AED"
+     }
+    ],
+    "spending": [
+     {
+      "account": "sib",
+      "amount_minor": 105
+     }
+    ],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_46",
+   "about": "Emirates NBD to own ADCB, both banks text, supermarket purchase alongside",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "Emirates NBD",
+     "4471",
+     "AED"
+    ],
+    [
+     "sav",
+     "bank",
+     "ADCB",
+     "9026",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "EmiratesNBD",
+     "text": "Dear Rohan Vikram Menon, your transfer of AED 5,400.00 from account ending 4471 to ROHAN VIKRAM MENON at Abu Dhabi Commercial Bank was processed on 05 Dec 2026 at 13:12. Available balance AED 11,208.44.",
+     "at": "2026-12-05T09:12:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "ADCBAlert",
+     "text": "AED5400.00 has been credited to your A/C no. XXX9026 on 05/12/2026 13:14. Remitter: ROHAN VIKRAM MENON. Avl Bal AED 23,771.10.",
+     "at": "2026-12-05T09:14:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "EmiratesNBD",
+     "text": "Purchase of AED 186.40 with Debit Card linked to acct 4471 at CARREFOUR MOE DUBAI. Avl balance is AED 11,022.04.",
+     "at": "2026-12-05T15:40:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 540000,
+      "currency": "AED"
+     },
+     {
+      "account": "sav",
+      "direction": "credit",
+      "amount_minor": 540000,
+      "currency": "AED"
+     },
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 18640,
+      "currency": "AED"
+     }
+    ],
+    "spending": [
+     {
+      "account": "uae",
+      "amount_minor": 18640
+     }
+    ],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_47",
+   "about": "Emirates NBD AED to own USD account, one text with both amounts",
+   "accounts": [
+    [
+     "aed",
+     "bank",
+     "Emirates NBD",
+     "3063",
+     "AED"
+    ],
+    [
+     "usd",
+     "bank",
+     "Emirates NBD",
+     "3071",
+     "USD"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "EmiratesNBD",
+     "text": "Transfer done: AED 3,672.50 from your account 3063, USD 1,000.00 to your account 3071. Rate 3.6725. 03 Dec 2026",
+     "at": "2026-12-03T16:05:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "aed",
+      "direction": "debit",
+      "amount_minor": 367250,
+      "currency": "AED"
+     },
+     {
+      "account": "usd",
+      "direction": "credit",
+      "amount_minor": 100000,
+      "currency": "USD"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_48",
+   "about": "ICICI card paid from Axis account, late fee and a shop refund on the card",
+   "accounts": [
+    [
+     "loc",
+     "bank",
+     "Axis",
+     "2874",
+     "INR"
+    ],
+    [
+     "cc",
+     "card",
+     "ICICI",
+     "4003",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "AD-ICICIT-S",
+     "text": "Late payment fee of Rs 590.00 (incl. GST) levied on ICICI Bank Credit Card XX4003 on 16-Dec-26.",
+     "at": "2026-12-16T03:42:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "AD-AXISBK-S",
+     "text": "INR 18,240.50 debited\nA/c no. XX2874\n16-12-26, 21:07 IST\nIB/ICICI BANK CREDIT CARD BILL\nNot you? SMS BLOCKALL",
+     "at": "2026-12-16T15:37:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "AD-ICICIT-S",
+     "text": "Payment of Rs 18,240.50 has been received on your ICICI Bank Credit Card XX4003 through NEFT on 17-Dec-26. Thank you.",
+     "at": "2026-12-17T03:16:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "AD-ICICIT-S",
+     "text": "Rs 1,299.00 has been credited to ICICI Bank Credit Card XX4003 on 18-Dec-26: refund by MYNTRA DESIGNS.",
+     "at": "2026-12-18T10:09:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "cc",
+      "direction": "debit",
+      "amount_minor": 59000,
+      "currency": "INR"
+     },
+     {
+      "account": "loc",
+      "direction": "debit",
+      "amount_minor": 1824050,
+      "currency": "INR"
+     },
+     {
+      "account": "cc",
+      "direction": "credit",
+      "amount_minor": 1824050,
+      "currency": "INR"
+     },
+     {
+      "account": "cc",
+      "direction": "credit",
+      "amount_minor": 129900,
+      "currency": "INR"
+     }
+    ],
+    "spending": [
+     {
+      "account": "cc",
+      "amount_minor": 59000
+     }
+    ],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_49",
+   "about": "Mashreq card, only the card bank confirms the payment, two purchases on the card",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "Liv",
+     "6636",
+     "AED"
+    ],
+    [
+     "cc",
+     "card",
+     "Mashreq",
+     "1427",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "Mashreq",
+     "text": "Your Mashreq card ending 1427 was used for AED 312.80 at NOON.COM on 08-Dec-2026. Avl limit AED 8,840.55",
+     "at": "2026-12-08T09:19:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "Mashreq",
+     "text": "We acknowledge receipt of AED 1,159.45 against your Mashreq card ending 1427. Avl limit AED 10,000.00",
+     "at": "2026-12-11T06:00:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "Mashreq",
+     "text": "Your Mashreq card ending 1427 was used for AED 118.00 at SALT KITE BEACH on 12-Dec-2026. Avl limit AED 9,882.00",
+     "at": "2026-12-12T18:36:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "cc",
+      "direction": "debit",
+      "amount_minor": 31280,
+      "currency": "AED"
+     },
+     {
+      "account": "cc",
+      "direction": "credit",
+      "amount_minor": 115945,
+      "currency": "AED"
+     },
+     {
+      "account": "cc",
+      "direction": "debit",
+      "amount_minor": 11800,
+      "currency": "AED"
+     }
+    ],
+    "spending": [
+     {
+      "account": "cc",
+      "amount_minor": 31280
+     },
+     {
+      "account": "cc",
+      "amount_minor": 11800
+     }
+    ],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_50",
+   "about": "FAB to own Mashreq, only FAB writes but shows both account endings",
+   "accounts": [
+    [
+     "main",
+     "bank",
+     "FAB",
+     "3308",
+     "AED"
+    ],
+    [
+     "sec",
+     "bank",
+     "Mashreq",
+     "7159",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "email",
+     "sender": "notifications@bankfab.com",
+     "subject": "Your funds transfer is complete",
+     "text": "Hello,\n\nWe have completed the transfer below.\n\nFrom account: **** 3308\nTo account: **** 7159 (Mashreq Bank PSC)\nAmount: AED 2,750.00\nTransfer type: Within UAE\nValue date: 02-12-2026\nReference: FT26336K1904\n\nThank you for banking with First Abu Dhabi Bank.",
+     "at": "2026-12-02T06:05:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "main",
+      "direction": "debit",
+      "amount_minor": 275000,
+      "currency": "AED"
+     },
+     {
+      "account": "sec",
+      "direction": "credit",
+      "amount_minor": 275000,
+      "currency": "AED"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_51",
+   "about": "Mashreq QuickRemit to own Axis NRE, only Mashreq writes with no other digits, a fuel purchase as noise",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "Mashreq",
+     "3725",
+     "AED"
+    ],
+    [
+     "nre",
+     "bank",
+     "Axis",
+     "6603",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "Mashreq",
+     "text": "QuickRemit: AED 1,500.00 sent from a/c 3725 to your own account with Axis Bank, India. You will be notified when it is paid. 10-Dec-2026",
+     "at": "2026-12-10T05:14:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "Mashreq",
+     "text": "Thank you for using your Mashreq debit card (a/c 3725) for AED 64.75 at ZOOM ENOC BARSHA on 10-Dec-2026 08:37 PM.",
+     "at": "2026-12-10T16:37:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 150000,
+      "currency": "AED"
+     },
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 6475,
+      "currency": "AED"
+     }
+    ],
+    "spending": [
+     {
+      "account": "uae",
+      "amount_minor": 6475
+     }
+    ],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_52",
+   "about": "Two accounts at Mashreq, one side each, refund from a shop between them",
+   "accounts": [
+    [
+     "m1",
+     "bank",
+     "Mashreq",
+     "4096",
+     "AED"
+    ],
+    [
+     "m2",
+     "bank",
+     "Mashreq",
+     "4104",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "Mashreq",
+     "text": "Trf to own a/c done. AED 900.00 DR from a/c no. 4096 on 17-Dec-2026 11:01.",
+     "at": "2026-12-17T07:01:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "Mashreq",
+     "text": "Trf from own a/c recd. AED 900.00 CR to a/c no. 4104 on 17-Dec-2026 11:02.",
+     "at": "2026-12-17T07:02:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "Mashreq",
+     "text": "Refund of AED 159.00 from H&M DUBAI MALL has been posted to your a/c no. 4096.",
+     "at": "2026-12-17T09:48:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "m1",
+      "direction": "debit",
+      "amount_minor": 90000,
+      "currency": "AED"
+     },
+     {
+      "account": "m2",
+      "direction": "credit",
+      "amount_minor": 90000,
+      "currency": "AED"
+     },
+     {
+      "account": "m1",
+      "direction": "credit",
+      "amount_minor": 15900,
+      "currency": "AED"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_53",
+   "about": "HDFC NRE to own SBI savings by IMPS, both write",
+   "accounts": [
+    [
+     "nre",
+     "bank",
+     "HDFC",
+     "4419",
+     "INR"
+    ],
+    [
+     "loc",
+     "bank",
+     "SBI",
+     "0752",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "VM-HDFCBK-S",
+     "text": "Sent Rs.25,000.00\nFrom HDFC Bank NRE A/C *4419\nTo VARUN MOHAN TIWARI\nOn 02/12/26\nRef 633618220471\nNot You? Call 18002586161",
+     "at": "2026-12-02T12:52:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "AX-SBIINB-S",
+     "text": "Dear VARUN MOHAN TIWARI, your a/c no. XXXXXXXX0752 is credited by Rs.25,000.00 on 02-12-26 by a/c linked to VARUN MOHAN TIWARI (IMPS Ref no 633618220471).-SBI",
+     "at": "2026-12-02T12:52:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "nre",
+      "direction": "debit",
+      "amount_minor": 2500000,
+      "currency": "INR"
+     },
+     {
+      "account": "loc",
+      "direction": "credit",
+      "amount_minor": 2500000,
+      "currency": "INR"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_54",
+   "about": "Two accounts at DIB, email with both account endings, SMS repeats it",
+   "accounts": [
+    [
+     "a",
+     "bank",
+     "DIB",
+     "7408",
+     "AED"
+    ],
+    [
+     "b",
+     "bank",
+     "DIB",
+     "7416",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "email",
+     "sender": "ebanking@dib.ae",
+     "subject": "Transfer between your accounts",
+     "text": "Assalamu Alaikum,\n\nWe wish to inform you that the following instruction has been executed:\n\nSource account - XXXXXXXXXXX7408\nDestination account - XXXXXXXXXXX7416\nAmount - AED 1,475.25\nExecuted on - 08/12/2026 13:33\nRemarks - monthly saving\n\nDubai Islamic Bank PJSC",
+     "at": "2026-12-08T09:33:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "DIB",
+     "text": "AED 1,475.25 transferred from a/c XX7408 to a/c XX7416. DIB alt banking.",
+     "at": "2026-12-08T09:33:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "a",
+      "direction": "debit",
+      "amount_minor": 147525,
+      "currency": "AED"
+     },
+     {
+      "account": "b",
+      "direction": "credit",
+      "amount_minor": 147525,
+      "currency": "AED"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_55",
+   "about": "ADCB to own FAB, first try fails, second one goes through, promotion as noise",
+   "accounts": [
+    [
+     "ad",
+     "bank",
+     "ADCB",
+     "4402",
+     "AED"
+    ],
+    [
+     "fab",
+     "bank",
+     "FAB",
+     "7719",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "ADCBAlert",
+     "text": "Sorry, your transfer of AED 4,125.00 from A/C XXX4402 could not be completed as the beneficiary bank is unavailable. No amount has been debited. Please try later.",
+     "at": "2026-12-18T11:02:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "ADCBAlert",
+     "text": "AED4125.00 transferred from A/C XXX4402 to A/C XXX7719 with First Abu Dhabi Bank on Dec 18 2026 03:40PM. Avl.bal. AED 9,006.81",
+     "at": "2026-12-18T11:40:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "FAB",
+     "text": "Weekend treat! Get 20% back up to AED 150 when you dine with your FAB card. T&Cs apply. Unsubscribe: send STOP to 3228.",
+     "at": "2026-12-18T13:00:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "ad",
+      "direction": "debit",
+      "amount_minor": 412500,
+      "currency": "AED"
+     },
+     {
+      "account": "fab",
+      "direction": "credit",
+      "amount_minor": 412500,
+      "currency": "AED"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_56",
+   "about": "Emirates Islamic card paid from ADIB, only ADIB writes though it names the card",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "ADIB",
+     "6018",
+     "AED"
+    ],
+    [
+     "cc",
+     "card",
+     "Emirates Islamic",
+     "3452",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "ADIB",
+     "text": "825411 is your one time password for a bill payment of AED 875.00. Expires in 3 minutes.",
+     "at": "2026-12-19T09:30:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "ADIB",
+     "text": "AED 875.00 has been paid from acct XXX6018 to Emirates Islamic Credit Card ending 3452. 19/12/26 13:31",
+     "at": "2026-12-19T09:31:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 87500,
+      "currency": "AED"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_57",
+   "about": "Wise from own Liv account to own EUR account at Standard Chartered",
+   "accounts": [
+    [
+     "uae",
+     "bank",
+     "Liv",
+     "5947",
+     "AED"
+    ],
+    [
+     "eur",
+     "bank",
+     "Standard Chartered",
+     "7260",
+     "EUR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "Liv",
+     "text": "AED 2,160.00 went out of your Liv account ending 5947 to WISE NUQUD LTD.",
+     "at": "2026-12-08T08:20:00Z"
+    },
+    {
+     "channel": "email",
+     "sender": "noreply@wise.com",
+     "subject": "We've sent your money",
+     "text": "Hi Marco Paolo Ricci,\n\nYour 500.00 EUR is on the way to your own account with Standard Chartered.\n\nTransfer number: #1184520937\nYou sent: 2,160.00 AED\nOur fees: 17.40 AED\nRecipient: Marco Paolo Ricci\n\nThe Wise team",
+     "at": "2026-12-08T08:26:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "StanChart",
+     "text": "Incoming payment: EUR 500.00 to your account ending 7260, 09 Dec 2026. Payer MARCO PAOLO RICCI via WISE.",
+     "at": "2026-12-09T05:05:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "uae",
+      "direction": "debit",
+      "amount_minor": 216000,
+      "currency": "AED"
+     },
+     {
+      "account": "eur",
+      "direction": "credit",
+      "amount_minor": 50000,
+      "currency": "EUR"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_58",
+   "about": "CBD to RAKBANK by receiving text only, then RAKBANK pays its own card bill",
+   "accounts": [
+    [
+     "a",
+     "bank",
+     "CBD",
+     "4021",
+     "AED"
+    ],
+    [
+     "b",
+     "bank",
+     "RAKBANK",
+     "1587",
+     "AED"
+    ],
+    [
+     "cc",
+     "card",
+     "RAKBANK",
+     "6005",
+     "AED"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "RAKBANK",
+     "text": "Dear HANA TAREK MANSOUR, AED 2,200.00 from HANA TAREK MANSOUR (Commercial Bank of Dubai) has been added to your account XXXX1587.",
+     "at": "2026-12-19T05:09:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "RAKBANK",
+     "text": "AED 2,135.90 deducted from account XXXX1587 for payment of Credit Card XXXX6005.",
+     "at": "2026-12-19T05:25:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "RAKBANK",
+     "text": "We have received your payment of AED 2,135.90 for Credit Card XXXX6005. Thank you.",
+     "at": "2026-12-19T05:26:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "b",
+      "direction": "credit",
+      "amount_minor": 220000,
+      "currency": "AED"
+     },
+     {
+      "account": "b",
+      "direction": "debit",
+      "amount_minor": 213590,
+      "currency": "AED"
+     },
+     {
+      "account": "cc",
+      "direction": "credit",
+      "amount_minor": 213590,
+      "currency": "AED"
+     }
+    ],
+    "spending": [],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_59",
+   "about": "Emirates Islamic savings to current, then to own Axis NRE, purchase on the way",
+   "accounts": [
+    [
+     "sav",
+     "bank",
+     "Emirates Islamic",
+     "6724",
+     "AED"
+    ],
+    [
+     "cur",
+     "bank",
+     "Emirates Islamic",
+     "6716",
+     "AED"
+    ],
+    [
+     "nre",
+     "bank",
+     "Axis",
+     "8350",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "Em Islamic",
+     "text": "AED 4,500.00 transferred between your accounts, from 6724 to 6716, on 13.12.2026.",
+     "at": "2026-12-13T06:10:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "Em Islamic",
+     "text": "Debit card purchase AED 92.30 at LIFE PHARMACY JLT. Paid from account 6716.",
+     "at": "2026-12-13T08:44:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "Em Islamic",
+     "text": "Dear Nikhil Ramesh Shetty, your overseas transfer of AED 4,400.00 from account 6716 to Nikhil Ramesh Shetty (Axis Bank Ltd) is complete.",
+     "at": "2026-12-13T09:05:00Z"
+    },
+    {
+     "channel": "email",
+     "sender": "alerts@axisbank.com",
+     "subject": "INR 1,07,008.00 was credited to your NRE a/c",
+     "text": "13-12-2026\n\nDear NIKHIL RAMESH SHETTY,\n\nHere's the summary of your transaction:\n\nAmount Credited:\nINR 1,07,008.00\n\nAccount Number:\nXX8350\n\nTransaction Info:\nINWREM/NIKHIL RAMESH SHETTY",
+     "at": "2026-12-13T11:10:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "sav",
+      "direction": "debit",
+      "amount_minor": 450000,
+      "currency": "AED"
+     },
+     {
+      "account": "cur",
+      "direction": "credit",
+      "amount_minor": 450000,
+      "currency": "AED"
+     },
+     {
+      "account": "cur",
+      "direction": "debit",
+      "amount_minor": 9230,
+      "currency": "AED"
+     },
+     {
+      "account": "cur",
+      "direction": "debit",
+      "amount_minor": 440000,
+      "currency": "AED"
+     },
+     {
+      "account": "nre",
+      "direction": "credit",
+      "amount_minor": 10700800,
+      "currency": "INR"
+     }
+    ],
+    "spending": [
+     {
+      "account": "cur",
+      "amount_minor": 9230
+     }
+    ],
+    "income": []
+   }
+  },
+  {
+   "id": "b44_60",
+   "about": "Axis NRE to own Canara, only Canara writes, grocery UPI and an EMI promotion around",
+   "accounts": [
+    [
+     "nre",
+     "bank",
+     "Axis",
+     "9087",
+     "INR"
+    ],
+    [
+     "loc",
+     "bank",
+     "Canara",
+     "1635",
+     "INR"
+    ]
+   ],
+   "messages": [
+    {
+     "channel": "sms",
+     "sender": "CP-CANBNK-S",
+     "text": "Dear POOJA DINESH HEGDE, INR 15,500.00 CREDITED to A/c XXX1635 on 09/12/2026, NEFT from POOJA DINESH HEGDE-AXIS BANK. Total Avail.bal INR 19,204.80 - Canara Bank",
+     "at": "2026-12-09T04:45:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "CP-CANBNK-S",
+     "text": "Rs.842.00 paid thru A/C XX1635 on 09-12-26 19:28 to MORE SUPERMARKET, UPI Ref 634398102233. - Canara Bank",
+     "at": "2026-12-09T13:58:00Z"
+    },
+    {
+     "channel": "sms",
+     "sender": "AD-AXISBK-P",
+     "text": "Pre-approved Personal Loan of Rs 5,00,000 waiting for you! Rates from 10.49%. Apply on the Axis app. T&C",
+     "at": "2026-12-10T05:30:00Z"
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "account": "loc",
+      "direction": "credit",
+      "amount_minor": 1550000,
+      "currency": "INR"
+     },
+     {
+      "account": "loc",
+      "direction": "debit",
+      "amount_minor": 84200,
+      "currency": "INR"
+     }
+    ],
+    "spending": [
+     {
+      "account": "loc",
+      "amount_minor": 84200
+     }
+    ],
+    "income": []
+   }
+  }
+ ]
+}
