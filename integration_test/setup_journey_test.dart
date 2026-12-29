@@ -72,6 +72,9 @@ void main() {
     Finder key(String k) => find.byKey(Key(k));
 
     await wait(3);
+    // The country first (#725): it sets the currency.
+    await tap(key('setup-country-AE'), 0.8);
+    await tap(key('setup-country-next'), 2);
     expect(find.text('Set up Pulse'), findsOneWidget);
 
     // 1. Past months first (#426): statement, Gmail, or start fresh.

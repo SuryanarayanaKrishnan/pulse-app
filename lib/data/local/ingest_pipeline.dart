@@ -475,6 +475,57 @@ class IngestPipeline {
     ];
   }
 
+  /// True once a bank text was really read: one stored from the texts channel
+  /// that a reader understood (also when it was a duplicate of a tap or a
+  /// statement line), or a payment that still says a text saw it (a restored
+  /// phone has the payment, not the text).
+  Future<bool> hasReadBankText() async {
+    final raw =
+        await (db.select(db.rawIngests)
+              ..where(
+                (r) =>
+                    r.channel.equals(TxnSource.sms.wire) &
+                    r.parseStatus.isIn(const [
+                      'parsed',
+                      'covered',
+                      'needs_review',
+                    ]),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (raw != null) return true;
+    final tx =
+        await (db.select(db.transactions)
+              ..where((t) => t.sources.like('%"${TxnSource.sms.wire}"%'))
+              ..limit(1))
+            .getSingleOrNull();
+    return tx != null;
+  }
+
+  /// The sender of the newest bank-like text nothing could read, from the
+  /// texts channel only. [waiting] is false with none; [sender] is null when
+  /// the phone did not say who sent it.
+  Future<({bool waiting, String? sender})> newestUnreadText() async {
+    final row =
+        await (db.select(db.rawIngests)
+              ..where(
+                (r) =>
+                    r.channel.equals(TxnSource.sms.wire) &
+                    r.parseStatus.equals(unreadStatus),
+              )
+              ..orderBy([
+                (r) => OrderingTerm.desc(r.createdAt),
+                (r) => OrderingTerm.desc(r.id),
+              ])
+              ..limit(1))
+            .getSingleOrNull();
+    if (row == null) return (waiting: false, sender: null);
+    final s = IngestInput.fromStored(
+      Map<String, Object?>.from(jsonDecode(row.payload) as Map),
+    ).sender?.trim();
+    return (waiting: true, sender: s == null || s.isEmpty ? null : s);
+  }
+
   /// Books a "Couldn't read" message with the person's amount, direction and
   /// shop (the guess unless they changed it). Marked for the statement
   /// check, since no reader vouched for it.

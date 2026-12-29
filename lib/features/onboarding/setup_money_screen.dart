@@ -422,6 +422,7 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
                     const SizedBox(height: Space.xl),
                     SetupBillsBlock(
                       bills: _bills,
+                      currency: _currency.code,
                       onChanged: () => setState(() {}),
                     ),
                   ],
