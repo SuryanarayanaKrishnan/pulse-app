@@ -6,7 +6,9 @@ import 'package:pulse/core/engine/catalog.dart';
 import 'package:pulse/core/engine/welcome_offers.dart';
 import 'package:pulse/core/theme/theme.dart';
 import 'package:pulse/core/theme/tokens.dart';
+import 'package:pulse/data/cap_providers.dart';
 import 'package:pulse/data/card_planner_providers.dart';
+import 'package:pulse/data/providers.dart';
 import 'package:pulse/features/cards/card_planner_section.dart';
 
 ChurnPlan _plan() {
@@ -47,6 +49,9 @@ void main() {
         (ref) async => PlannerInput(plan?.monthlySpendMinor, true),
       ),
       churnPlanProvider.overrideWith((ref) async => plan),
+      // The month split above it has its own tests (min_spend_ui_test).
+      nextBestProvider.overrideWith((ref) async => null),
+      myCardsProvider.overrideWith((ref) async => const []),
     ],
     child: MaterialApp(
       theme: PulseTheme.light,

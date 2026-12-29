@@ -10,6 +10,9 @@ abstract class Reminders {
 
   /// Asks the OS for permission; true when allowed (or not needed).
   Future<bool> requestPermission();
+
+  /// Whether the OS shows them, without asking. Null when it cannot be told.
+  Future<bool?> allowed();
   Future<void> schedule({
     required int id,
     required String title,
@@ -25,6 +28,8 @@ class NoopReminders implements Reminders {
   Future<void> init() async {}
   @override
   Future<bool> requestPermission() async => false;
+  @override
+  Future<bool?> allowed() async => null;
   @override
   Future<void> schedule({
     required int id,
@@ -82,6 +87,22 @@ class LocalNotificationReminders implements Reminders {
   }
 
   @override
+  Future<bool?> allowed() async {
+    if (kIsWeb) return false;
+    await init();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android != null) return android.areNotificationsEnabled();
+    final ios = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    return (await ios?.checkPermissions())?.isEnabled;
+  }
+
+  @override
   Future<void> schedule({
     required int id,
     required String title,
@@ -122,11 +143,13 @@ class LocalNotificationReminders implements Reminders {
 /// Test double that remembers what was scheduled.
 class RecordingReminders implements Reminders {
   final Map<int, (String, String, DateTime)> scheduled = {};
-  bool allowed = true;
+  bool permitted = true;
   @override
   Future<void> init() async {}
   @override
-  Future<bool> requestPermission() async => allowed;
+  Future<bool> requestPermission() async => permitted;
+  @override
+  Future<bool?> allowed() async => permitted;
   @override
   Future<void> schedule({
     required int id,

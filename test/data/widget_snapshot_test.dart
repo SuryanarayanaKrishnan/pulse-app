@@ -115,6 +115,25 @@ void main() {
     expect(s.dueLine, isEmpty);
   });
 
+  test('an amount Pulse cannot know is left out, not shown as 0 (#728)', () {
+    final s = buildWidgetSnapshot(
+      safe: computeSafeToSpend(
+        cash: double.infinity,
+        budgetLeft: double.infinity,
+        bills: 0,
+        cardDues: 0,
+        goals: 0,
+        daysLeft: 20,
+      ),
+      cards: const [],
+      best: const [],
+      now: now,
+    );
+    expect(s.hidden, isFalse);
+    expect(s.amount, '');
+    expect(s.caption, 'Open Pulse to set up today’s number');
+  });
+
   group('bridge', () {
     TestWidgetsFlutterBinding.ensureInitialized();
     const channel = MethodChannel('pulse/home_widget');

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
@@ -456,7 +457,7 @@ class _CasImportSheetState extends ConsumerState<CasImportSheet> {
                           style: context.tt.bodyMedium,
                         ),
                         subtitle: Text(
-                          '${x.sip!.count} instalments seen${x.sip!.approximate ? ' (a guess from the pattern)' : ''}',
+                          '${counted(x.sip!.count, 'instalment')} seen${x.sip!.approximate ? ' (a guess from the pattern)' : ''}',
                           style: context.tt.bodySmall,
                         ),
                       ),

@@ -8,6 +8,7 @@
 /// what the ledger did.
 library;
 
+import '../utils/plural.dart';
 import 'dates.dart';
 import 'dedupe.dart' as dd;
 import 'types.dart';
@@ -311,7 +312,8 @@ List<MergeSuggestion> _suggest(
       final share = l.amountMinor == 0 ? 1.0 : diff / l.amountMinor;
       String? why;
       if (diff == 0 && gap <= looseWindowDays) {
-        why = 'Same amount, ${gap == 0 ? 'same day' : '$gap days apart'}';
+        why =
+            'Same amount, ${gap == 0 ? 'same day' : '${counted(gap, 'day')} apart'}';
       } else if (share <= amountDriftShare && gap <= dd.dateWindowDays) {
         why = 'Amount differs slightly (card conversion or rounding)';
       } else if (share <= finalBillShare &&

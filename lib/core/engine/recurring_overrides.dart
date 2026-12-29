@@ -6,6 +6,7 @@ library;
 
 import 'dates.dart';
 import 'recurring.dart';
+import 'typed_bills.dart';
 import 'types.dart' show stableSorted;
 
 /// One override, as stored on the phone. For a series Pulse found, [key] is
@@ -91,6 +92,8 @@ class RecOverride {
 ///   and keeps renewing: its next date rolls forward past [today].
 /// * A stopped one (and no charge since) is `lapsed` and [Series.stopped],
 ///   so it is left out of every total, list of upcoming bills and reminder.
+/// * Rent, a loan or money sent home typed by hand gives way to the series
+///   Pulse finds for it, so the bill is never listed twice (#724).
 List<Series> applyOverrides(
   List<Series> detected,
   Iterable<RecOverride> overrides,
@@ -111,13 +114,59 @@ List<Series> applyOverrides(
   for (final o in byKey.values) {
     if (!o.manual || used.contains(o.key)) continue;
     final s = _manual(o, today);
-    if (s != null) out.add(s);
+    if (s == null) continue;
+    final found = isTypedBill(s)
+        ? typedBillSeries(s, out.where((x) => !x.manual))
+        : null;
+    if (found == null) {
+      out.add(s);
+      continue;
+    }
+    // Found but never sorted: what the user typed says what it is for.
+    if (found.categorySlug != s.categorySlug) {
+      out[out.indexOf(found)] = _filedAs(found, s.categorySlug);
+    }
   }
   return stableSorted(out, (a, b) {
     final c = a.nextExpectedOn.compareTo(b.nextExpectedOn);
     return c != 0 ? c : a.merchant.compareTo(b.merchant);
   });
 }
+
+/// Rent, loans and money sent home typed by hand and still running, whether
+/// or not Pulse has found the payments for them.
+List<Series> typedBillsIn(Iterable<RecOverride> overrides, CalDate today) => [
+  for (final o in overrides)
+    if (o.manual)
+      if (_manual(o, today) case final s?)
+        if (isTypedBill(s) && s.status != 'lapsed') s,
+];
+
+/// [s] in another category, otherwise as it is.
+Series _filedAs(Series s, String? categorySlug) =>
+    Series(
+        key: s.key,
+        merchant: s.merchant,
+        cadence: s.cadence,
+        intervalDays: s.intervalDays,
+        amountKind: s.amountKind,
+        typicalAmountMinor: s.typicalAmountMinor,
+        lastAmountMinor: s.lastAmountMinor,
+        lastChargeOn: s.lastChargeOn,
+        nextExpectedOn: s.nextExpectedOn,
+        occurrences: s.occurrences,
+        firstChargeOn: s.firstChargeOn,
+        categorySlug: categorySlug,
+        isSubscription: false,
+        status: s.status,
+        anchorDay: s.anchorDay,
+        edited: s.edited,
+        stopped: s.stopped,
+        pausedUntil: s.pausedUntil,
+        accountId: s.accountId,
+      )
+      ..priceIncrease = s.priceIncrease
+      ..flags.addAll(s.flags);
 
 String _status(CalDate next, String cadence, CalDate today) {
   if (next >= today) return 'active';
@@ -163,7 +212,9 @@ Series _edited(Series s, RecOverride o, CalDate today) {
       categorySlug: o.categoryId ?? s.categorySlug,
       // Added by hand as a subscription: listed with them, whether or not
       // the merchant is a known one. An edited bill stays a bill.
-      isSubscription: s.isSubscription || o.manual,
+      isSubscription:
+          s.isSubscription ||
+          (o.manual && !typedBillCategories.contains(o.categoryId)),
       status: status,
       anchorDay: anchor,
       manual: o.manual,
@@ -215,7 +266,8 @@ Series? _manual(RecOverride o, CalDate today) {
     occurrences: 0,
     firstChargeOn: start,
     categorySlug: o.categoryId,
-    isSubscription: true,
+    // Rent, a loan or money sent home is a bill, not a subscription.
+    isSubscription: !typedBillCategories.contains(o.categoryId),
     status: stopped || pausedNow ? 'lapsed' : 'active',
     anchorDay: anchor,
     manual: true,

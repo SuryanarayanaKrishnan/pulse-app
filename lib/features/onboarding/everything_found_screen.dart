@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../capture/providers.dart' show kvStoreProvider;
+import '../../core/utils/plural.dart';
 import '../../core/engine/everything_found.dart';
 import '../../core/logos/merchant_logos.dart';
 import '../../core/router/router.dart';
@@ -13,10 +14,12 @@ import '../../core/utils/money.dart';
 import '../../core/utils/text_scale.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/everything_found_providers.dart';
+import '../../data/last_month_offer.dart' show lastMonthSpendProvider;
 import '../../data/models.dart';
 import '../../data/providers.dart' show emailConnectionsProvider;
 import '../../data/recurring_providers.dart' show recurringTodayProvider;
 import '../auth/session.dart';
+import '../reports/last_month_card.dart';
 import '../statements/statement_actions.dart'
     show connectGmail, uploadStatement;
 import '../transactions/tx_detail_sheet.dart';
@@ -151,6 +154,8 @@ class _Body extends ConsumerWidget {
           // Delight before homework/consent: where money went and what
           // was missed first, questions and logo choice after.
           if (m.topMerchants.isNotEmpty) _TopMerchants(m.topMerchants),
+          if (ref.watch(lastMonthSpendProvider).value case final last?)
+            LastMonthCard(last),
           MissedCashbackTile(lookbackDays: view.lookbackDays),
           NeedsALookSection(view),
           const RenewalsCard(),
@@ -664,7 +669,10 @@ class EverythingFoundLink extends ConsumerWidget {
                   const SizedBox(height: 2),
                   Text(
                     [
-                      n == 1 ? '1 payment' : '$n payments',
+                      // The figure is for a window that moves with the day,
+                      // so it says which one: old payments leave it.
+                      '${counted(n, 'payment')} in the last '
+                          '${view.lookbackDays} days',
                       if (look > 0) '$look to look at',
                     ].join(' · '),
                     style: context.tt.bodySmall!.copyWith(

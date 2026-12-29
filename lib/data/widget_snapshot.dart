@@ -27,7 +27,7 @@ class WidgetSnapshot {
   /// "Safe pace per day".
   final String headline;
 
-  /// "AED 412", or "" when hidden.
+  /// "AED 412", or "" when hidden or not known yet.
   final String amount;
 
   /// "18 days to payday" / "Open Pulse to see today's number".
@@ -82,6 +82,10 @@ WidgetSnapshot buildWidgetSnapshot({
   if (safe == null) {
     amount = '';
     caption = 'Open Pulse to work out today’s number';
+  } else if (!safe.known) {
+    // No balance and no budget yet: not known is not AED 0 (#728).
+    amount = '';
+    caption = 'Open Pulse to set up today’s number';
   } else {
     amount = Money.aed(safe.today < 0 ? 0 : safe.today, decimals: false);
     final d = safe.daysLeft;
@@ -96,7 +100,8 @@ WidgetSnapshot buildWidgetSnapshot({
 
   final picks = <String>[
     for (final (label, p) in best)
-      if (p != null && p.ratePct > 0) '$label: ${p.name}, ${_pct(p.ratePct)}',
+      if (p != null && p.ratePct > 0 && p.earnsNow)
+        '$label: ${p.name}, ${_pct(p.ratePct)}',
   ].take(3).toList();
 
   return WidgetSnapshot(
@@ -117,22 +122,33 @@ String _pct(double v) {
 
 /// The earliest card bill still ahead, with everything due that same day
 /// summed: "FAB Cashback, AED 2,350 on 5 Jan", "2 cards, AED 4,100
-/// tomorrow". Null when nothing is owed. Overdue bills are left out.
+/// tomorrow". A bill that is not in yet has a date but no amount: "FAB
+/// Cashback, bill not in yet, due 5 Jan". Null when nothing is owed.
+/// Overdue bills and cards with no due day are left out.
 String? nextCardBill(List<CreditCard> cards, {required DateTime today}) {
   final owing = [
     for (final c in cards)
-      if (c.totalDue > 0) dueInfo(c, today: today),
+      if (c.hasDueDate && c.billState != BillState.paid)
+        dueInfo(c, today: today),
   ]..removeWhere((d) => d.overdue);
   if (owing.isEmpty) return null;
   owing.sort((a, b) => a.daysLeft.compareTo(b.daysLeft));
   final first = owing.first;
-  final same = owing.where((d) => d.daysLeft == first.daysLeft).toList();
+  final onDay = owing.where((d) => d.daysLeft == first.daysLeft).toList();
+  final same = onDay.where((d) => d.billKnown).toList();
   final total = same.fold<double>(0, (s, d) => s + d.totalDue);
   final when = first.daysLeft == 0
       ? 'today'
       : first.daysLeft == 1
       ? 'tomorrow'
       : 'on ${DateFormat('d MMM').format(first.card.dueDate)}';
+  if (same.isEmpty) {
+    final who = onDay.length == 1
+        ? cardSourceName(first.card)
+        : '${onDay.length} cards';
+    return '$who, bill${onDay.length == 1 ? '' : 's'} not in yet, '
+        'due ${first.daysLeft <= 1 ? when : when.substring(3)}';
+  }
   final who = same.length == 1
       ? cardSourceName(first.card)
       : '${same.length} cards';

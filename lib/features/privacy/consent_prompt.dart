@@ -7,13 +7,15 @@ import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 
-/// Asks, once and gently, whether to share anonymous usage. Any answer
+/// Asks, once and gently, whether to share anonymous usage, on a visit after
+/// the one in which Pulse was set up (#731, see `VisitLog`). Any answer
 /// (including closing the sheet) counts as asked; the default stays off.
 Future<void> askForUsageSharingOnce(BuildContext context, WidgetRef ref) async {
   final privacy = ref.read(privacyControllerProvider);
   if (privacy.asked) return;
   final yes = await showPulseSheet<bool>(
     context,
+    unprompted: true,
     builder: (ctx) => SheetScaffold(
       title: 'Help improve Pulse?',
       subtitle:

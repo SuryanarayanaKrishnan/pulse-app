@@ -46,13 +46,14 @@ String foundCardTitle(Statement s) {
 class _FoundCardPromptState extends ConsumerState<FoundCardPrompt> {
   bool _asking = false;
 
-  Future<void> _ask(List<Statement> group) async {
+  Future<void> _ask(List<Statement> group, {bool unprompted = false}) async {
     if (_asking) return;
     _asking = true;
     try {
       final s = group.first;
       final answer = await showPulseSheet<FoundCardAnswer>(
         context,
+        unprompted: unprompted,
         builder: (_) => FoundCardSheet(statement: s),
       );
       if (!mounted) return;
@@ -111,7 +112,7 @@ class _FoundCardPromptState extends ConsumerState<FoundCardPrompt> {
     if (fresh == null || !mounted || !canAutoAsk(context, ref)) return;
     asked.add(key(fresh));
     await kv.write(_askedKey, asked.join(','));
-    if (mounted) await _ask(fresh);
+    if (mounted) await _ask(fresh, unprompted: true);
   }
 
   @override

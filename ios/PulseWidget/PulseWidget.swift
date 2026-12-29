@@ -112,15 +112,15 @@ struct PulseWidgetView: View {
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 1) {
         Text(s.headline).font(.caption2).foregroundStyle(.secondary)
-        Text(s.hidden ? "Open Pulse" : s.amount).font(.headline).widgetAccentable()
+        Text(s.hidden || s.amount.isEmpty ? "Open Pulse" : s.amount).font(.headline).widgetAccentable()
         if !s.caption.isEmpty { Text(s.caption).font(.caption2).lineLimit(1) }
       }
     case .accessoryInline:
-      Text(s.hidden ? "Pulse" : "\(s.amount) safe today")
+      Text(s.hidden || s.amount.isEmpty ? "Pulse" : "\(s.amount) safe today")
     default:
       VStack(alignment: .leading, spacing: 4) {
         Text(s.headline).font(.caption).foregroundStyle(.secondary)
-        Text(s.hidden ? "Open Pulse" : s.amount)
+        Text(s.hidden || s.amount.isEmpty ? "Open Pulse" : s.amount)
           .font(.system(size: family == .systemSmall ? 26 : 30, weight: .bold, design: .rounded))
           .minimumScaleFactor(0.6).lineLimit(1)
         Text(s.caption).font(.caption).foregroundStyle(.secondary).lineLimit(2)

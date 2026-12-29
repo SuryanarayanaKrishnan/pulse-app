@@ -75,6 +75,8 @@ void main() {
   }
 
   Future<void> tapAdd(WidgetTester tester) async {
+    await tester.ensureVisible(find.byKey(const Key('add_card_save')));
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byKey(const Key('add_card_save')));
     await settle(tester);
   }

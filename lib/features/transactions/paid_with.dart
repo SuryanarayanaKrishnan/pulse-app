@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/engine/card_choice.dart';
 import '../../core/source/payment_source_provider.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
@@ -10,9 +11,16 @@ import '../../data/providers.dart';
 import '../../data/repository.dart' show cashAccountKey;
 import '../wallet/add_sheets.dart' show AddCardSheet;
 
-/// "AED 1.20 back" for a purchase on [card]; null when it earns nothing.
-String? cashbackLine(CreditCard card, SpendCategory category, double amount) {
+/// "AED 1.20 back" for a purchase on [card]; null when it earns nothing, or
+/// when it is not a purchase (a transfer to [merchant], cash out, savings).
+String? cashbackLine(
+  CreditCard card,
+  SpendCategory category,
+  double amount, {
+  String? merchant,
+}) {
   if (amount <= 0 || category.isIncome) return null;
+  if (!isCardPurchase(category: category.id, merchant: merchant)) return null;
   final r = rewardFor(card, category, amount);
   if (r < 0.01) return null;
   return 'AED ${r.toStringAsFixed(2)} back';
@@ -46,6 +54,7 @@ Future<String?> pickPaidWith(
   String? current,
   double? amount,
   SpendCategory? category,
+  String? merchant,
   int count = 1,
 }) => showPulseSheet<String>(
   context,
@@ -53,6 +62,7 @@ Future<String?> pickPaidWith(
     current: current,
     amount: amount,
     category: category,
+    merchant: merchant,
     count: count,
   ),
 );
@@ -63,11 +73,15 @@ class PaidWithSheet extends ConsumerWidget {
     this.current,
     this.amount,
     this.category,
+    this.merchant,
     this.count = 1,
   });
   final String? current;
   final double? amount;
   final SpendCategory? category;
+
+  /// Who it was paid to, when known: a transfer earns no cashback.
+  final String? merchant;
 
   /// How many payments the choice is for (bulk).
   final int count;
@@ -85,9 +99,14 @@ class PaidWithSheet extends ConsumerWidget {
         ? Icon(Icons.check_rounded, color: c.accent)
         : const SizedBox.shrink();
     final amt = amount, cat = category;
+    // A transfer or cash out: cards stay in the list (it may have gone out
+    // on one), but none is presented as earning anything.
+    final purchase = isCardPurchase(category: cat?.id, merchant: merchant);
     return SheetScaffold(
       title: count > 1 ? 'Paid with, for $count payments' : 'Paid with',
-      subtitle: 'Optional. Pick the card to count its cashback.',
+      subtitle: purchase
+          ? 'Optional. Pick the card to count its cashback.'
+          : 'Optional. Pick where the money came from.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -100,7 +119,7 @@ class PaidWithSheet extends ConsumerWidget {
                   key: Key('paid_with_${card.id}'),
                   leading: IconWell(Icons.credit_card_rounded, color: c.calm),
                   title: cardLabel(card),
-                  subtitle: amt == null || cat == null
+                  subtitle: amt == null || cat == null || !purchase
                       ? null
                       : cashbackLine(card, cat, amt) ?? 'No cashback on this',
                   trailing: tick(card.id),
@@ -129,7 +148,7 @@ class PaidWithSheet extends ConsumerWidget {
                 key: const Key('paid_with_add_card'),
                 leading: IconWell(Icons.add_card_outlined, color: c.accent),
                 title: 'Add a card',
-                subtitle: cards.isEmpty
+                subtitle: cards.isEmpty && purchase
                     ? 'Add yours once and Pulse counts its cashback'
                     : null,
                 chevron: true,
@@ -164,12 +183,15 @@ class PaidWithSheet extends ConsumerWidget {
 /// (#427): the card last used for a spend, else the best cashback card
 /// for [category] at a typical amount, else null (Cash, honestly shown).
 /// Only owned cards count; a last-used id that is no longer a card is
-/// ignored rather than resurrected.
+/// ignored rather than resurrected. Never a card for a transfer or cash out
+/// ([merchant], [category]): it did not leave a card unless you say so.
 String? preselectedPaidWith(
   List<CreditCard> cards,
   List<Transaction> transactions,
-  SpendCategory category,
-) {
+  SpendCategory category, {
+  String? merchant,
+}) {
+  if (!isCardPurchase(category: category.id, merchant: merchant)) return null;
   final owned = [
     for (final c in cards)
       if (c.owned) c,

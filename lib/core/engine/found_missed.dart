@@ -129,6 +129,16 @@ FoundMissed foundMissedCashback({
       return d != 0 ? d : a.$1.compareTo(b.$1);
     });
 
+  // What each card carried in each of its cycles, known in hindsight: a card
+  // that never reached its minimum spend would not have earned either.
+  final cycleTotal = <(String, CalDate), int>{};
+  for (final s in spends) {
+    final card = byId[s.cardId];
+    if (card == null || s.spend.amountMinor <= 0) continue;
+    final key = (card.id, cycleBounds(s.date, card.statementDay).$1);
+    cycleTotal[key] = (cycleTotal[key] ?? 0) + s.spend.amountMinor;
+  }
+
   final perCat =
       <String, ({String label, int missed, int n, int top, String best})>{};
   var total = 0, checked = 0;
@@ -143,7 +153,7 @@ FoundMissed foundMissedCashback({
         state[c.id] = CycleResult();
       }
     }
-    if (s.date >= from && s.date <= to) {
+    if (s.spend.isPurchase && s.date >= from && s.date <= to) {
       final ranked = rankCards(
         [
           for (final c in cards)
@@ -153,6 +163,7 @@ FoundMissed foundMissedCashback({
               spec: c.spec,
               state: state[c.id]!,
               createdOrder: c.order,
+              projectedSpendMinor: cycleTotal[(c.id, cycleOf[c.id]!)] ?? 0,
             ),
         ],
         category: s.spend.category,
@@ -161,11 +172,9 @@ FoundMissed foundMissedCashback({
       );
       final paid = ranked.firstWhere((r) => r.card.id == s.cardId);
       final best = ranked.first;
-      if (best.quote.valueMinor > 0) {
+      if (best.worthMinor > 0 || paid.quote.valueMinor > 0) {
         checked++;
-        final miss = best.quote.valueMinor == paid.quote.valueMinor
-            ? 0
-            : best.quote.valueMinor - paid.quote.valueMinor;
+        final miss = best.worthMinor - paid.quote.valueMinor;
         if (miss >= minMissedMinor) {
           total += miss;
           estimated =

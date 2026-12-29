@@ -7,11 +7,13 @@ import 'package:material_ui/material_ui.dart' show Color, DateUtils;
 
 import '../card_util.dart' show formatRate;
 import '../../core/engine/card_art.dart';
+import '../../core/engine/card_choice.dart';
 import '../../core/engine/catalog.dart' show CatalogCard;
 import '../../core/engine/dates.dart';
 import '../../core/engine/dedupe.dart' show merchantScore, minMerchantScore;
 import 'budget_plan_store.dart' show LocalBudgetPlanStore, carryLimitsBack;
-import '../../core/engine/dues.dart' show nextDueFromDay;
+import '../../core/engine/due_reminders.dart' show DuePlan, duePlanFor;
+import 'card_dues_store.dart' show loadDueInputs, recordSummaryDue;
 import '../../core/engine/goals.dart';
 import '../goal_service.dart';
 import 'goal_store.dart';
@@ -22,7 +24,9 @@ import '../../core/engine/pay_cycle.dart';
 import '../../core/engine/recategorise.dart';
 import '../../core/engine/review.dart';
 import '../../core/engine/recurring.dart' as recurring;
-import '../../core/engine/recurring_overrides.dart' show applyOverrides;
+import '../../core/engine/recurring_overrides.dart'
+    show applyOverrides, typedBillsIn;
+import '../../core/engine/typed_bills.dart';
 import '../recurring_service.dart' show overrideFromRow;
 import '../../core/engine/rewards.dart';
 import '../../core/engine/rule_engine.dart' as eng;
@@ -1907,11 +1911,21 @@ class LocalPulseRepository
 
   /// Amount owed on a card account: the anchored balance plus what was
   /// spent (less what was paid) since.
-  Future<int> _owed(AccountRow a) async {
+  ///
+  /// Never less than what is left of the card's current bill: a statement
+  /// read after the card was added is older than the balance anchor, so its
+  /// payments alone would leave the card at zero (#727).
+  Future<int> _owed(AccountRow a, {DuePlan? bill}) async {
     final base = a.balanceAnchorMinor ?? 0;
     final after = await _netSince(a);
-    return base - after;
+    return math.max(base - after, bill?.remainingTotalMinor ?? 0);
   }
+
+  /// Each card's current bill: its due date and what is left to pay of it.
+  Future<Map<String, DuePlan>> _cardBills() async => {
+    for (final c in (await loadDueInputs(db)).cards)
+      c.accountId: ?duePlanFor(c, _today),
+  };
 
   /// Credits minus debits on [a] after its balance anchor (AED only).
   Future<int> _netSince(AccountRow a) async {
@@ -1965,6 +1979,10 @@ class LocalPulseRepository
     double balance = 0,
     DateTime? dueDate,
     DateTime? statementDate,
+    double? billLeft,
+    double minDue = 0,
+    bool minCovered = false,
+    double minSpendLeft = 0,
     CycleResult? cycle,
   }) {
     final rates = <SpendCategory, double>{};
@@ -2000,7 +2018,11 @@ class LocalPulseRepository
       balance: balance,
       dueDate: dueDate ?? DateTime(_clock().year + 1, _clock().month, 1),
       hasDueDate: dueDate != null,
-      minDue: 0,
+      minDue: minDue,
+      minCovered: minCovered,
+      minMonthlySpend: _aed(spec.minMonthlySpendMinor),
+      minSpendLeft: minSpendLeft,
+      statementBalance: billLeft,
       rewardsLabel: spec.isCashback
           ? 'Cashback this cycle'
           : 'Points this cycle',
@@ -2021,15 +2043,26 @@ class LocalPulseRepository
     );
   }
 
-  Future<CreditCard> _ownedToModel(OwnedCard c) async {
+  Future<CreditCard> _ownedToModel(OwnedCard c, DuePlan? bill) async {
     final today = _today;
-    final cycle = await cycleState(db, c, today, fx: await fxBook());
-    final owed = await _owed(c.account);
-    DateTime? due;
-    if (c.account.dueDay != null && c.account.dueDay != 0) {
-      final d = nextDueFromDay(today, c.account.dueDay!);
-      due = DateTime(d.year, d.month, d.day);
-    }
+    final (cycle, pace) = await cyclePace(db, c, today, fx: await fxBook());
+    // For the next AED 100, the purchase every quick answer assumes.
+    final min = minSpendOf(
+      c.spec,
+      cycle,
+      purchaseMinor: 10000,
+      projectedMinor: pace,
+    );
+    final owed = await _owed(c.account, bill: bill);
+    final dueOn = bill?.dueOn;
+    final due = dueOn == null
+        ? null
+        : DateTime(dueOn.year, dueOn.month, dueOn.day);
+    // The amount is known only when a statement or due notice said one.
+    final left = bill?.totalMinor == null
+        ? null
+        : (bill!.paid ? 0 : bill.remainingTotalMinor);
+    final minLeft = bill?.remainingMinMinor;
     DateTime? stmt;
     if (c.account.statementDay != null) {
       final d = cycleBounds(today, c.account.statementDay).$1.addDays(-1);
@@ -2047,6 +2080,10 @@ class LocalPulseRepository
       balance: owed < 0 ? 0 : _aed(owed),
       dueDate: due,
       statementDate: stmt,
+      billLeft: left == null ? null : _aed(left),
+      minDue: _aed(minLeft ?? 0),
+      minCovered: minLeft == 0,
+      minSpendLeft: min.isShort ? _aed(min.leftMinor) : 0,
       cycle: cycle,
     ).copyWith(
       statementDay: c.account.statementDay,
@@ -2107,9 +2144,10 @@ class LocalPulseRepository
   Future<List<CreditCard>> myCards() async {
     unawaited(fillCardsFromEmailedStatements());
     final expiries = await _cardExpiries();
+    final bills = await _cardBills();
     return [
       for (final c in await loadOwnedCards(db))
-        await _ownedToModel(c).then((card) {
+        await _ownedToModel(c, bills[c.account.id]).then((card) {
           final m = RegExp(r'^(\d{4})-(\d{2})$')
               .firstMatch(expiries[card.id] ?? '');
           if (m == null) return card;
@@ -2161,6 +2199,7 @@ class LocalPulseRepository
           statementDay: day(m['statement_date']),
           dueDay: day(m['due_date']),
         );
+        await recordSummaryDue(db, summary: m, institution: st.institution);
       }
     } on Object {
       // Offline, signed out or a bad payload: the cards stay as they are.
@@ -2399,6 +2438,7 @@ class LocalPulseRepository
     SpendCategory category,
     double amount,
   ) async {
+    if (!isCardPurchase(category: category.id)) return const [];
     final cards = await loadOwnedCards(db);
     if (cards.isEmpty) return const [];
     final amountMinor = (amount * 100).round();
@@ -2417,6 +2457,9 @@ class LocalPulseRepository
               : r.quote.valueMinor / amountMinor * 100,
           estimate: _aed(r.quote.valueMinor),
           hitsCap: r.quote.capped,
+          minLeft: r.min.isShort && r.quote.valueMinor > 0
+              ? _aed(r.min.leftMinor)
+              : 0,
           verified:
               cards
                   .firstWhere((c) => c.account.id == r.card.id)
@@ -2680,6 +2723,7 @@ class LocalPulseRepository
           value: _aed(balance),
           note: 'Account balance',
           editable: true,
+          addedAt: a.createdAt,
         ),
       );
     }
@@ -2691,6 +2735,7 @@ class LocalPulseRepository
           kind: _assetKind(a.kind),
           value: _aed(a.manualValueMinor ?? a.costBasisMinor ?? 0),
           editable: true,
+          addedAt: a.createdAt,
         ),
       );
     }
@@ -2704,6 +2749,7 @@ class LocalPulseRepository
           value: _aed(l.outstandingMinor),
           note: l.lender ?? '',
           editable: true,
+          addedAt: l.createdAt,
         ),
       );
     }
@@ -2715,8 +2761,9 @@ class LocalPulseRepository
     };
     final payers = await _cardPayers(cards);
     final plans = await loadInstalmentPlans(db);
+    final bills = await _cardBills();
     for (final c in cards) {
-      final owed = await _owed(c.account);
+      final owed = await _owed(c.account, bill: bills[c.account.id]);
       // A pay-later card is paid by its plans' card first (#506), the same
       // answer its payments show.
       final planPayer = isPayLaterIssuer(c.catalog.issuer)
@@ -2735,6 +2782,7 @@ class LocalPulseRepository
             kind: AssetKind.liability,
             value: _aed(owed),
             note: payer == null ? 'Card balance' : 'Paid with $payer',
+            addedAt: c.account.createdAt,
           ),
         );
     }
@@ -2777,11 +2825,12 @@ class LocalPulseRepository
   /// The bank and account name a [BankAccount] shows for [a].
   static (String, String) _bankAndName(AccountRow a) {
     final kind = _accountKind(a);
+    if (a.institution == null && kind == BankAccountKind.cash) {
+      return (a.name == bankAndCashName ? bankAndCashName : 'Cash', '');
+    }
     return (
-      a.institution ?? (kind == BankAccountKind.cash ? 'Cash' : a.name),
-      a.institution == null
-          ? (kind == BankAccountKind.cash ? 'On hand' : kind.label)
-          : a.name,
+      a.institution ?? a.name,
+      a.institution == null ? kind.label : a.name,
     );
   }
 
@@ -3099,7 +3148,28 @@ class LocalPulseRepository
       );
     }
     final prev = series.length > 1 ? series[series.length - 2] : series.last;
-    final change = series.last - prev;
+    // What was put into Pulse is "added", not a gain (#734), and only a total
+    // Pulse saved itself before this month can be compared with: the days it
+    // rebuilt from payments already hold today's accounts.
+    final month = CalDate(today.year, today.month, 1);
+    final earlier = snaps
+        .where(
+          (s) =>
+              s.snapshotDate.compareTo(month.toIso()) < 0 &&
+              !s.breakdown.contains(_backfillMark),
+        )
+        .lastOrNull;
+    double addedAfter(bool Function(CalDate d) when) => all.fold(0, (sum, a) {
+      final at = a.addedAt;
+      if (at == null || !when(toDubaiDate(at))) return sum;
+      return sum + (a.isLiability ? -a.value : a.value);
+    });
+    final added = addedAfter((d) => d >= month);
+    final change = earlier == null
+        ? 0.0
+        : series.last -
+              prev -
+              addedAfter((d) => d > CalDate.parse(earlier.snapshotDate));
     final book = wealth == null ? null : await wealth!.book();
     return NetWorth(
       total: _aed(result.netWorthMinor),
@@ -3107,6 +3177,8 @@ class LocalPulseRepository
       labels: labels,
       changeAed: change,
       changePct: prev == 0 ? 0 : change / prev.abs() * 100,
+      addedAed: added,
+      hasEarlier: earlier != null,
       updatedAt: book?.fetchedAt,
       prices: book == null ? const [] : priceInputs(book),
       pricesLive:
@@ -3272,6 +3344,31 @@ class LocalPulseRepository
     return _aed(total);
   }
 
+  /// [_cash], or infinity when it is not known (#728): no balance was ever
+  /// entered, and no income Pulse saw is left. Accounts made from alerts and
+  /// the pot for payments typed by hand start at 0, which says nothing about
+  /// how much money there is.
+  Future<double> _knownCash() async {
+    final accounts = await _liquidAccounts();
+    final cash = await _cash();
+    if (accounts.any((a) => a.balanceAnchorAt != null)) return cash;
+    if (cash <= 0) return double.infinity;
+    final cats = await _categoryMap();
+    final income =
+        await (db.select(db.transactions)..where(
+              (t) =>
+                  t.accountId.isIn([for (final a in accounts) a.id]) &
+                  t.direction.equals('credit') &
+                  t.deletedAt.isNull(),
+            ))
+            .get();
+    return income.any(
+          (t) => _spendCategory(cats[t.categoryId], income: true).isIncome,
+        )
+        ? cash
+        : double.infinity;
+  }
+
   Future<List<CreditCard>> _dueBefore(DateTime end) async => [
     for (final c in await myCards())
       if (c.totalDue > 0 && !c.dueDate.isAfter(end)) c,
@@ -3306,7 +3403,7 @@ class LocalPulseRepository
     final end = DateTime(cycle.end.year, cycle.end.month, cycle.end.day);
     final dues = (await _dueBefore(end))
         .fold<double>(0, (a, c) => a + c.totalDue);
-    final bills = _aed(await _billsLeft(rows, until: cycle.end));
+    final bills = _sumBills((await _billsLeft(rows, until: cycle.end)).due);
     final committed = dues + bills;
     return Cashflow(
       months: months,
@@ -3357,8 +3454,13 @@ class LocalPulseRepository
     ], series.take(6).toList());
   }
 
-  /// Known recurring payments still to come before month end.
-  Future<int> _billsLeft(List<TxRow> rows, {CalDate? until}) async {
+  /// Known recurring payments still to come before month end, soonest first,
+  /// and the typed bills (rent, loans, money sent home) paid since [from].
+  Future<({List<BillLine> due, List<PaidBill> paid})> _billsLeft(
+    List<TxRow> rows, {
+    CalDate? from,
+    CalDate? until,
+  }) async {
     final today = _today;
     final dismissed = {
       for (final r in await db.select(db.recurringChoices).get())
@@ -3380,25 +3482,84 @@ class LocalPulseRepository
     final end =
         until ??
         CalDate(today.year, today.month, daysInMonth(today.year, today.month));
-    var total = 0;
+    final out = <BillLine>[];
     // Your word wins: hand-added subscriptions count, edited ones count at
     // the price and dates you gave, stopped ones do not.
     final overrides = [
       for (final r in await db.select(db.recurringOverrides).get())
         overrideFromRow(r),
     ];
+    // What a typed bill can be paid by: a bank transfer may name nobody, and
+    // money moved between the person's own accounts pays no bill.
+    final payments = <recurring.Charge, TxRow>{
+      for (final t in rows)
+        if (t.direction == 'debit' && t.currency == 'AED' && !isOwnTransfer(t))
+          recurring.Charge(
+            toDubaiDate(t.postedAt),
+            t.amountMinor,
+            t.merchantNormalized ?? t.merchantRaw ?? '',
+            merchantKey(t.merchantNormalized ?? t.merchantRaw) ?? '',
+            t.categoryId,
+          ): t,
+    };
+    final used = Set<recurring.Charge>.identity();
+    final typed = {
+      for (final s in typedBillsIn(overrides, today))
+        if (!dismissed.contains(s.key))
+          s.key: typedBillState(s, [...payments.keys], today, end, used: used),
+    };
     for (final s in applyOverrides(
-      recurring.detect(charges, today),
+      [
+        // One the person said is not a bill cannot stand in for a typed one.
+        for (final s in recurring.detect(charges, today))
+          if (!dismissed.contains(s.key)) s,
+      ],
       overrides,
       today,
     )) {
       if (dismissed.contains(s.key) || s.status == 'lapsed') continue;
-      total +=
-          recurring.occurrencesBetween(s, today, end).length *
-          s.typicalAmountMinor;
+      final dates = isTypedBill(s)
+          ? typed[s.key]?.due ?? const <CalDate>[]
+          : recurring.occurrencesBetween(s, today, end);
+      for (final d in dates) {
+        out.add(
+          BillLine(
+            s.merchant,
+            _aed(s.typicalAmountMinor),
+            DateTime(d.year, d.month, d.day),
+            categoryId: s.categorySlug,
+          ),
+        );
+      }
     }
-    return total;
+    out.sort((a, b) => a.on.compareTo(b.on));
+    if (from == null) return (due: out, paid: const <PaidBill>[]);
+    final (cats, back) = await (
+      _categoryMap(),
+      _splits.othersShareByTransaction(),
+    ).wait;
+    final paid = <PaidBill>[];
+    for (final s in typedBillsIn(overrides, today)) {
+      for (final p in typed[s.key]?.paid ?? const []) {
+        final row = payments[p.by]!;
+        final now = p.by.postedOn >= from;
+        // Last month's bill, paid last month.
+        if (!now && p.on < from) continue;
+        final seen = now && _countsAsSpend(row, cats);
+        paid.add(
+          PaidBill(
+            s.categorySlug!,
+            _aed(row.amountMinor - (seen ? back[row.id] ?? 0 : 0)),
+            seen ? row.categoryId ?? 'other' : null,
+          ),
+        );
+      }
+    }
+    return (due: out, paid: paid);
   }
+
+  static double _sumBills(List<BillLine> l) =>
+      l.fold<double>(0, (a, b) => a + b.amount);
 
   /// Goals' monthly set-aside, from the pure engine, with linked goals read
   /// from the live Wealth list.
@@ -3428,12 +3589,12 @@ class LocalPulseRepository
     final since = DateTime.utc(today.year - 1, today.month, 1);
     final (budget, cash, dues, rows, goals) = await (
       budgetOverview(),
-      _cash(),
+      _knownCash(),
       _dueBefore(end),
       _txRows(since: since),
       _goalReserve(),
     ).wait;
-    final bills = _aed(await _billsLeft(rows, until: cycle.end));
+    final bills = await _billsLeft(rows, from: cycle.start, until: cycle.end);
     return computeSafeToSpend(
       nextPayday: info.isCalendar
           ? null
@@ -3445,7 +3606,17 @@ class LocalPulseRepository
       cash: cash,
       // Without budgets only the cash limit applies.
       budgetLeft: budget.planned > 0 ? budget.remaining : double.infinity,
-      bills: bills,
+      bills: _sumBills(bills.due),
+      billLines: bills.due,
+      paidBills: bills.paid,
+      planShift: paidBillShift(
+        bills.paid,
+        leftIn: (id) => budget.lines
+            .where((l) => l.category.id == id && l.planned > 0)
+            .map((l) => l.planned - l.spent)
+            .firstOrNull,
+        inBudget: (_) => true,
+      ),
       cardDues: dues.fold<double>(0, (a, c) => a + c.totalDue),
       goals: _aed(totalReserved(goals)),
       daysLeft: budget.daysLeft,

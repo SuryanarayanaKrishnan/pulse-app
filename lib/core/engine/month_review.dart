@@ -118,14 +118,23 @@ MonthReview reviewMonth({
   var checked = 0, missedTotal = 0;
   var estimated = false;
 
-  for (final s in ordered) {
+  bool counts(ReviewSpend s) {
     final card = byId[s.cardId];
-    if (card == null || s.spend.amountMinor <= 0) continue;
+    if (card == null || s.spend.amountMinor <= 0) return false;
     final from = card.from, to = card.to;
-    if ((from != null && s.date < from) || (to != null && s.date > to)) {
-      continue;
-    }
-    if (cards.length >= 2) {
+    return (from == null || s.date >= from) && (to == null || s.date <= to);
+  }
+
+  // Each card's total for the cycle, known in hindsight: one that never
+  // reached its minimum spend would not have earned either.
+  final totals = {for (final c in cards) c.id: 0};
+  for (final s in ordered.where(counts)) {
+    totals[s.cardId] = totals[s.cardId]! + s.spend.amountMinor;
+  }
+
+  for (final s in ordered.where(counts)) {
+    final card = byId[s.cardId]!;
+    if (cards.length >= 2 && s.spend.isPurchase) {
       final ranked = rankCards(
         [
           for (final c in cards)
@@ -135,6 +144,7 @@ MonthReview reviewMonth({
               spec: c.spec,
               state: state[c.id]!,
               createdOrder: c.order,
+              projectedSpendMinor: totals[c.id],
             ),
         ],
         category: s.spend.category,
@@ -143,11 +153,9 @@ MonthReview reviewMonth({
       );
       final paid = ranked.firstWhere((r) => r.card.id == s.cardId);
       final best = ranked.first;
-      if (best.quote.valueMinor > 0) {
+      if (best.worthMinor > 0 || paid.quote.valueMinor > 0) {
         checked++;
-        final miss = best.quote.valueMinor == paid.quote.valueMinor
-            ? 0
-            : best.quote.valueMinor - paid.quote.valueMinor;
+        final miss = best.worthMinor - paid.quote.valueMinor;
         if (miss >= minMissedMinor) {
           missedTotal += miss;
           estimated =

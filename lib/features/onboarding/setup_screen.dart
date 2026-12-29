@@ -10,8 +10,9 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../auth/session.dart';
 import '../capture/capture_setup_sheet.dart';
+import '../goals/goal_sheet.dart';
 import '../statements/statement_actions.dart';
-import '../../data/providers.dart' show emailConnectionsProvider;
+import '../../data/providers.dart' show emailConnectionsProvider, goalsProvider;
 import 'everything_found_screen.dart' show EverythingFoundLink;
 import 'setup_steps.dart';
 
@@ -148,11 +149,55 @@ class SetupScreen extends ConsumerWidget {
                           ),
                       ],
                     ),
+                  const _SavingPrompt(),
                 ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "Saving for something?": optional, so it is no step and is not counted.
+/// Opens the goal sheet; gone once there is a goal (#729).
+class _SavingPrompt extends ConsumerWidget {
+  const _SavingPrompt();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final goals = ref.watch(goalsProvider).value;
+    if (goals == null || goals.isNotEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.lg),
+      child: RowGroup(
+        padding: EdgeInsets.zero,
+        indent: ListRow.leadingInset,
+        children: [
+          ListRow(
+            key: const Key('setup-goal'),
+            leading: IconWell(Icons.flag_rounded, color: context.pc.calm),
+            title: 'Saving for something?',
+            subtitle: 'A trip, a car, a cushion. Optional.',
+            chevron: true,
+            onTap: () async {
+              Haptics.tap();
+              final messenger = ScaffoldMessenger.of(context);
+              final id = await showPulseSheet<String>(
+                context,
+                full: true,
+                builder: (_) => const GoalSheet(),
+              );
+              if (id == null) return;
+              messenger.showSnackBar(
+                const SnackBar(
+                  content: Text('Goal saved. You can follow it on Home.'),
+                ),
+              );
+            },
+          ),
+        ],
       ),
     );
   }

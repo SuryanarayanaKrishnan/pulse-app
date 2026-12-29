@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/theme.dart';
@@ -689,7 +690,7 @@ class _GroupsList extends StatelessWidget {
                   ),
                   title: g.name,
                   subtitle:
-                      '${g.members.length} people · '
+                      '${counted(g.members.length, 'person', 'people')} · '
                       '${Money.aed(g.total, decimals: false)} shared',
                   trailing: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,

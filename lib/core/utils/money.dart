@@ -16,6 +16,23 @@ class Money {
     return '${prefix}AED $body';
   }
 
+  /// Whole amounts for a list of lines under a total, so what is on screen
+  /// adds up to the total on screen: each line is rounded down, and the units
+  /// left over go to the lines that lost most.
+  static List<int> wholeLines(List<double> parts) {
+    final out = [for (final p in parts) p.floor()];
+    var left =
+        parts.fold(0.0, (a, p) => a + p).round() - out.fold(0, (a, b) => a + b);
+    final byLoss = [for (var i = 0; i < parts.length; i++) i]
+      ..sort((a, b) => (parts[b] - out[b]).compareTo(parts[a] - out[a]));
+    for (final i in byLoss) {
+      if (left <= 0) break;
+      out[i]++;
+      left--;
+    }
+    return out;
+  }
+
   /// Number only, no currency prefix.
   static String number(num value, {bool decimals = false}) =>
       (decimals ? _dec : _whole).format(value);

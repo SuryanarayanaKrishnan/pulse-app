@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/statement_passwords.dart';
 import '../../core/router/router.dart';
@@ -15,6 +16,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/providers.dart';
 import '../../data/statements.dart';
+import '../reports/last_month_card.dart';
 import 'statement_actions.dart';
 
 String _period(Statement s) {
@@ -85,13 +87,14 @@ class _StatementsScreenState extends ConsumerState<StatementsScreen> {
                     Text(
                       current.isEmpty
                           ? 'No statements yet.'
-                          : '${current.length} statements in. '
+                          : '${counted(current.length, 'statement')} in. '
                                 '${needs.isEmpty ? 'All match.' : '${needs.length} ${needs.length == 1 ? 'thing needs' : 'things need'} you.'}',
                       style: context.tt.headlineMedium,
                     ),
                   ],
                 ),
               ),
+              const LastMonthOffer(),
               if (needs.isNotEmpty) ...[
                 const SizedBox(height: Space.xl),
                 for (final s in needs)
@@ -865,7 +868,7 @@ class _MatchHeadline extends StatelessWidget {
       title = '$pct% matched';
       final total = r.linked + r.missing;
       detail =
-          '${r.linked} of $total purchases on the statement were already captured.';
+          '${r.linked} of ${counted(total, 'purchase')} on the statement already captured.';
     }
     final parts = [
       if (r.missing > 0) '${r.missing} missing',

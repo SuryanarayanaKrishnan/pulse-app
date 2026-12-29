@@ -6,6 +6,7 @@ import '../../core/engine/cap_tracker.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/merchants.dart';
 import '../../core/engine/next_best.dart' show LedgerSpend;
+import '../../core/engine/remittance.dart' show remittanceTag;
 import '../../core/engine/rewards.dart';
 import '../../core/engine/prices.dart' show PriceBook;
 import 'database.dart';
@@ -29,6 +30,14 @@ class OwnedCard {
 /// `other`).
 String rewardSlug(String? categoryId) =>
     (categoryId == null || categoryId.startsWith('c_')) ? 'other' : categoryId;
+
+/// [rewardSlug] for comparing cards: money sent abroad and moves between own
+/// accounts read as a transfer whatever category they are filed under, so no
+/// card is suggested for them (see `isCardPurchase`).
+String choiceSlug(TxRow t) =>
+    t.tags.contains('"$remittanceTag"') || isOwnTransfer(t)
+    ? 'transfer'
+    : rewardSlug(t.categoryId);
 
 /// Every non-deleted user card with a usable catalog entry, oldest first.
 ///
@@ -276,6 +285,35 @@ Future<CycleResult> cycleState(
   (await cycleSpends(db, card, today, excludeTxId: excludeTxId, fx: fx)).spends,
 );
 
+/// [cycleState] plus the cycle's total at the current pace, for the card's
+/// minimum spend (null when it is too early to tell).
+Future<(CycleResult, int?)> cyclePace(
+  PulseDatabase db,
+  OwnedCard card,
+  CalDate today, {
+  String? excludeTxId,
+  PriceBook? fx,
+}) async {
+  final cy = await cycleSpends(
+    db,
+    card,
+    today,
+    excludeTxId: excludeTxId,
+    fx: fx,
+  );
+  final state = computeCycle(card.spec, cy.spends);
+  return (
+    state,
+    paceSpendMinor(
+      spentMinor: state.spendMinor,
+      payments: cy.spends.length,
+      start: cy.start,
+      end: cy.end,
+      today: today,
+    ),
+  );
+}
+
 /// Cap status of every owned card for the cycle around [today].
 Future<List<CardCapStatus>> capStatuses(
   PulseDatabase db,
@@ -349,12 +387,15 @@ Future<List<RankableCard>> rankablesFor(
   PriceBook? fx,
 }) async => [
   for (final c in cards)
-    RankableCard(
-      id: c.account.id,
-      title: c.title,
-      spec: c.spec,
-      state: await cycleState(db, c, today, excludeTxId: excludeTxId, fx: fx),
-      createdOrder: c.order,
+    await cyclePace(db, c, today, excludeTxId: excludeTxId, fx: fx).then(
+      (p) => RankableCard(
+        id: c.account.id,
+        title: c.title,
+        spec: c.spec,
+        state: p.$1,
+        projectedSpendMinor: p.$2,
+        createdOrder: c.order,
+      ),
     ),
 ];
 

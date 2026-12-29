@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/engine/freshness.dart';
 import '../../core/engine/welcome_offers.dart';
 import '../../core/theme/tokens.dart';
@@ -228,10 +229,12 @@ class OfferSheet extends ConsumerWidget {
             line(
               'Spend needed',
               Money.aed(o.minSpendMinor! / 100, decimals: false) +
-                  (o.windowDays == null ? '' : ' in ${o.windowDays} days'),
+                  (o.windowDays == null
+                      ? ''
+                      : ' in ${counted(o.windowDays!, 'day')}'),
             )
           else if (o.windowDays != null)
-            line('Window', '${o.windowDays} days'),
+            line('Window', counted(o.windowDays!, 'day')),
           if (o.requiresFeePayment)
             line('Annual fee', 'You must pay the first fee to get this'),
           line(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/network/cloud_access.dart';
+import '../../core/utils/app_clock.dart';
+import '../../core/utils/plural.dart';
 import '../../core/utils/money.dart';
 import '../../core/household/household_models.dart';
 import '../../core/router/router.dart';
@@ -14,6 +19,7 @@ import '../family/family_screen.dart' show PendingInvitesSection;
 import '../../core/widgets/widgets.dart';
 import '../../data/household_service.dart';
 import '../../household/household_providers.dart';
+import '../auth/session.dart';
 import '../categories/category_picker.dart';
 import 'household_common.dart';
 import 'invite_scanner.dart';
@@ -21,6 +27,29 @@ import 'shared_cards_section.dart';
 
 void _toast(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+void _requestSignIn(WidgetRef ref) =>
+    ref.read(sessionProvider).requestSignIn(next: Routes.household);
+
+/// What a household sheet shows while nobody is signed in: the sign-in block
+/// instead of a code that could not work (#726).
+class _SignInFirst extends ConsumerWidget {
+  const _SignInFirst(this.title);
+  final String title;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => SheetScaffold(
+    title: title,
+    child: NeedsSignIn(
+      feature: 'Sharing with your household.',
+      detail: 'Your code works on their phone only after you sign in.',
+      onSignIn: () {
+        Navigator.of(context).pop();
+        _requestSignIn(ref);
+      },
+    ),
+  );
+}
 
 /// Settings > Household: start or join one, invite, members, shared bills
 /// and leaving.
@@ -159,13 +188,48 @@ class _Intro extends StatelessWidget {
   }
 }
 
-class _Home extends ConsumerWidget {
+class _Home extends ConsumerStatefulWidget {
   const _Home(this.j);
   final JointData j;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Home> createState() => _HomeState();
+}
+
+class _HomeState extends ConsumerState<_Home> {
+  JointData get j => widget.j;
+
+  @override
+  void initState() {
+    super.initState();
+    // Back from signing in: share now, so an earlier "sign in" error does
+    // not stay on the page.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !ref.read(cloudAccessProvider).isReady) return;
+      final svc = ref.read(householdServiceProvider);
+      if (svc.status.lastSuccess != null) return;
+      // A failure is on the status row.
+      unawaited(svc.sync().catchError((_) => const HouseholdSyncResult()));
+    });
+  }
+
+  Future<void> _updateNow() async {
+    try {
+      final r = await ref.read(householdServiceProvider).sync();
+      if (!mounted) return;
+      if (!r.canShare) {
+        _toast(context, "Sharing isn't available in this version of Pulse.");
+      }
+      ref.invalidate(jointDataProvider);
+    } catch (_) {
+      // The status row says what went wrong.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final c = context.pc;
+    final signedOut = ref.watch(cloudAccessProvider).canSignIn;
     final status = ref.watch(householdStatusProvider);
     final svc = ref.read(householdServiceProvider);
     final keyMissing = status.keyMissing;
@@ -290,7 +354,11 @@ class _Home extends ConsumerWidget {
                 key: const Key('share_mine'),
                 value: j.shareMine,
                 onChanged: (v) async {
-                  await svc.setShareMine(v);
+                  try {
+                    await svc.setShareMine(v);
+                  } catch (_) {
+                    if (context.mounted) _toast(context, _notSaved);
+                  }
                   ref.invalidate(jointDataProvider);
                 },
               ),
@@ -317,20 +385,36 @@ class _Home extends ConsumerWidget {
         RowGroup(
           children: [
             ListRow(
-              title: status.running
+              key: const Key('household_status'),
+              title: signedOut
+                  ? 'Not sharing yet'
+                  : status.running
                   ? 'Syncing…'
-                  : (status.error ?? _statusLine(status)),
-              subtitle: 'Locked so only your household can read it. Not even Pulse can.',
-              subtitleColor: c.textTertiary,
-              trailing: TextAction(
-                'Update now',
-                onTap: () async {
-                  try {
-                    await svc.sync();
-                    ref.invalidate(jointDataProvider);
-                  } catch (_) {}
-                },
-              ),
+                  : status.error != null
+                  ? 'Not updated'
+                  : _statusLine(status),
+              subtitle: signedOut
+                  ? 'Sign in to share with your household. Codes you gave out work after that.'
+                  : status.running
+                  ? null
+                  : status.error ?? 'Locked so only your household can read it. Not even Pulse can.',
+              subtitleMaxLines: null,
+              subtitleColor: status.error != null && !signedOut
+                  ? c.textSecondary
+                  : c.textTertiary,
+              trailing: signedOut
+                  ? TextAction(
+                      'Sign in',
+                      key: const Key('household_sign_in'),
+                      onTap: () => _requestSignIn(ref),
+                    )
+                  : status.running || keyMissing || removedMe
+                  ? null
+                  : TextAction(
+                      'Update now',
+                      key: const Key('household_update'),
+                      onTap: _updateNow,
+                    ),
             ),
           ],
         ),
@@ -356,11 +440,11 @@ class _Home extends ConsumerWidget {
   String _statusLine(HouseholdStatus s) {
     final t = s.lastSuccess;
     if (t == null) return 'Not updated yet';
-    final d = DateTime.now().difference(t);
+    final d = AppClock.now().difference(t);
     if (d.inMinutes < 1) return 'Updated just now';
     if (d.inMinutes < 60) return 'Updated ${d.inMinutes} min ago';
     if (d.inHours < 24) return 'Updated ${d.inHours} h ago';
-    return 'Updated ${d.inDays} days ago';
+    return 'Updated ${counted(d.inDays, 'day')} ago';
   }
 
   Future<void> _confirmRemove(
@@ -379,8 +463,17 @@ class _Home extends ConsumerWidget {
       confirmKey: const Key('remove_confirm'),
     );
     if (ok != true) return;
-    final code = await ref.read(householdServiceProvider).removeMember(m.id);
-    invalidateHousehold(ref);
+    final String code;
+    try {
+      code = await ref.read(householdServiceProvider).removeMember(m.id);
+    } catch (_) {
+      if (context.mounted) {
+        _toast(context, "Couldn't remove ${m.name}. Try again.");
+      }
+      return;
+    } finally {
+      invalidateHousehold(ref);
+    }
     if (context.mounted) {
       await showPulseSheet<void>(
         context,
@@ -391,6 +484,12 @@ class _Home extends ConsumerWidget {
   }
 
   Future<void> _confirmRotate(BuildContext context, WidgetRef ref) async {
+    if (ref.read(cloudAccessProvider).canSignIn) {
+      return showPulseSheet<void>(
+        context,
+        builder: (_) => const _SignInFirst('Change household code'),
+      );
+    }
     final ok = await confirmAction(
       context,
       title: 'Change the household code?',
@@ -401,8 +500,17 @@ class _Home extends ConsumerWidget {
       confirmKey: const Key('rotate_confirm'),
     );
     if (ok != true) return;
-    final code = await ref.read(householdServiceProvider).rotateKey();
-    invalidateHousehold(ref);
+    final String code;
+    try {
+      code = await ref.read(householdServiceProvider).rotateKey();
+    } catch (_) {
+      if (context.mounted) {
+        _toast(context, "Couldn't change the code. Try again.");
+      }
+      return;
+    } finally {
+      invalidateHousehold(ref);
+    }
     if (context.mounted) {
       await showPulseSheet<void>(
         context,
@@ -424,11 +532,25 @@ class _Home extends ConsumerWidget {
       confirmKey: const Key('leave_confirm'),
     );
     if (ok != true) return;
-    await ref.read(householdServiceProvider).leave();
-    invalidateHousehold(ref);
-    if (context.mounted) _toast(context, 'You left the household');
+    final bool told;
+    try {
+      told = await ref.read(householdServiceProvider).leave();
+    } catch (_) {
+      if (context.mounted) _toast(context, "Couldn't leave. Try again.");
+      return;
+    } finally {
+      invalidateHousehold(ref);
+    }
+    if (context.mounted) {
+      _toast(
+        context,
+        told ? 'You left the household' : "You left. We couldn't tell the others, so they may still see what you shared before.",
+      );
+    }
   }
 }
+
+const _notSaved = "Couldn't save that. Try again.";
 
 // ---- create ------------------------------------------------------------------------
 
@@ -442,6 +564,7 @@ class _CreateState extends ConsumerState<CreateHouseholdSheet> {
   final _house = TextEditingController(text: 'Our household');
   final _me = TextEditingController();
   bool _busy = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -451,7 +574,10 @@ class _CreateState extends ConsumerState<CreateHouseholdSheet> {
   }
 
   Future<void> _create() async {
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
       await ref
           .read(householdServiceProvider)
@@ -459,42 +585,57 @@ class _CreateState extends ConsumerState<CreateHouseholdSheet> {
       invalidateHousehold(ref);
       Haptics.success();
       if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = "Couldn't start the household. Try again.");
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) => SheetScaffold(
-    title: 'Start a household',
-    subtitle: 'You can invite someone right after.',
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextField(
-          key: const Key('household_name'),
-          controller: _house,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'Household name'),
-        ),
-        const SizedBox(height: Space.md),
-        TextField(
-          key: const Key('household_myname'),
-          controller: _me,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'Your first name'),
-          onChanged: (_) => setState(() {}),
-        ),
-        const SizedBox(height: Space.xl),
-        PrimaryButton(
-          key: const Key('household_create'),
-          label: 'Create',
-          loading: _busy,
-          onPressed: _me.text.trim().isEmpty ? null : _create,
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) => ref.watch(cloudAccessProvider).canSignIn
+      ? const _SignInFirst('Start a household')
+      : SheetScaffold(
+          title: 'Start a household',
+          subtitle: 'You can invite someone right after.',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                key: const Key('household_name'),
+                controller: _house,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(hintText: 'Household name'),
+              ),
+              const SizedBox(height: Space.md),
+              TextField(
+                key: const Key('household_myname'),
+                controller: _me,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(hintText: 'Your first name'),
+                onChanged: (_) => setState(() {}),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: Space.sm),
+                Text(
+                  _error!,
+                  style: context.tt.bodySmall!.copyWith(
+                    color: context.pc.negative,
+                  ),
+                ),
+              ],
+              const SizedBox(height: Space.xl),
+              PrimaryButton(
+                key: const Key('household_create'),
+                label: 'Create',
+                loading: _busy,
+                onPressed: _me.text.trim().isEmpty ? null : _create,
+              ),
+            ],
+          ),
+        );
 }
 
 // ---- join --------------------------------------------------------------------------
@@ -546,6 +687,8 @@ class _JoinState extends ConsumerState<JoinHouseholdSheet> {
           () =>
               _error = "That code doesn't look right. Check it and try again.",
         );
+    } catch (_) {
+      if (mounted) setState(() => _error = "Couldn't join. Try again.");
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -553,6 +696,9 @@ class _JoinState extends ConsumerState<JoinHouseholdSheet> {
 
   @override
   Widget build(BuildContext context) {
+    if (ref.watch(cloudAccessProvider).canSignIn) {
+      return const _SignInFirst('Join a household');
+    }
     final c = context.pc;
     return SheetScaffold(
       title: 'Join a household',
@@ -621,6 +767,9 @@ class InviteSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(cloudAccessProvider).canSignIn) {
+      return const _SignInFirst('Invite someone');
+    }
     final code = ref.watch(_inviteCodeProvider).value;
     return SheetScaffold(
       title: 'Invite someone',
@@ -780,6 +929,9 @@ class _AdoptState extends ConsumerState<AdoptCodeSheet> {
           () => _error =
               'That is the code you already have. Ask for the new one.',
         );
+    } catch (_) {
+      if (mounted)
+        setState(() => _error = "Couldn't save the code. Try again.");
     } finally {
       if (mounted) setState(() => _busy = false);
     }

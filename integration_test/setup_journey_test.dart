@@ -89,6 +89,8 @@ void main() {
     await tap(tiles.first, 0.8);
     await tap(tiles.at(1), 0.8);
     await tap(key('setup-cards-next'), 2.5);
+    // The day each bill is due, which can wait.
+    await tap(key('due_days_skip'), 2);
     // The plain bill-reminder question; the phone's prompt only after Yes.
     await tap(key('reminders-no'), 2);
 

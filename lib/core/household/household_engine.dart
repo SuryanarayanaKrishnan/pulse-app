@@ -210,6 +210,61 @@ List<MemberSpend> spendByMember(
   return out;
 }
 
+/// What a card's payments came to for each person, this month.
+class CardOwnerSpend {
+  const CardOwnerSpend({
+    required this.catalogId,
+    required this.onThisPhone,
+    required this.payments,
+  });
+  final String catalogId;
+
+  /// False: these payments arrived on another member's phone, so only that
+  /// phone can change who they are for.
+  final bool onThisPhone;
+
+  /// Newest first.
+  final List<HTx> payments;
+
+  int get totalMinor => payments.fold(0, (a, t) => a + t.amountMinor);
+
+  /// [owner]: a member id or `shared`.
+  int totalOf(String owner) => payments
+      .where((t) => t.owner == owner)
+      .fold(0, (a, t) => a + t.amountMinor);
+}
+
+/// Card payments in [from, to) grouped by card, so a card two people use
+/// shows mine, theirs and shared. Counts exactly what [spendByMember] does.
+/// Cards on this phone first, then the most spent.
+List<CardOwnerSpend> cardSpendByOwner(
+  Iterable<HTx> txs, {
+  required DateTime from,
+  required DateTime to,
+  required String me,
+  required Set<String> ownTxIds,
+  bool shareMine = true,
+}) {
+  final by = <(String, bool), List<HTx>>{};
+  for (final t in txs) {
+    final card = t.cardCatalogId;
+    if (card == null || !_counts(t, from, to, me, shareMine)) continue;
+    (by[(card, ownTxIds.contains(t.id))] ??= []).add(t);
+  }
+  return [
+    for (final e in by.entries)
+      CardOwnerSpend(
+        catalogId: e.key.$1,
+        onThisPhone: e.key.$2,
+        payments: e.value..sort((a, b) => b.postedAt.compareTo(a.postedAt)),
+      ),
+  ]..sort((a, b) {
+    if (a.onThisPhone != b.onThisPhone) return a.onThisPhone ? -1 : 1;
+    final c = b.totalMinor.compareTo(a.totalMinor);
+    return c != 0 ? c : a.catalogId.compareTo(b.catalogId);
+  });
+}
+
 class JointBudgetLine {
   const JointBudgetLine({
     required this.limit,

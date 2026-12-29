@@ -7,12 +7,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../bugreport/launcher.dart';
+import '../../capture/providers.dart' show kvStoreProvider;
 import '../../core/analytics/analytics.dart';
+import '../../core/engine/dates.dart' show toDubaiDate;
 import '../../core/engine/statement_import.dart';
 import '../../core/engine/statement_mask.dart';
 import '../../core/network/cloud_access.dart';
+import '../../core/utils/app_clock.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/api/api_exception.dart';
+import '../../data/last_month_offer.dart' show offerLastMonth;
 import '../../data/providers.dart';
 import '../../data/local/statement_service.dart' show StatementUpload;
 import '../../data/local/statement_txns.dart' show StatementTxnResult;
@@ -210,6 +214,13 @@ Future<bool> importStatementBytes(
               .duplicate;
     }
     ref.read(analyticsProvider).track(AnalyticsEvent.statementUploaded);
+    // Payments came in: "Where last month went" is offered (#729).
+    if (!duplicate && (up?.lines?.created ?? 0) > 0) {
+      await offerLastMonth(
+        ref.read(kvStoreProvider),
+        toDubaiDate(AppClock.now()),
+      );
+    }
     ref.invalidate(statementsProvider);
     invalidateLedger(ref);
     Haptics.success();

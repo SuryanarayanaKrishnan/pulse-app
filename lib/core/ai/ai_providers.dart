@@ -120,11 +120,17 @@ class AiFailed extends AiModelState {
 /// Downloads, remembers and removes the model file.
 class AiModelController extends Notifier<AiModelState> {
   static const _key = 'ai.model.id.v1';
+
+  /// '1' after the person removed the model: it does not come back by itself.
+  static const removedKey = 'ai.model.removed';
+
+  /// Done once it is known whether a model is already on this phone.
+  late Future<void> restored;
   static final _all = [qwen05, qwen15];
 
   @override
   AiModelState build() {
-    _restore();
+    restored = _restore();
     return const AiNotInstalled();
   }
 
@@ -152,6 +158,7 @@ class AiModelController extends Notifier<AiModelState> {
         if (ref.mounted) state = AiDownloading(option, p);
       });
       await ref.read(kvStoreProvider).write(_key, option.id);
+      await ref.read(kvStoreProvider).remove(removedKey);
       rt.use(option);
       if (ref.mounted) state = AiInstalled(option);
     } on Object catch (e, st) {
@@ -160,7 +167,7 @@ class AiModelController extends Notifier<AiModelState> {
       if (ref.mounted) {
         state = AiFailed(
           'The download did not finish. Keep Pulse open on Wi-Fi with '
-          '${option.sizeMb * 2} MB free, then try again. (${_short(e)})',
+          '${option.sizeMb * 2} MB free, then try again.',
         );
       }
     }
@@ -173,13 +180,9 @@ class AiModelController extends Notifier<AiModelState> {
     rt.use(null);
     await rt.uninstall(s.option);
     await ref.read(kvStoreProvider).remove(_key);
+    await ref.read(kvStoreProvider).write(removedKey, '1');
     if (ref.mounted) state = const AiNotInstalled();
   }
-}
-
-String _short(Object e) {
-  final t = '$e'.replaceAll('\n', ' ');
-  return t.length > 120 ? '${t.substring(0, 120)}…' : t;
 }
 
 final aiModelProvider = NotifierProvider<AiModelController, AiModelState>(

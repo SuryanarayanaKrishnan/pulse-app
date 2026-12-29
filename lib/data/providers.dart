@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../core/engine/unread_message.dart';
 import '../core/ai/ai_providers.dart';
 import '../core/engine/dates.dart' show CalDate, toDubaiDate;
@@ -31,8 +33,10 @@ import '../core/analytics/analytics.dart';
 import '../core/learning/learning_controller.dart';
 import 'demo_wealth.dart';
 import '../core/engine/budget_moves.dart';
+import '../core/engine/flex_budget.dart' show BudgetGroup;
 import 'budget_plan_service.dart';
 import 'goal_models.dart';
+import 'last_month_offer.dart' show lastMonthOfferProvider;
 import 'local/budget_plan_store.dart';
 import 'local/card_due_reminders.dart';
 import 'goal_service.dart';
@@ -738,6 +742,24 @@ final currentFlexPlanProvider = FutureProvider<BudgetPlanView>((ref) async {
   return plan.view(await plan.currentMonth());
 });
 
+/// How much of the bills to come the fixed and once-in-a-while lines of the
+/// plan already hold (what those lines have left, at most). The flexible
+/// budget never had that money, so it must not come off it again (#724).
+double billsKeptInPlan(List<BillLine> bills, BudgetPlanView plan) {
+  final due = <String, double>{};
+  for (final b in bills) {
+    final id = b.categoryId;
+    if (id != null) due[id] = (due[id] ?? 0) + b.amount;
+  }
+  var kept = 0.0;
+  due.forEach((id, amount) {
+    final row = plan.row(id);
+    if (row == null || row.group == BudgetGroup.flexible) return;
+    kept += math.min(amount, math.max(0, row.remainingMinor) / 100);
+  });
+  return kept;
+}
+
 /// Safe to spend. In Flex mode the budget limb is the Budget tab's
 /// "Flexible left", so the two numbers share one source; otherwise the
 /// repository's category budget is used.
@@ -745,8 +767,27 @@ final safeToSpendProvider = FutureProvider<SafeToSpend>((ref) async {
   final base = await ref.watch(repositoryProvider).safeToSpend();
   try {
     final plan = await ref.watch(currentFlexPlanProvider.future);
-    if (plan.mode == BudgetMode.flex && plan.flex.categories > 0) {
-      return base.withBudget(plan.flex.remainingMinor / 100, SafeBasis.flex);
+    // Spending with no budget at all is not a budget that is used up.
+    if (plan.mode == BudgetMode.flex &&
+        plan.flex.categories > 0 &&
+        plan.plannedMinor > 0) {
+      return base.withBudget(
+        plan.flex.remainingMinor / 100,
+        SafeBasis.flex,
+        billsInPlan: billsKeptInPlan(base.billLines, plan),
+        planShift: paidBillShift(
+          base.paidBills,
+          leftIn: (id) => switch (plan.row(id)) {
+            final row? when row.plannedMinor > 0 => row.remainingMinor / 100,
+            _ => null,
+          },
+          // A payment in a category with no line still comes off the
+          // flexible budget, unless that category is a fixed one.
+          inBudget: (id) =>
+              (plan.row(id)?.group ?? BudgetGroup.flexible) ==
+              BudgetGroup.flexible,
+        ),
+      );
     }
   } catch (_) {}
   return base;
@@ -792,6 +833,7 @@ final List<ProviderOrFamily> _ledgerProviders = [
   cashflowProvider,
   categoryTrendsProvider,
   safeToSpendProvider,
+  lastMonthOfferProvider,
   healthScoreProvider,
   bankAccountsProvider,
   spottedAccountsProvider,

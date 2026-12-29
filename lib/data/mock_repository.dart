@@ -12,6 +12,7 @@ import 'insights.dart';
 import 'models.dart';
 import 'phone.dart';
 import 'recategoriser.dart';
+import '../core/engine/card_choice.dart';
 import '../core/engine/dates.dart' show CalDate, toDubaiDate;
 import '../core/engine/nw_history.dart';
 import '../core/engine/goals.dart';
@@ -428,18 +429,19 @@ class MockPulseRepository
   @override
   Future<List<BestCardPick>> bestCard(SpendCategory category, double amount) =>
       _d([
-        for (final c in rankCardsFor(_owned, category))
-          BestCardPick(
-            cardId: c.id,
-            name: '${c.issuer} ${c.name}',
-            ratePct: effectiveRate(c, category),
-            estimate: rewardFor(c, category, amount),
-            hitsCap:
-                c.caps[category] != null &&
-                rewardFor(c, category, amount) <
-                    amount * rateFor(c, category) / 100 - 0.005,
-            verified: c.rulesVerifiedOn != null,
-          ),
+        if (isCardPurchase(category: category.id))
+          for (final c in rankCardsFor(_owned, category))
+            BestCardPick(
+              cardId: c.id,
+              name: '${c.issuer} ${c.name}',
+              ratePct: effectiveRate(c, category),
+              estimate: rewardFor(c, category, amount),
+              hitsCap:
+                  c.caps[category] != null &&
+                  rewardFor(c, category, amount) <
+                      amount * rateFor(c, category) / 100 - 0.005,
+              verified: c.rulesVerifiedOn != null,
+            ),
       ]);
 
   // ---- Transactions ------------------------------------------------------

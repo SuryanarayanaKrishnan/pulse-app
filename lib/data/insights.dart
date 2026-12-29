@@ -66,6 +66,10 @@ class SafeToSpend {
     required this.goals,
     required this.daysLeft,
     this.goalLines = const [],
+    this.billLines = const [],
+    this.billsInPlan = 0,
+    this.paidBills = const [],
+    this.planShift = 0,
     this.cash = double.infinity,
     this.budgetLeft = double.infinity,
     this.basis = SafeBasis.categories,
@@ -76,12 +80,42 @@ class SafeToSpend {
   /// calendar month. [daysLeft] counts down to it.
   final DateTime? nextPayday;
 
-  /// Cash in the bank, used for the cash limit.
+  /// Cash in the bank, used for the cash limit (infinity when Pulse was never
+  /// told a balance: unknown is not zero, #728).
   final double cash;
 
   /// What the budget has left before bills and goals come off
   /// (infinity when no budget is set).
   final double budgetLeft;
+
+  /// False when there is neither a balance nor a budget to work from: the
+  /// number is not 0, it is not known, so screens ask for the salary instead.
+  bool get known => cash.isFinite || budgetLeft.isFinite || available > 0;
+
+  /// The part of [bills] the plan already keeps back outside [budgetLeft]
+  /// (rent, in Flex mode): it comes off the cash, never off the flexible
+  /// budget a second time (#724).
+  final double billsInPlan;
+
+  /// Typed rent, loans and money sent home already paid this month.
+  final List<PaidBill> paidBills;
+
+  /// What puts a paid bill right in the budget: it is counted once, wherever
+  /// the payment was filed. Above 0: the plan holds the bill in one line and
+  /// the payment came off another. Below 0: it is paid, but its line still
+  /// shows the money as left. See [paidBillShift].
+  final double planShift;
+
+  /// The bills behind [bills], soonest first (empty where only the total is
+  /// known).
+  final List<BillLine> billLines;
+
+  /// What each limit leaves (infinity when it is not known).
+  double get byCash => cash - bills - cardDues - goals;
+  double get byBudget => budgetLeft - (bills - billsInPlan) - goals + planShift;
+
+  /// True when the cash is the lower limit, so it decides the number.
+  bool get cashDecides => byCash <= byBudget;
 
   /// Which budget [budgetLeft] was read from.
   final SafeBasis basis;
@@ -101,7 +135,12 @@ class SafeToSpend {
 
   /// The same figures, with the budget left taken from [left] (for example
   /// the Flex pool). This is the one place the maths lives.
-  SafeToSpend withBudget(double left, SafeBasis b) => computeSafeToSpend(
+  SafeToSpend withBudget(
+    double left,
+    SafeBasis b, {
+    double billsInPlan = 0,
+    double planShift = 0,
+  }) => computeSafeToSpend(
     cash: cash,
     budgetLeft: left,
     bills: bills,
@@ -109,6 +148,10 @@ class SafeToSpend {
     goals: goals,
     daysLeft: daysLeft,
     goalLines: goalLines,
+    billLines: billLines,
+    billsInPlan: billsInPlan,
+    paidBills: paidBills,
+    planShift: planShift,
     basis: b,
     nextPayday: nextPayday,
   );
@@ -116,6 +159,55 @@ class SafeToSpend {
 
 /// Where the budget figure behind safe-to-spend comes from.
 enum SafeBasis { flex, categories }
+
+/// One bill still to come before the period ends.
+class BillLine {
+  const BillLine(this.name, this.amount, this.on, {this.categoryId});
+  final String name;
+  final double amount;
+
+  /// The day it is expected.
+  final DateTime on;
+  final String? categoryId;
+}
+
+/// A typed bill that is paid: under [billCategory] in the plan, and filed
+/// under [paidCategory]. That one is null when no line of this month's budget
+/// shows the payment (a transfer, left out of the budget, or paid just before
+/// the month began).
+class PaidBill {
+  const PaidBill(this.billCategory, this.amount, this.paidCategory);
+  final String billCategory;
+  final double amount;
+  final String? paidCategory;
+}
+
+/// See [SafeToSpend.planShift]. [leftIn] is what the plan's line for a
+/// category has left (null: no such line); [inBudget] is true for a category
+/// whose spending comes off the budget figure in use.
+double paidBillShift(
+  Iterable<PaidBill> paid, {
+  required double? Function(String categoryId) leftIn,
+  required bool Function(String categoryId) inBudget,
+}) {
+  final took = <String, double>{}, unseen = <String, double>{};
+  for (final p in paid) {
+    final by = p.paidCategory;
+    // In its own line: the plan has it right already.
+    if (by == p.billCategory) continue;
+    final to = by != null && inBudget(by) ? took : unseen;
+    to[p.billCategory] = (to[p.billCategory] ?? 0) + p.amount;
+  }
+  var shift = 0.0;
+  for (final id in {...took.keys, ...unseen.keys}) {
+    final left = math.max(0.0, leftIn(id) ?? 0);
+    final t = took[id] ?? 0;
+    shift += inBudget(id)
+        ? -math.min(unseen[id] ?? 0, math.max(0.0, left - t))
+        : math.min(t, left);
+  }
+  return shift;
+}
 
 /// One goal's share of the money set aside this month.
 class GoalLine {
@@ -140,12 +232,20 @@ SafeToSpend computeSafeToSpend({
   required double goals,
   required int daysLeft,
   List<GoalLine> goalLines = const [],
+  List<BillLine> billLines = const [],
+  double billsInPlan = 0,
+  List<PaidBill> paidBills = const [],
+  double planShift = 0,
   SafeBasis basis = SafeBasis.categories,
   DateTime? nextPayday,
 }) {
-  final byBudget = budgetLeft - bills - goals;
+  // Never more than the bills themselves.
+  final kept = billsInPlan.clamp(0.0, math.max(0.0, bills)).toDouble();
+  final byBudget = budgetLeft - (bills - kept) - goals + planShift;
   final byCash = cash - bills - cardDues - goals;
-  final available = math.max(0.0, math.min(byBudget, byCash));
+  final limit = math.min(byBudget, byCash);
+  // Neither limit known: nothing to say ([SafeToSpend.known]), never infinity.
+  final available = limit.isFinite ? math.max(0.0, limit) : 0.0;
   final days = math.max(1, daysLeft);
   return SafeToSpend(
     today: available / days,
@@ -155,6 +255,10 @@ SafeToSpend computeSafeToSpend({
     goals: goals,
     daysLeft: days,
     goalLines: goalLines,
+    billLines: billLines,
+    billsInPlan: kept,
+    paidBills: paidBills,
+    planShift: planShift,
     cash: cash,
     budgetLeft: budgetLeft,
     basis: basis,

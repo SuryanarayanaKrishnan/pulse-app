@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/engine/dates.dart' show toDubaiDate;
 import '../../core/router/router.dart';
 import '../../core/utils/app_clock.dart';
@@ -201,7 +202,7 @@ class WhySheet extends ConsumerWidget {
                   0,
                 ),
                 child: Text(
-                  '${w.lines.length - shown.length} older payments not shown.',
+                  '${counted(w.lines.length - shown.length, 'older payment')} not shown.',
                   style: context.tt.bodySmall,
                 ),
               ),

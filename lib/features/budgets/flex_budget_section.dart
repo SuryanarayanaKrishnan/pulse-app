@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/engine/budget_moves.dart';
 import '../../core/engine/flex_budget.dart';
 import '../../core/theme/theme.dart';
@@ -194,7 +195,7 @@ class _FlexHero extends StatelessWidget {
       color: over ? c.negative : null,
       caption: noBudget
           ? 'No amounts set yet. Set one on a category to see how much is left.'
-          : '${aedMinor(f.spentMinor)} spent of ${aedMinor(f.availableMinor)} across ${f.categories} categories',
+          : '${aedMinor(f.spentMinor)} spent of ${aedMinor(f.availableMinor)} across ${counted(f.categories, 'category', 'categories')}',
       footer: noBudget
           ? null
           : Column(

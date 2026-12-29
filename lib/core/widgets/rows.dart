@@ -52,6 +52,7 @@ class ListRow extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
+    this.note,
     this.leading,
     this.trailing,
     this.onTap,
@@ -65,6 +66,9 @@ class ListRow extends StatelessWidget {
 
   final String title;
   final String? subtitle;
+
+  /// A second fact, on a line of its own under [subtitle], never cut short.
+  final String? note;
   final Widget? leading;
   final Widget? trailing;
   final VoidCallback? onTap;
@@ -138,6 +142,13 @@ class ListRow extends StatelessWidget {
                                 : TextOverflow.ellipsis),
                     ),
                   ],
+                  if (note != null)
+                    Text(
+                      note!,
+                      style: context.tt.bodySmall!.copyWith(
+                        color: subtitleColor,
+                      ),
+                    ),
                   if (stacked) ...[const SizedBox(height: Space.xs), trailing!],
                 ],
               ),

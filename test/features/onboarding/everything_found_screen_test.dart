@@ -29,7 +29,7 @@ Future<QaApp> _open(
   tester,
   data: QaData.empty,
   location: location,
-  size: const Size(393, 2600),
+  size: const Size(393, 3000),
   dpr: 1,
   textScale: textScale,
   overrides: [
@@ -83,10 +83,7 @@ void main() {
         expect(_inRow('carrefour-1', find.text(label)), findsOneWidget);
       }
       // Every row leads with the merchant's initials, never colour alone.
-      expect(
-        _inRow('carrefour-1', find.byType(MerchantMark)),
-        findsOneWidget,
-      );
+      expect(_inRow('carrefour-1', find.byType(MerchantMark)), findsOneWidget);
       expect(_inRow('carrefour-1', find.text('C')), findsOneWidget);
       expect(find.byKey(const Key('found-deduped')), findsOneWidget);
       expect(_inRow('netflix-1', find.text('Statement')), findsOneWidget);
@@ -250,9 +247,7 @@ void main() {
     await shutDown(tester);
   });
 
-  testWidgets('large text on a small phone: nothing overflows', (
-    tester,
-  ) async {
+  testWidgets('large text on a small phone: nothing overflows', (tester) async {
     final app = await launchApp(
       tester,
       data: QaData.empty,

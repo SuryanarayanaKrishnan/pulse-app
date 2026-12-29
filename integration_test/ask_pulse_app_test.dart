@@ -50,6 +50,16 @@ void main() {
       await _waitFor(tester, find.byType(AssistantSheet));
       // The model check settles a moment after the sheet opens.
       await _waitFor(tester, find.byKey(const Key('assistant_input')));
+      final c = ProviderScope.containerOf(
+        tester.element(find.byType(AssistantSheet)),
+      );
+      for (
+        var i = 0;
+        i < 60 && c.read(assistantAccessProvider) != AssistantAccess.ready;
+        i++
+      ) {
+        await _pause(tester, 1);
+      }
     }
 
     await openSheet();
@@ -193,12 +203,7 @@ Future<void> _clearTips(WidgetTester t) async {
     await t.tap(demo.first, warnIfMissed: false);
     await t.pump(const Duration(milliseconds: 400));
   }
-  for (final label in const [
-    'Got it',
-    'Skip',
-    'Not now',
-    'Maybe later',
-  ]) {
+  for (final label in const ['Got it', 'Skip', 'Not now', 'Maybe later']) {
     final f = find.text(label);
     if (f.evaluate().isNotEmpty) {
       await t.tap(f.first, warnIfMissed: false);
