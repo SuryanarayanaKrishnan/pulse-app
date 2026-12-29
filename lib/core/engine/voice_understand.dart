@@ -1182,6 +1182,8 @@ class _Reader {
         _forgot.hasMatch(_said) &&
         (s.cue('spent') ||
             s.cue('log') ||
+            s.any(_ateOut) ||
+            s.any(_gotDone) ||
             units.any(
               (u) => u.has(VoiceUnitKind.thing) || u.has(VoiceUnitKind.shop),
             ))) {
@@ -1272,6 +1274,13 @@ class _Reader {
         _gaveBack.hasMatch(_said)) {
       return VoiceSense.settleIn;
     }
+    // "أحمد سلمني الميتين".
+    if (top == VoiceSense.expense &&
+        (named > 0 || voiceFirstName(units.first.text)) &&
+        s.of(VoiceUnitKind.shop).isEmpty &&
+        _handedMe.hasMatch(_said)) {
+      return VoiceSense.settleIn;
+    }
     final way = _whoGave(top);
     if (way != null) return way;
     // "عطيته خمسمية", "paid 340 to him", "usko do sau diye": to whom?
@@ -1312,12 +1321,16 @@ class _Reader {
     return top;
   }
 
+  static final _gotDone = _words(
+    'karaya karayi karwaya karwayi karwai karai कराई कराया करवाई करवाया '
+    'صلحت غيرت حلقت غسلت',
+  );
   static final _forgot = RegExp(
     r' ((dont|do not|cant|cannot|not|didnt) (really |exactly |quite )?(remember|recall|sure|know|check)|forgot|forget|no idea|no clue|not sure) (exactly )?(how much|the (amount|total|price|bill)|what (it|i|the)|kitna)'
-    r'| (kitna|kitne|kitni) .*(yaad nahi|yaad nahin|bhool)'
+    r'| (kitna|kitne|kitni) .*(yaad nahi|yaad nahin|bhool|dhyan nahi)'
     r'| (kitna|kitne|kitni) (tha|the|thi|hua|hue|diye|diya|laga|lage) .*(yaad nahi|yaad nahin|bhool|message|sms|pata nahi|pata nahin)| (yaad nahi|yaad nahin|bhool gaya|bhool gayi|pata nahi|pata nahin) .*(kitna|kitne|kitni)'
-    r'| (कितना|कितने|कितनी) .*(याद नहीं|भूल|मैसेज|पता नहीं)| (याद नहीं|भूल गया|भूल गई|पता नहीं) .*(कितना|कितने|कितनी)'
-    r'| (نسيت|ناسي|ناسيه|مش فاكر|مش فاكره|ما اذكر|ما اتذكر|مش متذكر|مش متاكد|مو متاكد|مش متاكده) .*(كم|كام|بكم|بكام|قديش|المبلغ|السعر|شقد)| (كم|كام|بكم|بكام|المبلغ) .*(مش فاكر|مش فاكره|ما اذكر|ما اتذكر|مش متاكد|مو متاكد|نسيت|ناسي) ',
+    r'| (कितना|कितने|कितनी) .*(याद नहीं|ध्यान नहीं|भूल|मैसेज|पता नहीं)| (याद नहीं|भूल गया|भूल गई|पता नहीं) .*(कितना|कितने|कितनी)'
+    r'| و?(نسيت|ناسي|ناسيه|ما ادري|مدري|ما اعرف|مش عارف|مش عارفه|مش فاكر|مش فاكره|ما اذكر|ما اتذكر|مش متذكر|مش متاكد|مو متاكد|مش متاكده) .*(كم|كام|بكم|بكام|قديش|المبلغ|السعر|شقد)| (كم|كام|بكم|بكام|المبلغ) .*(مش فاكر|مش فاكره|ما اذكر|ما اتذكر|مش متاكد|مو متاكد|نسيت|ناسي) ',
   );
   static final _cardFilled = RegExp(
     r' (bhara|bhar|bharaya|bhari|bhardiya|chukaya|chuka|भरा|भर|भराया|भरवाया|भरी|चुकाया|चुका) ',
@@ -1753,7 +1766,8 @@ class _Reader {
   /// Words between two amounts when the speaker is not sure of the first.
   static final _doubt = _words(
     'or was it is that maybe perhaps actually wait no hmm um uh i think could '
-    'have been ya या shayad شायद tha thi था थी او ولا يمكن كان كانت',
+    'have been ke aas paas kareeb karib lagbhag around about roughly حوالي '
+    'تقريبا rupaye rs dirham dirhams درهم ya या shayad شायद tha thi था थी او ولا يمكن كان كانت',
   );
 
   /// Sounds made while thinking of the right amount.
@@ -2132,21 +2146,38 @@ class _Reader {
         continue;
       }
       // "الستين اللي علي": which I owe.
-      if (u.text == 'علي' &&
+      if (const {'علي', 'عليي'}.contains(u.text) &&
           us.indexOf(u) > 0 &&
           const {
             'اللي',
             'الي',
             'كان',
             'كانت',
+            'عاد',
+            'ما',
+            'الفاتوره',
+            'هالفاتوره',
+            'هاي',
           }.contains(us[us.indexOf(u) - 1].text)) {
         continue;
       }
-      // "علي الحلاقة": "on", written like the name.
+      // "علي الحلاقة": "on", written like the name; "وعلى راهول" too.
       final next = us.indexOf(u) + 1;
+      if (u.text == 'وعلي' &&
+          next < us.length &&
+          !us[next].text.startsWith('و')) {
+        continue;
+      }
       if (u.text == 'علي' &&
           next < us.length &&
-          us[next].text.startsWith('ال')) {
+          (us[next].text.startsWith('ال') ||
+              const {
+                'شي',
+                'فلوس',
+                'دين',
+                'وعلا',
+                'وعلي',
+              }.contains(us[next].text))) {
         continue;
       }
       if (p != null &&
@@ -2417,7 +2448,7 @@ class _Reader {
     'امي زوجتي زوجي',
   );
   static final _pronoun = _words(
-    'him her them they he she friend friends guys someone everyone my '
+    'عليي علينا عليه عليها him her them they he she friend friends guys someone everyone my '
     'log logon लोग लोगों girls boys lads mates mate buddies buddy crew team '
     'flatmates roommates colleagues cousins gang class staff family group '
     'yo somebody anyone kisi koi किसी कोई احد واحد '
@@ -3913,7 +3944,13 @@ class _Reader {
                   }.contains(prev) ||
                   _relation.contains(units[i].text) ||
                   next != null && _paidMe.contains(next.text);
-        if (!slot) continue;
+        final joined =
+            s.arabic &&
+            units[i].text.startsWith('ل') &&
+            _unjoined(units[i].text) != units[i].text;
+        if (!slot && !joined) continue;
+        // "جابلي الخمسين": he brought me, no name.
+        if (s.arabic && i == 0 && _broughtMe.hasMatch(units[i].text)) continue;
         final (n, _) = _nameAt(units, i);
         if (n != null) who = [_unjoined(n)];
       }
@@ -3959,6 +3996,10 @@ class _Reader {
     );
   }
 
+  static final _broughtMe = RegExp(r'^.{2,}(لي|لنا|تني|اني|مني|ولي|وني)$');
+  static final _handedMe = RegExp(
+    r' (سلمني|سلمتني|عطاني|عطتني|اعطاني|اعطتني|اداني|ادتني|جابلي|جابتلي|بعتلي|بعتتلي|حولي|حولتلي|حوللي|سددني|سددتني|ردلي|ردتلي|رجعلي|رجعتلي) ',
+  );
   static const _wales = {'wale', 'wala', 'wali', 'वाले', 'वाला', 'वाली'};
   static final _onlyThem = RegExp(
     r' (him|her|them|he|she|they|theyve|hes|shes|usko|unko|unhe|unhen|usne|unhone|unhonne|isko|inko|isne|inhone|use|उसको|उसे|उनको|उन्हें|उसने|उन्होंने|इसको|इनको|इसने|उससे|उनसे'
