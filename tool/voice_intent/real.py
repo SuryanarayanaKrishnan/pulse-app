@@ -7,7 +7,7 @@ import json, os, random, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import gen as G, names as N, lexicon as L
 from more_words import LOCS
-SETS = ['dev', 'own', 'own2', 'h1', 'sealed_a', 'h2', 'sealed_b', 'h3', 'sealed_c', 'sealed_d']
+SETS = ['dev', 'own', 'own2', 'h1', 'sealed_a', 'h2', 'sealed_b', 'h3', 'sealed_c', 'sealed_d', 'sealed_e']
 SENSE = dict(log_expense='expense', log_income='income', transfer='transfer', pay_card_bill='bill', split_last='split', correct_last='correct', delete_last='delete', ask='ask', open='open', app_change='change', cancel='cancel', none='none')
 plain = lambda w: re.sub(r"['’.\-ـ़ًٌٍَُِّْ]", '', w.lower()).replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ى', 'ي').replace('ة', 'ه')
 def toks(t): return [(m.start(), m.end(), plain(m[0])) for m in re.finditer(r"[\w'’\-\u0900-\u097f\u0600-\u06ff&.]*[\w\u0900-\u097f\u0600-\u06ff]", t)]
