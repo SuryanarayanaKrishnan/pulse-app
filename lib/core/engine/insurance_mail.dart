@@ -199,6 +199,17 @@ InsuranceMailResult? detectInsuranceMail({
   // Every channel is read as one kind of text (#749): a WhatsApp message's
   // *bold* marks and emoji, and an HTML mail's comments, styles and hidden
   // preheader, go before any rule below looks at it.
+  // A WhatsApp message has no subject: its bold first line is its
+  // headline ("🔔 *Home renewal due 12-Jan-2027 | AED 4,266.00*"), read
+  // the way a mail's subject is.
+  if (subject.trim().isEmpty) {
+    final head = RegExp(r'^\s*([^\n]*)(\n|$)').firstMatch(body);
+    final first = head?.group(1) ?? '';
+    if (RegExp(r'^[^\w*]*\*[^*\n]{3,160}\*[^\w*]*$').hasMatch(first)) {
+      subject = first;
+      body = body.substring(head!.end);
+    }
+  }
   return _detect(
     from: plainChannelText(from),
     subject: plainChannelText(subject),

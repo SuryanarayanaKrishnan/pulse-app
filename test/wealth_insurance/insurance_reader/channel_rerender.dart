@@ -95,16 +95,21 @@ Rendered toHtml(String from, String subject, String body, {String? brand}) {
 Rendered toWhatsApp(String from, String subject, String body, {String? brand}) {
   final name = brand ?? displayName(from);
   final out = <String>[if (subject.trim().isNotEmpty) '🔔 *${subject.trim()}*'];
-  for (final l in _lines(body)) {
+  for (final raw in body.split(RegExp(r'\r?\n'))) {
+    final l = raw.trim();
     final kv = _kvRe.firstMatch(l);
-    if (kv != null) {
+    if (l.isEmpty) {
+      out.add('');
+    } else if (kv != null) {
       out.add('📌 *${kv.group(1)}:* ${kv.group(2)}');
-      continue;
+    } else {
+      out.add(raw.replaceAllMapped(_moneyRe, (m) => '*${m[0]}*'));
     }
-    out.add(l.replaceAllMapped(_moneyRe, (m) => '*${m[0]}*'));
   }
-  out.add('_Reply STOP to opt out_');
-  return Rendered('$name ✓ <WhatsApp Business>', '', out.join('\n\n'));
+  out
+    ..add('')
+    ..add('_Reply STOP to opt out_');
+  return Rendered('$name ✓ <WhatsApp Business>', '', out.join('\n'));
 }
 
 /// A text message sender ID from the mail's domain ("alerts@sbilife.co.in"
