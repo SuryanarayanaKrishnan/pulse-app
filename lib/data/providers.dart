@@ -766,7 +766,10 @@ final safeToSpendProvider = FutureProvider<SafeToSpend>((ref) async {
   final base = await ref.watch(repositoryProvider).safeToSpend();
   try {
     final plan = await ref.watch(currentFlexPlanProvider.future);
-    if (plan.mode == BudgetMode.flex && plan.flex.categories > 0) {
+    // Spending with no budget at all is not a budget that is used up.
+    if (plan.mode == BudgetMode.flex &&
+        plan.flex.categories > 0 &&
+        plan.plannedMinor > 0) {
       return base.withBudget(
         plan.flex.remainingMinor / 100,
         SafeBasis.flex,

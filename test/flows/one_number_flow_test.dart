@@ -156,4 +156,10 @@ void main() {
     f.setNow(dubai(2026, 12, 2, 12));
     expect((await safe(f)).available, 2000);
   });
+
+  test('spending with no budget and no balance is not known, not 0', () async {
+    final f = await Flow.open(now: dubai(2026, 12, 2, 9), payday: 1);
+    await f.spend('Shop', 80, 'groceries', at: dubai(2026, 12, 2, 8));
+    expect((await safe(f)).known, isFalse);
+  });
 }
