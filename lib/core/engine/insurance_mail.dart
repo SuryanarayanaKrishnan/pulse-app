@@ -2362,6 +2362,32 @@ _Insurer? _insurerPayee(List<String> lines) {
     final ins = _insurerInText(l) ?? _insurerByToken(l);
     if (ins != null) return ins;
   }
+  // A gateway's receipt laid out as cards (#749): "Payment Successful" /
+  // "Rs.32,701.00/-" / "Paid to IFFCO-Tokio General Insurance Co. Ltd.",
+  // the figure alone on its line and the payee on one of the two lines
+  // under it, in plain text and HTML alike. Some line must say the
+  // payment went through.
+  if (lines.any((l) => _payDoneRe.hasMatch(l) && !_payNotDoneRe.hasMatch(l))) {
+    for (var i = 0; i < lines.length; i++) {
+      final mm = _moneyRe.firstMatch(lines[i]);
+      if (mm == null ||
+          RegExp(r'[A-Za-z0-9]').hasMatch(
+            lines[i].replaceRange(mm.start, mm.end, '').replaceAll('/-', ''),
+          )) {
+        continue;
+      }
+      for (var j = i + 1; j <= i + 2 && j < lines.length; j++) {
+        final m = RegExp(
+          r'^\W*(paid|payment|sent|transferred|remitted) (to|towards)\b(.{2,90})$',
+          caseSensitive: false,
+        ).firstMatch(lines[j]);
+        if (m == null) continue;
+        if (_payNotDoneRe.hasMatch(lines[j])) break;
+        final ins = _insurerInText(m.group(3)!) ?? _insurerByToken(m.group(3)!);
+        if (ins != null) return ins;
+      }
+    }
+  }
   // A transaction alert laid out as a table (#740): "Amount: INR 2,250.00"
   // / "Type: Debit" / "Description: NACH/SBILIFE PREM/77120933". The
   // insurer stands in the payee or note field, the debit and the sum on
