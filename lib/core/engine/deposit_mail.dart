@@ -3380,15 +3380,17 @@ _SmsFields _smsFields(String body, DepositAdviceKind kind) {
       r'\b(?:opened|renewed|rolled over|booked|placed|created)\b',
     ).allMatches(t)) {
       var w = t.substring(m.end, (m.end + 90).clamp(0, t.length));
-      // Dots that end no sentence: "p.a.", "Rs.", "No.", a decimal point.
-      w = w.replaceAllMapped(
+      // Dots that end no sentence: "p.a.", "Rs.", "No.", a decimal point
+      // or a date's dots. Only the sentence's end is found on the masked
+      // copy; the date is read from the text itself.
+      final masked = w.replaceAllMapped(
         _ci(
           r'(?<=\bp)\.(?=\s?a\b)|(?<=\bp\.\s?a)\.|'
           r'(?<=\b(?:rs|dhs?|inr|aed|usd|no|account|mr|ms))\.|\.(?=\d)',
         ),
         (_) => '\u00b7',
       );
-      final end = RegExp(r'[.;!](?:\s|$)').firstMatch(w);
+      final end = RegExp(r'[.;!](?:\s|$)').firstMatch(masked);
       if (end != null) w = w.substring(0, end.start);
       final stop = _ci(r'\b(matur|due|till|until|up ?to)').firstMatch(w);
       if (stop != null) w = w.substring(0, stop.start);

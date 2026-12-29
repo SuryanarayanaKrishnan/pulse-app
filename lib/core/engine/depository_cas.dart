@@ -1941,6 +1941,7 @@ List<String>? _delimitedCells(String l) {
   // A delimited row under its heading row.
   final cells = _delimitedCells(line);
   if (cells != null) {
+    var headed = false;
     for (var j = i - 1; j >= 0 && j >= i - 80; j--) {
       if (_isinAnyRe.hasMatch(lines[j])) continue;
       final heads = _delimitedCells(lines[j]);
@@ -1951,6 +1952,7 @@ List<String>? _delimitedCells(String l) {
           )) {
         break;
       }
+      headed = true;
       for (var k = 0; k < heads.length; k++) {
         final key = _blockKey(heads[k].toLowerCase());
         if (key == null || cells[k].isEmpty) continue;
@@ -1964,17 +1966,31 @@ List<String>? _delimitedCells(String l) {
       final lab = _leadLabel(c);
       if (lab != null) f.putIfAbsent(lab.$1, () => lab.$2);
     }
-    name = f.remove('name') ?? '';
-    if (name.isEmpty) {
-      // The cell with the most words is the name.
-      for (final c in cells) {
-        if (_isinAnyRe.hasMatch(c)) continue;
-        if (RegExp('[A-Za-z]{3}').hasMatch(c) && c.length > name.length) {
-          name = c;
+    // A sentence that only uses semicolons ("(ISIN IN0020299077; coupon
+    // 7.26%; maturing on 14 Jan 2033) valued at ...", #758) has no heading
+    // row and no cell that labels its units or value: it is read as a
+    // sentence below.
+    final sentence =
+        !headed &&
+        f['units'] == null &&
+        f['value'] == null &&
+        RegExp(
+          r'\b(?:units?|shares?|grams?)\s+of\b|\b(?:valued at|worth)\b',
+          caseSensitive: false,
+        ).hasMatch(line);
+    if (!sentence) {
+      name = f.remove('name') ?? '';
+      if (name.isEmpty) {
+        // The cell with the most words is the name.
+        for (final c in cells) {
+          if (_isinAnyRe.hasMatch(c)) continue;
+          if (RegExp('[A-Za-z]{3}').hasMatch(c) && c.length > name.length) {
+            name = c;
+          }
         }
       }
+      return (name, f);
     }
-    return (name, f);
   }
 
   final before = line.substring(0, m.start).trim();
