@@ -1,0 +1,83 @@
+# expense
+(eh|wah|aiyo|alamak|walao|) (i|we|) (makan|eat|eat already|tapau|buy|dabao) (at|in|) {shop} {amt} (lah|only lah|sia|leh|only|)
+{shop} (trip|dinner|lunch|) (never cheap|so expensive|damn ex|not cheap|very cheap) (lah|sia|leh|) {amt} (gone|fly away|lah|)
+(boss|uncle|eh|) {thing} (and {thing2}|) {amt} (only|lah|only lah|)
+(yesterday|today|just now|last night) (only|itself|) (i|we) (go|went|have gone|have paid|have spent|am paying|buy) (to|) ({shop}|{loc}) (buy|and buy|for|and pay for|) {thing} {amt} (only|)
+(i am|we are|i have) (paying|giving|spending|paid|given|taken|buying) ({amt} for {thing}|{thing} for {amt}|{shop} {amt}|the {thing} {amt}) (today|today itself|only|now itself|)
+(i am|) paying (the|) {shop} (today itself|now itself|today only|now only|) {amt} (only|)
+{thing} (nu|inu|) {amt} (rupees|dirhams|) (aayi|koduthu|vendi vannu|chilavayi)
+(da|eda|machane|chetta|) {amt} {thing} (aayi|aayi da|vannu|)
+(innale|innu|ippo|) (njan|) {shop} (il ninnu|il|) {thing} (vaangi|vangichu|kazhichu) {amt}
+{thing} (vaanginen|vanginen|sapten|kudichen) {amt} (aachu|)
+(naku|hay naku|grabe|ay|) (ang mahal|ang mahal naman|) (sa |){shop} {amt}
+(lunch|dinner|merienda|kape|almusal|meryenda|ulam|grocery) (lang|lang po|ko|namin|) (sa {shop}|) {amt} (po|lang|)
+(bumili|bumili ako|nakabili ako|binili ko|nagpa load ako|kumain kami|sumakay ako) (ng|ang|) {thing} (kanina|kahapon|) (sa {shop}|) {amt}
+(magkano|) {thing} {amt} (nagastos ko|gastos ko|bayad ko|binayad ko)
+(abeg|oga|my brother|my sister|chai|ehn|) (record|write|note|put|i don buy|i don pay|i dey buy|i buy|we buy|i spend) {thing} {amt} (o|abeg|jare|)
+(i don|i just|i) (pay|spend|chop) {amt} (for|at|inside) ({thing}|{shop}) (o|today|yesterday|abeg|)
+(sasa|nimenunua|nimelipa|nimetumia|poa) {thing} {amt} (leo|jana|sawa|)
+(man|bru|eish|ja|shame|howzit|) (paid|spent|dropped) {amt} (bucks|) (on|for|at) ({thing}|{shop}) (hey|bru|man|now now|)
+(habibi|yalla|khalas|wallah|) {thing} {amt} (khalas|yalla|habibi|wallah|)
+(yalla|habibi|) (paid|put|add) {amt} (at|for) ({shop}|{thing}) (yalla|khalas|)
+(main|mai) (nu|ne) {thing} (te|utte|de) {amt} (kharch ditte|laa ditte|de ditte)
+{thing} (da|di|) {amt} (de ditta|ditta|ditte|lagge) (yaar|paaji|)
+# income
+(sweldo|sahod) (na|ko na|dumating na) {amt} (yay|sa wakas|)
+(may|nakakuha ako ng) (tip|bonus|refund|bigay) {amt} (galing kay boss|kanina|)
+(salary|bonus|money) (don enter|don land|don drop) {amt} (o|)
+(my|) (salary|bonus|overtime|allowance) (already come|come already|got already|credited already|in already) {amt} (lah|)
+(customer|oga|madam) (pay me|don pay me|give me) {amt} (today|for the work|)
+(shambalam|bonus|refund) (vannu|kitti|vandhuchu|vandhachu) {amt}
+# settle_in
+{per} (already|) (give|return|pay) (me|) (back|) (the|my|) {amt} (lah|already|leh|)
+{per} (don|) (settle me|pay me back|give me back) (my|) {amt?} (o|)
+{per} (thirichu|) (thannu|ayachu|kodutha) {amt}
+(nagbayad|binayaran na ako|nagbalik) (na|) (si|ni) {per} (sa akin|ng utang|) (ng|) {amt?}
+# settle_out
+(i|) (already|don|) (give|pay|return|settle) (back|) {per} (back|) (his|her|) {amt} (already|lah|o)
+(binayaran ko na|binalik ko na kay|nagbayad na ako kay) (si|) {per} (ng|yung|) {amt}
+# bill
+{card} (i|) (already|) (pay|paid|settle|clear) (already|full|full already|full one|fully|) {amt?} (lah|)
+(i am|i have) (paying|paid|clearing) (the|my) {card} (bill|) (fully|full|today itself|) {amt?}
+(binayaran ko na|bayad na) (ang|yung|) {card} (bill|) {amt?}
+# transfer
+(i am|i have) (transferring|transferred|shifted|moving) {amt} from {acc} to {acc2} (only|today itself|)
+(i|) (go|) (atm|bank) (take out|withdraw|take) {amt} (cash|) (already|lah|)
+# split
+(this one|that one|the last one) (share|split|divide) with {per} (can|lah|ah|)
+(hatiin|hati kami|i share|hati tayo) (natin|ni {per}|kay {per}|kami ni {per}) (yan|yung huli|)
+{per} (also|) (join|share|pay half|half) (that one|this one|for that) (can|lah|)
+# correct
+(no lah|no|aiyo|eh|hindi|ay mali) {amt} not {amt} (lah|po|)
+(mali|ay mali|hindi yan) {amt} (dapat|pala|po|)
+(eh|aiyo|) wrong (price|amount|shop) (lah|) (should be|its|is) ({amt}|{shop})
+(yesterday|{wd}) (one|) (lah|) (that one|) not today
+# delete
+(aiyo|alamak|eh|) (wrong one|wrong already|wrong) (delete|remove|cancel) (that|it|the last one) (lah|)
+(burahin mo|tanggalin mo|i delete mo|paki delete) (yung|ang|) (huli|last|yan) (po|)
+(abeg|) (remove|comot|delete) (that one|the last one|am) (abeg|o|)
+# ask/spend
+(magkano|how much) (na|) (nagastos|ang nagastos|gastos) ko (sa {shop}|sa {thing}|) (this month|ngayong buwan|today|{period}|)
+how much (i am|i have|am i|i) (spending|spent|spend) (on|at|for|in) ({cat}|{shop}|{thing}) (this month only|this month|till now|{period}|)
+how much (i|we) (don spend|chop) (for|on|this) ({thing}|{shop}|month)
+ithu varai {period} ({cat}|) ethra chilavayi
+# ask/owed
+{per} (still|) owe me (or not|how much|ah)
+{per} (don pay me|has paid me|already pay) (or not|ah)
+# ask/bill_due
+when (i need|i have|must i) (to|) pay (the|my|) {card} (ah|bill|)
+# open
+open (the|) {screen} (page|) (po|lah|can|please|ah)
+(paki open|buksan mo|pakita mo) (ang|yung|) {screen} (po|page|)
+# change
+(set|put|make) {cat} budget {amt} (can|lah|po|only|)
+# cancel
+(wag na|huwag na|never mind lah|no need lah|no need already|dont want already|forget it lah|venda|onnum venda|leave it da|abeg leave am) (po|cancel|thanks|)
+# none
+(kumain ka na|kamusta|nasaan ka na|anong oras na|sandali lang|tara na|salamat po|ingat ka) (ba|po|)
+(eppo varum|evideya|sugamano|entha cheyyunne|vegam va|saapteengala|enga irukka|podu da) (da|)
+(how far|wetin dey happen|where you dey|i dey come|no wahala|you don chop) (o|now|bro|)
+(table for|room for|ticket for) (two|three|four|{n}) (please|by the window|sir|maam|)
+(can|cannot|dont|) (lah|bro|la) (later we go|wait for me|you want to eat|so late already|tomorrow then) (ah|)
+(attention please|dear passengers|ladies and gentlemen|dear customers) (flight|train|bus|counter|gate|shop) (number|) {n} (is now boarding|is delayed|will close at {time}|is open|)
+(ella|habibi|yalla) (yalla|wainak|come fast|we are late|lets go|see you there)

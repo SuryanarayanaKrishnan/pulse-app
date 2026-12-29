@@ -16,6 +16,7 @@ library;
 
 import 'dart:convert';
 
+import '../currency/home_currency.dart';
 import '../../data/repository.dart';
 import '../engine/sms_parser.dart';
 import 'ai_memory.dart';
@@ -153,6 +154,9 @@ class AssistantEnv {
     this.mail,
   });
   final PulseRepository repo;
+
+  /// The currency totals and budgets are in: dirhams in this build.
+  HomeCurrency get home => HomeCurrency.aed;
 
   /// Statements and receipts the app already keeps from mail (#502). Null
   /// when there is no reader (tests, demo): answers then stay mail-free.

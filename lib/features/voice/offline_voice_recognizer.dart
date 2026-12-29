@@ -71,11 +71,15 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
     PcmSource? mic,
     OfflineAsrEngine? engine,
     Future<String?> Function()? modelDir,
+    Future<String?> Function()? languageDir,
     required this.fallback,
     this.refresh = const Duration(milliseconds: 700),
   }) : _mic = mic ?? debugMic ?? MicPcmSource(),
        _engine = engine ?? OfflineAsrEngine.shared,
-       _modelDir = modelDir ?? VoiceModel.ensureOnDevice;
+       _modelDir = modelDir ?? VoiceModel.ensureOnDevice,
+       _languageDir = languageDir ?? _noLanguage;
+
+  static Future<String?> _noLanguage() async => null;
 
   /// Set only by the simulator journey test (integration_test/
   /// voice_e2e_test.dart) before the app starts: recorded sentences stream in
@@ -86,10 +90,15 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
   final PcmSource _mic;
   final OfflineAsrEngine _engine;
   final Future<String?> Function() _modelDir;
+
+  /// The folder of the downloaded Hindi and Hinglish model, or null when
+  /// there is none or this phone should not run it.
+  final Future<String?> Function() _languageDir;
   final VoiceRecognizer fallback;
   final Duration refresh;
 
   /// Which recogniser the last listen used: 'own' (Pulse's model),
+  /// 'own_hindi' (the downloaded one read it first),
   /// 'backup' (the phone's), or 'backup_after_load_failed'. Logged with
   /// each saved payment so a report shows which one heard it.
   static String lastEngine = 'none';
@@ -106,6 +115,18 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
   String _last = '';
   bool _active = false;
   bool _usingFallback = false;
+
+  /// The downloaded model is reading this sentence, and how much of the
+  /// recording it has been given.
+  bool _language = false;
+  int _fed = 0;
+  int _listenId = 0;
+  Future<void>? _languageStarting;
+
+  /// A short sentence can be over before the downloaded model has loaded
+  /// (a few seconds, the first time). Worth this much waiting: it is what
+  /// the person downloaded it for.
+  static const _languageWait = Duration(seconds: 5);
   void Function(Heard)? _onHeard;
   void Function(VoiceProblem)? _onProblem;
 
@@ -144,6 +165,7 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
       return _handOver(hints);
     }
     if (!_active) return;
+    _languageStarting = _startLanguage();
     _tick = Timer.periodic(refresh, (_) => _readSoFar());
   }
 
@@ -180,8 +202,66 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
     return out;
   }
 
+  /// Brings the downloaded model in when it is there. It takes over as soon
+  /// as it has loaded, from the start of the recording.
+  Future<void> _startLanguage() async {
+    final mine = _listenId;
+    try {
+      final dir = await _languageDir();
+      if (dir == null || !await _engine.prepareLanguage(dir)) return;
+      if (mine != _listenId) return;
+      await _engine.startLanguage();
+      if (mine != _listenId) return;
+      _fed = 0;
+      _language = true;
+    } on Object catch (e) {
+      debugPrint('Hindi voice not used: $e');
+    }
+  }
+
+  /// What it has not been given yet.
+  Float32List _unfed() {
+    final piece = Float32List.sublistView(_all(), _fed);
+    _fed += piece.length;
+    return piece;
+  }
+
+  /// Off for the rest of this sentence; the bundled model reads all of it.
+  void _dropLanguage(Object why) {
+    debugPrint('Hindi voice dropped: $why');
+    _language = false;
+    _soundSinceRead = true;
+  }
+
+  void _feedLanguage() {
+    if (_reading != null || !_anySound || _fed == _length) return;
+    _reading = () async {
+      try {
+        final piece = _unfed();
+        final clock = Stopwatch()..start();
+        final text = await _engine.feedLanguage(piece);
+        if (_active && text.isNotEmpty && text != _last) {
+          _last = text;
+          _onHeard?.call(Heard(text));
+        }
+        // Slower than speech: it would never catch up, and the person would
+        // be left waiting at the end.
+        final said = piece.length / 16;
+        if (said > 2000 && clock.elapsedMilliseconds > said) {
+          _dropLanguage('too slow');
+        }
+      } on Object catch (e) {
+        _dropLanguage(e);
+      } finally {
+        _reading = null;
+      }
+    }();
+  }
+
   void _readSoFar() {
-    if (!_active || _reading != null || !_soundSinceRead) return;
+    if (!_active) return;
+    if (_language) return _feedLanguage();
+    if (_reading != null || !_soundSinceRead) return;
     _soundSinceRead = false;
     _reading = () async {
       try {
@@ -209,13 +289,27 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
     String text;
     var others = <String>[];
     try {
+      var first = '';
+      if (!_language && _anySound) {
+        await _languageStarting?.timeout(_languageWait, onTimeout: () {});
+      }
+      if (_language && _anySound) {
+        try {
+          first = await _engine.finishLanguage(_unfed());
+        } on Object catch (e) {
+          _dropLanguage(e);
+        }
+      }
+      if (first.isNotEmpty) lastEngine = 'own_hindi';
       // Never a word out of pure silence (the model can dream one up).
       final read = !_anySound ? [''] : await _engine.decodeAll(_all());
-      text = read.first;
-      others = [
-        for (final t in read.skip(1))
+      // The downloaded model's reading goes first, the bundled one's after.
+      final all = [if (first.isNotEmpty) first, ...read];
+      text = all.first;
+      others = <String>{
+        for (final t in all.skip(1))
           if (t.isNotEmpty && t != text) t,
-      ];
+      }.toList();
       // The last live read is one more reading of nearly the same sound.
       // A trailing breath can tip the final read ("KP paid" heard live,
       // "gay b paid" at the end), so it goes in last: it only wins when it
@@ -227,6 +321,8 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
       debugPrint('Voice final read failed: $e');
       _onProblem?.call(VoiceProblem.failed);
       return;
+    } finally {
+      _engine.restLanguage();
     }
     debugPrint(
       'Voice: own model, ${(_length / 16000).toStringAsFixed(1)} s of audio, '
@@ -258,6 +354,7 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
     _tick?.cancel();
     await _mic.stop();
     _reset();
+    _engine.restLanguage();
   }
 
   void _reset() {
@@ -268,5 +365,9 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
     _anySound = false;
     _last = '';
     _usingFallback = false;
+    _language = false;
+    _fed = 0;
+    _listenId++;
+    _languageStarting = null;
   }
 }

@@ -324,6 +324,10 @@ class Transaction {
 
   double get signed => isIncome ? amount : -amount;
 
+  /// How one payment is shown: its amount and currency as kept.
+  String get shownCurrency => currency;
+  double get shownAmount => amount;
+
   Transaction copyWith({
     SpendCategory? category,
     String? merchant,

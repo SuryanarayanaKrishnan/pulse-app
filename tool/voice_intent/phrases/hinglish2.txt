@@ -1,0 +1,195 @@
+# expense
+{thing} {amt}
+{shop} {amt}
+{amt} {shop}
+{thing} {amt} {shop}
+{shop} {thing} {amt}
+{thing} (ka|ke|ki) {amt} (diya|diye|de diya|de diye|gaya|gaye|laga|lage|hua|hue|bhara|bhare|ho gaya|ho gaye|)
+{thing} (pe|par|mein) {amt} (laga|lage|gaya|gaye|kharch hue|kharch ho gaye|uda diye|udaye|nikal gaye|chale gaye|lag gaye)
+{shop} (mein|pe|se) {thing} (liya|li|liye|khaya|khayi|kharida|mangwaya|mangwayi|mangaya) {amt} (ka|ki|ke|mein|laga|lage|)
+{shop} (gaya tha|gayi thi|gaye the|ho aaye|se aa raha hun) {amt} (lage|kharch hue|laga|ka bill|ho gaya|hua|)
+{shop} mein (baithe the|khaya|shopping ki|gaye the) (total|bill|) {amt} (aaya|hua|bana|ka bill|)
+{amt} ka bill (aaya|bana|hua) {shop} (mein|ka|pe|se)
+(aaj|kal|abhi|kal raat|subah|shaam ko|parso) {thing} (mein|pe|ke|ka) {amt} (gaye|lage|diye|kharch|udd gaye)
+(aaj|kal|abhi|kal raat|subah|shaam ko|parso) {shop} (se|mein|pe) {amt} (ka saman|ki shopping|ka khana|kharch kiye|diye|lage) (liya|)
+(maid|driver|bai|kaamwali|cook|dhobi|mali|watchman|electrician|plumber|mistri|badhai|darzi|naai|doodhwale|sabziwale|auto wale|rickshaw wale|taxi wale|paper wale|guard|labour|mechanic|tailor|tuition teacher) (ko|ke|ka) {amt} (diye|de diye|diya|de diya|dena tha de diya|pakdaye|thama diye|)
+(maid|driver|bai|kaamwali bai|cook|watchman|guard|nanny) (ko|ki) (salary|tankhwah|pagaar|tankha) (di|de di|diya|) {amt} (de di|di|)
+(maid|bai|driver|cook) ki (tankhwah|pagaar|salary) {amt} (de di|diye|gayi|)
+{thing} (karwaya|karwayi|karaya|banwaya|theek karwaya|silwaya) {amt} (lage|lag gaye|diye|mein|)
+{thing} (li|liya|liye) (maine|humne|) {amt} (ki|ka|ke|mein|)
+(bete|beti|bachhe|bachhon|mummy|papa|biwi|ghar) (ke liye|ki|ka|ke) {thing} {amt} (ka|ki|ke|diye|liya|li|)
+{thing} aur {thing2} {amt} (ka|ke|lage|diye|hua|)
+{thing} {amt} aur {thing2} {amt} (diye|lage|)
+{shop} {amt} (phir|aur|uske baad) {shop2} {amt}
+{thing} ke {amt} (aur|phir) {thing2} ke {amt}
+{amt} nahi (nahi|ruko|sorry|) {amt} {thing}
+{thing} {amt} (nahi|nahi nahi|sorry|arre nahi|ruko nahi|matlab) {amt} (ka|)
+{card} (se|pe) {amt} (diye|ka|ki|) {thing}
+{card} (se|pe) {shop} (mein|pe|) {amt} (diye|ka payment kiya|swipe kiya|kharch kiye)
+{thing} {amt} {card} (se|pe) (diya|diye|pay kiya|)
+{shop} se (saman|order|) (aaya|mangaya|liya) {amt} {card} (se|)
+ghar (paise|) {amt} (bheje|bhej diye|bheja) (western union se|exchange se|mummy ko|)
+{thing} (bahut|bada|kaafi) mehnga (tha|pada|hai yaar) {amt} (lage|diye|laga)
+{amt} (gaye|udd gaye|swaha|lag gaye) {thing} (mein|ke chakkar mein|pe)
+(do|teen|chaar|paanch) {thing} {amt} (ka ek|each|wale|ka|per head)
+{shop} se {thing} (kitna tha|kya tha|) haan {amt}
+# expense
+{per} ke saath {thing} (khaya|khayi|piya|pi|dekhi|kiya|) {amt} (aadha aadha|half half|baant do|dono mein baant do|half karo|split|barabar|aadha uska)
+{per} aur main {thing} {amt} (aadha aadha|half half|split|dono ka|baant do|barabar)
+main aur {per} {thing} {amt} (aadha aadha|half half|split|dono ka|baant do|barabar)
+{per} aur {per2} ke saath {thing} {amt} (teeno mein barabar|split karo|teeno mein|baant do|barabar|sab mein barabar)
+{shop} mein {per} aur {per2} bhi (the|thi) {amt} (teeno mein barabar|split karo|baant do|barabar)
+{per} ne {thing} (ka|ke|ki) (paise|payment|) {amt} (diye|diya|kiye|bhare) (aadha mera|dono ka tha|hum dono the|half mera|aadha aadha|mera bhi hai usme)
+{per} ke saath {shop} (gaye the|gaya tha|mein khaya) {amt} (hua|lage|) (half karo|aadha aadha|split|baant do)
+{thing} {amt} {per} ne {amt} dena hai
+{thing} {amt} {per} ka hissa {amt}
+usko aur mujhe {thing} {amt} (split|aadha aadha|baant do)
+(un logon|doston|sab dosto|un sab) ke saath {thing} {amt} (split karo|baant do|barabar)
+# expense
+{shop} (se|mein) (kuch|kuch saman|saman) (liya|liya tha|kharida) (rate yaad nahi|kitna tha yaad nahi|bhool gaya kitna|pata nahi kitne ka|)
+{thing} (li|liya|kiya|khaya|karwaya) (kitna tha yaad nahi|price yaad nahi|bhool gayi kitna|likh lo|add karo|)
+(aaj|kal|is hafte) (bahut|kaafi|kitna saara|zyada) (kharcha|paisa) (ho gaya|chala gaya|kharch hua)
+{thing} (ka|ke) (paisa|paise) (diya|diye|de diye|bhar diye) (aaj|kal|)
+{amt} ya {amt} (lage|diye|tha|the) {thing} (mein|ka|ke|pe) (yaad nahi|pata nahi|)
+# income
+(salary|tankhwah|pagaar|pay|vetan) (aa gayi|aa gaya|aayi|mil gayi|credit ho gayi|aayi hai|mili) {amt} (bhai|yaar|finally|)
+{amt} (salary|tankhwah|pagaar|bonus|overtime|commission|pension) (aayi|aa gayi|mila|mili|aaya|credit hua)
+(bonus|overtime|commission|incentive|allowance|tip|dividend|byaj|interest|pension|cashback|refund|kiraya|scholarship|stipend) (mila|mili|aaya|aayi|mila hai|aa gaya|mil gaya|credit hua) {amt} (aaj|kal|)
+(fd|sbi|bank) (ka|se) (byaj|interest|byaaj) (aaya|mila) {amt}
+(purana|purani|apna|apni) {thing} (bech diya|bech di|becha|bechi|beche) {amt} (mein|ka|ki|mila|mile|)
+{shop} (se|ne) (refund|paisa wapas|wapas paise|cashback) (aaya|aa gaya|mila|diya|kiya|kar diya|) {amt}
+{shop} ka order cancel (hua|kiya|) (refund|paise wapas) {amt} (aaya|aaye|mila)
+(client|customer|party|company|grahak) (ne|se) (paise|payment|) {amt} (diye|bheje|mile|aaye|aaya|diya|ka payment kiya)
+(papa|mummy|chacha|mama|nani|dadi|dada|nana|bua|mausi|bhaiya|didi) ne {amt} (diye|bheje|gift diye|birthday pe diye|eidi di|shagun diya|)
+(kirayedar|kirayedaar|tenant) (ne|se) (kiraya|rent|) {amt} (diya|diye|bheja|aaya|mila|de diya)
+(freelance|tuition|side) (ka|ke|wale|ka kaam|ke kaam ke|project ke) {amt} (mile|aaye|mila|kamaye)
+{amt} (jeete|jeet gaya|jeeta) (lottery mein|ludo mein|contest mein|rummy mein)
+# settle_in
+{per} ne (mera|mere|mera udhaar|purana udhaar|udhaar ke|mere udhaar ke) {amt?} (chuka diye|chuka diya|lauta diye|wapas kiye|wapas kar diye|wapas diye|clear kar diye|de diye wapas)
+{per} (se|ke paas se) (mere|) {amt} (mil gaye|aa gaye|wapas mile|mil gaye wapas|wapas aa gaye|vasool ho gaye) (purana hisaab|udhaar ke|wapas|)
+{per} ne (apna|uska|apna wala) (hissa|share|part|half) (de diya|bhej diya|diya|bheja) {amt?}
+{per} ne (hisaab|hisab|khata) (barabar|clear|settle|chukta) (kar diya|kiya) {amt?} (diye|de ke|)
+{per} (ka|ke saath) hisaab (clear|barabar|ho gaya|settle ho gaya) (usne|) {amt?} (de diye|diye|bhej diye)
+(bhai|behen|dost|cousin) ne (mere|) {amt} (wapas kiye|lauta diye|wapas de diye|wapas kar diye)
+# settle_out
+(maine|) {per} (ko|ka|ke) (uske|uska|) {amt} (wapas kar diye|wapas kiye|lauta diye|wapas de diye|chuka diye|dena tha de diya|dene the de diye|clear kar diye)
+{per} (ka|ke) (udhaar|karz|paise|udhaar wala|hisaab) (chuka diya|chuka diye|de diye|wapas kiye|clear kar diya|lauta diye) (maine|) {amt?}
+{per} ko (uska|uske|apna|mera) (hissa|share|paisa|paise|udhaar) (de diya|bhej diya|de diye|bhej diye|diya) {amt?}
+(maine|) {per} (se udhaar liye the|se liye the|ke lene the) {amt} (wapas kar diye|de diye|chuka diye)
+# transfer
+{acc} (se|ka) {acc2} (mein|ko|pe) {amt} (daale|daal diye|bheje|bhej diye|transfer kiye|transfer kar diye|shift kiye|kiye|move kiye|rakhe|jama kiye|)
+{amt} {acc} se {acc2} (mein|ko) (daale|daal diye|bheje|bhej diye|transfer kiye|shift kar diye|move kiye|bhej do|daal do)
+{acc} se {amt} (nikaal ke|nikal kar|nikaal kar|utha ke) {acc2} mein (daale|daal diye|rakhe|jama kiye|rakh diye)
+(atm|bank|machine) se {amt} (nikaale|nikale|nikaal liye|nikal liye|cash nikaala|nikalwaye) (aaj|kal|)
+{acc} (se|wale account se) {amt} (cash|) (nikaale|nikale|nikaal liye|nikaala)
+{amt} (cash|) (nikaala|nikaale|nikale) {acc} se
+{acc} mein {amt} (jama kiye|jama karaye|daale|daal diye|rakhe|cash jama kiya)
+{acc} se {acc2} mein (paise|thode paise|kuch paise) (daale|bheje|transfer kiye|shift kiye)
+# bill
+{card} (ka|ke) (pura|poora|) (bill|due|outstanding|baaki|paisa|payment) (bhar diya|bhara|chuka diya|de diya|clear kar diya|clear kiya|jama kar diya|pay kar diya|nipta diya) {amt?}
+{card} (ka|ke) (bill|due|payment) {amt} (bhar diya|bhara|de diya|chuka diya|diya|diye|jama kiya|)
+{card} (ka|mein|pe) (jitna|jo|sara|saara) (due|bill|baaki|udhaar) tha (sab|sara|pura|) (clear kar diya|bhar diya|chuka diya|de diya)
+{card} mein {amt} (bhar diye|bhare|jama kiye|daal diye|chuka diye) ({acc} se|)
+{acc} se {card} (ka|ke) (bill|due) (bhara|bhar diya|diya|chukaya) {amt?}
+{card} (ka|mein) (kuch|thoda|aadha) (paisa|bill|payment) (bhar diya|diya|de diya|kiya)
+(credit card|card) (ka|ke) (bill|payment|due) (bhar diya|de diya|kar diya|chuka diya) {amt?}
+# split
+(isme|isko|usme|is wale mein|ye wale mein|last wale mein|iss mein) {per} (ko bhi|bhi|ko|aur {per2} ko|) (jod do|add karo|daal do|shamil karo|include karo|jodo|rakho)
+(yeh|ye|yeh wala|ye wala|woh wala|last wala|pichla wala) {per} (ke saath|aur mere beech) (aadha aadha|half half|baant do|split karo|split kar do|barabar|share karo|aadha karo)
+(isko|ise|usko|last wale ko) {per} (aur {per2} |)(ke saath|mein) (baant do|baanto|split karo|split kar do|aadha karo|divide karo|half karo)
+{per} (isme|iska|uska) (aadha|half|{amt}) (dega|degi|dene wala hai|deta hai)
+{per} ka (hissa|share) {amt} (hai|likho|isme|)
+(isko|ise|yeh wala) (teen|chaar|do|paanch) (logon mein|hisson mein|jan mein) (baant do|split karo|divide karo)
+(isko|ise|yeh|usko) (doston|sab|un logon|dosto|un sab|hum sab) (ke saath|mein) (baant do|split karo|aadha karo|divide karo)
+# correct
+{amt} nahi {amt} (tha|the|hai|likho|karo|bola tha|)
+{amt} (tha|the|hai) {amt} nahi
+(nahi|nahi nahi|arre|arre nahi|galat|sorry) {amt} (tha|the|hai|likho|karo|kar do|bola maine|)
+(yeh|ye|woh|wo|yeh wala|ye wala|wo wala) (kal|parso|{wd}|aaj subah|pichle hafte|do din pehle) (ka|ka hai|ka tha|ka kharcha hai|ka kharcha tha|wala hai) (aaj ka nahi|)
+(aaj|aaj ka) nahi (kal|parso|{wd}) (ka|ka tha|ka hai|tha)
+{shop} nahi {shop2} (tha|hai|se tha|likho|karo|se liya tha|mein tha)
+(dukaan|shop|jagah) (ka naam|) {shop} (hai|tha|kar do|likho|karo) ({shop2} nahi|)
+(yeh|ye|isko|ise|usko|woh) {cat} (mein|ka|wala) (daal do|daalo|kharcha hai|hai|tha|rakho|likho|count karo|dikhao) ({cat2} nahi|)
+(yeh|ye|woh|wo) {card} (se|pe|wala|ka) (tha|kiya tha|diya tha|hai|karo|likho) ({card2} nahi|)
+(card|paisa|paise) (galat hai|galat lag gaya|) {card} (tha|karo|kar do)
+(amount|rakam|paisa|rate|price) (galat hai|galat likha hai|sahi karo|theek karo|galat hai {amt} hai|{amt} karo|{amt} kar do|badal ke {amt} karo)
+(rupaye|dirham|dollar) (mein|) (karo|tha|the|hai|kar do) (dirham|rupaye|) (nahi|)
+# delete
+(abhi wala|last wala|pichla wala|pichla|aakhri wala|wo wala|yeh wala|jo abhi bola|jo abhi daala) (hata do|hatao|delete karo|delete kar do|mita do|nikaal do|cancel karo|cancel kar do|undo karo|uda do|rehne do mat likho) (galti se bola|galat hai|galti ho gayi|order hi nahi aaya|do baar ho gaya|)
+(wo|woh|yeh|ye) (kharcha|entry|payment|wala|) (hua hi nahi|nahi hua|kiya hi nahi|galti se daal diya|do baar aa gaya) (hata do|delete karo|cancel karo|nikaal do|)
+(cancel|delete|hatao|undo) (karo|kar do|) (wo|woh|yeh|last|pichla|abhi wala) (kharcha|entry|wala|payment|) (order hi nahi aaya|galat tha|)
+# ask/spend
+{cat} (pe|par|mein|ka) kitna (uda diya|kharch hua|kharch kiya|gaya|laga|udaya|ho gaya|lag gaya|kharcha hua) {period?}
+{period} {cat} (pe|par|mein|ka) kitna (uda diya|kharch hua|kharch kiya|gaya|laga|ho gaya|kharcha hua)
+{period?} {shop} (pe|par|mein|ko|ka|se) kitna (diya|uda diya|kharch hua|gaya|laga|diya tha|ka saman liya) (yaad hai|batao|)
+(zara|bhai|ek baar|) (batana|batao|bata) {thing} (pe|par|mein|ka) {period?} kitna (laga|gaya|kharch hua|diya)
+(sabse zyada|sab se jyada) (paisa|kharcha) (kahan|kis cheez pe|kisme) (gaya|hua|ja raha hai) {period?}
+{thing} ka kitna (laga|diya|tha|hua tha) (pichli baar|last time|{period}|)
+# ask/budget
+(budget|{cat} ka budget|{cat} budget|{cat} ke budget) (mein|) (kitna|kitne) (bacha|baaki|bacha hai|baaki hai|bache hain|left hai)
+kitna (bacha|baaki) (hai|) (budget|{cat}|is mahine|{cat} ke budget) (mein|ka|ke liye|)
+(budget|{cat} ka budget) (cross|paar|over|khatam) (ho gaya|hua|to nahi hua) (kya|)
+# ask/bill_due
+{card} (ka|ke) (bill|payment|due) (kab|kab tak|kis din|kitne din mein|kis tareekh ko) (hai|bharna hai|dena hai|aayega|due hai|)
+{card} (ka|pe) kitna (due|baaki|bharna|dena|bill) (hai|aaya hai|bacha hai|aaya)
+(koi|kya koi) bill (baaki|pending|due) (hai|hai kya|to nahi)
+# ask/best_card
+(kaunsa|konsa|kaun sa|kis) card (lagau|use karu|lagaun|se pay karu|best hai|dun|swipe karu|sahi rahega|se zyada cashback) ({shop} (mein|pe|ke liye)|{thing} (ke liye|pe)|{cat} ke liye)
+({shop} (mein|pe|ke liye)|{thing} (ke liye|pe)) (kaunsa|konsa|kis) card (lagau|use karu|best hai|sahi hai|se pay karu|)
+# ask/subscriptions
+{shop} (ka|ki) (subscription|membership) (kitne ka hai|kab tak hai|chal raha hai kya|kab renew hoga|kitna katta hai|abhi bhi hai kya)
+(kitne|kaunse|kon kon se|saare) subscription (chal rahe hain|hain mere|dikhao|batao|le rakhe hain)
+# ask/goals
+{goal} (ke liye|mein|ka) kitna (jama hua|jama|jod liya|bacha liya|save hua|ho gaya|baaki hai) (ab tak|)
+# ask/net_worth
+(mere paas|total|sab mila ke|sab accounts mein|{acc} mein) (kitna paisa|kitne paise|kitna) (hai|hain|pada hai|bacha hai)
+# ask/cashback
+(kitna|kitne ka) cashback (mila|aaya|kamaya|mila hai) ({card} (se|pe)|{period}|)
+# ask/recent
+(wo|woh|{shop} wala|{amt} wala|{thing} wala) (add hua|entry hui|likh liya|save hua|aa gaya) (kya|ki nahi|)
+(last|pichla|aakhri) (kharcha|payment|transaction) (kya tha|dikhao|kaunsa tha|kitne ka tha|batao)
+(kal|aaj) (kya kya|kahan kahan) (kharch|kharcha) (kiya|hua|kiya tha)
+# ask/afford
+(kya|) (main|hum) {amt} (ka|ki) {thing} (le sakta hu|le sakti hu|le sakte hain|afford kar sakta hu|kharid lu) (is mahine|abhi|kya|)
+{amt} (kharch|kharcha) (kar sakta hu|kar sakti hu|karu to chalega|karne se budget to nahi jayega) (kya|)
+# ask/owed
+{per} (ne|) (mere|mera) (paise|paisa|udhaar) (diye|diya|wapas kiya|wapas kiye|lautaya) (ki nahi|kya|ya nahi|)
+{per} (ko|se|ka) (kitna|kitne paise|kitne) (dena|dene|lena|lene|baaki) (hai|hain)
+(kis kis ne|kaun kaun|kisne) (paise|mere paise) (dene hain|nahi diye|dena hai|baaki hain)
+# ask/income
+{period?} kitna (kamaya|kama liya|paisa aaya|mila|income hui|aaya) (total|)
+(salary|tankhwah|bonus) (aayi|aa gayi|aaya|credit hui) (kya|ki nahi|kab)
+# ask/other
+(yeh app|ye app|isme|yahan) (kaise|) (kaam karta hai|goal kaise banate hain|budget kaise set karte hain|card kaise add karu|kya kya hota hai)
+# open
+(zara|bhai|) {screen} (wala|wali|ka|) (page|screen|tab|section|) (dikhao|kholo|khol do|dikha do|pe le chalo|pe jao|open karo|chalu karo|)
+(mujhe|) {screen} (dekhna hai|dekhne hain|dekhni hai|pe jana hai)
+# change
+{cat} (ka|pe|ke liye) budget {amt} (rakh do|rakho|kar do|karo|set karo|laga do|bana do|fix karo)
+{cat} (pe|mein) (mahine ka|har mahine|is mahine|) {amt} se (zyada|upar) (nahi|mat) (kharch karna|jaane dena|udana)
+{goalnew} (ke liye|ka) (goal|target|paise jodne|bachat|saving) (banao|bana do|set karo|shuru karo|shuru karte hain|rakho|hain) {amt?}
+{goal} (mein|ke goal mein) (aur|) {amt} (daal do|daalo|jod do|jodo|add karo|daale)
+(ek|) (nayi|naya|new) category (banao|bana do|chahiye|add karo) {catnew} (naam se|ke naam se|ki|ke liye|)
+{shop} (ko|) (hamesha|har baar|aage se|ab se) {cat} mein (daalo|daalna|rakho|rakhna|dikhana|count karna)
+({shop}|gym|rent|netflix|internet|parking) (wala|ko|) (subscription|recurring|har mahine wale) mein (daal do|daalo|rakho|add karo) {amt?}
+({shop}|gym|rent|internet) (har mahine|monthly|har mahine ka) {amt} (hai|katta hai|jaata hai) (subscription mein daalo|yaad rakhna|recurring karo|)
+# cancel
+(jaane do|jaane de|jane de|rehne de|rehne do|chhodo|chhod do|chhod|choro|chhod yaar|kuch nahi|kuchh nahi|koi baat nahi|zaroorat nahi|mat karo|mat kar|ruk jao|band kar|theek hai rehne do|nahi chahiye|abhi nahi|baad mein) (yaar|bhai|na|please|)
+# none
+(kal|aaj|parso) (subah|shaam|raat|dopahar) (ko|) {n} baje (nikalna hai|jaana hai|milte hain|aana|uthna hai|meeting hai|flight hai|train hai)
+(match|cricket|ipl) (dekha|dekha kya|chal raha hai|kaisa tha) {n} (over|ball|run|wicket) (mein|pe|) {n} (bana diye|run|chahiye|out|)
+{n} (run|wicket|over|goal) (chahiye|baaki hai|bacha hai|maar diye|bana diye) (bas|abhi|)
+(mummy|papa|bhai|didi|{per}) (ne|) (phone|call|message) (kiya|kiya tha|aaya) (kya|tha|)
+(uska|uske|unka|usne|padosi ka|dost ka) (ghar ka kiraya|phone|gaadi|salary|bill|ghar) {amt} (ka hai|ki hai|hai|ka liya|sunke main hil gaya|bataya|batao) (yaar|)
+(lift|bus|train|gaadi|taxi|light|khana|baarish|pani|bijli|mehman) (aa gayi|aa gaya|chali gayi|chala gaya|ruk gayi|nikal gayi|ho rahi hai) (chalo|jaldi karo|bhaago|dekho|yaar|)
+(khana|chai|kaam|homework|dinner) (ban gaya|ho gaya|khaya|kiya|bana lo|kha liya) (kya|na|chalo|)
+(kahan|kidhar) (ho|hai|rakhi hai|rakha hai|gaya|pahunche|pahuncha) (tum|chaabi|phone|gaadi|bhai|woh|)
+(main|hum) (raste mein|office mein|ghar pe|traffic mein|late|thak gaya|bhookh lagi) (hu|hain|hai|gaya hu|)
+(kal|baad mein|agle mahine|agle hafte|weekend pe|salary aane pe) ({thing}|{shop} se|{thing} ka bill) (lena hai|kharidna hai|lunga|lungi|bharna hai|dena hai|dunga|jaana hai|mangwana hai) {amt?}
+{per} ko {amt} (dena hai|dene hain|dunga|dungi|bhejna hai) (kal|baad mein|agle hafte|yaad dilana|)
+(aate hue|aate waqt|raste se|wapas aate) (thoda|) {thing} (le aana|lete aana|lana) (please|yaad se|)
+(petrol|gas|kiraya|sabzi|sona|pyaaz|tamatar|sab kuch) (kitna|bahut|itna|phir) (mehnga|mehenga|mehngi|mahanga) (ho gaya|hai|ho gayi) (yaar|aajkal|)
+(aaj|kal|bahar) (garmi|thand|baarish|mausam|humidity) (bahut|kitni|{n} degree|kaafi|) (hai|thi|ho rahi hai|jaayegi|)
+(room number|flat number|gaadi number|seat number|platform number) {n}
+(kaise ho|kya haal hai|kya chal raha hai|sab theek|sun na|hello|haan bolo|kaun bol raha hai|awaaz aa rahi hai) (bhai|yaar|aap|kya|)
+(woh|wo|gaana|picture|show|jagah|dress) (kitna|bahut|bada|kaafi) (accha|achha|bura|bekaar|sundar|bada) (hai|tha|laga|thi) (na|yaar|)

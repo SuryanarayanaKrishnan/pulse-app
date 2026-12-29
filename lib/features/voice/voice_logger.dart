@@ -26,7 +26,13 @@ class VoiceSaved {
     this.owed = const {},
     this.note,
     this.newPeople = const [],
+    this.currency = 'AED',
   });
+
+  /// What [amount] is in: the home currency it was said in.
+  final String currency;
+
+  String _money(double v) => Money.fmt(v, currency);
 
   /// The words kept as the note ("her birthday"), or null.
   final String? note;
@@ -73,28 +79,28 @@ class VoiceSaved {
     owed: owed,
     note: note,
     newPeople: newPeople,
+    currency: currency,
   );
 
   /// "AED 50 · Carrefour · Groceries".
-  String get headline => '${income ? '+' : ''}${Money.aed(amount)} · $merchant';
+  String get headline => '${income ? '+' : ''}${_money(amount)} · $merchant';
 
   /// "Your share AED 50 · KP owes you AED 50", or null when not split.
   String? get splitLine {
     if (splitWith.isEmpty) return null;
     if (paidBy != null) {
-      return 'Your share ${Money.aed(myShare)} · you owe $paidBy';
+      return 'Your share ${_money(myShare)} · you owe $paidBy';
     }
     final others = amount - myShare;
     if (owed.length > 1 && owed.values.toSet().length > 1) {
-      final parts = [
-        for (final n in splitWith) '$n ${Money.aed(owed[n] ?? 0)}',
-      ];
-      return 'Your share ${Money.aed(myShare)} · owed to you: ${parts.join(', ')}';
+      final parts = [for (final n in splitWith) '$n ${_money(owed[n] ?? 0)}'];
+      return 'Your share ${_money(myShare)} · owed to you: ${parts.join(', ')}';
     }
-    if (splitWith.length == 1)
-      return shareLine(amount, myShare, splitWith.first);
+    if (splitWith.length == 1) {
+      return shareLine(amount, myShare, splitWith.first, currency: currency);
+    }
     final each = others / splitWith.length;
-    return 'Your share ${Money.aed(myShare)} · ${splitWith.join(', ')} owe you ${Money.aed(each)} each';
+    return 'Your share ${_money(myShare)} · ${splitWith.join(', ')} owe you ${_money(each)} each';
   }
 }
 
@@ -112,7 +118,7 @@ Future<VoiceSaved> saveVoiceDraft(
   final amount = d.amount!;
   final category = _category(d, categories);
   final merchant = d.merchant ?? category.label;
-  final date = _date(d.daysAgo);
+  final date = voiceDate(d.daysAgo);
 
   if (!d.isSplit) {
     final tx = await repo.addManualTransaction(
@@ -133,6 +139,7 @@ Future<VoiceSaved> saveVoiceDraft(
       cardId: d.income ? null : accountId,
       cardLabel: d.income ? null : cardLabel,
       note: d.note,
+      currency: d.homeCurrency,
     );
   }
 
@@ -143,7 +150,7 @@ Future<VoiceSaved> saveVoiceDraft(
     for (final n in d.splitWith)
       if (!have.contains(n.toLowerCase())) n,
   ];
-  final (groupId, memberIds) = await _groupFor(repo, groups, d.splitWith);
+  final (groupId, memberIds) = await voiceSplitGroup(repo, groups, d.splitWith);
   final participants = ['me', ...memberIds.values];
   // "split 70 30 with KP", "KP owes me 30": each person's part as said.
   final shares = d.shares.isEmpty
@@ -193,6 +200,7 @@ Future<VoiceSaved> saveVoiceDraft(
       cardId: accountId,
       cardLabel: cardLabel,
       note: d.note,
+      currency: d.homeCurrency,
       newPeople: newPeople,
     );
   }
@@ -234,6 +242,7 @@ Future<VoiceSaved> saveVoiceDraft(
     paidBy: d.paidBy,
     owed: d.shares,
     note: d.note,
+    currency: d.homeCurrency,
     newPeople: newPeople,
   );
 }
@@ -243,8 +252,24 @@ Future<void> undoVoiceSaved(PulseRepository repo, VoiceSaved s) async {
   if (s.groupId != null && s.expenseId != null && repo is SplitLedger) {
     await (repo as SplitLedger).deleteSplitExpense(s.groupId!, s.expenseId!);
   }
+  // Said about a payment the bank had already reported, the words joined
+  // that payment: it stays, only what was said goes.
+  if (await isBankPayment(repo, s.txId)) return;
   await repo.deleteTransaction(s.txId);
 }
+
+/// Whether [txId] came from a bank text, an email, a Wallet tap or a
+/// statement, and so is never deleted by voice.
+Future<bool> isBankPayment(PulseRepository repo, String txId) async {
+  for (final t in await repo.transactions()) {
+    if (t.id == txId) return !typedOrSpoken(t);
+  }
+  return false;
+}
+
+/// Entered by hand or by voice, and seen by nothing else since.
+bool typedOrSpoken(Transaction t) =>
+    t.source == TxSource.manual && t.sources.every((s) => s == 'manual');
 
 SpendCategory _category(VoiceDraft d, List<SpendCategory> custom) {
   final id = d.categoryId;
@@ -265,7 +290,7 @@ SpendCategory _category(VoiceDraft d, List<SpendCategory> custom) {
 }
 
 /// Noon (Dubai) [daysAgo] days back; null for today (saved as "now").
-DateTime? _date(int daysAgo) {
+DateTime? voiceDate(int daysAgo) {
   if (daysAgo <= 0) return null;
   final today = toDubaiDate(AppClock.now()).toUtcMidnight();
   final d = today.subtract(Duration(days: daysAgo));
@@ -275,7 +300,7 @@ DateTime? _date(int daysAgo) {
 /// The group a split with [names] goes into, and each name's member id
 /// (keyed lower-case). One person: the pair you already split with, else a
 /// new pair. Several: a group with exactly those people, else a new one.
-Future<(String, Map<String, String>)> _groupFor(
+Future<(String, Map<String, String>)> voiceSplitGroup(
   PulseRepository repo,
   List<SplitGroup> groups,
   List<String> names,
@@ -323,7 +348,12 @@ String? _said(VoiceDraft d) {
   final n = d.note?.trim() ?? '';
   final note = n.isEmpty ? null : '${n[0].toUpperCase()}${n.substring(1)}';
   if (t.isEmpty) return note;
-  final low = t.toLowerCase();
-  final said = 'Said: “${low[0].toUpperCase()}${low.substring(1)}”';
+  final said = saidNote(t);
   return note == null ? said : '$note · $said';
+}
+
+/// 'Said: “Moved 2000 to savings”', kept on what the words made.
+String saidNote(String transcript) {
+  final low = transcript.trim().toLowerCase();
+  return 'Said: “${low[0].toUpperCase()}${low.substring(1)}”';
 }
