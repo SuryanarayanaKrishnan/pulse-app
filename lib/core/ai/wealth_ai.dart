@@ -130,7 +130,24 @@ final _depositNoun = RegExp(
 final _depositPromo = RegExp(
   r'\b(apply now|invest now|book (an? |your )?(fd|fixed deposit) (now|today)|'
   r'special (fd )?rates?|limited period|rates? (revised|starting|up to)|'
-  r'recurring deposit|deposit insurance)\b',
+  r'recurring deposit|deposit insurance|will be booked|being processed|'
+  r'in progress|penalty for premature|change in .{0,30}terms)\b',
+  caseSensitive: false,
+);
+
+/// An insurer's mail about renewals that is no notice about the reader's
+/// own policy: an offer to switch or port, a price comparison, a quote or
+/// estimate, wellness points, a newsletter or guide, an unfinished
+/// purchase, an auto debit mandate. The rules leave these alone and so
+/// does the AI.
+final _insuranceOffer = RegExp(
+  r'\b(switch (to|and)|port (to|your|today)|portability|compare|'
+  r'get (a|my|your) (renewal )?quote|quotes? from|save up to|'
+  r'get up to|\d+ ?% off|plans from|grab this offer|wellness|points|'
+  r'steps|estimate|calculator|newsletter|digest|guide|what is|'
+  r'mandate|e-?nach|auto.?debit|one step away|complete your purchase|'
+  r'purchase unfinished|check-?up|unsubscribe from marketing|'
+  r'marketing (e-?mails?|communications?))',
   caseSensitive: false,
 );
 
@@ -144,8 +161,9 @@ bool insuranceUnread({
   if (!isInsurerRenewalNotice(from: from, subject: subject, body: body)) {
     return false;
   }
-  final lines = wealthMailText(body).split('\n');
-  return !_noise(subject, lines);
+  final text = wealthMailText(body);
+  if (_insuranceOffer.hasMatch('$subject\n$text')) return false;
+  return !_noise(subject, text.split('\n'));
 }
 
 /// The kind the deposit reader's own words vote for, when the rules found
