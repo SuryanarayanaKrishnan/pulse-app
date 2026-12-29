@@ -2480,6 +2480,25 @@ List<_Insurer> _headerInsurers(String from, {bool exactOnly = false}) {
 
 /// The known insurer the sender's own domain belongs to, never a broker's.
 _Insurer? _insurerBySender(String from) {
+  // A WhatsApp business message relayed by mail (#760): "Orient Insurance
+  // via WhatsApp <whatsapp-noreply@...>". The business's verified name is
+  // the sender; the relay's address says nothing.
+  if (RegExp(r'whats\s?app', caseSensitive: false).hasMatch(from)) {
+    final name = from
+        .split('<')
+        .first
+        .replaceAll(
+          RegExp(
+            r'\b(via|on|from|through)\s+whats\s?app\b.*|\(?whats\s?app( business)?\)?|✓',
+            caseSensitive: false,
+          ),
+          ' ',
+        )
+        .replaceAll('"', ' ')
+        .trim();
+    final byName = name.isEmpty ? null : _insurerInText(name);
+    if (byName != null) return byName;
+  }
   final domain = _domainOf(from);
   if (domain.isEmpty) {
     // A text message from the insurer's own header (#715).
@@ -3355,6 +3374,9 @@ final _paidCueRe = RegExp(
   // An underwriter's reply in a thread: "we confirm receipt of your
   // payment of Dhs 1,318.30" (#715).
   // Never the customer's own ask: "please confirm receipt of my payment".
+  // "Premium of Rs 7,400.00 for Pol 31A770120934 received on 09-Dec-2026"
+  // (#760): the premium's figure and its policy, then the verb.
+  r'\b(premium|contribution|instal+ment)\b\s+(of\s+)?(rs\.?|inr|₹|aed|dhs?\.?)\s*\d[\d,]*(\.\d{1,2})?\s*(/-)?\s+(for|towards|against|under)\s+(your\s+)?(pol(icy)?|plan|contract)\b(?:[^.\n]|(?<=\b(no|pol))\.){0,40}?\s(has been |is |was )?(received|recd|rcvd|collected|realised|realized)\b|'
   r'(?<!\b(please|pls|plz|kindly|can you|could you|would you|to|you) )\bconfirm(s|ed)? (with thanks )?(the )?(receipt|realisation|realization) of (your |the )?((?!(of|for|on|under|towards|against|my|our|me|us)\b)[a-z\-]+ ){0,3}?(premium|payment|contribution|amount|cheque|remittance|transfer)\b|'
   r'payment (of [^\n]{1,120}? )?(has been |was |is )?(successfully )?(received|successful|confirmed|realised|realized|acknowledged|processed|completed|collected)|'
   r'successfully (paid|received|debited|deducted|charged|collected)|thank you for (your |the )?(premium |renewal )?payment|'
