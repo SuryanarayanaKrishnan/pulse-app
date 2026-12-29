@@ -1,0 +1,40 @@
+National Securities Depository Limited (NSDL)
+CONSOLIDATED ACCOUNT STATEMENT (CAS)
+Statement for the period from 01-Oct-2026 to 31-10-2026
+
+RAVI BANERJEET
+PAN: G2APIXXXXB
+FLAT 1204, ACACIA TOWER, FAKE NAGAR, PUNE 411000
+
+YOUR CONSOLIDATED PORTFOLIO VALUE
+NSDL Demat Account   DP ID: IN306525   Client ID: 95591095
+
+CDSL Demat Account   BO ID: 1571877748479266   (No holdings)
+
+Equities (E)
+ISIN          Security                                      Face Value  No. of Units     Market Price    Value (₹)
+INE6B3801017  TITAN COMPANY LIMITED                                  -           349          595.54      207,843.46
+INEDXB601021  ASIAN PAINTS LTD                                       -           506        1,237.48     6,26,164.88
+INE2N6601012  COAL INDIA LTD                                         -           336        2,947.47      990,349.92
+Sub Total                                                                    18,24,358.26
+
+Mutual Fund Units held in demat (M)
+ISIN          Security                                      Face Value  No. of Units     Market Price    Value (₹)
+INFAS70AT474  BHARAT BOND ETF - APRIL 2032                           -     7,893.371        2,289.82   18,074,398.78
+INFCMJ01L6W9  ABSL CRISIL IBX GILT APR 2029 INDEX FUND               -           884        3,667.80    32,42,335.20
+Sub Total                                                                  2,13,16,733.98
+
+Corporate Bonds (C)
+ISIN          Security                                      Face Value  No. of Units     Market Price    Value (₹)
+INE7X4U07P31  BLUEWATER LEASING & FINANCE LTD 8.25 NCD        1,000.00            86        1,022.03       87,894.58
+              2030 SERIES VR
+Sub Total                                                                       87,894.58
+
+Government Securities (G)
+ISIN          Security                                      Face Value  No. of Units     Market Price    Value (₹)
+IN0020221456  GOI 7.54% 2036                                    100.00         7,193          101.32     7,28,794.76
+IN0020202340  2.50% GOLDBONDS2028SR-II                               -           111        7,354.03     8,16,297.33
+Sub Total                                                                    15,45,092.09
+
+Notes: Values are based on the closing price on the last trading day.
+Page 1 of 3

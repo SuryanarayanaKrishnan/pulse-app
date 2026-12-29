@@ -1,0 +1,24 @@
+NSDL - National Securities Depository Ltd
+Statement of Transactions and Holdings for the period ending 16-DEC-2026
+VIKRAM CHHABRA
+
+TRANSACTIONS DURING THE PERIOD
+Date        ISIN          Description                        Debit    Credit
+21/11/2026  IN0020213420  BY MARKET PURCHASE SGB 2021-22 SR-                24
+06/12/2026  INEV2B701024  BY MARKET PURCHASE RELIANCE INDUST               221
+13/12/2026  INE0WK201023  BY MARKET PURCHASE HDFC BANK LIMIT               345
+
+HOLDINGS AS ON 16-DEC-2026
+ISIN          Security                                     Qty         Rate          Value
+IN0020213420  SGB 2021-22 SR-IV 2.50% 2029                       48      7,406.54     3,55,513.92
+INEV2B701024  RELIANCE INDUSTRIES LTD                           442      2,324.92    1,027,614.64
+INE0WK201023  HDFC BANK LIMITED                                 690      3,127.80    2,158,182.00
+INFCEB01ULN8  ABSL CRISIL IBX GILT APR 2029 INDEX FUND        2,093      2,306.80    48,28,132.40
+INE20U901022  BHARTI AIRTEL LIMITED                             209      1,609.44      336,372.96
+INEQA0M01015  TITAN COMPANY LIMITED                              52      1,516.13       78,838.76
+INFBM60113R8  EDELWEISS BHARAT BOND ETF APR 2030              2,842      3,335.18    9,478,581.56
+INELK7801029  ITC LIMITED                                       151      3,962.81      598,384.31
+INFP1101Q447  NIPPON INDIA ETF LIQUID BEES                      809      4,449.73    35,99,831.57
+INFXKB01N2E9  ABSL CRISIL IBX GILT APR 2029 INDEX FUND    6,939.912      1,811.52   12,571,789.39
+IN002026X271  364 DTB 03MAY27                                 3,316         96.78     3,20,922.48
+IN0020200344  GOI FRB 2034                                    3,690        102.18     3,77,044.20

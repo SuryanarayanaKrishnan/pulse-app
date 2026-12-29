@@ -1,0 +1,34 @@
+CDSL CONSOLIDATED ACCOUNT STATEMENT
+Period ending 14/12/2026   Holder: ISHITA IYENGAAR
+
+ISIN         | DESCRIPTION                          | FACE VALUE | MATURITY    | QTY        | PRICE      | VALUE
+IN0020192228 | SGB 2019-20 SR-II 2.50% 2027         | -          | 18/12/2027  | 61         | 7,046.69   | 4,29,848.09
+IN0020160167 | 6.84GS2060                           | 100.00     | 15/11/2060  | 6,502      | 104.01     | 676,273.02
+INE9CBC01029 | ITC LIMITED                          | -          | -           | 358        | 4,331.62   | 15,50,719.96
+INEFV7F01012 | BHARTI AIRTEL LIMITED                | -          | -           | 793        | 2,893.79   | 2,294,775.47
+
+Page 1 of 3
+
+CDSL CONSOLIDATED ACCOUNT STATEMENT
+Period ending 14/12/2026   Holder: ISHITA IYENGAAR
+
+ISIN         | DESCRIPTION                          | FACE VALUE | MATURITY    | QTY        | PRICE      | VALUE
+INEAVUL236P4 | INDIA GRID TRUST (INVIT)             | -          | -           | 237        | 1,165.72   | 276,275.64
+IN3120261091 | TA SDL 7.24% 21SEP37                 | 100.00     | 21/09/2037  | 3,522      | 104.73     | 368,859.06
+INE4E2E08971 | CANARA BASEL III ADDL TIER 1 8% PERP | 1,00,00,000.00 | -           | 2          | 97,74,858.97 | 19,549,717.94
+INEY86P01016 | HDFC BANK LIMITED                    | -          | -           | 820        | 2,030.11   | 1,664,690.20
+
+Page 2 of 3
+
+CDSL CONSOLIDATED ACCOUNT STATEMENT
+Period ending 14/12/2026   Holder: ISHITA IYENGAAR
+
+ISIN         | DESCRIPTION                          | FACE VALUE | MATURITY    | QTY        | PRICE      | VALUE
+INEHG5R07HF9 | HOUSING AND URBAN DEVELOPMENT        | 1,000.00   | 02/03/2035  | 841        | 1,063.14   | 894,100.74
+             | CORPORATION 7.18% TAXFREE SR-P 02MAR35
+INFZVF01BQQ6 | EDELWEISS BHARAT BOND ETF APR 2030   | -          | -           | 656        | 2,123.08   | 1,392,740.48
+INE7VSQ07TM1 | KESTREL INFRA INVIT FINCO 9.25 NCD   | 1,000.00   | 18/05/2031  | 275        | 952.04     | 261,811.00
+             | 2031 SERIES TC
+
+Page 3 of 3
+

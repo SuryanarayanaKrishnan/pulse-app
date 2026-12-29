@@ -1,0 +1,23 @@
+CDSL | CENTRAL DEPOSITORY SERVICES (INDIA) LTD
+CAS FOR THE MONTH ENDED 31-Oct-2026
+NIKHIL NAIR  PAN ANTPYXXXXC
+
++--------------+--------------------------------------------+------------+--------------+
+| ISIN         | SECURITY                                   | BALANCE    | VALUE (RS)   |
++--------------+--------------------------------------------+------------+--------------+
+| IN2820252186 | 7.42% RAJASTHAN SDL 2034                   |      7,127 |  7,47,337.22 |
+| INE205P01023 | HDFC BANK LIMITED                          |        234 |   231,297.30 |
+| IN0020221845 | 7.18GS2054                                 |     17,473 | 1,847,420.29 |
+| IN002026X503 | GOI TBILL 91D 28DEC26                      |      2,323 |  2,29,605.32 |
+| IN0020222306 | SOVEREIGN GOLD BOND 2022 SERIES III 2.50%  |         29 |  2,19,017.57 |
+| INE0D4408GE8 | 7.75% CANARA PERPETUAL BASEL III AT1 BOND  |          5 |   488,908.80 |
+| INETUUY01013 | LARSEN & TOUBRO LTD                        |        649 | 14,00,308.36 |
+| INEGLUN07ER5 | 9.75% XYLEM HOUSING FINANCE LIMITED SR II  |         40 |  3,87,962.80 |
+|              | NCD 22MAY29                                |            |              |
+| INFB6K01Y7G9 | NIPPON INDIA ETF NIFTY BEES                |        733 | 12,89,596.22 |
+| IN0020171784 | 7.54GS2063                                 |     10,896 | 11,42,227.68 |
+| INEAFD901010 | ITC LIMITED                                |        471 | 13,92,365.49 |
+| INF1Z301A1E3 | ICICI PRUDENTIAL NIFTY 50 ETF              |  8,720.559 | 3,03,79,026.54 |
+| INE7AUN01024 | BHARTI AIRTEL LIMITED                      |        591 | 1,253,038.20 |
+| INF43Q01MYK6 | HDFC CORPORATE BOND FUND - DIRECT GROWTH   |  1,702.084 |  4,52,703.28 |
++--------------+--------------------------------------------+------------+--------------+

@@ -1,0 +1,93 @@
+NSDL e-CAS
+As on 30-09-2026
+Holder: MARIAM GREWAAL (PFKPVXXXXQ)
+Depository: NSDL - National Securities Depository Ltd
+
+ISIN: INEJXF824VS9
+Name of Security: INDIA GRID TRUST (INVIT)
+Type: Equity Shares
+Quantity: 567
+Rate: 3,596.52
+Value: Rs. 20,39,226.84
+
+ISIN: INE050001028
+Name of Security: ITC LIMITED
+Type: Equity Shares
+Quantity: 747
+Rate: 4,187.48
+Value: Rs. 31,28,047.56
+
+ISIN: INFAWW01EC56
+Name of Security: SBI GOLD ETF
+Type: Mutual Fund / ETF Units
+Quantity: 1,831
+Rate: 792.52
+Value: Rs. 1,451,104.12
+
+ISIN: INER04H01028
+Name of Security: ASIAN PAINTS LTD
+Type: Equity Shares
+Quantity: 246
+Rate: 2,961.68
+Value: Rs. 728,573.28
+
+ISIN: INEN1LH07LQ4
+Name of Security: POWER FINANCE CORPORATION LTD 8.30% TAXFREE SR-1 09AUG36
+Type: Corporate Bond / Debenture
+Face Value: 1,000.00
+Quantity: 218
+Rate: 1,026.66
+Value: Rs. 2,23,811.88
+
+ISIN: IN0020151232
+Name of Security: 7.26GS2049
+Type: Government Security
+Face Value: 100.00
+Quantity: 10,135
+Rate: 103.83
+Value: Rs. 10,52,317.05
+
+ISIN: INFTEN0A0HL2
+Name of Security: ICICI PRUDENTIAL NIFTY 50 ETF
+Type: Mutual Fund / ETF Units
+Quantity: 4,574.877
+Rate: 3,990.10
+Value: Rs. 1,82,54,216.72
+
+ISIN: INEQ76308Y33
+Name of Security: SEC RED NCD KESTREL INFRA INVIT FINCO 11% MAR 2028
+Type: Corporate Bond / Debenture
+Face Value: 10,000.00
+Quantity: 5
+Rate: 10,034.31
+Value: Rs. 50,171.55
+
+ISIN: INERYG501013
+Name of Security: TITAN COMPANY LIMITED
+Type: Equity Shares
+Quantity: 449
+Rate: 714.43
+Value: Rs. 320,779.07
+
+ISIN: IN0020161363
+Name of Security: 6.84GS2064
+Type: Government Security
+Face Value: 100.00
+Quantity: 10,887
+Rate: 96.75
+Value: Rs. 10,53,317.25
+
+ISIN: INEG0LY01010
+Name of Security: TATA CONSULTANCY SERVICES LTD
+Type: Equity Shares
+Quantity: 73
+Rate: 2,286.36
+Value: Rs. 166,904.28
+
+ISIN: INFSQQ014PL8
+Name of Security: BHARAT BOND ETF - APRIL 2032
+Type: Mutual Fund / ETF Units
+Quantity: 1,552
+Rate: 2,256.01
+Value: Rs. 3,501,327.52
+

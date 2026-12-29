@@ -1,0 +1,26 @@
+National Securities Depository Limited (NSDL)
+Statement of Transactions and Holdings for the period ending 20-Dec-2026
+YUSUF THOMASKUTTY
+
+TRANSACTIONS DURING THE PERIOD
+Date        ISIN          Description                        Debit    Credit
+05/12/2026  IN0020221886  BY MARKET PURCHASE GOI FRB 2036                  703
+04/12/2026  INFTS801GV32  BY MARKET PURCHASE ABSL CRISIL IBX               407
+15/12/2026  INEF4KQ075H1  BY MARKET PURCHASE PFC 7.35 TF BON               143
+
+HOLDINGS AS ON 20-Dec-2026
+ISIN          Security                                     Qty         Rate          Value
+IN0020221886  GOI FRB 2036                                    1,407        100.59     1,41,530.13
+INFTS801GV32  ABSL CRISIL IBX GILT APR 2029 INDEX FUND          814        103.32       84,102.48
+INEF4KQ075H1  PFC 7.35 TF BOND MAR33                            287      1,161.57      333,370.59
+IN0020233360  SGB 2023-24 SR-I 2.50% 2031                        15      7,616.70      114,250.50
+INER4BM08PS0  ORCHID GOLD LOANS LIMITED 10.25 NCD 2033            5     10,084.71       50,423.55
+              SERIES 6L
+INEEKU701020  HDFC BANK LIMITED                                 519      3,979.16    20,65,184.04
+INFE3G01EG49  ABSL CRISIL IBX GILT APR 2029 INDEX FUND    3,858.731      5,957.33  2,29,87,733.95
+INF9E701FK33  SBI GOLD ETF                                    1,271        550.43      699,596.53
+INFMAA014N19  EDELWEISS BHARAT BOND ETF APR 2030              1,040      3,639.44    37,85,017.60
+INE6MVE01010  INFOSYS LIMITED                                   259      3,345.42      866,463.78
+INEWNWP01024  TATA CONSULTANCY SERVICES LTD                     396      4,237.91    16,78,212.36
+INE2BLU01019  TITAN COMPANY LIMITED                             834      3,035.93    25,31,965.62
+INE5FRR01024  ITC LIMITED                                       724      1,248.33     9,03,790.92

@@ -1,0 +1,19 @@
+NSDL CONSOLIDATED ACCOUNT STATEMENT
+Period ending 30 September 2026   Holder: MANPREET MISHRAA
+
+ISIN         | DESCRIPTION                          | FACE VALUE | MATURITY    | QTY        | PRICE      | VALUE
+IN0020243724 | SOVEREIGN GOLD BOND 2024 SERIES II   | -          | 25/04/2032  | 89         | 7,267.44   | 6,46,802.16
+             | 2.50%
+INEV0FG01028 | TATA CONSULTANCY SERVICES LTD        | -          | -           | 875        | 3,356.86   | 29,37,252.50
+
+Page 1 of 2
+
+NSDL CONSOLIDATED ACCOUNT STATEMENT
+Period ending 30 September 2026   Holder: MANPREET MISHRAA
+
+ISIN         | DESCRIPTION                          | FACE VALUE | MATURITY    | QTY        | PRICE      | VALUE
+IN0020190982 | 7.26% GS 2048                        | 100.00     | 22/10/2048  | 17,593     | 96.96      | 17,05,817.28
+IN2620221951 | OD SDL 7.51% 23MAY40                 | 100.00     | 23/05/2040  | 1,566      | 97.81      | 1,53,170.46
+
+Page 2 of 2
+

@@ -1,0 +1,24 @@
+NATIONAL SECURITIES DEPOSITORY LIMITED (NSDL)
+                          Statement of Holdings as at 30-09-2026                          
+Account: IN30501912738298  DEBASISH IYENGAAR
+----------------------------------------------------------------------------------------------------
+Security Description                    ISIN            Face Val       Qty Closing Price    Amount (INR)
+----------------------------------------------------------------------------------------------------
+GOVT. STOCK 6.84% 22DEC53               IN0020181866      100.00     2,221         96.00     2,13,216.00
+ASIAN PAINTS LTD                        INEAS9Q01023                   725        376.20     2,72,745.00
+TATA CONSULTANCY SERVICES LTD           INEERGH01023                    83      4,064.89      337,385.87
+TITAN COMPANY LIMITED                   INEGJVF01010                   507      3,377.40    17,12,341.80
+9.25% SAFFRON CREDIT SOLUTIONS LTD SR   INEPTEC07705    1,000.00       347      1,003.78      348,311.66
+  III NCD 14APR28
+RELIANCE INDUSTRIES LTD                 INEAU6A01011                   256      1,056.20     2,70,387.20
+BOB BASEL III ADDL TIER 1 8.1% PERP     INEWPUJ088T7  1,00,000.00         2     98,032.52     1,96,065.04
+ICICI PRUDENTIAL NIFTY 50 ETF           INF1RB01SMS8                   331      4,782.92    15,83,146.52
+INDIAN RAILWAY FINANCE CORPORATION LTD  INENPH0071N1    1,000.00        51      1,025.89       52,320.39
+  8.20% TAXFREE SR-G 19NOV27
+GOI FRB 2033                            IN0020210400      100.00     3,334        102.06     3,40,268.04
+7.34% GS 2048                           IN0020171149      100.00     4,005        100.48     4,02,422.40
+SOVEREIGN GOLD BOND 2021 SERIES I       IN0020212919                   103      7,734.84     7,96,688.52
+  2.50%
+LARSEN & TOUBRO LTD                     INEN1MV01013                   282        475.23     1,34,014.86
+INFOSYS LIMITED                         INE004601022                   746      3,284.84    24,50,490.64
+----------------------------------------------------------------------------------------------------

@@ -1,0 +1,14 @@
+Dear Arjun Kapoorwal,
+
+Here is a summary of the securities held in your CDSL demat account as on 12/12/2026.
+
+- 2,079 units of 6.18GS2028 (ISIN IN0020221746), face value ₹100.00, maturing on 15 October 2028, valued at ₹2,00,436.39.
+- 785 units of BHARTI AIRTEL LIMITED (ISIN INECJ9K01017), valued at ₹7,90,801.15.
+- 842 units of LARSEN & TOUBRO LTD (ISIN INE9JJQ01027), valued at ₹2,724,787.78.
+- 715 units of COAL INDIA LTD (ISIN INEDP2W01026), valued at ₹19,61,538.15.
+- 5 units of STATE BANK OF INDIA 8.00 PERP AT1 SR 8 (ISIN INEKV44089W0), face value ₹1,00,00,000.00, valued at ₹5,11,62,302.10.
+- 365 units of INFOSYS LIMITED (ISIN INE4M5401016), valued at ₹1,57,501.15.
+- 120 units of HOUSING AND URBAN DEVELOPMENT CORPORATION 7.49% TAXFREE SR-M 20DEC30 (ISIN INESKZ4072D8), face value ₹1,000.00, maturing on 20 December 2030, valued at ₹1,23,673.20.
+- 777 units of ASIAN PAINTS LTD (ISIN INEYBKQ01028), valued at ₹32,20,968.03.
+
+Issued by CDSL - Central Depository Services (India) Ltd.

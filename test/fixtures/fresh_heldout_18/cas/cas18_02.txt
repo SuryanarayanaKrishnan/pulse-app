@@ -1,0 +1,15 @@
+NSDL - NATIONAL SECURITIES DEPOSITORY LTD
+                          Statement of Holdings as at 30/09/2026                          
+Account: IN30431899915021  RAVI QURESHY
+----------------------------------------------------------------------------------------------------
+Security Description                    ISIN            Face Val       Qty Closing Price    Amount (INR)
+----------------------------------------------------------------------------------------------------
+PFC 7.00 TF BOND JAN36                  INE2E2Y07GS4    1,000.00       710      1,158.60      822,606.00
+GOVT. STOCK 7.54% 15OCT28               IN0020241496      100.00     7,602        105.41      801,326.82
+RELIANCE INDUSTRIES LTD                 INE3E4701019                   621      1,649.00    1,024,029.00
+SDL WEST BENGAL 7.05 2032               IN3720261913      100.00     7,659        104.41     7,99,676.19
+SEC RED NCD INDRA RURAL FINANCE         INEV0ZR08LB5   10,000.00        16     10,335.31     1,65,364.96
+  LIMITED 9% MAR 2030
+GOI FRB 2034                            IN0020220433      100.00       897        100.19       89,870.43
+TATA CONSULTANCY SERVICES LTD           INERVF701013                   855        171.54     1,46,666.70
+----------------------------------------------------------------------------------------------------

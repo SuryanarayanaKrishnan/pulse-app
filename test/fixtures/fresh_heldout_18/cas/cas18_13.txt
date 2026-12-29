@@ -1,0 +1,42 @@
+National Securities Depository Limited (NSDL)
+CONSOLIDATED ACCOUNT STATEMENT (CAS)
+Statement for the period from 01-Nov-2026 to 30-Nov-2026
+
+GURPREET NAIR
+PAN: AXAPQXXXXT
+FLAT 1204, ACACIA TOWER, FAKE NAGAR, PUNE 411000
+
+YOUR CONSOLIDATED PORTFOLIO VALUE
+NSDL Demat Account   DP ID: IN302352   Client ID: 69145307
+
+Equities (E)
+ISIN          Security                                      Face Value  No. of Units     Market Price    Value (₹)
+INEX60B01021  TITAN COMPANY LIMITED                                  -           494        1,928.38     9,52,619.72
+INE0CHB24ZT8  EMBASSY OFFICE PARKS REIT                              -           750        1,897.86    14,23,395.00
+Sub Total                                                                    23,76,014.72
+
+Mutual Fund Units held in demat (M)
+ISIN          Security                                      Face Value  No. of Units     Market Price    Value (₹)
+INFTFU01MUT4  ABSL CRISIL IBX GILT APR 2029 INDEX FUND               -     7,498.175          914.11    68,54,156.75
+INFWH401XPF5  HDFC CORPORATE BOND FUND - DIRECT GROWTH               -     5,553.011        5,659.61   31,427,876.59
+INFT1Q01PYG6  EDELWEISS BHARAT BOND ETF APR 2030                     -     5,844.701           89.09     5,20,704.41
+Sub Total                                                                  3,88,02,737.75
+
+Corporate Bonds (C)
+ISIN          Security                                      Face Value  No. of Units     Market Price    Value (₹)
+INED1CB07LC8  BLUEWATER LEASING & FINANCE LTD 9.00 NCD      1,00,000.00             3     1,03,047.07     3,09,141.21
+              2029 SERIES AC
+INERXF308TN8  STATE BANK OF INDIA 8.99 PERP AT1 SR P        1,00,000.00             1     1,01,431.10     1,01,431.10
+INEU1VT088E7  KESTREL INFRA INVIT FINCO 11.00 NCD 2029      1,00,000.00            33     1,00,891.46    33,29,418.18
+              SERIES PF
+Sub Total                                                                    37,39,990.49
+
+Government Securities (G)
+ISIN          Security                                      Face Value  No. of Units     Market Price    Value (₹)
+IN0020223551  SOVEREIGN GOLD BOND 2022 SERIES II 2.50%               -            36        7,034.42     2,53,239.12
+IN0020240571  GOI FRB 2032                                      100.00           232          100.52       23,320.64
+IN002027X170  GOI TBILL 182D 29MAY27                            100.00         2,484           95.22     2,36,526.48
+Sub Total                                                                     5,13,086.24
+
+Notes: Values are based on the closing price on the last trading day.
+Page 1 of 3

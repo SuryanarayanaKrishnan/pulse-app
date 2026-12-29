@@ -1,0 +1,107 @@
+NSDL e-CAS
+As on 31 October 2026
+Holder: MANPREET NAIR (V5APPXXXXH)
+Depository: National Securities Depository Limited (NSDL)
+
+ISIN: INEGXU401020
+Name of Security: TATA CONSULTANCY SERVICES LTD
+Type: Equity Shares
+Quantity: 428
+Rate: 832.36
+Value: Rs. 356,250.08
+
+ISIN: INEJSKQ23373
+Name of Security: POWERGRID INFRASTRUCTURE INVESTMENT TRUST
+Type: Equity Shares
+Quantity: 177
+Rate: 2,728.16
+Value: Rs. 482,884.32
+
+ISIN: IN002027X303
+Name of Security: 182 DTB 19APR27
+Type: Government Security
+Face Value: 100.00
+Maturity Date: 19/04/2027
+Quantity: 3,808
+Rate: 95.16
+Value: Rs. 3,62,369.28
+
+ISIN: INEJQTT01014
+Name of Security: BHARTI AIRTEL LIMITED
+Type: Equity Shares
+Quantity: 504
+Rate: 1,576.52
+Value: Rs. 7,94,566.08
+
+ISIN: IN0020240936
+Name of Security: GOI FRB 2032
+Type: Government Security
+Face Value: 100.00
+Maturity Date: 09/04/2032
+Quantity: 3,002
+Rate: 100.41
+Value: Rs. 3,01,430.82
+
+ISIN: INE8TPA01029
+Name of Security: INFOSYS LIMITED
+Type: Equity Shares
+Quantity: 54
+Rate: 4,230.72
+Value: Rs. 2,28,458.88
+
+ISIN: IN1520202368
+Name of Security: GU SDL 7.68% 10JUN40
+Type: Government Security
+Face Value: 100.00
+Maturity Date: 10/06/2040
+Quantity: 2,524
+Rate: 102.72
+Value: Rs. 2,59,265.28
+
+ISIN: INETZ6W01027
+Name of Security: COAL INDIA LTD
+Type: Equity Shares
+Quantity: 220
+Rate: 2,501.55
+Value: Rs. 550,341.00
+
+ISIN: IN0020203835
+Name of Security: SOVEREIGN GOLD BOND 2020 SERIES II 2.50%
+Type: Sovereign Gold Bond
+Maturity Date: 08/05/2028
+Quantity: 63
+Rate: 7,662.77
+Value: Rs. 4,82,754.51
+
+ISIN: INELXL807TP2
+Name of Security: REC LIMITED 8.30% TAXFREE SR-W 25MAY30
+Type: Corporate Bond / Debenture
+Face Value: 1,000.00
+Maturity Date: 25/05/2030
+Quantity: 716
+Rate: 1,146.53
+Value: Rs. 8,20,915.48
+
+ISIN: INEZG7S07PF4
+Name of Security: SEC RED NCD BLUEWATER LEASING & FINANCE LTD 11% MAR 2028
+Type: Corporate Bond / Debenture
+Face Value: 10,000.00
+Maturity Date: 18/03/2028
+Quantity: 17
+Rate: 9,684.46
+Value: Rs. 1,64,635.82
+
+ISIN: INE7L4K01027
+Name of Security: ITC LIMITED
+Type: Equity Shares
+Quantity: 260
+Rate: 920.89
+Value: Rs. 2,39,431.40
+
+ISIN: INESCWQ01015
+Name of Security: RELIANCE INDUSTRIES LTD
+Type: Equity Shares
+Quantity: 796
+Rate: 1,033.40
+Value: Rs. 822,586.40
+
