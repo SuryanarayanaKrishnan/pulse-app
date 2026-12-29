@@ -229,4 +229,81 @@ void main() {
       }
     });
   });
+
+  group('wider field names and free text', () {
+    test('camelCase and snake_case field names lose their values', () {
+      for (final line in [
+        'parsed merchantRaw: Sample Grocer Deira, ok',
+        'payeeName=Sample Payee',
+        'payee_name: Sample Payee',
+        'senderAddress: alerts at sample bank',
+        'MERCHANT_NAME=Sample Grocer',
+        'merchantraw: Sample Grocer',
+      ]) {
+        final out = Redactor.redact(line);
+        expect(out, contains('[redacted]'), reason: out);
+        expect(out, isNot(contains('Sample')), reason: out);
+      }
+    });
+
+    test('mail and policy fields lose their values', () {
+      for (final f in [
+        'sender',
+        'bank',
+        'subject',
+        'from',
+        'policy',
+        'folio',
+      ]) {
+        final out = Redactor.redact('read $f: Sample Value Here, next');
+        expect(out, 'read $f: [redacted], next');
+      }
+    });
+
+    test('a harmless field before a sensitive one does not hide it', () {
+      expect(
+        Redactor.redact('type=sms note=Sample gift'),
+        'type=sms note=[redacted]',
+      );
+    });
+
+    test('shop names written in capitals go', () {
+      expect(
+        Redactor.redact('no rule for SAMPLE GROCER DEIRA yet'),
+        'no rule for [text] yet',
+      );
+      expect(
+        Redactor.redact("unknown AL SAMPLE & SONS L.L.C at 9"),
+        'unknown [text] at #',
+      );
+    });
+
+    test('references that mix letters and digits go whole', () {
+      for (final r in ['X24123ABC9', 'TXN8A7B9C', 'ABCDE1234F', 'POL2024XY7']) {
+        final out = Redactor.redact('ref $r failed');
+        expect(out, 'ref [ref] failed', reason: r);
+      }
+    });
+
+    test('error types, routes and stack frames stay readable', () {
+      expect(
+        Redactor.redact('FormatException: bad input'),
+        'FormatException: bad input',
+      );
+      expect(Redactor.redact('route /settings/help'), 'route /settings/help');
+      const frame =
+          '#3      _State.build (package:pulse/features/notes/note_row.dart:120:17)';
+      expect(Redactor.redact(frame), frame);
+    });
+
+    test('all of it is idempotent', () {
+      for (final line in [
+        'merchantRaw: Sample, ref FT24123ABC9 at SAMPLE GROCER',
+        'payee_name=Sample from: alerts subject: Your SAMPLE BANK statement',
+      ]) {
+        final once = Redactor.redact(line);
+        expect(Redactor.redact(once), once, reason: once);
+      }
+    });
+  });
 }
