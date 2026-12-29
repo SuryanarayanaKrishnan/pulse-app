@@ -578,6 +578,15 @@ InsuranceMailResult? _detect({
     graceEndsOn = r?.graceEnd;
     dateLabelled = r != null && r.labelled;
     startOn = _pickStart(dates, kind) ?? _pickStart(auxDates, kind);
+  } else if (kind == InsuranceMailKind.policyEnded &&
+      _expiredGoneRe.hasMatch(eventText)) {
+    // A policy that expired unrenewed (#749): its expiry date is the day
+    // it would have renewed, for the person to buy cover again from.
+    renewsOn = _pickRenewal(
+      dates,
+      InsuranceMailKind.renewalDue,
+      received,
+    )?.date;
   }
   if (kind == InsuranceMailKind.premiumPaid) {
     // The day the mail came only when no paid date is printed anywhere.
@@ -2924,6 +2933,9 @@ final _issuedStrongRe = RegExp(
   r'\b(cover|policy|insurance|scheme)\b[^.\n]{0,60}\b(has|have|is|was)( now)?( been)? (placed|bound|arranged|put in place)\b|'
   r'\b(e-?cards?|health cards?|insurance cards?|medical cards?) (is |are )?(attached|enclosed)\b|'
   r'\b(insurance |takaful )?(policy|certificate) is (now )?ready\b(?! (for|to) (renew|renewal|pay|payment|review))|'
+  // "Your car insurance is ready!" in a WhatsApp message (#749): the
+  // cover itself, never a quote, renewal or payment that is ready.
+  r'\byour ((?!(quote|quotation|offer|renewal|payment|proposal|application|claim|refund|estimate)\b)[a-z\-]+ ){0,2}(insurance|takaful|cover)( policy)? is (now )?ready\b(?! (for|to) (renew|renewal|pay|payment|review|buy|purchase))|'
   r'\bpolicy [a-z0-9/\-]*\d[a-z0-9/\-]* (has been |is |was )?(issued|generated|renewed)\b|'
   // "Motor Policy No 2856 1001 8086 2484 000 issued successfully" in a
   // short text message (#740).
@@ -3318,6 +3330,16 @@ final _graceGoneRe = RegExp(
   r'\bgrace period (has |had )?(now )?(ended|expired|elapsed|lapsed|run out|is over|got over)\b',
 );
 
+/// A policy that ran out with no renewal (#749): "Your Family Floater
+/// Health policy T376977943 with ManipalCigna expired on 10 September
+/// 2026 and was not renewed. You are currently not covered." Never a
+/// policy that will expire, nor a condition ("if you do not renew, you
+/// are not covered").
+final _expiredGoneRe = RegExp(
+  r'\b(policy|plan|cover|insurance|takaful)\b(?:[^.\n]|(?<=\d)\.(?=\d)){0,80}?\b(has |had )?(expired|ended|ran out)\b(?:[^.\n]|(?<=\d)\.(?=\d)){0,40}?\b(and|but) (was|has|had|is) not (been )?renewed\b|'
+  r'(?<!\b(if|unless|until|or)\b[^.\n]{0,60})\byou are (currently|now|no longer) (not )?(covered|insured)\b(?! (for|under|by) (this|the|these|that) (treatment|claim|item|expense|procedure|service))',
+);
+
 /// Offers a way back for a lapsed policy: it is still a premium due.
 final _reviveRe = RegExp(
   // "restore your cover", never a plan named "Optima Restore" (#696).
@@ -3354,6 +3376,12 @@ PolicyEndReason? _endReasonOf(String t) {
   if (lapsed && !cancelled) return PolicyEndReason.lapsed;
   if (RegExp(r'lapse').hasMatch(t) && !RegExp(r'cancel|terminat').hasMatch(t)) {
     return PolicyEndReason.lapsed;
+  }
+  // A policy that only expired unrenewed was neither cancelled, lapsed
+  // nor surrendered (#749): empty over wrong.
+  if (_expiredGoneRe.hasMatch(t) &&
+      !RegExp(r'cancel|terminat|surrender').hasMatch(t)) {
+    return null;
   }
   return PolicyEndReason.cancelled;
 }
@@ -3590,10 +3618,14 @@ InsuranceMailKind? _kindOf(
       _preauthNews(tc);
   // "was not received within the grace period. The policy has lapsed":
   // a grace period that ran out offers no way back (#688).
+  // A policy that expired unrenewed has ended, whatever it offers next
+  // ("renew to restore cover", "buy a new policy today", #749): a renewal
+  // after the expiry is a new policy.
   final ended =
-      _endedHit(t) &&
-      (!_reviveRe.hasMatch(t.replaceAll(_graceGoneRe, '')) ||
-          _noRevivalRe.hasMatch(t));
+      (_endedHit(t) &&
+          (!_reviveRe.hasMatch(t.replaceAll(_graceGoneRe, '')) ||
+              _noRevivalRe.hasMatch(t))) ||
+      _expiredGoneRe.hasMatch(t);
   if (ended && !claimish) return InsuranceMailKind.policyEnded;
   // A premium receipt that only mentions a claim in passing stays a
   // receipt: its subject or its first news is the payment.
