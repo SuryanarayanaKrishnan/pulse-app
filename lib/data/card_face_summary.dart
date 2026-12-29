@@ -1,4 +1,5 @@
 import '../core/engine/benefits_wallet.dart';
+import '../core/utils/money.dart';
 import 'card_glance.dart';
 import 'models.dart';
 
@@ -54,6 +55,12 @@ class CardFaceSummary {
       state == CardDueState.overdue || state == CardDueState.dueToday;
 }
 
+/// [v] in [currency], whole units: "AED 1,234" as before for AED, "₹1,234"
+/// for an Indian card.
+String _cardMoney(double v, String currency) => currency.toUpperCase() == 'AED'
+    ? _aed(v)
+    : Money.fmt(v.roundToDouble(), currency, decimals: false);
+
 String _aed(double v) {
   final n = v.round();
   final s = n.abs().toString();
@@ -103,13 +110,14 @@ CardFaceSummary cardFaceSummary(
   final capLabel = g.exhausted
       ? 'Cap hit'
       : g.hasCap
-      ? '${_aed(g.capLeftAed ?? 0)} cap left'
+      ? '${_cardMoney(g.capLeftAed ?? 0, g.currency)} cap left'
       : 'No cap';
   final semantics = [
     ?cardLabel,
     chip,
     if (due != null && due.totalDue > 0) minLabel,
-    if (g.earnedAed > 0) '${_aed(g.earnedAed)} cashback this cycle',
+    if (g.earnedAed > 0)
+      '${_cardMoney(g.earnedAed, g.currency)} cashback this cycle',
     capLabel,
     'utilisation ${(card.utilisation * 100).round()}%',
     if (g.bestFor.isNotEmpty) 'best for ${g.bestFor.take(3).join(', ')}',

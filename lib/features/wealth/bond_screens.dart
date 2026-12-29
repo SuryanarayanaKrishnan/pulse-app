@@ -13,7 +13,9 @@ import '../../core/engine/holdings/holding_meta.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
+import '../../core/utils/text_scale.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/providers.dart';
 import 'bond_providers.dart';
 import 'wealth_icons.dart';
@@ -110,6 +112,21 @@ class BondSection extends ConsumerWidget {
     for (final b in list) {
       totals[b.currency] = (totals[b.currency] ?? 0) + b.valueMinor;
     }
+    // Held in more than the home currency: the total in it as well (#582).
+    final home = ref.watch(homeMoneyProvider);
+    String? inHome;
+    if (totals.keys.any((k) => k.toUpperCase() != home.code)) {
+      var sum = 0;
+      for (final e in totals.entries) {
+        final m = home.minorFrom(e.value, e.key);
+        if (m == null) {
+          sum = -1;
+          break;
+        }
+        sum += m;
+      }
+      if (sum >= 0) inHome = 'about ${home.fmtMinor(sum, decimals: false)}';
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -130,18 +147,12 @@ class BondSection extends ConsumerWidget {
                   ),
                 ),
                 confirmDismiss: (_) => _confirmDelete(context, ref, b),
-                child: ListRow(
+                child: _BondRow(
                   key: Key('bond-row-${b.id}'),
-                  leading: const WealthIcon(WealthKind.bond),
                   title: b.name,
                   subtitle: _rowSubtitle(b),
-                  chevron: true,
-                  stackTrailingOnLargeText: true,
+                  amount: bondMoney(b.currency, b.valueMinor),
                   onTap: () => _openDetail(context, b.id),
-                  trailing: Text(
-                    bondMoney(b.currency, b.valueMinor),
-                    style: PulseTheme.amount(c.textPrimary, size: 15),
-                  ),
                 ),
               ),
           ],
@@ -155,7 +166,8 @@ class BondSection extends ConsumerWidget {
           ),
           child: Text(
             '${list.length} ${list.length == 1 ? 'bond' : 'bonds'} · '
-            '${[for (final e in totals.entries) bondMoney(e.key, e.value)].join(' + ')}',
+            '${[for (final e in totals.entries) bondMoney(e.key, e.value)].join(' + ')}'
+            '${inHome == null ? '' : ' · $inHome'}',
             style: context.tt.bodySmall,
           ),
         ),
@@ -173,6 +185,110 @@ class BondSection extends ConsumerWidget {
     }
     return '${b.meta.couponsPerYear == 0 ? 'No coupons' : rate} · '
         'Matures ${formatDate(b.meta.maturesOn)}';
+  }
+}
+
+/// A bond on the Bonds page. The value sits on the right like any row, but
+/// when it is too wide (a 13 digit amount) it moves under the subtitle, as
+/// rows do at large text, so it never squeezes the next coupon line until
+/// it is cut (#616).
+class _BondRow extends StatelessWidget {
+  const _BondRow({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.amount,
+    required this.onTap,
+  });
+  final String title, subtitle, amount;
+  final VoidCallback onTap;
+
+  /// Share of the row's width the value may take on the right.
+  static const _maxShare = 0.28;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final style = PulseTheme.amount(c.textPrimary, size: 15);
+    final value = Text(amount, style: style);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final tp = TextPainter(
+          text: TextSpan(text: amount, style: style),
+          textDirection: TextDirection.ltr,
+          textScaler: MediaQuery.textScalerOf(context),
+          maxLines: 1,
+        )..layout();
+        final wide = tp.width > box.maxWidth * _maxShare;
+        tp.dispose();
+        if (!wide) {
+          return ListRow(
+            leading: const WealthIcon(WealthKind.bond),
+            title: title,
+            subtitle: subtitle,
+            chevron: true,
+            stackTrailingOnLargeText: true,
+            onTap: onTap,
+            trailing: value,
+          );
+        }
+        final large = context.largeText;
+        return Pressable(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: Space.md),
+              child: Row(
+                children: [
+                  const WealthIcon(WealthKind.bond),
+                  const SizedBox(width: Space.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          style: context.tt.bodyLarge,
+                          maxLines: large ? null : 2,
+                          overflow: large
+                              ? TextOverflow.visible
+                              : TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: context.tt.bodySmall,
+                          maxLines: large ? null : 3,
+                          overflow: large
+                              ? TextOverflow.visible
+                              : TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: Space.xs),
+                        // Still shrinks rather than overflow on a tiny
+                        // screen.
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: value,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: Space.xs),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: c.textTertiary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 
@@ -251,8 +367,14 @@ class _AddBondSheetState extends ConsumerState<AddBondSheet> {
     return v == null || v <= 0 ? null : v;
   }
 
+  /// A positive amount no bigger than a money field takes (#611).
+  double? _money(TextEditingController c) {
+    final v = _positive(c);
+    return v == null || v > maxMoneyMajor ? null : v;
+  }
+
   int? get _faceMinor {
-    final v = _positive(_face);
+    final v = _money(_face);
     return v == null ? null : (v * 100).round();
   }
 
@@ -263,6 +385,9 @@ class _AddBondSheetState extends ConsumerState<AddBondSheet> {
     if (v == null || v < 0 || v > 100) return null;
     return (v * 100).round();
   }
+
+  bool _moneyTooBig(TextEditingController c) =>
+      moneyTooBigError(c.text) != null;
 
   bool get _datesOk {
     final m = _matures;
@@ -277,6 +402,9 @@ class _AddBondSheetState extends ConsumerState<AddBondSheet> {
       return null;
     }
     if (_perYear > 0 && bps <= 0) return null;
+    // The whole holding must still be an amount the app can store.
+    if (face / 100 * units > maxMoneyMajor) return null;
+    if (_moneyTooBig(_price) || _moneyTooBig(_market)) return null;
     final price = _positive(_price), market = _positive(_market);
     return BondMeta(
       type: _type,
@@ -352,6 +480,8 @@ class _AddBondSheetState extends ConsumerState<AddBondSheet> {
       suffixText: suffix,
       prefixIcon: money ? CurrencyPrefix(_currency) : null,
       prefixIconConstraints: money ? kCurrencyPrefixConstraints : null,
+      errorText: money ? moneyTooBigError(c.text) : null,
+      errorMaxLines: 2,
     ),
     onChanged: (_) => setState(() {}),
   );

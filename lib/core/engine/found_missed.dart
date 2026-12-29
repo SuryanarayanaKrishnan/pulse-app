@@ -83,8 +83,22 @@ class FoundMissed {
     this.categories = const [],
     this.checked = 0,
     this.estimated = false,
+    this.currency = 'AED',
   });
   static const none = FoundMissed();
+
+  /// The billing currency of the cards compared: every figure is in it.
+  /// Cards are only compared with cards billed in the same currency.
+  final String currency;
+
+  /// This result with its figures marked as [code].
+  FoundMissed inCurrency(String code) => FoundMissed(
+    totalMinor: totalMinor,
+    categories: categories,
+    checked: checked,
+    estimated: estimated,
+    currency: code,
+  );
 
   /// Left on the table across the window, fils.
   final int totalMinor;

@@ -21,6 +21,10 @@ abstract class InsuranceStore {
   Future<List<InsuranceClaim>> claims({String? policyId});
   Future<InsuranceClaim> saveClaim(InsuranceClaim c);
   Future<void> deleteClaim(String id);
+
+  /// Runs [run] as one database transaction: every write this store makes
+  /// inside it lands together, or none does when it throws (#601, #602).
+  Future<T> transaction<T>(Future<T> Function() run);
 }
 
 CalDate? _date(String? s) {
@@ -201,6 +205,9 @@ class LocalInsuranceStore implements InsuranceStore {
       InsuranceClaimsCompanion(deletedAt: Value(_clock().toUtc())),
     );
   }
+
+  @override
+  Future<T> transaction<T>(Future<T> Function() run) => db.transaction(run);
 }
 
 /// Demo, web and tests.
@@ -277,4 +284,20 @@ class MemoryInsuranceStore implements InsuranceStore {
 
   @override
   Future<void> deleteClaim(String id) async => _claims.remove(id);
+
+  @override
+  Future<T> transaction<T>(Future<T> Function() run) async {
+    final policies = Map.of(_policies), claims = Map.of(_claims);
+    try {
+      return await run();
+    } catch (_) {
+      _policies
+        ..clear()
+        ..addAll(policies);
+      _claims
+        ..clear()
+        ..addAll(claims);
+      rethrow;
+    }
+  }
 }

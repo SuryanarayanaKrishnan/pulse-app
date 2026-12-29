@@ -1,0 +1,32 @@
+CDSL
+Central Depository Services (India) Limited
+CONSOLIDATED ACCOUNT STATEMENT (CAS)
+STATEMENT FOR THE PERIOD FROM 01-11-2026 TO 30-11-2026
+
+CAS ID : 2538155673
+NAVEEN MUKHERJEE
+FLAT 646, SKYLINE TOWERS
+CHENNAI 600041
+PAN : JCGVXXXXXH
+
+BO ID : 1204122691932188
+DP NAME : UPSTOX SECURITIES PRIVATE LIMITED
+
+HOLDING STATEMENT AS ON 30-11-2026
+
+ISIN          ISIN NAME                                                   CURR. BAL   FREE BAL PLEDGE BAL         RATE      VALUE (RS.)
+INE298L01985  ITC LIMITED                                                   177.000    177.000      0.000     3,456.00      6,11,712.00
+INE821O07837  VARDHAN HOUSING FIN LTD 8.40% NCD 23FB29 FVRS1LAC               1.000      1.000      0.000  1,01,430.00      1,01,430.00
+IN0020236959  GOI LOAN 7.18% 2032                                           100.000    100.000      0.000       102.00        10,200.00
+INE346B07KH8  NATL HIGHWAYS AUTH OF IND 7.00 TAX FREE BD 07JN30 FVRS1000    281.000    281.000      0.000     1,061.92      2,98,399.52
+INE104R07YW7  NAVBHARAT CAP FIN LTD SR IV 9.50 NCD 10MR30 FVRS1000          139.000     70.000     69.000     1,029.50      1,43,100.50
+INE974T01190  ASIAN PAINTS LIMITED                                           75.000     75.000      0.000     1,079.09        80,931.75
+INF220L01E61  NIPPON INDIA ETF NIFTY BEES                                   232.000    232.000      0.000       257.34        59,702.88
+INE894A01802  TITAN COMPANY LIMITED                                         117.000    117.000      0.000     5,734.84      6,70,976.28
+PORTFOLIO VALUE                                                                                               19,76,452.93
+
+NOTE: Pledged balances are included in the current balance. Rate shown is the closing price or
+the valuation price for unlisted debt securities as on the statement date.
+
+TRANSACTIONS FOR THE PERIOD 01-11-2026 TO 30-11-2026
+NO TRANSACTIONS DURING THE PERIOD

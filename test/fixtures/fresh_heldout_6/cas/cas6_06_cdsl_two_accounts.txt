@@ -1,0 +1,27 @@
+CENTRAL DEPOSITORY SERVICES (INDIA) LIMITED
+CONSOLIDATED ACCOUNT STATEMENT (CAS) FOR THE PERIOD 01-11-2026 TO 30-11-2026
+CAS ID : CC894468234
+
+KAVYA KULKARNI
+
+CDSL DEMAT ACCOUNTS : 2
+
+DP NAME : MERIDIAN CAPITAL SERVICES LTD   BO ID : 1203775900675454
+HOLDING STATEMENT AS ON 30-11-2026
+ISIN          SECURITY                                                      CURRENT BAL    FREE BAL  PLEDGE BAL    MKT PRICE           VALUE
+INE418R01HW9  KAVERI PHARMA LIMITED-EQ                                          323.000     323.000       0.000     1,776.55     5,73,825.65
+INE175L01XJ2  SAHYADRI FOODS LIMITED-EQ                                          61.000      61.000       0.000     3,572.48     2,17,921.28
+INE321R07AU1  MEGHNA SMALL FINANCE BANK LTD 10.15 TIER II 14FB33 FVRS1LAC         1.000       1.000       0.000  1,03,800.00     1,03,800.00
+ACCOUNT VALUE                                                                                                                    8,95,546.93
+
+
+DP NAME : ZENITH BROKING LIMITED   BO ID : 1208256262844398
+HOLDING STATEMENT AS ON 30-11-2026
+ISIN          SECURITY                                                      CURRENT BAL    FREE BAL  PLEDGE BAL    MKT PRICE           VALUE
+INE162U01745  MAHANADI MINERALS LIMITED-EQ                                      294.000     294.000       0.000     1,080.09     3,17,546.46
+IN0020222769  SGB 2.50% SR-II 2029-30                                            20.000      20.000       0.000     7,795.50     1,55,910.00
+IN0020244474  7.26% GS 2034                                                    1000.000    1000.000       0.000       103.12     1,03,120.00
+ACCOUNT VALUE                                                                                                                    5,76,576.46
+
+Valuation of Sovereign Gold Bonds is at the RBI reference price of gold per gram.
+Government securities held through RBI Retail Direct are not part of this statement.

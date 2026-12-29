@@ -12,6 +12,7 @@ import '../../data/phone.dart';
 import '../../data/providers.dart';
 import '../../data/local/splits_store.dart' show NewGroupMember;
 import 'contacts.dart';
+import 'split_currency.dart';
 import 'splits_errors.dart';
 
 void _toast(BuildContext context, String text) => ScaffoldMessenger.of(context)
@@ -140,7 +141,8 @@ class _AaniSettleSheetState extends ConsumerState<AaniSettleSheet> {
     await SharePlus.instance.share(
       ShareParams(
         text:
-            'Aani payment to ${p.name}: AED $_amountText'
+            '${payVia(widget.group.currency)} payment to ${p.name}: '
+            '${Money.fmt(widget.amount, widget.group.currency)}'
             '${p.phone == null ? '' : ' to ${formatPhone(p.phone!)}'}'
             ' (${widget.group.name})',
       ),
@@ -197,10 +199,12 @@ class _AaniSettleSheetState extends ConsumerState<AaniSettleSheet> {
         ),
       ),
     );
+    // In the group's currency (#632); a rupee group settles over UPI.
+    final via = payVia(widget.group.currency);
     return SheetScaffold(
-      title: 'Settle with Aani',
+      title: 'Settle with $via',
       subtitle:
-          'Pay ${p.name} from your bank app. Aani transfers arrive in seconds.',
+          'Pay ${p.name} from your bank app. $via transfers arrive in seconds.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -209,7 +213,7 @@ class _AaniSettleSheetState extends ConsumerState<AaniSettleSheet> {
             children: [
               ListRow(
                 title: 'Amount',
-                subtitle: Money.aed(widget.amount),
+                subtitle: Money.fmt(widget.amount, widget.group.currency),
                 titleStyle: context.tt.bodySmall,
                 trailing: copyButton(_amountText, 'Amount'),
               ),
@@ -217,7 +221,7 @@ class _AaniSettleSheetState extends ConsumerState<AaniSettleSheet> {
                 title: '${p.name}’s mobile',
                 titleStyle: context.tt.bodySmall,
                 subtitle: p.phone == null
-                    ? 'Not saved. Ask ${p.name} for the number on their Aani account.'
+                    ? 'Not saved. Ask ${p.name} for the number on their $via account.'
                     : formatPhone(p.phone!),
                 trailing: p.phone == null
                     ? null
@@ -227,7 +231,7 @@ class _AaniSettleSheetState extends ConsumerState<AaniSettleSheet> {
           ),
           const SizedBox(height: Space.lg),
           for (final (i, step) in [
-            'Open your bank app and choose Aani',
+            'Open your bank app and choose $via',
             'Send to the mobile number, with the amount above',
             'Come back and tap I’ve paid',
           ].indexed)

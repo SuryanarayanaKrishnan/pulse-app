@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/engine/prices.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/insurance_models.dart';
 import '../../data/insurance_service.dart';
+import '../../data/local/reminder_ledger.dart';
 import '../../data/providers.dart';
 
 /// Insurance on the phone: the store, reminders and the same private file
@@ -12,6 +14,7 @@ final insuranceServiceProvider = Provider<InsuranceService>(
     store: ref.watch(insuranceStoreProvider),
     reminders: ref.watch(remindersProvider),
     storage: ref.watch(attachmentStorageProvider),
+    ledger: ref.watch(reminderLedgerProvider),
   ),
 );
 
@@ -37,7 +40,9 @@ final insuranceSummaryProvider = FutureProvider<InsuranceSummary>((ref) async {
   } on Object {
     book = null;
   }
-  return ref.watch(insuranceServiceProvider).summarise(list, book);
+  // Totalled in the home currency (#621).
+  final home = ref.watch(homeCurrencyProvider).code;
+  return ref.watch(insuranceServiceProvider).summarise(list, book, home: home);
 });
 
 /// Upcoming insurance items for the Wealth "Upcoming" list.

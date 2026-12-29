@@ -1,0 +1,60 @@
+NSDL
+Consolidated Account Statement
+CAS ID: NSDLCAS330721377
+Statement for the period from 01-Nov-2026 to 30-Nov-2026
+
+DEEPAK SAXENA
+69 LINK ROAD, KOCHI
+PAN: SLAUPXXXXE
+
+YOUR CONSOLIDATED PORTFOLIO VALUE
+₹ 40,09,364.00
+
+Summary of value of holdings across accounts
+Account Type            Account Details                    Value in ₹
+NSDL Demat Account      DP ID: IN302797  Client ID: 22627335   36,53,254.00
+Mutual Fund Folios      2 Folios                           3,56,110.00
+
+Asset Class Allocation
+Equities                33,14,004.00
+Corporate Bonds         73,195.00
+Government Securities   2,66,055.00
+Mutual Funds            3,56,110.00
+
+------------------------------------------------------------------------------
+NSDL Demat Account
+ZERODHA BROKING LIMITED
+DP ID: IN302530    Client ID: 24772842
+Holdings as on 30-Nov-2026
+
+Equities (E)
+ISIN           Company Name                         Face Value  No. of Shares  Market Price   Value
+INE130L01303   BAJAJ FINANCE LIMITED                     10.00            202      1,913.00     3,86,426.00
+INE208B01829   HDFC BANK LIMITED                          2.00            363      2,833.50    10,28,560.50
+INE364V01273   TATA CONSULTANCY SERVICES LTD              5.00            156      2,469.00     3,85,164.00
+INE405T01435   MARUTI SUZUKI INDIA LIMITED               10.00            361      4,193.50    15,13,853.50
+Sub Total                                                                                  33,14,004.00
+
+Corporate Bonds (CB)
+ISIN           Security Name                                       Coupon   Maturity Date  Face Value  Quantity  Market Price  Value
+INE446X07N87   SATYAM HOUSING FINANCE LTD SERIES III SECURED NCD   8.85%   22-May-2028     1,000.00        51        987.00     50,337.00
+INE640G080Q0   KAVERI INFRA CREDIT LIMITED UNSECURED SUBORDINATED BONDS 9.60%   14-Oct-2032     1,000.00        22      1,039.00     22,858.00
+Sub Total                                                                                                                          73,195.00
+
+Government Securities (GS)
+ISIN           Security Name                          Face Value  Quantity  Market Price  Value
+IN0020232719   6.92% GOVT. STOCK 2039                     100.00       200        103.00     20,600.00
+IN1820257823   7.42% KERALA SDL 12-05-2033                100.00       250        100.00     25,000.00
+
+Sovereign Gold Bonds (SGB)
+ISIN           Security Name                          Units (grams)  Market Price  Value
+IN0020238930   SGB 2021-22 SERIES IV 2.50%                       30      7,348.50   2,20,455.00
+
+------------------------------------------------------------------------------
+Mutual Fund Folios (F)
+ISIN           Scheme Name                                         Folio No.      Units        NAV        Value
+INF929C01G72   PARAG PARIKH FLEXI CAP FUND - DIRECT PLAN GROWTH    75780825/86  2101.086  61.1746  2,48,441.00
+INF527A01E72   HDFC SHORT TERM DEBT FUND - DIRECT GROWTH           39022752     3275.204  28.3669  1,07,669.00
+
+Note: Market value of debt securities is indicative and based on the last traded or valuation price.
+NSDL - National Securities Depository Limited

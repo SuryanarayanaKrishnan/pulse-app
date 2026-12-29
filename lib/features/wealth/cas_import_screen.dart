@@ -11,6 +11,8 @@ import '../../core/widgets/widgets.dart';
 import '../../data/local/cas_import_service.dart';
 import '../../data/providers.dart';
 import '../statements/statement_actions.dart' show readPickedBytes;
+import 'bond_providers.dart' show invalidateBonds;
+import 'depository_import.dart';
 import 'wealth_widgets.dart' show fmtNum;
 
 /// The free request pages. Opened in the browser: the PAN is typed there, on
@@ -43,12 +45,23 @@ final casLinkOpenerProvider = Provider<Future<void> Function(String)>(
   },
 );
 
-enum _Stage { guide, working, password, preview, done, problem }
+enum _Stage {
+  guide,
+  working,
+  password,
+  preview,
+  dematPreview,
+  done,
+  dematDone,
+  problem,
+}
 
 /// Guided import of a CAMS/KFintech statement: get it (free, steps and
-/// links), pick the PDF, enter its password, review, confirm. Everything is
-/// read on this phone; the password is used once to open the file and is not
-/// kept, and no PAN is read from the statement or saved.
+/// links), pick the PDF, enter its password, review, confirm. A demat
+/// statement from NSDL or CDSL works too: its bonds, NCDs and gold bonds are
+/// shown for review and saved as bond holdings, matched by ISIN (#555).
+/// Everything is read on this phone; the password is used once to open the
+/// file and is not kept, and no PAN is read from the statement or saved.
 class CasImportSheet extends ConsumerStatefulWidget {
   const CasImportSheet({super.key});
   @override
@@ -63,6 +76,8 @@ class _CasImportSheetState extends ConsumerState<CasImportSheet> {
   String? _problem;
   CasPreview? _preview;
   CasApplyReport? _report;
+  DepositoryPreview? _demat;
+  DepositoryApplyReport? _dematReport;
 
   @override
   void dispose() {
@@ -111,9 +126,20 @@ class _CasImportSheetState extends ConsumerState<CasImportSheet> {
           _stage = _Stage.preview;
         });
       case CasReadStatus.demat:
-        _fail(
-          'This looks like a demat statement (NSDL/CDSL). Pulse reads the mutual fund statement from CAMS or KFintech here.',
-        );
+        final dep = out.depository;
+        if (dep == null) {
+          _fail(
+            'This demat statement (NSDL or CDSL) lists no bonds, NCDs or gold bonds. For mutual funds, use the statement from CAMS or KFintech.',
+          );
+          return;
+        }
+        _pw.clear();
+        final p = await ref.read(depositoryImportServiceProvider).preview(dep);
+        if (!mounted) return;
+        setState(() {
+          _demat = p;
+          _stage = _Stage.dematPreview;
+        });
       case CasReadStatus.notAFundStatement:
         _fail(
           'That does not look like a CAMS or KFintech detailed statement. Request the "Detailed" statement for all funds and try again.',
@@ -144,6 +170,20 @@ class _CasImportSheetState extends ConsumerState<CasImportSheet> {
     });
   }
 
+  Future<void> _confirmDemat() async {
+    final p = _demat;
+    if (p == null) return;
+    setState(() => _stage = _Stage.working);
+    final r = await ref.read(depositoryImportServiceProvider).apply(p);
+    invalidateBonds(ref);
+    if (!mounted) return;
+    _bytes = null;
+    setState(() {
+      _dematReport = r;
+      _stage = _Stage.dematDone;
+    });
+  }
+
   @override
   Widget build(BuildContext context) => switch (_stage) {
     _Stage.guide => _guide(context),
@@ -159,7 +199,9 @@ class _CasImportSheetState extends ConsumerState<CasImportSheet> {
     ),
     _Stage.password => _password(context),
     _Stage.preview => _previewView(context),
+    _Stage.dematPreview => _dematView(context),
     _Stage.done => _doneView(context),
+    _Stage.dematDone => _dematDoneView(context),
     _Stage.problem => SheetScaffold(
       title: 'Could not import',
       child: Column(
@@ -283,6 +325,13 @@ class _CasImportSheetState extends ConsumerState<CasImportSheet> {
             4,
             'Choose it here',
             'Pulse opens it on this phone, shows what it found and waits for your OK before saving anything.',
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.lg),
+            child: Text(
+              'Have a demat statement from NSDL or CDSL? Choose it the same way: its bonds, NCDs and gold bonds are added, matched so nothing is added twice.',
+              style: context.tt.bodySmall,
+            ),
           ),
           PrimaryButton(
             key: const Key('cas-have-pdf'),
@@ -504,6 +553,136 @@ class _CasImportSheetState extends ConsumerState<CasImportSheet> {
             '${r.added} added, ${r.updated} updated'
             '${r.sips > 0 ? ', ${r.sips} SIP${r.sips == 1 ? '' : 's'} saved' : ''}.'
             '${r.manual > 0 ? ' ${r.manual} without a live NAV.' : ''}',
+            key: const Key('cas-done'),
+            style: context.tt.bodyMedium,
+          ),
+          const SizedBox(height: Space.lg),
+          PrimaryButton(
+            label: 'Close',
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---- demat statement (NSDL / CDSL) ----------------------------------------------
+
+  Widget _dematView(BuildContext context) {
+    final p = _demat!;
+    final c = context.pc;
+    final n = p.rows.where((x) => x.include).length;
+    final note = context.tt.bodySmall!.copyWith(color: c.textTertiary);
+    if (p.rows.isEmpty) {
+      return SheetScaffold(
+        title: 'Nothing to import',
+        child: Text(
+          p.unusable.isEmpty
+              ? 'This statement lists no bonds, NCDs or gold bonds.'
+              : 'The bonds on this statement show no maturity date, so they could not be added.',
+          key: const Key('cas-demat-empty'),
+          style: context.tt.bodyMedium,
+        ),
+      );
+    }
+    return SheetScaffold(
+      title: 'Review ${p.rows.length} bond${p.rows.length == 1 ? '' : 's'}',
+      subtitle:
+          'From your demat statement. Nothing is saved until you confirm.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final x in p.rows)
+            Padding(
+              key: Key('cas-demat-row-${x.isin}'),
+              padding: const EdgeInsets.only(bottom: Space.md),
+              child: Container(
+                padding: const EdgeInsets.all(Space.md),
+                decoration: BoxDecoration(
+                  color: c.surfaceElevated,
+                  borderRadius: BorderRadius.circular(Radii.md),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Checkbox(
+                      value: x.include,
+                      onChanged: (v) => setState(() => x.include = v ?? true),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(x.name, style: context.tt.bodyLarge),
+                          Text(
+                            '${fmtNum(x.holding.units, maxDecimals: 3)} units · ${_inr(x.holding.valueMinor / 100)}',
+                            style: context.tt.bodySmall,
+                          ),
+                          Text(
+                            x.isUpdate ? 'Updates your existing bond' : 'New',
+                            key: Key('cas-demat-status-${x.isin}'),
+                            style: note,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          if (p.notInStatement.isNotEmpty) ...[
+            const SizedBox(height: Space.sm),
+            Text('Not in this statement', style: context.tt.titleSmall),
+            const SizedBox(height: Space.xs),
+            for (final h in p.notInStatement)
+              Padding(
+                key: Key('cas-demat-missing-${h.id}'),
+                padding: const EdgeInsets.only(bottom: Space.xs),
+                child: Text(h.name, style: context.tt.bodyMedium),
+              ),
+            Text(
+              'Kept as they are. If you sold them or they matured, remove them from Wealth.',
+              style: note,
+            ),
+            const SizedBox(height: Space.md),
+          ],
+          if (p.unusable.isNotEmpty)
+            Text(
+              '${p.unusable.length} without a maturity date could not be added.',
+              style: note,
+            ),
+          if (p.skipped > 0)
+            Text(
+              'Shares and fund units on it are left out. Funds come from the CAMS or KFintech statement.',
+              style: note,
+            ),
+          const SizedBox(height: Space.lg),
+          PrimaryButton(
+            key: const Key('cas-demat-confirm'),
+            label: n == 0
+                ? 'Nothing selected'
+                : 'Save $n bond${n == 1 ? '' : 's'}',
+            onPressed: n == 0 ? null : _confirmDemat,
+          ),
+          const SizedBox(height: Space.sm),
+          Text(
+            'Only units, prices, coupons and maturity dates are saved, on this phone. Not your PAN, the password or the PDF.',
+            style: note,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dematDoneView(BuildContext context) {
+    final r = _dematReport!;
+    return SheetScaffold(
+      title: 'Done',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '${r.added} added, ${r.updated} updated.',
             key: const Key('cas-done'),
             style: context.tt.bodyMedium,
           ),

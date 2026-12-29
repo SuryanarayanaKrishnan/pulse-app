@@ -1,0 +1,31 @@
+National Securities Depository Limited
+CONSOLIDATED ACCOUNT STATEMENT
+For the period 01-Nov-2026 to 30-Nov-2026
+
+Name: RAKESH IYENGAR
+NSDL ID: IN30205780317148
+
+HOLDINGS AS ON 30-Nov-2026
+
+EQUITY SHARES
+ISIN          Company                                      Face Value   Shares       Price          Value
+INE807G01611  TAX FREE ZONE PARKS LIMITED                        2.00      246    1,949.00    4,79,454.00
+INE013K01550  COUPON KART RETAIL LIMITED                         2.00       31    1,712.50      53,087.50
+INE172F01992  BOND STREET HOSPITALITY LTD                       10.00      343    2,019.50    6,92,688.50
+INE047N01867  GILT EDGE REALTY LIMITED                           2.00      187    3,929.00    7,34,723.00
+INE565J01940  NCD MOTORS LIMITED                                 2.00      286    1,493.00    4,26,998.00
+INE956P01757  SECURED LOGISTICS (INDIA) LIMITED                  1.00      165    5,651.50    9,32,497.50
+INE057Z01449  TREASURY TOWERS INFRA LTD                         10.00      350    5,653.00   19,78,550.00
+INE373N01651  DEBENTURE MILLS INDIA LIMITED                      1.00      187    5,612.00   10,49,444.00
+
+DEBT SECURITIES
+ISIN          Description                                   Coupon     Maturity  Face Value   Qty      Price         Value
+INE379O07FS9  9.00% ARAVALLI FINCORP LTD SECURED NCD         9.00%   19/08/2031    1,000.00    99   1,021.00   1,01,079.00
+IN2920245460  7.04% KARNATAKA SDL 2035                       7.04%         2035      100.00   200     100.00     20,000.00
+
+EXCHANGE TRADED FUNDS
+ISIN          Scheme                                          Units       Price          Value
+INF446L01KA2  NIPPON INDIA ETF NIFTY 5 YR BENCHMARK G-SEC       670       52.50      35,175.00
+INF193A01WV4  DSP LIQUID ETF                                     22 1,00,075.30   22,01,656.60
+
+End of statement

@@ -21,7 +21,17 @@ Future<FoundMissed> buildFoundMissedData(
   CalDate to, {
   PriceBook? fx,
 }) async {
-  final cards = await loadOwnedCards(db);
+  final owned = await loadOwnedCards(db);
+  // A payment is only compared with cards billed in the same currency: an
+  // Indian card's caps and rates are in rupees, a UAE card's in dirhams.
+  // The currency with the most earning cards is compared (AED on a tie).
+  final currency = dominantCardCurrency(
+    owned.where((c) => earnsRewards(c.spec)),
+  );
+  final cards = [
+    for (final c in owned)
+      if (c.currency == currency) c,
+  ];
   if (cards.where((c) => earnsRewards(c.spec)).length < 2) {
     return FoundMissed.none;
   }
@@ -61,7 +71,7 @@ Future<FoundMissed> buildFoundMissedData(
                 (t) => OrderingTerm.asc(t.id),
               ]))
             .get();
-    for (final t in rowsInAed(raw, fx, onlyAed: true)) {
+    for (final t in rowsInCurrency(raw, currency, fx, onlyTarget: true)) {
       final d = toDubaiDate(t.postedAt);
       if (d < earliest || d > to) continue;
       final name = t.merchantNormalized ?? t.merchantRaw ?? '';
@@ -82,7 +92,7 @@ Future<FoundMissed> buildFoundMissedData(
       ));
     }
   }
-  return foundMissedCashback(
+  final out = foundMissedCashback(
     cards: [
       for (final c in cards)
         FoundCard(
@@ -105,4 +115,5 @@ Future<FoundMissed> buildFoundMissedData(
     from: from,
     to: to,
   );
+  return currency == 'AED' ? out : out.inCurrency(currency);
 }

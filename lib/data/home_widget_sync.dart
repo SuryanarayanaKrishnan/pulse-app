@@ -11,6 +11,7 @@ import 'insights.dart' show SafeToSpend;
 import 'models.dart';
 import 'providers.dart';
 import 'widget_snapshot.dart';
+import 'home_currency_providers.dart';
 
 /// Hands the Home Screen widget its latest text over
 /// `MethodChannel('pulse/home_widget')`. Android draws it
@@ -79,6 +80,7 @@ final homeWidgetSyncProvider = Provider<void>((ref) {
         cards: cards,
         best: best,
         now: AppClock.now(),
+        currency: ref.read(homeCurrencyProvider).code,
       ),
     );
   }

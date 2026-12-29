@@ -17,9 +17,14 @@ class CardGlance {
     this.capLabel,
     this.exhausted = false,
     this.bestFor = const [],
+    this.currency = 'AED',
   });
 
   final CreditCard card;
+
+  /// The card's billing currency: [earnedAed], [capAed] and [capLeftAed] are
+  /// in it (rupees for an Indian card), never in the home currency.
+  final String currency;
 
   /// Null when the card has no due day set.
   final DueInfo? due;
@@ -76,6 +81,7 @@ List<CardGlance> cardGlances({
         capLeftAed: worst?.remainingAed,
         capLabel: worst == null || worst.isTotal ? null : worst.label,
         exhausted: s?.isExhausted ?? false,
+        currency: s?.currency ?? 'AED',
         bestFor: [
           for (final (_, label, pick) in best)
             if (pick?.cardId == k.id) label,
@@ -103,10 +109,26 @@ List<CardGlance> cardGlances({
 }
 
 /// Totals for the list header: earned across cards and cashback room left.
-({double earned, double capLeft, int nearCap}) glanceTotals(
+/// Cards billed in different currencies cannot be added up, so the figures
+/// cover the cards in the [currency] most of them bill in (AED on a tie);
+/// [nearCap] counts every card.
+({double earned, double capLeft, int nearCap, String currency}) glanceTotals(
   List<CardGlance> list,
-) => (
-  earned: list.fold(0, (a, g) => a + g.earnedAed),
-  capLeft: list.fold(0, (a, g) => a + (g.hasCap ? g.capLeftAed ?? 0 : 0)),
-  nearCap: list.where((g) => g.nearCap || g.exhausted).length,
-);
+) {
+  final n = <String, int>{};
+  for (final g in list) {
+    n[g.currency] = (n[g.currency] ?? 0) + 1;
+  }
+  var currency = 'AED';
+  var most = n['AED'] ?? 0;
+  for (final e in n.entries) {
+    if (e.value > most) (currency, most) = (e.key, e.value);
+  }
+  final same = list.where((g) => g.currency == currency);
+  return (
+    earned: same.fold(0, (a, g) => a + g.earnedAed),
+    capLeft: same.fold(0, (a, g) => a + (g.hasCap ? g.capLeftAed ?? 0 : 0)),
+    nearCap: list.where((g) => g.nearCap || g.exhausted).length,
+    currency: currency,
+  );
+}

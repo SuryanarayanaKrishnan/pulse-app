@@ -309,4 +309,59 @@ void main() {
       expect(holdingValueMinor(h, d(2026, 1, 15), gold24PerGram: 7000), 700000);
     });
   });
+
+  group('far maturities (#609)', () {
+    const today = CalDate(2026, 12, 22);
+
+    test('a monthly bond maturing in 2110 with no start date', () {
+      final m = bond(
+        face: 100000,
+        units: 10,
+        rateBps: 600,
+        perYear: 12,
+        matures: d(2110, 12, 1),
+      );
+      expect(nextCoupon(m, today), d(2027, 1, 1));
+      // 2027-01 .. 2110-12: 84 years of 12 coupons of AED 50.
+      expect(incomeToMaturityMinor(m, today), 1008 * 5000);
+      final from = couponDates(m, from: today);
+      expect(from.first, d(2027, 1, 1));
+      expect(from.last, d(2110, 12, 1));
+      expect(from, hasLength(1008));
+      // The full schedule still covers today too.
+      expect(couponDates(m).where((x) => x >= today), from);
+    });
+
+    test('a yearly bond maturing in 2070 with no start date', () {
+      final m = bond(matures: d(2070, 6, 30));
+      expect(nextCoupon(m, today), d(2027, 6, 30));
+      // 2027 .. 2070: 44 coupons of 10 x 1,000 x 8%.
+      expect(incomeToMaturityMinor(m, today), 44 * 80000);
+      expect(nextCoupon(m, d(2070, 6, 30)), d(2070, 6, 30));
+      expect(nextCoupon(m, d(2070, 7, 1)), isNull);
+      expect(incomeToMaturityMinor(m, d(2070, 6, 30)), 0);
+    });
+
+    test('a start date still bounds a far schedule', () {
+      final m = bond(
+        perYear: 2,
+        bought: d(2060, 3, 1),
+        matures: d(2090, 1, 15),
+      );
+      expect(nextCoupon(m, today), d(2060, 7, 15));
+      expect(couponDates(m).first, d(2060, 7, 15));
+      expect(couponDates(m, from: today), couponDates(m));
+      expect(incomeToMaturityMinor(m, today), 60 * 40000);
+    });
+
+    test('yield to maturity on a long bond bought at par is the coupon', () {
+      final m = bond(
+        perYear: 2,
+        price: 100000,
+        bought: d(2026, 1, 15),
+        matures: d(2100, 1, 15),
+      );
+      expect(yieldToMaturity(m, today), closeTo(8, 1e-6));
+    });
+  });
 }

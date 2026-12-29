@@ -1,0 +1,2534 @@
+{
+ "accounts": [
+  {
+   "id": "1b03b767feef24d2e2c3e8bc0b393442",
+   "type": "credit_card",
+   "name": "Cashback",
+   "institution": "Mashreq",
+   "last4": "4821",
+   "currency": "AED",
+   "credit_limit_minor": 2500000,
+   "statement_day": 12,
+   "due_day": 7,
+   "balance_anchor_minor": 319000,
+   "balance_anchor_at": 1797753600,
+   "created_at": 1797960159,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "a1a5fef945bc3900880bd1b1867301a8",
+   "type": "credit_card",
+   "name": "Cashback Credit Card",
+   "institution": "SIB",
+   "last4": "1093",
+   "currency": "AED",
+   "credit_limit_minor": 1500000,
+   "statement_day": 20,
+   "due_day": 15,
+   "balance_anchor_minor": 124000,
+   "balance_anchor_at": 1797753600,
+   "created_at": 1797960159,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "994b3e282c7727af064850f2abba6c1e",
+   "type": "credit_card",
+   "name": "Tabby Card",
+   "institution": "Tabby",
+   "last4": "7710",
+   "currency": "AED",
+   "credit_limit_minor": 500000,
+   "statement_day": null,
+   "due_day": null,
+   "balance_anchor_minor": 64000,
+   "balance_anchor_at": 1797753600,
+   "created_at": 1797960159,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "1796a8105a5d044e10226257aba12b9d",
+   "type": "bank",
+   "name": "Current account",
+   "institution": "Example Bank",
+   "last4": "3310",
+   "currency": "AED",
+   "credit_limit_minor": null,
+   "statement_day": null,
+   "due_day": null,
+   "balance_anchor_minor": 1480000,
+   "balance_anchor_at": 1797753600,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "3b83079dd795f588b4aa897ed722026e",
+   "type": "bank",
+   "name": "Savings Saver",
+   "institution": "Example Bank",
+   "last4": "9902",
+   "currency": "AED",
+   "credit_limit_minor": null,
+   "statement_day": null,
+   "due_day": null,
+   "balance_anchor_minor": 5200000,
+   "balance_anchor_at": 1797753600,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "eaaa610896f9bce8557bc081f2154751",
+   "type": "cash",
+   "name": "Wallet cash",
+   "institution": null,
+   "last4": null,
+   "currency": "AED",
+   "credit_limit_minor": null,
+   "statement_day": null,
+   "due_day": null,
+   "balance_anchor_minor": 35000,
+   "balance_anchor_at": 1797753600,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  }
+ ],
+ "app_settings": [
+  {
+   "key": "seeded_at",
+   "value": "2026-12-22T17:22:39.713874Z"
+  },
+  {
+   "key": "catalog.version",
+   "value": "20261129"
+  },
+  {
+   "key": "catalog.updated_on",
+   "value": "2026-11-29"
+  },
+  {
+   "key": "paycycle.day",
+   "value": "25"
+  },
+  {
+   "key": "salary.manual",
+   "value": "{\"amountMinor\":1850000,\"day\":25}"
+  },
+  {
+   "key": "cards.expiry.v1",
+   "value": "{\"1b03b767feef24d2e2c3e8bc0b393442\":\"2029-08\"}"
+  },
+  {
+   "key": "vault.owner_name",
+   "value": "Test Person"
+  },
+  {
+   "key": "kv.upsell.dismissed",
+   "value": "[\"card_x\"]"
+  },
+  {
+   "key": "kv.mood_preference",
+   "value": "calm"
+  },
+  {
+   "key": "kv.appearance",
+   "value": "dark"
+  },
+  {
+   "key": "kv.setup.voice_done",
+   "value": "true"
+  }
+ ],
+ "assets": [
+  {
+   "id": "d9b694b9ed7e2055711f37a75e6436e3",
+   "kind": "gold",
+   "name": "Gold coins",
+   "quantity": null,
+   "unit": null,
+   "currency": "AED",
+   "cost_basis_minor": null,
+   "manual_value_minor": 1850000,
+   "valuation_source": "manual",
+   "valued_at": 1797753600,
+   "acquired_on": null,
+   "market_value_minor": null,
+   "market_valued_at": null,
+   "valuation_note": null,
+   "meta": "{}",
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "aacd6c8dd0b0e021e2febe5c377d2035",
+   "kind": "other",
+   "name": "Index fund",
+   "quantity": null,
+   "unit": null,
+   "currency": "AED",
+   "cost_basis_minor": null,
+   "manual_value_minor": 4230000,
+   "valuation_source": "manual",
+   "valued_at": 1797753600,
+   "acquired_on": null,
+   "market_value_minor": null,
+   "market_valued_at": null,
+   "valuation_note": null,
+   "meta": "{}",
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "90b34d0f4564ec64f0e9525d4ddbaafb",
+   "kind": "fd",
+   "name": "Bank deposit",
+   "quantity": null,
+   "unit": null,
+   "currency": "AED",
+   "cost_basis_minor": null,
+   "manual_value_minor": 3000000,
+   "valuation_source": "manual",
+   "valued_at": 1797753600,
+   "acquired_on": null,
+   "market_value_minor": null,
+   "market_valued_at": null,
+   "valuation_note": null,
+   "meta": "{}",
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "515fdfe6316ffce273d00475551e9b93",
+   "kind": "real_estate",
+   "name": "Studio flat",
+   "quantity": null,
+   "unit": null,
+   "currency": "AED",
+   "cost_basis_minor": null,
+   "manual_value_minor": 65000000,
+   "valuation_source": "manual",
+   "valued_at": 1797753600,
+   "acquired_on": null,
+   "market_value_minor": null,
+   "market_valued_at": null,
+   "valuation_note": null,
+   "meta": "{}",
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "8d2713afcd49a7f124d743a8d7fe9830",
+   "kind": "other",
+   "name": "Watch",
+   "quantity": null,
+   "unit": null,
+   "currency": "AED",
+   "cost_basis_minor": null,
+   "manual_value_minor": 420000,
+   "valuation_source": "manual",
+   "valued_at": 1797753600,
+   "acquired_on": null,
+   "market_value_minor": null,
+   "market_valued_at": null,
+   "valuation_note": null,
+   "meta": "{}",
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  }
+ ],
+ "budget_moves": [],
+ "budget_prefs": [],
+ "budgets": [
+  {
+   "id": "290066659863c87720a1f434b313d110",
+   "category_id": "rent",
+   "month": "2026-11-01",
+   "limit_minor": 650000,
+   "currency": "AED",
+   "rollover": 0
+  },
+  {
+   "id": "a640d40036644a0068a336af49215c9b",
+   "category_id": "groceries",
+   "month": "2026-11-01",
+   "limit_minor": 180000,
+   "currency": "AED",
+   "rollover": 0
+  },
+  {
+   "id": "16c5bd3bfb3c4b768f110aa845eab8b1",
+   "category_id": "dining",
+   "month": "2026-11-01",
+   "limit_minor": 90000,
+   "currency": "AED",
+   "rollover": 0
+  },
+  {
+   "id": "956e94184d33c2a3b67ce2ef6c52bacc",
+   "category_id": "transport",
+   "month": "2026-11-01",
+   "limit_minor": 70000,
+   "currency": "AED",
+   "rollover": 0
+  },
+  {
+   "id": "650327aabc79dc99c3fe07cf91344907",
+   "category_id": "utilities",
+   "month": "2026-11-01",
+   "limit_minor": 60000,
+   "currency": "AED",
+   "rollover": 0
+  },
+  {
+   "id": "d152ff064e4bf610f89dcb6b964b632e",
+   "category_id": "shopping",
+   "month": "2026-11-01",
+   "limit_minor": 80000,
+   "currency": "AED",
+   "rollover": 0
+  },
+  {
+   "id": "14a05c589893952a5121e3cb558742d1",
+   "category_id": "c_2fead711430fa4485a4cc3a281eed4fc",
+   "month": "2026-11-01",
+   "limit_minor": 40000,
+   "currency": "AED",
+   "rollover": 0
+  }
+ ],
+ "catalog_cards": [
+  {
+   "id": "aafaq-platinum"
+  },
+  {
+   "id": "aafaq-world-elite"
+  },
+  {
+   "id": "adcb-365-cashback"
+  },
+  {
+   "id": "adcb-betaqti"
+  },
+  {
+   "id": "adcb-essential-cashback"
+  },
+  {
+   "id": "adcb-islamic-emirati"
+  },
+  {
+   "id": "adcb-lulu-platinum"
+  },
+  {
+   "id": "adcb-lulu-titanium"
+  },
+  {
+   "id": "adcb-private-world-elite"
+  },
+  {
+   "id": "adcb-shukran"
+  },
+  {
+   "id": "adcb-talabat"
+  },
+  {
+   "id": "adcb-touchpoints-infinite"
+  },
+  {
+   "id": "adcb-touchpoints-platinum"
+  },
+  {
+   "id": "adcb-touchpoints-titanium-gold"
+  },
+  {
+   "id": "adcb-traveller"
+  },
+  {
+   "id": "adib-aldar-infinite"
+  },
+  {
+   "id": "adib-aldar-platinum"
+  },
+  {
+   "id": "adib-cashback-covered"
+  },
+  {
+   "id": "adib-etihad-guest-gold"
+  },
+  {
+   "id": "adib-etihad-guest-infinite"
+  },
+  {
+   "id": "adib-etihad-guest-platinum"
+  },
+  {
+   "id": "adib-exceed-visa"
+  },
+  {
+   "id": "adib-marriott-bonvoy-infinite"
+  },
+  {
+   "id": "adib-marriott-bonvoy-signature"
+  },
+  {
+   "id": "adib-share-infinite"
+  },
+  {
+   "id": "adib-share-platinum"
+  },
+  {
+   "id": "adib-skywards-infinite"
+  },
+  {
+   "id": "adib-skywards-signature"
+  },
+  {
+   "id": "adib-smiles-classic"
+  },
+  {
+   "id": "adib-smiles-signature"
+  },
+  {
+   "id": "ajman-bright-platinum"
+  },
+  {
+   "id": "ajman-bright-titanium"
+  },
+  {
+   "id": "ajman-bright-world"
+  },
+  {
+   "id": "ajman-life-platinum"
+  },
+  {
+   "id": "ajman-life-world"
+  },
+  {
+   "id": "ajman-ultracash"
+  },
+  {
+   "id": "al-hilal-cashback"
+  },
+  {
+   "id": "al-masraf-platinum"
+  },
+  {
+   "id": "al-masraf-world"
+  },
+  {
+   "id": "al-masraf-world-elite"
+  },
+  {
+   "id": "amex-platinum-uae"
+  },
+  {
+   "id": "cbd-one"
+  },
+  {
+   "id": "cbd-smiles-visa-platinum"
+  },
+  {
+   "id": "cbd-smiles-visa-signature"
+  },
+  {
+   "id": "cbd-super-saver"
+  },
+  {
+   "id": "cbd-visa-infinite"
+  },
+  {
+   "id": "cbd-visa-platinum"
+  },
+  {
+   "id": "cbd-yes-rewards"
+  },
+  {
+   "id": "cbi-rewards-platinum"
+  },
+  {
+   "id": "cbi-rewards-world"
+  },
+  {
+   "id": "cbi-titanium"
+  },
+  {
+   "id": "cbi-world-elite-exclusive"
+  },
+  {
+   "id": "citi-cashback"
+  },
+  {
+   "id": "citi-premier"
+  },
+  {
+   "id": "citi-prestige"
+  },
+  {
+   "id": "citi-ready-credit"
+  },
+  {
+   "id": "citi-rewards"
+  },
+  {
+   "id": "citi-simplicity"
+  },
+  {
+   "id": "citi-ultima"
+  },
+  {
+   "id": "deem-platinum"
+  },
+  {
+   "id": "deem-titanium"
+  },
+  {
+   "id": "deem-world"
+  },
+  {
+   "id": "dib-consumer-cashback-platinum"
+  },
+  {
+   "id": "dib-consumer-cashback-reward"
+  },
+  {
+   "id": "dib-prime-platinum"
+  },
+  {
+   "id": "dib-prime-signature"
+  },
+  {
+   "id": "dib-shams-infinite"
+  },
+  {
+   "id": "dib-shams-platinum"
+  },
+  {
+   "id": "dib-shams-signature"
+  },
+  {
+   "id": "dib-skywards-infinite"
+  },
+  {
+   "id": "dib-skywards-platinum"
+  },
+  {
+   "id": "dib-skywards-signature"
+  },
+  {
+   "id": "dubai-first-cashback"
+  },
+  {
+   "id": "ei-amazon-platinum"
+  },
+  {
+   "id": "ei-amazon-world"
+  },
+  {
+   "id": "ei-barca-cashback"
+  },
+  {
+   "id": "ei-cashback"
+  },
+  {
+   "id": "ei-cashback-plus"
+  },
+  {
+   "id": "ei-emarati"
+  },
+  {
+   "id": "ei-etihad-ameera"
+  },
+  {
+   "id": "ei-etihad-platinum"
+  },
+  {
+   "id": "ei-etihad-premium"
+  },
+  {
+   "id": "ei-etihad-saqer"
+  },
+  {
+   "id": "ei-flex"
+  },
+  {
+   "id": "ei-flex-elite"
+  },
+  {
+   "id": "ei-rta"
+  },
+  {
+   "id": "ei-skywards-black"
+  },
+  {
+   "id": "ei-skywards-infinite"
+  },
+  {
+   "id": "ei-skywards-signature"
+  },
+  {
+   "id": "ei-switch-cashback"
+  },
+  {
+   "id": "enbd-darna-infinite-privilege"
+  },
+  {
+   "id": "enbd-darna-select-visa"
+  },
+  {
+   "id": "enbd-darna-visa-infinite"
+  },
+  {
+   "id": "enbd-darna-visa-signature"
+  },
+  {
+   "id": "enbd-diners-club"
+  },
+  {
+   "id": "enbd-dnata-platinum"
+  },
+  {
+   "id": "enbd-dnata-world"
+  },
+  {
+   "id": "enbd-duo"
+  },
+  {
+   "id": "enbd-etihad-guest-visa-elevate"
+  },
+  {
+   "id": "enbd-etihad-guest-visa-inspire"
+  },
+  {
+   "id": "enbd-go4it-gold"
+  },
+  {
+   "id": "enbd-go4it-platinum"
+  },
+  {
+   "id": "enbd-lulu-247-platinum"
+  },
+  {
+   "id": "enbd-lulu-247-titanium"
+  },
+  {
+   "id": "enbd-marriott-bonvoy-world"
+  },
+  {
+   "id": "enbd-marriott-bonvoy-world-elite"
+  },
+  {
+   "id": "enbd-mastercard-platinum"
+  },
+  {
+   "id": "enbd-mastercard-titanium"
+  },
+  {
+   "id": "enbd-noon-one"
+  },
+  {
+   "id": "enbd-priority-banking-visa-infinite"
+  },
+  {
+   "id": "enbd-share-infinite"
+  },
+  {
+   "id": "enbd-share-platinum"
+  },
+  {
+   "id": "enbd-share-signature"
+  },
+  {
+   "id": "enbd-skywards-infinite"
+  },
+  {
+   "id": "enbd-skywards-signature"
+  },
+  {
+   "id": "enbd-u-by-emaar-family"
+  },
+  {
+   "id": "enbd-u-by-emaar-infinite"
+  },
+  {
+   "id": "enbd-u-by-emaar-infinite-emirati"
+  },
+  {
+   "id": "enbd-u-by-emaar-signature"
+  },
+  {
+   "id": "enbd-visa-flexi"
+  },
+  {
+   "id": "enbd-visa-infinite"
+  },
+  {
+   "id": "enbd-visa-platinum"
+  },
+  {
+   "id": "enbd-voyager-world"
+  },
+  {
+   "id": "enbd-voyager-world-elite"
+  },
+  {
+   "id": "enbd-webshopper"
+  },
+  {
+   "id": "fab-adnoc-rewards"
+  },
+  {
+   "id": "fab-blue-infinite"
+  },
+  {
+   "id": "fab-blue-platinum"
+  },
+  {
+   "id": "fab-blue-signature"
+  },
+  {
+   "id": "fab-cashback"
+  },
+  {
+   "id": "fab-du-titanium"
+  },
+  {
+   "id": "fab-elite"
+  },
+  {
+   "id": "fab-emirati-islamic"
+  },
+  {
+   "id": "fab-etihad-guest-infinite"
+  },
+  {
+   "id": "fab-etihad-guest-platinum"
+  },
+  {
+   "id": "fab-etihad-guest-signature"
+  },
+  {
+   "id": "fab-gems-world"
+  },
+  {
+   "id": "fab-islamic-cashback"
+  },
+  {
+   "id": "fab-rewards-active"
+  },
+  {
+   "id": "fab-rewards-indulge"
+  },
+  {
+   "id": "fab-share-infinite"
+  },
+  {
+   "id": "fab-share-platinum"
+  },
+  {
+   "id": "fab-share-signature"
+  },
+  {
+   "id": "fab-travel"
+  },
+  {
+   "id": "fab-z-card"
+  },
+  {
+   "id": "hsbc-advance"
+  },
+  {
+   "id": "hsbc-cash-plus"
+  },
+  {
+   "id": "hsbc-live-plus"
+  },
+  {
+   "id": "hsbc-premier"
+  },
+  {
+   "id": "hsbc-skywards-infinite"
+  },
+  {
+   "id": "hsbc-skywards-signature"
+  },
+  {
+   "id": "invest-platinum"
+  },
+  {
+   "id": "invest-world"
+  },
+  {
+   "id": "liv-cashback"
+  },
+  {
+   "id": "liv-cashback-plus"
+  },
+  {
+   "id": "liv-tamayaz-platinum"
+  },
+  {
+   "id": "liv-tamayaz-world"
+  },
+  {
+   "id": "mashreq-24x7-cashback"
+  },
+  {
+   "id": "mashreq-aura"
+  },
+  {
+   "id": "mashreq-aura-world"
+  },
+  {
+   "id": "mashreq-aura-world-elite"
+  },
+  {
+   "id": "mashreq-cashback"
+  },
+  {
+   "id": "mashreq-io"
+  },
+  {
+   "id": "mashreq-noon"
+  },
+  {
+   "id": "mashreq-platinum-plus"
+  },
+  {
+   "id": "mashreq-solitaire"
+  },
+  {
+   "id": "mawarid-platinum"
+  },
+  {
+   "id": "mawarid-titanium"
+  },
+  {
+   "id": "mawarid-world"
+  },
+  {
+   "id": "mawarid-world-elite"
+  },
+  {
+   "id": "nbf-classic"
+  },
+  {
+   "id": "nbf-infinite"
+  },
+  {
+   "id": "nbf-platinum-exclusive"
+  },
+  {
+   "id": "nbq-gold"
+  },
+  {
+   "id": "nbq-infinite"
+  },
+  {
+   "id": "nbq-platinum"
+  },
+  {
+   "id": "rakbank-air-arabia-platinum"
+  },
+  {
+   "id": "rakbank-elevate"
+  },
+  {
+   "id": "rakbank-islamic-platinum"
+  },
+  {
+   "id": "rakbank-islamic-watani"
+  },
+  {
+   "id": "rakbank-islamic-world"
+  },
+  {
+   "id": "rakbank-red"
+  },
+  {
+   "id": "rakbank-titanium"
+  },
+  {
+   "id": "rakbank-world"
+  },
+  {
+   "id": "ruya-cashback"
+  },
+  {
+   "id": "scb-journey"
+  },
+  {
+   "id": "scb-manhattan-rewards-plus"
+  },
+  {
+   "id": "scb-simply-cash"
+  },
+  {
+   "id": "scb-smart-saadiq"
+  },
+  {
+   "id": "scb-x-card"
+  },
+  {
+   "id": "sib-cashback"
+  },
+  {
+   "id": "sib-smiles-titanium"
+  },
+  {
+   "id": "sib-smiles-world"
+  },
+  {
+   "id": "tabby-card"
+  },
+  {
+   "id": "uab-platinum"
+  },
+  {
+   "id": "uab-titanium"
+  },
+  {
+   "id": "uab-world"
+  },
+  {
+   "id": "wio-credit"
+  }
+ ],
+ "categories": [
+  {
+   "id": "salary",
+   "slug": "salary",
+   "name": "Salary",
+   "kind": "income",
+   "is_fixed": 1,
+   "icon": "briefcase",
+   "icon_key": null,
+   "color": "emerald",
+   "sort_order": 10,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "other_income",
+   "slug": "other_income",
+   "name": "Other Income",
+   "kind": "income",
+   "is_fixed": 0,
+   "icon": "plus-circle",
+   "icon_key": null,
+   "color": "lime",
+   "sort_order": 20,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "groceries",
+   "slug": "groceries",
+   "name": "Groceries",
+   "kind": "expense",
+   "is_fixed": 0,
+   "icon": "shopping-basket",
+   "icon_key": null,
+   "color": "green",
+   "sort_order": 30,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "dining",
+   "slug": "dining",
+   "name": "Dining & Delivery",
+   "kind": "expense",
+   "is_fixed": 0,
+   "icon": "utensils",
+   "icon_key": null,
+   "color": "orange",
+   "sort_order": 40,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "transport",
+   "slug": "transport",
+   "name": "Transport & Fuel",
+   "kind": "expense",
+   "is_fixed": 0,
+   "icon": "car",
+   "icon_key": null,
+   "color": "sky",
+   "sort_order": 50,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "car_loan",
+   "slug": "car_loan",
+   "name": "Car Loan",
+   "kind": "expense",
+   "is_fixed": 1,
+   "icon": "car-key",
+   "icon_key": null,
+   "color": "blue",
+   "sort_order": 60,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "home_loan",
+   "slug": "home_loan",
+   "name": "Home Loan / Mortgage",
+   "kind": "expense",
+   "is_fixed": 1,
+   "icon": "landmark",
+   "icon_key": null,
+   "color": "slate",
+   "sort_order": 70,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "rent",
+   "slug": "rent",
+   "name": "Rent & Housing",
+   "kind": "expense",
+   "is_fixed": 1,
+   "icon": "home",
+   "icon_key": null,
+   "color": "indigo",
+   "sort_order": 80,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "utilities",
+   "slug": "utilities",
+   "name": "Utilities",
+   "kind": "expense",
+   "is_fixed": 0,
+   "icon": "zap",
+   "icon_key": null,
+   "color": "yellow",
+   "sort_order": 90,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "telecom",
+   "slug": "telecom",
+   "name": "Telecom & Internet",
+   "kind": "expense",
+   "is_fixed": 1,
+   "icon": "wifi",
+   "icon_key": null,
+   "color": "cyan",
+   "sort_order": 100,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "fixed_expenses",
+   "slug": "fixed_expenses",
+   "name": "Fixed Expenses",
+   "kind": "expense",
+   "is_fixed": 1,
+   "icon": "repeat",
+   "icon_key": null,
+   "color": "violet",
+   "sort_order": 110,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "education",
+   "slug": "education",
+   "name": "Education Fees",
+   "kind": "expense",
+   "is_fixed": 1,
+   "icon": "graduation-cap",
+   "icon_key": null,
+   "color": "blue",
+   "sort_order": 120,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "health",
+   "slug": "health",
+   "name": "Health",
+   "kind": "expense",
+   "is_fixed": 0,
+   "icon": "heart-pulse",
+   "icon_key": null,
+   "color": "rose",
+   "sort_order": 130,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "shopping",
+   "slug": "shopping",
+   "name": "Shopping",
+   "kind": "expense",
+   "is_fixed": 0,
+   "icon": "shopping-bag",
+   "icon_key": null,
+   "color": "pink",
+   "sort_order": 140,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "travel",
+   "slug": "travel",
+   "name": "Travel",
+   "kind": "expense",
+   "is_fixed": 0,
+   "icon": "plane",
+   "icon_key": null,
+   "color": "teal",
+   "sort_order": 150,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "entertainment",
+   "slug": "entertainment",
+   "name": "Entertainment",
+   "kind": "expense",
+   "is_fixed": 0,
+   "icon": "film",
+   "icon_key": null,
+   "color": "fuchsia",
+   "sort_order": 160,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "family",
+   "slug": "family",
+   "name": "Family & Remittances",
+   "kind": "expense",
+   "is_fixed": 0,
+   "icon": "users",
+   "icon_key": null,
+   "color": "amber",
+   "sort_order": 170,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "savings",
+   "slug": "savings",
+   "name": "Savings & Investments",
+   "kind": "expense",
+   "is_fixed": 0,
+   "icon": "piggy-bank",
+   "icon_key": null,
+   "color": "emerald",
+   "sort_order": 180,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "cc_payment",
+   "slug": "cc_payment",
+   "name": "Credit Card Payments",
+   "kind": "transfer",
+   "is_fixed": 0,
+   "icon": "credit-card",
+   "icon_key": null,
+   "color": "gray",
+   "sort_order": 190,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "transfer",
+   "slug": "transfer",
+   "name": "Transfer",
+   "kind": "transfer",
+   "is_fixed": 0,
+   "icon": "arrows-left-right",
+   "icon_key": null,
+   "color": "gray",
+   "sort_order": 200,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "fees",
+   "slug": "fees",
+   "name": "Fees & Charges",
+   "kind": "expense",
+   "is_fixed": 0,
+   "icon": "receipt",
+   "icon_key": null,
+   "color": "red",
+   "sort_order": 210,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "other",
+   "slug": "other",
+   "name": "Other",
+   "kind": "expense",
+   "is_fixed": 0,
+   "icon": "ellipsis",
+   "icon_key": null,
+   "color": "stone",
+   "sort_order": 220,
+   "parent_id": null,
+   "is_custom": 0,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  },
+  {
+   "id": "c_2fead711430fa4485a4cc3a281eed4fc",
+   "slug": null,
+   "name": "Pets",
+   "kind": "expense",
+   "is_fixed": 0,
+   "icon": null,
+   "icon_key": "pets",
+   "color": null,
+   "sort_order": 1000,
+   "parent_id": null,
+   "is_custom": 1,
+   "is_hidden": 0,
+   "budget_group": null,
+   "rollover": 0,
+   "rollover_start": null,
+   "rollover_start_minor": 0,
+   "cycle_cost_minor": 0,
+   "cycle_months": 1
+  }
+ ],
+ "document_attachments": [
+  {
+   "id": "seed-passport",
+   "title": "Passport",
+   "category": "passport",
+   "notes": null,
+   "file_paths": "[]",
+   "due_on": "2027-02-10",
+   "due_kind": "expiry",
+   "remind_days_before": 60,
+   "notification_id": 829091822,
+   "created_at": 1795161600,
+   "deleted_at": null
+  },
+  {
+   "id": "seed-car-ins",
+   "title": "Car insurance",
+   "category": "insurance",
+   "notes": null,
+   "file_paths": "[]",
+   "due_on": "2027-01-03",
+   "due_kind": "renewal",
+   "remind_days_before": 14,
+   "notification_id": 574436121,
+   "created_at": 1795161600,
+   "deleted_at": null
+  }
+ ],
+ "fund_holdings": [
+  {
+   "id": "seed-fund",
+   "kind": "mf",
+   "scheme_code": "100001",
+   "name": "Example Flexi Cap Fund",
+   "currency": "INR",
+   "units": 1234.567,
+   "avg_cost_nav": 61.2,
+   "nav": 72.45,
+   "nav_date": "2026-12-19",
+   "nav_source": "manual",
+   "nav_fetched_at": null,
+   "sip_amount_minor": 1000000,
+   "sip_day": 5,
+   "created_at": 1763193600,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  }
+ ],
+ "goal_contributions": [
+  {
+   "id": "d90f48fbcc34634d9f30131508835434",
+   "goal_id": "seed-holiday",
+   "amount_minor": 300000,
+   "on_date": "2026-11-20",
+   "note": null,
+   "created_at": 1797960160,
+   "deleted_at": null
+  }
+ ],
+ "household_bills": [
+  {
+   "id": "b_rent",
+   "name": "Rent",
+   "amount_minor": 650000,
+   "currency": "AED",
+   "due_day": 1,
+   "category_id": "rent",
+   "split": "{\"m-me\":5000,\"m-partner\":5000}"
+  }
+ ],
+ "household_configs": [
+  {
+   "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "name": "Our household",
+   "my_member_id": "m-me",
+   "share_mine": 1,
+   "created_at": 1796457600
+  }
+ ],
+ "household_limits": [
+  {
+   "id": "l_groc",
+   "category_id": "groceries",
+   "limit_minor": 220000,
+   "currency": "AED"
+  }
+ ],
+ "household_members": [
+  {
+   "id": "m-me",
+   "name": "Me",
+   "joined_at": 1796457600,
+   "removed_by": null
+  },
+  {
+   "id": "m-partner",
+   "name": "Partner",
+   "joined_at": 1796544000,
+   "removed_by": null
+  }
+ ],
+ "household_mirror": [
+  {
+   "kind": "transactions",
+   "row_id": "p1",
+   "payload": "{\"category_id\":\"groceries\",\"amount_minor\":41250,\"currency\":\"AED\",\"direction\":\"debit\",\"merchant\":\"Spinneys\",\"posted_at\":\"2026-12-17T08:00:00.000Z\",\"excluded\":false,\"owner\":\"shared\"}"
+  },
+  {
+   "kind": "lines",
+   "row_id": "p:car",
+   "payload": "{\"name\":\"Partner car loan\",\"liability\":true,\"value_minor\":1450000,\"currency\":\"AED\",\"owner\":\"m-partner\"}"
+  }
+ ],
+ "investing_occurrences": [],
+ "investing_rules": [],
+ "investment_holdings": [],
+ "jewellery_items": [
+  {
+   "id": "seed-bangle",
+   "name": "Bangle",
+   "weight_grams": 22.5,
+   "karat": 22,
+   "purity_override": null,
+   "purchase_price_minor": 980000,
+   "purchase_date": null,
+   "making_charges_minor": 45000,
+   "notes": null,
+   "photo_paths": "[]",
+   "created_at": 1780473600,
+   "deleted_at": null,
+   "approximate": 0,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "seed-chain",
+   "name": "Chain",
+   "weight_grams": 8.0,
+   "karat": 18,
+   "purity_override": null,
+   "purchase_price_minor": null,
+   "purchase_date": null,
+   "making_charges_minor": null,
+   "notes": null,
+   "photo_paths": "[]",
+   "created_at": 1789977600,
+   "deleted_at": null,
+   "approximate": 0,
+   "owner": "me",
+   "is_private": 0
+  }
+ ],
+ "liabilities": [
+  {
+   "id": "2686a12c2ce06410166513a07571b626",
+   "account_id": null,
+   "kind": "auto_loan",
+   "name": "Car loan",
+   "lender": "Example Bank",
+   "currency": "AED",
+   "principal_minor": 6000000,
+   "outstanding_minor": 3800000,
+   "interest_rate_bps": 349,
+   "emi_minor": 145000,
+   "next_due_on": "2027-01-05",
+   "end_date": "2029-06-05",
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "2b2bc9977254303ee908887ccb7fea73",
+   "account_id": null,
+   "kind": "other",
+   "name": "Personal loan",
+   "lender": null,
+   "currency": "AED",
+   "principal_minor": null,
+   "outstanding_minor": 900000,
+   "interest_rate_bps": null,
+   "emi_minor": null,
+   "next_due_on": null,
+   "end_date": null,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  }
+ ],
+ "merchant_rules": [],
+ "net_worth_snapshots": [
+  {
+   "id": "023872b896d9da85e72746fbcf6b4bdf",
+   "snapshot_date": "2026-12-20",
+   "assets_minor": 82928219,
+   "liabilities_minor": 5207000,
+   "net_worth_minor": 77721219,
+   "breakdown": "{}"
+  }
+ ],
+ "price_cache": [
+  {
+   "symbol": "XAU_AED_G_24K",
+   "price": 498.0,
+   "unit": "AED",
+   "source": "synthetic",
+   "status": "live",
+   "quoted_at": 1797580800,
+   "fetched_at": 1797580800
+  },
+  {
+   "symbol": "XAU_AED_G_22K",
+   "price": 456.5,
+   "unit": "AED",
+   "source": "synthetic",
+   "status": "live",
+   "quoted_at": 1797580800,
+   "fetched_at": 1797580800
+  },
+  {
+   "symbol": "XAU_AED_G_21K",
+   "price": 435.75,
+   "unit": "AED",
+   "source": "synthetic",
+   "status": "live",
+   "quoted_at": 1797580800,
+   "fetched_at": 1797580800
+  },
+  {
+   "symbol": "XAU_AED_G_18K",
+   "price": 373.5,
+   "unit": "AED",
+   "source": "synthetic",
+   "status": "live",
+   "quoted_at": 1797580800,
+   "fetched_at": 1797580800
+  },
+  {
+   "symbol": "FX_USD_AED",
+   "price": 3.6725,
+   "unit": "AED",
+   "source": null,
+   "status": "live",
+   "quoted_at": 1797580800,
+   "fetched_at": 1797580800
+  },
+  {
+   "symbol": "FX_INR_AED",
+   "price": 0.0433,
+   "unit": "AED",
+   "source": null,
+   "status": "live",
+   "quoted_at": 1797580800,
+   "fetched_at": 1797580800
+  },
+  {
+   "symbol": "FX_EUR_AED",
+   "price": 4.31,
+   "unit": "AED",
+   "source": null,
+   "status": "live",
+   "quoted_at": 1797580800,
+   "fetched_at": 1797580800
+  }
+ ],
+ "raw_ingests": [
+  {
+   "id": "65be47fd84323e082fc2ccb931e8c776",
+   "channel": "sms",
+   "external_hash": "a5fcfe97a0bff432c6a1b37103a6eaed94c3f8fd1bb3377fcda691745aec9d05",
+   "payload": "{\"channel\":\"sms\",\"received_at\":\"2026-12-20T08:00:00.000Z\",\"external_id\":\"seed:0\",\"fields\":{\"amount_minor\":21450,\"currency\":\"AED\",\"direction\":\"debit\",\"merchant\":\"Carrefour\",\"last4\":\"4821\",\"posted_at\":\"2026-12-20T08:00:00.000Z\"}}",
+   "parse_status": "parsed",
+   "parse_result": null,
+   "error": null,
+   "transaction_id": "bf242815a7fe4ff7e1238f3c2adbc9c6",
+   "created_at": 1797960160
+  },
+  {
+   "id": "5eb418866e037596861a070e0f7f9b3e",
+   "channel": "email",
+   "external_hash": "a499091ce8debcce18420e1d3d597ccc048529ad1ef19f49385dbbc2ac88ffde",
+   "payload": "{\"channel\":\"email\",\"received_at\":\"2026-12-19T08:37:00.000Z\",\"external_id\":\"seed:1\",\"fields\":{\"amount_minor\":3800,\"currency\":\"AED\",\"direction\":\"debit\",\"merchant\":\"Careem\",\"last4\":\"1093\",\"posted_at\":\"2026-12-19T08:37:00.000Z\"}}",
+   "parse_status": "parsed",
+   "parse_result": null,
+   "error": null,
+   "transaction_id": "75b122b8c1bfa3bca80738c6285fc785",
+   "created_at": 1797960160
+  },
+  {
+   "id": "44b392802f48129ddfedbd76a081d1a0",
+   "channel": "sms",
+   "external_hash": "0481448eb2ee96b7f87ff81a6d000f7070969832ad98949f2c61a7596c4af2f5",
+   "payload": "{\"channel\":\"sms\",\"received_at\":\"2026-12-19T09:14:00.000Z\",\"external_id\":\"seed:2\",\"fields\":{\"amount_minor\":6700,\"currency\":\"AED\",\"direction\":\"debit\",\"merchant\":\"Talabat\",\"last4\":\"7710\",\"posted_at\":\"2026-12-19T09:14:00.000Z\"}}",
+   "parse_status": "parsed",
+   "parse_result": null,
+   "error": null,
+   "transaction_id": "0ed26c76f6fb2d0d7a480e5beca034b6",
+   "created_at": 1797960160
+  },
+  {
+   "id": "d2b7cde0a5d305cc91f3f60438cff67e",
+   "channel": "email",
+   "external_hash": "ce83ad9e1a1a113a60fd6b7a0ec57f5234946cf5ec94688f5a76411f034654d1",
+   "payload": "{\"channel\":\"email\",\"received_at\":\"2026-12-18T09:51:00.000Z\",\"external_id\":\"seed:3\",\"fields\":{\"amount_minor\":4999,\"currency\":\"USD\",\"direction\":\"debit\",\"merchant\":\"Amazon US\",\"last4\":\"4821\",\"posted_at\":\"2026-12-18T09:51:00.000Z\"}}",
+   "parse_status": "parsed",
+   "parse_result": null,
+   "error": null,
+   "transaction_id": "fd63cb6284c34369065fc575b3b3f9c1",
+   "created_at": 1797960160
+  },
+  {
+   "id": "43c2af5b3b53abea9a951f49159115f9",
+   "channel": "sms",
+   "external_hash": "11283ab4e5cedb777cb6ca9aff297a3a3cffe33fcfc829e128bfc8598d5c1dbd",
+   "payload": "{\"channel\":\"sms\",\"received_at\":\"2026-12-16T10:28:00.000Z\",\"external_id\":\"seed:4\",\"fields\":{\"amount_minor\":21000,\"currency\":\"EUR\",\"direction\":\"debit\",\"merchant\":\"Hotel Lisboa\",\"last4\":\"1093\",\"posted_at\":\"2026-12-16T10:28:00.000Z\"}}",
+   "parse_status": "parsed",
+   "parse_result": null,
+   "error": null,
+   "transaction_id": "3b3e5ff2cbeb4d46cb11a1a464998ac5",
+   "created_at": 1797960160
+  },
+  {
+   "id": "f41381c78c3bd657724047bfaf69088c",
+   "channel": "email",
+   "external_hash": "e93b7a78495c96f316fea1ada512b2571dea3a1cf88aa986e4b54dfb6671cada",
+   "payload": "{\"channel\":\"email\",\"received_at\":\"2026-12-14T11:05:00.000Z\",\"external_id\":\"seed:5\",\"fields\":{\"amount_minor\":249900,\"currency\":\"INR\",\"direction\":\"debit\",\"merchant\":\"Flipkart\",\"last4\":\"4821\",\"posted_at\":\"2026-12-14T11:05:00.000Z\"}}",
+   "parse_status": "parsed",
+   "parse_result": null,
+   "error": null,
+   "transaction_id": "b834b3547c1883f8e7c465852876692d",
+   "created_at": 1797960160
+  },
+  {
+   "id": "fd430d6eb8ee96949507de7e94077e89",
+   "channel": "sms",
+   "external_hash": "5fb6af7ed9298f6b91e428ab4337bcefed0f2c040bd5805edcaf95191d4d3f35",
+   "payload": "{\"channel\":\"sms\",\"received_at\":\"2026-12-14T11:42:00.000Z\",\"external_id\":\"seed:6\",\"fields\":{\"amount_minor\":34900,\"currency\":\"AED\",\"direction\":\"debit\",\"merchant\":\"du\",\"last4\":\"1093\",\"posted_at\":\"2026-12-14T11:42:00.000Z\"}}",
+   "parse_status": "parsed",
+   "parse_result": null,
+   "error": null,
+   "transaction_id": "30caebd9b81db75dc6e3e4033418c389",
+   "created_at": 1797960160
+  },
+  {
+   "id": "eafee1acd8b8b1633c9ccd918bcd3105",
+   "channel": "email",
+   "external_hash": "3f35c6368ba0f10882be6dd549a40567dc014232d16a3e86b35dccfe794d449a",
+   "payload": "{\"channel\":\"email\",\"received_at\":\"2026-12-13T12:19:00.000Z\",\"external_id\":\"seed:7\",\"fields\":{\"amount_minor\":18900,\"currency\":\"AED\",\"direction\":\"credit\",\"merchant\":\"Noon\",\"last4\":\"7710\",\"posted_at\":\"2026-12-13T12:19:00.000Z\"}}",
+   "parse_status": "parsed",
+   "parse_result": null,
+   "error": null,
+   "transaction_id": "19ba5810133e31897948f77b6b05264d",
+   "created_at": 1797960160
+  },
+  {
+   "id": "f08f13eabe958f8f59a39e70fc6dfa75",
+   "channel": "sms",
+   "external_hash": "f3c16e25dd037f78b4b5d660f6ed2ff70ee210d6e9b7e57d813161c07ee21915",
+   "payload": "{\"channel\":\"sms\",\"received_at\":\"2026-12-11T12:56:00.000Z\",\"external_id\":\"seed:8\",\"fields\":{\"amount_minor\":14625,\"currency\":\"AED\",\"direction\":\"debit\",\"merchant\":\"Spinneys\",\"last4\":\"4821\",\"posted_at\":\"2026-12-11T12:56:00.000Z\"}}",
+   "parse_status": "parsed",
+   "parse_result": null,
+   "error": null,
+   "transaction_id": "d970a8946e88bab7c58116a9dd22cd7f",
+   "created_at": 1797960160
+  },
+  {
+   "id": "670edb48c837d5660f0b29cfee10aebd",
+   "channel": "email",
+   "external_hash": "496b42da37afa8d70e517bc7f4dcee6c7a0b58188c8135a42757fd5be6cebd79",
+   "payload": "{\"channel\":\"email\",\"received_at\":\"2026-12-06T13:33:00.000Z\",\"external_id\":\"seed:9\",\"fields\":{\"amount_minor\":41000,\"currency\":\"AED\",\"direction\":\"debit\",\"merchant\":\"DEWA\",\"last4\":\"1093\",\"posted_at\":\"2026-12-06T13:33:00.000Z\"}}",
+   "parse_status": "parsed",
+   "parse_result": null,
+   "error": null,
+   "transaction_id": "71a2fd7e01276424a778a6d450fb4118",
+   "created_at": 1797960160
+  },
+  {
+   "id": "fd20cacf4a46451fe044e50cf0f726ea",
+   "channel": "sms",
+   "external_hash": "a1d66d40e77ad567a17fe3e80a5dc66563f9c4832480098c395f87ab0546cc87",
+   "payload": "{\"channel\":\"sms\",\"received_at\":\"2026-12-02T14:10:00.000Z\",\"external_id\":\"seed:10\",\"fields\":{\"amount_minor\":650000,\"currency\":\"AED\",\"direction\":\"debit\",\"merchant\":\"Rent\",\"last4\":\"3310\",\"posted_at\":\"2026-12-02T14:10:00.000Z\"}}",
+   "parse_status": "parsed",
+   "parse_result": null,
+   "error": null,
+   "transaction_id": "39633650ce34a60f703f561dfb85040d",
+   "created_at": 1797960160
+  },
+  {
+   "id": "5b64ac3de0c3c1a7b58d417c8f45d2de",
+   "channel": "email",
+   "external_hash": "092df638672fdf8690af32128660e7547b6771a866780ddebcd1c969fb776e43",
+   "payload": "{\"channel\":\"email\",\"received_at\":\"2026-11-30T14:47:00.000Z\",\"external_id\":\"seed:11\",\"fields\":{\"amount_minor\":22000,\"currency\":\"AED\",\"direction\":\"debit\",\"merchant\":\"Pet store\",\"last4\":\"4821\",\"posted_at\":\"2026-11-30T14:47:00.000Z\"}}",
+   "parse_status": "parsed",
+   "parse_result": null,
+   "error": null,
+   "transaction_id": "cb21deac7a4806e7199efbbce6cb4f87",
+   "created_at": 1797960160
+  },
+  {
+   "id": "e92740658c5973f1bb3a60db96785c92",
+   "channel": "sms",
+   "external_hash": "306e2da1c1a6813b9aba23cf27d90db1472b02e0d1291c7a178e49c050588324",
+   "payload": "{\"channel\":\"sms\",\"received_at\":\"2026-11-17T15:24:00.000Z\",\"external_id\":\"seed:12\",\"fields\":{\"amount_minor\":38000,\"currency\":\"AED\",\"direction\":\"debit\",\"merchant\":\"Zuma\",\"last4\":\"1093\",\"posted_at\":\"2026-11-17T15:24:00.000Z\"}}",
+   "parse_status": "parsed",
+   "parse_result": null,
+   "error": null,
+   "transaction_id": "e2579d91ead7917600b7d841027462c9",
+   "created_at": 1797960160
+  },
+  {
+   "id": "1fad9326615aa6a6dffdd8add70eff4b",
+   "channel": "email",
+   "external_hash": "4df93b8811305d80f1fe576a16653e3db7e34cfbe330b78b0448b4058b4e3f49",
+   "payload": "{\"channel\":\"email\",\"received_at\":\"2026-11-14T16:01:00.000Z\",\"external_id\":\"seed:13\",\"fields\":{\"amount_minor\":27600,\"currency\":\"AED\",\"direction\":\"debit\",\"merchant\":\"Lulu Hypermarket\",\"last4\":\"4821\",\"posted_at\":\"2026-11-14T16:01:00.000Z\"}}",
+   "parse_status": "parsed",
+   "parse_result": null,
+   "error": null,
+   "transaction_id": "0c64aaabe5450166beaa075b894308df",
+   "created_at": 1797960160
+  }
+ ],
+ "recurring_choices": [],
+ "recurring_overrides": [],
+ "recurring_reviews": [],
+ "salary_records": [],
+ "savings_goals": [
+  {
+   "id": "seed-holiday",
+   "name": "Holiday",
+   "target_minor": 1000000,
+   "saved_minor": 0,
+   "currency": "AED",
+   "target_date": null,
+   "monthly_contribution_minor": 100000,
+   "kind": "save",
+   "icon_key": null,
+   "linked_ref": null,
+   "paused": 0,
+   "completed_at": null,
+   "created_at": 1792569600,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "seed-paydown",
+   "name": "Clear the car loan",
+   "target_minor": 3800000,
+   "saved_minor": 0,
+   "currency": "AED",
+   "target_date": null,
+   "monthly_contribution_minor": null,
+   "kind": "paydown",
+   "icon_key": null,
+   "linked_ref": "liability:2686a12c2ce06410166513a07571b626",
+   "paused": 0,
+   "completed_at": 1797753600,
+   "created_at": 1796025600,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  }
+ ],
+ "split_expenses": [
+  {
+   "id": "seed-internet",
+   "group_id": "g6e7c885dcbcec29f7e0e053447a631cf",
+   "title": "Internet",
+   "paid_by": "me",
+   "amount_minor": 38900,
+   "participants": "[\"me\",\"m4a0569a4591d1147f288b53abea49255\",\"m12fb819547a246d26540db945e89e6d4\"]",
+   "shares": null,
+   "date": 1797062400,
+   "synced_at": null,
+   "transaction_id": null
+  },
+  {
+   "id": "seed-cleaning",
+   "group_id": "g6e7c885dcbcec29f7e0e053447a631cf",
+   "title": "Cleaning",
+   "paid_by": "m4a0569a4591d1147f288b53abea49255",
+   "amount_minor": 24000,
+   "participants": "[\"me\",\"m4a0569a4591d1147f288b53abea49255\",\"m12fb819547a246d26540db945e89e6d4\"]",
+   "shares": null,
+   "date": 1796630400,
+   "synced_at": null,
+   "transaction_id": null
+  }
+ ],
+ "split_groups": [
+  {
+   "id": "g6e7c885dcbcec29f7e0e053447a631cf",
+   "name": "Flat 1204",
+   "emoji": "👥",
+   "kind": "group",
+   "created_at": 1797753600,
+   "synced_at": null,
+   "deleted_at": null
+  }
+ ],
+ "split_members": [
+  {
+   "group_id": "g6e7c885dcbcec29f7e0e053447a631cf",
+   "id": "me",
+   "name": "You",
+   "color_value": 4284203688,
+   "phone": null,
+   "on_pulse": 1,
+   "iban_tail": null,
+   "person_id": null,
+   "created_at": 1797753600,
+   "synced_at": null
+  },
+  {
+   "group_id": "g6e7c885dcbcec29f7e0e053447a631cf",
+   "id": "m4a0569a4591d1147f288b53abea49255",
+   "name": "Friend A",
+   "color_value": 4286352632,
+   "phone": null,
+   "on_pulse": 0,
+   "iban_tail": null,
+   "person_id": "p413a0ba187d92a77fec0c59ebe6a4d2d",
+   "created_at": 1797753600,
+   "synced_at": null
+  },
+  {
+   "group_id": "g6e7c885dcbcec29f7e0e053447a631cf",
+   "id": "m12fb819547a246d26540db945e89e6d4",
+   "name": "Friend B",
+   "color_value": 4294092378,
+   "phone": null,
+   "on_pulse": 0,
+   "iban_tail": null,
+   "person_id": "p563d540a2ea9215502e5448a52de7266",
+   "created_at": 1797753600,
+   "synced_at": null
+  }
+ ],
+ "split_people": [
+  {
+   "id": "p413a0ba187d92a77fec0c59ebe6a4d2d",
+   "name": "Friend A",
+   "phone": null,
+   "color_value": 4286352632,
+   "created_at": 1797753600
+  },
+  {
+   "id": "p563d540a2ea9215502e5448a52de7266",
+   "name": "Friend B",
+   "phone": null,
+   "color_value": 4294092378,
+   "created_at": 1797753600
+  }
+ ],
+ "split_settlements": [
+  {
+   "id": "s2efa19cdc23beab3db44e3740bcd929c",
+   "group_id": "g6e7c885dcbcec29f7e0e053447a631cf",
+   "from_member": "m12fb819547a246d26540db945e89e6d4",
+   "to_member": "me",
+   "amount_minor": 5000,
+   "date": 1797753600,
+   "status": "awaitingConfirmation",
+   "method": "aani",
+   "synced_at": null
+  }
+ ],
+ "statement_lines": [],
+ "statements": [],
+ "transactions": [
+  {
+   "id": "bf242815a7fe4ff7e1238f3c2adbc9c6",
+   "account_id": "1b03b767feef24d2e2c3e8bc0b393442",
+   "statement_id": null,
+   "category_id": "groceries",
+   "amount_minor": 21450,
+   "currency": "AED",
+   "direction": "debit",
+   "merchant_raw": "Carrefour",
+   "merchant_normalized": "Carrefour",
+   "notes": null,
+   "posted_at": 1797753600,
+   "source": "sms",
+   "external_hash": null,
+   "exclude_from_budget": 0,
+   "tags": "[]",
+   "sources": "[\"sms\"]",
+   "statement_locked": 0,
+   "applied_rule_id": null,
+   "reviewed": 1,
+   "receipt_ref": null,
+   "receipt_notes": null,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "75b122b8c1bfa3bca80738c6285fc785",
+   "account_id": "a1a5fef945bc3900880bd1b1867301a8",
+   "statement_id": null,
+   "category_id": "transport",
+   "amount_minor": 3800,
+   "currency": "AED",
+   "direction": "debit",
+   "merchant_raw": "Careem",
+   "merchant_normalized": "Careem",
+   "notes": null,
+   "posted_at": 1797669420,
+   "source": "email",
+   "external_hash": null,
+   "exclude_from_budget": 0,
+   "tags": "[\"guess_category\"]",
+   "sources": "[\"email\"]",
+   "statement_locked": 0,
+   "applied_rule_id": null,
+   "reviewed": 1,
+   "receipt_ref": null,
+   "receipt_notes": null,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "0ed26c76f6fb2d0d7a480e5beca034b6",
+   "account_id": "994b3e282c7727af064850f2abba6c1e",
+   "statement_id": null,
+   "category_id": "dining",
+   "amount_minor": 6700,
+   "currency": "AED",
+   "direction": "debit",
+   "merchant_raw": "Talabat",
+   "merchant_normalized": "Talabat",
+   "notes": null,
+   "posted_at": 1797671640,
+   "source": "sms",
+   "external_hash": null,
+   "exclude_from_budget": 0,
+   "tags": "[\"guess_category\"]",
+   "sources": "[\"sms\"]",
+   "statement_locked": 0,
+   "applied_rule_id": null,
+   "reviewed": 1,
+   "receipt_ref": null,
+   "receipt_notes": null,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "fd63cb6284c34369065fc575b3b3f9c1",
+   "account_id": "1b03b767feef24d2e2c3e8bc0b393442",
+   "statement_id": null,
+   "category_id": "shopping",
+   "amount_minor": 4999,
+   "currency": "USD",
+   "direction": "debit",
+   "merchant_raw": "Amazon US",
+   "merchant_normalized": "Amazon.ae",
+   "notes": null,
+   "posted_at": 1797587460,
+   "source": "email",
+   "external_hash": null,
+   "exclude_from_budget": 0,
+   "tags": "[\"guess_category\"]",
+   "sources": "[\"email\"]",
+   "statement_locked": 0,
+   "applied_rule_id": null,
+   "reviewed": 1,
+   "receipt_ref": null,
+   "receipt_notes": null,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "3b3e5ff2cbeb4d46cb11a1a464998ac5",
+   "account_id": "a1a5fef945bc3900880bd1b1867301a8",
+   "statement_id": null,
+   "category_id": "shopping",
+   "amount_minor": 21000,
+   "currency": "EUR",
+   "direction": "debit",
+   "merchant_raw": "Hotel Lisboa",
+   "merchant_normalized": "Hotel Lisboa",
+   "notes": null,
+   "posted_at": 1797416880,
+   "source": "sms",
+   "external_hash": null,
+   "exclude_from_budget": 0,
+   "tags": "[]",
+   "sources": "[\"sms\"]",
+   "statement_locked": 0,
+   "applied_rule_id": null,
+   "reviewed": 1,
+   "receipt_ref": null,
+   "receipt_notes": null,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "b834b3547c1883f8e7c465852876692d",
+   "account_id": "1b03b767feef24d2e2c3e8bc0b393442",
+   "statement_id": null,
+   "category_id": "shopping",
+   "amount_minor": 249900,
+   "currency": "INR",
+   "direction": "debit",
+   "merchant_raw": "Flipkart",
+   "merchant_normalized": "Flipkart",
+   "notes": null,
+   "posted_at": 1797246300,
+   "source": "email",
+   "external_hash": null,
+   "exclude_from_budget": 0,
+   "tags": "[]",
+   "sources": "[\"email\"]",
+   "statement_locked": 0,
+   "applied_rule_id": null,
+   "reviewed": 1,
+   "receipt_ref": null,
+   "receipt_notes": null,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "30caebd9b81db75dc6e3e4033418c389",
+   "account_id": "a1a5fef945bc3900880bd1b1867301a8",
+   "statement_id": null,
+   "category_id": "utilities",
+   "amount_minor": 34900,
+   "currency": "AED",
+   "direction": "debit",
+   "merchant_raw": "du",
+   "merchant_normalized": "du",
+   "notes": null,
+   "posted_at": 1797248520,
+   "source": "sms",
+   "external_hash": null,
+   "exclude_from_budget": 0,
+   "tags": "[]",
+   "sources": "[\"sms\"]",
+   "statement_locked": 0,
+   "applied_rule_id": null,
+   "reviewed": 1,
+   "receipt_ref": null,
+   "receipt_notes": null,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "19ba5810133e31897948f77b6b05264d",
+   "account_id": "994b3e282c7727af064850f2abba6c1e",
+   "statement_id": null,
+   "category_id": "shopping",
+   "amount_minor": 18900,
+   "currency": "AED",
+   "direction": "credit",
+   "merchant_raw": "Noon",
+   "merchant_normalized": "Noon",
+   "notes": null,
+   "posted_at": 1797164340,
+   "source": "email",
+   "external_hash": null,
+   "exclude_from_budget": 0,
+   "tags": "[\"refund\"]",
+   "sources": "[\"email\"]",
+   "statement_locked": 0,
+   "applied_rule_id": null,
+   "reviewed": 1,
+   "receipt_ref": null,
+   "receipt_notes": null,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "d970a8946e88bab7c58116a9dd22cd7f",
+   "account_id": "1b03b767feef24d2e2c3e8bc0b393442",
+   "statement_id": null,
+   "category_id": "groceries",
+   "amount_minor": 14625,
+   "currency": "AED",
+   "direction": "debit",
+   "merchant_raw": "Spinneys",
+   "merchant_normalized": "Spinneys",
+   "notes": null,
+   "posted_at": 1796993760,
+   "source": "sms",
+   "external_hash": null,
+   "exclude_from_budget": 0,
+   "tags": "[]",
+   "sources": "[\"sms\"]",
+   "statement_locked": 0,
+   "applied_rule_id": null,
+   "reviewed": 1,
+   "receipt_ref": null,
+   "receipt_notes": null,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "71a2fd7e01276424a778a6d450fb4118",
+   "account_id": "a1a5fef945bc3900880bd1b1867301a8",
+   "statement_id": null,
+   "category_id": "utilities",
+   "amount_minor": 41000,
+   "currency": "AED",
+   "direction": "debit",
+   "merchant_raw": "DEWA",
+   "merchant_normalized": "DEWA",
+   "notes": null,
+   "posted_at": 1796563980,
+   "source": "email",
+   "external_hash": null,
+   "exclude_from_budget": 0,
+   "tags": "[]",
+   "sources": "[\"email\"]",
+   "statement_locked": 0,
+   "applied_rule_id": null,
+   "reviewed": 1,
+   "receipt_ref": null,
+   "receipt_notes": null,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "39633650ce34a60f703f561dfb85040d",
+   "account_id": "1796a8105a5d044e10226257aba12b9d",
+   "statement_id": null,
+   "category_id": "rent",
+   "amount_minor": 650000,
+   "currency": "AED",
+   "direction": "debit",
+   "merchant_raw": "Rent",
+   "merchant_normalized": "Rent",
+   "notes": null,
+   "posted_at": 1796220600,
+   "source": "sms",
+   "external_hash": null,
+   "exclude_from_budget": 0,
+   "tags": "[]",
+   "sources": "[\"sms\"]",
+   "statement_locked": 0,
+   "applied_rule_id": null,
+   "reviewed": 1,
+   "receipt_ref": null,
+   "receipt_notes": null,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "cb21deac7a4806e7199efbbce6cb4f87",
+   "account_id": "1b03b767feef24d2e2c3e8bc0b393442",
+   "statement_id": null,
+   "category_id": "c_2fead711430fa4485a4cc3a281eed4fc",
+   "amount_minor": 22000,
+   "currency": "AED",
+   "direction": "debit",
+   "merchant_raw": "Pet store",
+   "merchant_normalized": "Pet Store",
+   "notes": null,
+   "posted_at": 1796050020,
+   "source": "email",
+   "external_hash": null,
+   "exclude_from_budget": 0,
+   "tags": "[]",
+   "sources": "[\"email\"]",
+   "statement_locked": 0,
+   "applied_rule_id": null,
+   "reviewed": 1,
+   "receipt_ref": null,
+   "receipt_notes": null,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "e2579d91ead7917600b7d841027462c9",
+   "account_id": "a1a5fef945bc3900880bd1b1867301a8",
+   "statement_id": null,
+   "category_id": "dining",
+   "amount_minor": 38000,
+   "currency": "AED",
+   "direction": "debit",
+   "merchant_raw": "Zuma",
+   "merchant_normalized": "Zuma",
+   "notes": null,
+   "posted_at": 1794929040,
+   "source": "sms",
+   "external_hash": null,
+   "exclude_from_budget": 0,
+   "tags": "[]",
+   "sources": "[\"sms\"]",
+   "statement_locked": 0,
+   "applied_rule_id": null,
+   "reviewed": 1,
+   "receipt_ref": null,
+   "receipt_notes": null,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "0c64aaabe5450166beaa075b894308df",
+   "account_id": "1b03b767feef24d2e2c3e8bc0b393442",
+   "statement_id": null,
+   "category_id": "groceries",
+   "amount_minor": 27600,
+   "currency": "AED",
+   "direction": "debit",
+   "merchant_raw": "Lulu Hypermarket",
+   "merchant_normalized": "Lulu",
+   "notes": null,
+   "posted_at": 1794672060,
+   "source": "email",
+   "external_hash": null,
+   "exclude_from_budget": 0,
+   "tags": "[]",
+   "sources": "[\"email\"]",
+   "statement_locked": 0,
+   "applied_rule_id": null,
+   "reviewed": 1,
+   "receipt_ref": null,
+   "receipt_notes": null,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "702f6e319826e77de515ce231403c5b1",
+   "account_id": "eaaa610896f9bce8557bc081f2154751",
+   "statement_id": null,
+   "category_id": "dining",
+   "amount_minor": 1200,
+   "currency": "AED",
+   "direction": "debit",
+   "merchant_raw": "Karak stall",
+   "merchant_normalized": "Karak stall",
+   "notes": "with the team, paid cash",
+   "posted_at": 1797494400,
+   "source": "manual",
+   "external_hash": null,
+   "exclude_from_budget": 0,
+   "tags": "[]",
+   "sources": "[\"manual\"]",
+   "statement_locked": 0,
+   "applied_rule_id": null,
+   "reviewed": 1,
+   "receipt_ref": null,
+   "receipt_notes": null,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "ebb4076d0eb3d6b3da37df53380eb93f",
+   "account_id": "1796a8105a5d044e10226257aba12b9d",
+   "statement_id": null,
+   "category_id": "health",
+   "amount_minor": 8500,
+   "currency": "AED",
+   "direction": "debit",
+   "merchant_raw": "Pharmacy",
+   "merchant_normalized": "Pharmacy",
+   "notes": null,
+   "posted_at": 1797321600,
+   "source": "manual",
+   "external_hash": null,
+   "exclude_from_budget": 0,
+   "tags": "[]",
+   "sources": "[\"manual\"]",
+   "statement_locked": 0,
+   "applied_rule_id": null,
+   "reviewed": 1,
+   "receipt_ref": null,
+   "receipt_notes": null,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "6488e6f4c1dfa47666f0a16b1d0de1d9",
+   "account_id": "1b03b767feef24d2e2c3e8bc0b393442",
+   "statement_id": null,
+   "category_id": "cc_payment",
+   "amount_minor": 150000,
+   "currency": "AED",
+   "direction": "credit",
+   "merchant_raw": "Card payment",
+   "merchant_normalized": "Card payment",
+   "notes": null,
+   "posted_at": 1797062400,
+   "source": "manual",
+   "external_hash": null,
+   "exclude_from_budget": 1,
+   "tags": "[\"own_transfer\",\"card_bill\",\"orig_cat:\"]",
+   "sources": "[\"manual\"]",
+   "statement_locked": 0,
+   "applied_rule_id": null,
+   "reviewed": 1,
+   "receipt_ref": null,
+   "receipt_notes": null,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  },
+  {
+   "id": "split_seed-cleaning",
+   "account_id": "eaaa610896f9bce8557bc081f2154751",
+   "statement_id": null,
+   "category_id": "other",
+   "amount_minor": 8000,
+   "currency": "AED",
+   "direction": "debit",
+   "merchant_raw": "Cleaning",
+   "merchant_normalized": "Cleaning",
+   "notes": "Your share of Flat 1204, paid by Friend A",
+   "posted_at": 1796630400,
+   "source": "manual",
+   "external_hash": null,
+   "exclude_from_budget": 0,
+   "tags": "[]",
+   "sources": "[\"manual\"]",
+   "statement_locked": 0,
+   "applied_rule_id": null,
+   "reviewed": 1,
+   "receipt_ref": null,
+   "receipt_notes": null,
+   "created_at": 1797960160,
+   "deleted_at": null,
+   "owner": "me",
+   "is_private": 0
+  }
+ ],
+ "user_cards": [
+  {
+   "id": "dffecf79f69bfd9feb05d1d4638ed329",
+   "catalog_card_id": "mashreq-cashback",
+   "account_id": "1b03b767feef24d2e2c3e8bc0b393442",
+   "nickname": "Everyday",
+   "color_index": 0,
+   "created_at": 1797960159,
+   "deleted_at": null
+  },
+  {
+   "id": "38e6c619614fe473b6eb05999631e92f",
+   "catalog_card_id": "sib-cashback",
+   "account_id": "a1a5fef945bc3900880bd1b1867301a8",
+   "nickname": null,
+   "color_index": 1,
+   "created_at": 1797960159,
+   "deleted_at": null
+  },
+  {
+   "id": "5ddbdf5001c5d335caa964abd1f2c65a",
+   "catalog_card_id": "tabby-card",
+   "account_id": "994b3e282c7727af064850f2abba6c1e",
+   "nickname": null,
+   "color_index": 2,
+   "created_at": 1797960159,
+   "deleted_at": null
+  }
+ ],
+ "valuation_snapshots": [
+  {
+   "id": "6a3f4ba62d1e4a4e9685e72776e928da",
+   "subject_kind": "jewellery",
+   "subject_id": "seed-bangle",
+   "snapshot_date": "2026-12-20",
+   "value_minor": 1027125,
+   "unit_price": 498.0
+  },
+  {
+   "id": "e0b1895d5f5859fc60ed0aa8b0de9b3f",
+   "subject_kind": "jewellery",
+   "subject_id": "seed-chain",
+   "snapshot_date": "2026-12-20",
+   "value_minor": 298800,
+   "unit_price": 498.0
+  },
+  {
+   "id": "0cd6900adeaa021affafff9cbf607754",
+   "subject_kind": "fund",
+   "subject_id": "seed-fund",
+   "snapshot_date": "2026-12-20",
+   "value_minor": 387294,
+   "unit_price": 72.45
+  }
+ ],
+ "vault_entries": [
+  {
+   "id": "seed-v1",
+   "type": "bank",
+   "institution": "Example Bank",
+   "title": "Current account",
+   "where_to_find": "Banking app",
+   "nominee_name": "Sibling",
+   "contact_person": "",
+   "estimated_value_minor": 1480000,
+   "photo_paths": "[]",
+   "source_ref": null,
+   "created_at": 1796889600,
+   "updated_at": 1797753600,
+   "deleted_at": null
+  },
+  {
+   "id": "seed-v2",
+   "type": "insurance",
+   "institution": "Example Insurer",
+   "title": "Term life",
+   "where_to_find": "Folder in the study",
+   "nominee_name": "",
+   "contact_person": "",
+   "estimated_value_minor": null,
+   "photo_paths": "[]",
+   "source_ref": null,
+   "created_at": 1796889600,
+   "updated_at": 1797753600,
+   "deleted_at": null
+  }
+ ],
+ "vault_nominees": [
+  {
+   "id": "seed-n1",
+   "name": "Sibling",
+   "relationship": "Brother",
+   "contact": "+971500000000",
+   "entry_ids": "*",
+   "created_at": 1796889600,
+   "deleted_at": null
+  }
+ ]
+}

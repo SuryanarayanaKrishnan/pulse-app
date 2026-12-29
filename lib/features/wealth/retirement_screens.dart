@@ -15,6 +15,7 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../insurance/tax_summary_screen.dart' show IndiaTaxEntry;
 import 'retirement_providers.dart';
 import 'wealth_widgets.dart';
 
@@ -56,9 +57,24 @@ IconData _schemeIcon(RetirementScheme s) => switch (s) {
   _ => Icons.savings_outlined,
 };
 
-/// "INR 1,25,000" style text for a minor-unit amount in [currency].
+/// Schemes whose form asks what you put in each year (#637): the ones that
+/// grow, and NPS, whose own contribution fills 80CCD(1B).
+bool _takesContribution(RetirementScheme s) =>
+    retirementGrows(s) || s == RetirementScheme.nps;
+
+/// The yearly contribution field's words (#637). EPF counts only the
+/// employee's own share toward 80C.
+String retirementContributionLabel(RetirementScheme s) => switch (s) {
+  RetirementScheme.epf => 'Your own share each year',
+  RetirementScheme.nps => 'You put in each year',
+  _ => 'You add each year',
+};
+
+/// "₹1,25,000" or "AED 125,000" for a minor-unit amount in [currency]:
+/// rupees with the rupee sign and lakh grouping, like every other page
+/// (#622).
 String retirementMoney(String currency, int minor) =>
-    '$currency ${Money.number(minor / 100)}';
+    Money.fmt(minor / 100, currency, decimals: false);
 
 String _rateText(int bps) {
   final p = bps / 100;
@@ -107,6 +123,9 @@ class RetirementSection extends ConsumerWidget {
               for (final h in items) _AccountRow(holding: h, today: today),
             ],
           ),
+        // The India tax summary, only for people with something Indian in
+        // Pulse (#553).
+        const IndiaTaxEntry(),
       ],
     );
   }
@@ -276,7 +295,31 @@ class _AddRetirementSheetState extends ConsumerState<AddRetirementSheet> {
     return v == null || v <= 0 || v > 50 ? null : (v * 100).round();
   }
 
-  bool get _valid => _balanceMinor != null && _balanceOn != null;
+  /// Why the typed rate can't be used, or null when it is empty or fine.
+  /// A rate over 50% used to be dropped silently and the account saved
+  /// without one (#615).
+  String? get _rateError {
+    final t = _rate.text.trim();
+    if (t.isEmpty || _rateBps != null) return null;
+    final v = parseNumber(t);
+    if (v != null && v > 50) return 'Enter a rate of 50% or less';
+    return 'Enter a rate above zero, like 7.1';
+  }
+
+  /// Why the yearly contribution can't be used, or null.
+  String? get _contributionError {
+    final t = _contribution.text.trim();
+    if (t.isEmpty || parseMinor(t) != null) return null;
+    return moneyTooBigError(t) ?? 'Enter an amount of zero or more';
+  }
+
+  bool get _valid =>
+      _balanceMinor != null &&
+      _balanceOn != null &&
+      // The rate field only shows for a scheme that grows, the yearly
+      // contribution also for NPS (#637).
+      (!retirementGrows(_scheme) || _rateError == null) &&
+      (!_takesContribution(_scheme) || _contributionError == null);
 
   RetirementMeta _meta() {
     final details = {...?_old?.details}..remove('tier');
@@ -291,7 +334,10 @@ class _AddRetirementSheetState extends ConsumerState<AddRetirementSheet> {
       openedOn: _openedOn,
       balanceMinor: _balanceMinor!,
       balanceOn: _balanceOn!,
-      yearlyContributionMinor: parseMinor(_contribution.text),
+      // Only kept where the form asks for it (#637).
+      yearlyContributionMinor: _takesContribution(_scheme)
+          ? parseMinor(_contribution.text)
+          : null,
       rateBps: rate,
       rateOn: rate == null ? null : _rateOn,
       maturesOn: _scheme == RetirementScheme.ppf && _openedOn != null
@@ -484,6 +530,8 @@ class _AddRetirementSheetState extends ConsumerState<AddRetirementSheet> {
             title: 'More details',
             summary: grows
                 ? 'Rate, yearly contribution, dates'
+                : _takesContribution(_scheme)
+                ? 'Yearly contribution, provider, dates'
                 : 'Provider, dates',
             initiallyExpanded: hasMore,
             children: [
@@ -506,7 +554,7 @@ class _AddRetirementSheetState extends ConsumerState<AddRetirementSheet> {
               ),
               const SizedBox(height: Space.md),
               _dateButton('Opened', _openedOn, (d) => _openedOn = d),
-              if (grows) ...[
+              if (_takesContribution(_scheme)) ...[
                 const SizedBox(height: Space.md),
                 TextField(
                   key: const Key('retirement-contribution'),
@@ -515,12 +563,24 @@ class _AddRetirementSheetState extends ConsumerState<AddRetirementSheet> {
                     decimal: true,
                   ),
                   decoration: InputDecoration(
-                    hintText: 'You add each year',
+                    hintText: retirementContributionLabel(_scheme),
                     prefixIcon: CurrencyPrefix(_currency),
                     prefixIconConstraints: kCurrencyPrefixConstraints,
+                    errorText: _contributionError,
+                    errorMaxLines: 2,
                   ),
                   onChanged: (_) => setState(() {}),
                 ),
+                if (_scheme == RetirementScheme.nps)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Space.xs),
+                    child: Text(
+                      'What you put in yourself in a year. It fills 80CCD(1B) in the India tax view.',
+                      style: context.tt.bodySmall,
+                    ),
+                  ),
+              ],
+              if (grows) ...[
                 const SizedBox(height: Space.md),
                 TextField(
                   key: const Key('retirement-rate'),
@@ -528,9 +588,11 @@ class _AddRetirementSheetState extends ConsumerState<AddRetirementSheet> {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: 'Interest rate a year',
                     suffixText: '%',
+                    errorText: _rateError,
+                    errorMaxLines: 2,
                   ),
                   onChanged: (_) => setState(() {}),
                 ),
@@ -745,7 +807,7 @@ class _DetailBody extends ConsumerWidget {
               if (m.yearlyContributionMinor != null)
                 _kv(
                   context,
-                  'You add each year',
+                  retirementContributionLabel(m.scheme),
                   money(m.yearlyContributionMinor!),
                 ),
               if (m.rateBps != null)

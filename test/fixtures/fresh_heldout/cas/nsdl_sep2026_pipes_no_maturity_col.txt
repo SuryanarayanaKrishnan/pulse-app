@@ -1,0 +1,23 @@
+NSDL CONSOLIDATED ACCOUNT STATEMENT
+For the half year ended 30 September 2026
+Statement Date: 30/09/2026
+
+NSDL Demat Account - 1
+DP ID IN301000 Client ID 20000002
+Corporate Bonds
+ISIN | Security | No. of Bonds | Market Price (Rs.) | Value (Rs.)
+INE932Y07RY7 | DUMMY BANK LIMITED SR III 10.75 NCD 26NV30 FVRS10000 | 4 | 10007.52 | 40030.08
+INE785J073Z8 | FIXTURE POWER FINANCE CORPORATION LTD SR II 10.75 NCD 23JL29 FVRS10000 | 2 | 10090.94 | 20181.88
+INE173T071C9 | EXAMPLE CAPITAL LIMITED SR I 9.25 NCD 07MY29 FVRS1000 | 76 | 1005.75 | 76437.00
+Government Securities
+ISIN | Security | No. of Units | Market Price (Rs.) | Value (Rs.)
+IN0021367993 | GOI 7.26% 2040 | 4410 | 96.08 | 423712.80
+
+NSDL Demat Account - 2
+DP ID IN302000 Client ID 30000003
+Government Securities
+ISIN | Security | No. of Units | Market Price (Rs.) | Value (Rs.)
+IN0021367993 | GOI 7.26% 2040 | 270 | 96.08 | 25941.60
+Sovereign Gold Bonds
+ISIN | Security | Units | Market Price (Rs.) | Value (Rs.)
+IN0020817378 | SOVEREIGN GOLD BONDS 2023-24 SR II 2.50% | 24 | 13221.00 | 317304.00

@@ -104,8 +104,28 @@ const knownSenderSubjectWords = [
 
 /// Bumped whenever [gmailReceiptQuery] starts finding mail it used to miss,
 /// so the next scan looks back the full first-scan window once instead of
-/// only the last fortnight (#494; 3 for the any-sender search, #511).
-const receiptQueryVersion = 4;
+/// only the last fortnight (#494; 3 for the any-sender search, #511; 5 for
+/// policy and deposit mail, #554 #555).
+const receiptQueryVersion = 5;
+
+/// Subject words of insurance and fixed deposit mail (#554, #555): renewal
+/// notices that only say "about to expire", policy schedules, premium
+/// receipts and the bank's deposit advices. Searched with the receipts so
+/// the same read finds them; the insurance and deposit detectors decide
+/// what they are, and none of it is ever a spend.
+const wealthMailSubjectWords = [
+  'policy',
+  'premium',
+  'insurance',
+  'takaful',
+  'mediclaim',
+  'expire',
+  'expiry',
+  'expiring',
+  'deposit',
+  'maturity',
+  'matured',
+];
 
 /// Subject words that mark transaction mail from ANY sender (#511): receipts,
 /// orders, invoices, bills and fines, renewals and renewal reminders,
@@ -248,6 +268,7 @@ String gmailReceiptQuery(DateTime since, {DateTime? until}) {
   final subjects = [
     ...receiptSubjectWords.map((w) => 'subject:$w'),
     ...receiptSubjectPhrases.map((p) => 'subject:"$p"'),
+    ...wealthMailSubjectWords.map((w) => 'subject:$w'),
   ].join(' OR ');
   final phrases = receiptPhrases.map((p) => '"$p"').join(' OR ');
   final noSignIn = receiptExcludedSubjects.map((w) => '-subject:$w').join(' ');

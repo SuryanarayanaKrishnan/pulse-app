@@ -62,7 +62,10 @@ WidgetSnapshot buildWidgetSnapshot({
   required List<(String label, BestCardPick? pick)> best,
   required DateTime now,
   bool locked = false,
+  String currency = 'AED',
 }) {
+  // Today's number is in the home currency [currency] (#583); the card bill
+  // line stays in the card's billing currency (#581).
   final updated = 'Updated ${DateFormat('HH:mm').format(now)}';
   if (locked) {
     return WidgetSnapshot(
@@ -83,7 +86,11 @@ WidgetSnapshot buildWidgetSnapshot({
     amount = '';
     caption = 'Open Pulse to work out today’s number';
   } else {
-    amount = Money.aed(safe.today < 0 ? 0 : safe.today, decimals: false);
+    amount = Money.fmt(
+      safe.today < 0 ? 0 : safe.today,
+      currency,
+      decimals: false,
+    );
     final d = safe.daysLeft;
     final until = safe.nextPayday != null ? 'payday' : 'month end';
     caption = d <= 0

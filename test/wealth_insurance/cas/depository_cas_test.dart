@@ -23,7 +23,9 @@ void main() {
       expect(cas.statementDate, const CalDate(2026, 11, 30));
       expect(cas.warnings, isEmpty);
       expect(cas.skippedEquities, 1);
-      expect(cas.skippedFunds, 1);
+      // The demat fund (M) and the folio held outside it (F): both are
+      // funds the import skips (#696).
+      expect(cas.skippedFunds, 2);
       expect(cas.holdings.map((h) => h.isin), [
         'INE000B07AB1',
         'INE111C08CD2',
@@ -84,7 +86,9 @@ void main() {
       expect(cas.statementDate, const CalDate(2026, 11, 30));
       expect(cas.warnings, isEmpty);
       expect(cas.skippedEquities, 1);
-      expect(cas.skippedFunds, 1);
+      // The demat fund and the one under "Mutual fund units held" (SOA
+      // form): both are funds the import skips (#696).
+      expect(cas.skippedFunds, 2);
       expect(cas.holdings.map((h) => h.isin), [
         'INE222D07EF3',
         'IN0020190362',

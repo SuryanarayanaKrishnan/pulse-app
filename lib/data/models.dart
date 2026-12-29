@@ -227,7 +227,59 @@ class Transaction {
     this.sources = const [],
     this.edited = false,
     this.categoryByYou = false,
+    this.homeCurrency = 'AED',
+    this.homeValue,
   });
+
+  /// The person's home currency (#579), the one every total is in. AED
+  /// unless they picked another, so a payment built without it reads exactly
+  /// as before.
+  final String homeCurrency;
+
+  /// [amount] in [homeCurrency], set by the repository when [currency] is not
+  /// the home currency and a rate exists. Null otherwise; read [homeAmount].
+  final double? homeValue;
+
+  /// [amount] in the home currency: [amount] itself when the payment is in
+  /// it, the converted figure when a rate exists, else null (the payment is
+  /// listed but cannot be added into any total).
+  double? get homeAmount => currency == homeCurrency ? amount : homeValue;
+
+  /// The payment can be added into home-currency totals.
+  bool get inHome => homeAmount != null;
+
+  /// What this payment was charged, in the currency it was charged in
+  /// (#635). The ledger hands rows over converted to AED for the card
+  /// engines ([currency] and [amount] are then the AED figure), with the
+  /// original kept in [foreign]; this reads the original back. Unsigned,
+  /// like [amount].
+  String get chargedCurrency => foreign?.currency ?? currency;
+
+  /// The amount of [chargedCurrency] that was charged (see there).
+  double get chargedAmount => foreign?.amount ?? amount;
+
+  /// The currency one payment is shown in, on every screen that shows a
+  /// single payment (rows, its detail, the edit sheet, review, search):
+  /// what was charged ([chargedCurrency]). With home currency AED it is
+  /// [currency], the figure the app always showed (AED cards bill in AED),
+  /// so an AED home reads exactly as before. Totals never use it: they add
+  /// [homeAmount].
+  String get shownCurrency =>
+      homeCurrency == 'AED' ? currency : chargedCurrency;
+
+  /// The amount in [shownCurrency], unsigned like [amount].
+  double get shownAmount => homeCurrency == 'AED' ? amount : chargedAmount;
+
+  /// [shownAmount] signed like [signed].
+  double get shownSigned => isIncome ? shownAmount : -shownAmount;
+
+  /// Of a split payment, what the others owe, in [shownCurrency] (in
+  /// proportion when the payment is shown in another currency than
+  /// [currency]).
+  double get shownOthersShare {
+    if (shownCurrency == currency || amount == 0) return othersShare;
+    return othersShare * shownAmount / amount;
+  }
 
   /// Every channel that saw this payment, as stored wire names
   /// (`email`, `sms`, `statement`, `import`...). More than one means dedupe
@@ -255,21 +307,29 @@ class Transaction {
   final String id;
   final String merchant;
 
-  /// The currency [amount] is in. Every total in the app is in AED, so a
-  /// payment in another currency is listed but is not added into them.
+  /// The currency [amount] is in. Every total in the app is in the home
+  /// currency ([homeCurrency]): a payment in another currency counts at its
+  /// converted [homeAmount], and one with no rate is listed but is not added
+  /// into them.
   final String currency;
 
-  /// Of a payment you split and paid for, what the others owe of it (AED).
+  /// Of a payment you split and paid for, what the others owe of it (in
+  /// [currency], like [amount]).
   final double othersShare;
 
-  /// What this payment adds to your spending: nothing unless it is in AED,
-  /// and only your own share when it was split. The one place that rule
-  /// lives, so the Budget tab, Home, "why this number" and the pace chart
-  /// cannot count the same payment differently.
+  /// What this payment adds to your spending, in the home currency: nothing
+  /// when it cannot be converted, and only your own share when it was split.
+  /// The one place that rule lives, so the Budget tab, Home, "why this
+  /// number" and the pace chart cannot count the same payment differently.
   double get spendAmount {
-    if (currency != 'AED') return 0;
-    if (refund) return -amount;
-    final mine = amount - othersShare;
+    final home = homeAmount;
+    if (home == null) return 0;
+    if (refund) return -home;
+    // The others' share in the home currency, in proportion to the payment.
+    final others = currency == homeCurrency
+        ? othersShare
+        : (amount == 0 ? 0.0 : othersShare * home / amount);
+    final mine = home - others;
     return mine < 0 ? 0 : mine;
   }
 
@@ -340,7 +400,9 @@ class Transaction {
     bool? edited,
     bool? categoryByYou,
 
-    /// Drops [foreign] and makes the payment AED (its amount was typed in AED).
+    /// Drops [foreign] and makes the payment one in the home currency: its
+    /// new amount was typed in the home currency (the edit sheet saves it
+    /// so, #580). For AED home that is AED, as before (#635).
     bool clearForeign = false,
   }) => Transaction(
     id: id,
@@ -363,13 +425,28 @@ class Transaction {
     note: clearNote ? null : (note ?? this.note),
     learned: learned,
     transferKind: clearTransfer ? null : transferKind,
-    currency: clearForeign ? 'AED' : currency,
-    othersShare: othersShare,
+    currency: clearForeign ? homeCurrency : currency,
+    // Moved to the home currency: the others keep the same part of it.
+    othersShare:
+        clearForeign &&
+            currency != homeCurrency &&
+            amount != null &&
+            this.amount != 0
+        ? othersShare * amount / this.amount
+        : othersShare,
     foreign: clearForeign ? null : foreign,
     refund: refund,
     sources: sources,
     edited: edited ?? this.edited,
     categoryByYou: categoryByYou ?? this.categoryByYou,
+    homeCurrency: homeCurrency,
+    // A new amount moves the converted figure in proportion. A payment now
+    // in the home currency needs none ([homeAmount] is its amount).
+    homeValue: clearForeign
+        ? null
+        : homeValue == null || amount == null || this.amount == 0
+        ? homeValue
+        : homeValue! * amount / this.amount,
   );
 }
 
@@ -796,8 +873,9 @@ class Asset {
   final String name;
   final AssetKind kind;
 
-  /// The amount as held, when it is not AED ([value] is then that amount
-  /// converted at the cached rate). Null for AED holdings.
+  /// The amount as held and its currency ([value] is that amount in the
+  /// home currency, converted at the cached rate when the two differ). Null
+  /// for AED holdings while the home currency is AED.
   final int? originalMinor;
   final String? originalCurrency;
 
@@ -810,7 +888,8 @@ class Asset {
   /// the like are managed elsewhere.
   final bool editable;
 
-  /// Positive number; liabilities are subtracted by [AssetKind.liability].
+  /// Positive number in the home currency (#582); liabilities are subtracted
+  /// by [AssetKind.liability].
   final double value;
   final String note;
   bool get isLiability => kind == AssetKind.liability;
@@ -826,8 +905,19 @@ class NetWorth {
     this.updatedAt,
     this.prices = const [],
     this.pricesLive = true,
+    this.currency = 'AED',
+    this.pastConverted = false,
   });
+
+  /// In [currency], the home currency (#582), like [series] and [changeAed].
   final double total;
+
+  /// The home currency code the figures are in.
+  final String currency;
+
+  /// True when some past value was saved in another home currency and is
+  /// shown converted at today's rate.
+  final bool pastConverted;
 
   /// False when the prices are cached or the bundled demo values (offline).
   final bool pricesLive;
@@ -947,10 +1037,22 @@ class SplitExpense {
     required this.date,
     this.shares,
     this.transactionId,
+    this.originalAmount,
+    this.originalCurrency,
   });
   final String id;
   final String title;
   final String paidBy;
+
+  /// What was paid when it was paid in another currency than the group's
+  /// (#632). [amount] is that converted to the group's currency at the
+  /// payment's own rate; both are shown. Null for an expense in the group's
+  /// currency.
+  final double? originalAmount;
+  final String? originalCurrency;
+
+  /// It was paid in another currency and converted (see [originalAmount]).
+  bool get converted => originalAmount != null && originalCurrency != null;
 
   /// The payment in your own transactions this split was started from (you
   /// paid). Null when typed in by hand, or when someone else paid: then your
@@ -1006,10 +1108,16 @@ class SplitGroup {
     required this.expenses,
     this.settlements = const [],
     this.kind = SplitGroupKind.group,
+    this.currency = 'AED',
   });
   final String id;
   final String name;
   final String emoji;
+
+  /// The currency every amount in the group is in (#632): its expenses,
+  /// balances, settle-up and total. AED or INR; picked when it is made
+  /// (the home currency to start with). Groups from before are AED.
+  final String currency;
 
   /// A group you made, or `direct`: splits with one or more people that
   /// belong to no group. Direct ones show under People, never under Groups.
@@ -1053,6 +1161,7 @@ class SplitGroup {
     expenses: expenses ?? this.expenses,
     settlements: settlements ?? this.settlements,
     kind: kind,
+    currency: currency,
   );
 
   double get total => expenses.fold(0, (a, e) => a + e.amount);
@@ -1082,11 +1191,16 @@ class BankAccount {
     this.monthOut = 0,
     this.matchLabels = const [],
     this.updatedAt,
+    this.currency = 'AED',
   });
   final String id;
   final String bank;
   final String name;
   final BankAccountKind kind;
+
+  /// The account's own currency (#632): [balance], [monthIn] and [monthOut]
+  /// are in it. AED or INR; accounts from before are AED.
+  final String currency;
   final String? last4;
   final double balance;
   final List<Color> gradient;

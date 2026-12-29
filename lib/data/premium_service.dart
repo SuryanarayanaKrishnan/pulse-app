@@ -39,6 +39,11 @@ abstract final class PremiumKeys {
 
   /// What the fund sets aside for this policy each month, AED fils.
   static const fundMonthly = 'premiumFundMonthlyMinor';
+
+  /// Linked payments still to be filed under the fund: written together
+  /// with the link, cleared once the payment is moved, so a kill in between
+  /// is put right later ([PremiumService.repairFunds], #604).
+  static const fundPending = 'premiumFundPendingTxIds';
 }
 
 /// The one budget category all premium sinking funds share, so the pickers
@@ -159,6 +164,17 @@ class PremiumService {
     Map<String, Object?> changes,
   ) => store.savePolicy(p.copyWith(details: {...p.details, ...changes}));
 
+  /// [txId] taken off [p]'s list of payments still to file under the fund.
+  Map<String, Object?> _withoutPending(InsurancePolicy p, String txId) =>
+      p.details.containsKey(PremiumKeys.fundPending)
+      ? {
+          PremiumKeys.fundPending: [
+            for (final id in _ids(p.details[PremiumKeys.fundPending]))
+              if (id != txId) id,
+          ],
+        }
+      : const {};
+
   /// Payment ids linked to any policy, so one payment never pays two.
   Set<String> _allLinked(List<InsurancePolicy> list) => {
     for (final p in list) ...linkedPremiumIds(p),
@@ -189,9 +205,18 @@ class PremiumService {
   /// person already confirmed once are linked first.
   Future<PremiumState?> state(String policyId) async {
     await autoLink(policyId: policyId);
-    final all = await store.policies();
-    final p = all.where((x) => x.id == policyId).firstOrNull;
+    var all = await store.policies();
+    var p = all.where((x) => x.id == policyId).firstOrNull;
     if (p == null) return null;
+    // A premium a kill left outside the fund it was saved in (#604). Read
+    // from the policy itself, so a card with nothing pending costs nothing.
+    final pending = _ids(p.details[PremiumKeys.fundPending]);
+    if (_flag(p.details[PremiumKeys.fund]) && pending.isNotEmpty) {
+      await _fileInFund(p.id, pending);
+      all = await store.policies();
+      p = all.where((x) => x.id == policyId).firstOrNull;
+      if (p == null) return null;
+    }
     final txs = await repository.transactions();
     final ids = linkedPremiumIds(p).toSet();
     final linked = [
@@ -243,32 +268,50 @@ class PremiumService {
   /// Links [txId] to [policyId] as its premium (the person said yes). The
   /// policy then links later sure matches by itself. A payment already
   /// linked to another policy is moved, never shared.
+  ///
+  /// Moving a payment writes both policies in one transaction (#602), so a
+  /// kill in between never leaves it linked to neither. Filing it under the
+  /// premiums fund comes after; a kill before that is put right the next
+  /// time the policy's card opens ([repairFunds], #604).
   Future<InsurancePolicy?> confirmLink(String policyId, String txId) async {
     final all = await store.policies();
     final p = all.where((x) => x.id == policyId).firstOrNull;
     if (p == null) return null;
-    for (final other in all) {
-      if (other.id == p.id || !linkedPremiumIds(other).contains(txId)) {
-        continue;
+    final others = [
+      for (final o in all)
+        if (o.id != p.id && linkedPremiumIds(o).contains(txId)) o,
+    ];
+    final fundOn = _flag(p.details[PremiumKeys.fund]);
+    Future<InsurancePolicy> write() async {
+      for (final other in others) {
+        await _save(other, {
+          PremiumKeys.txIds: [
+            for (final id in linkedPremiumIds(other))
+              if (id != txId) id,
+          ],
+          ..._withoutPending(other, txId),
+        });
       }
-      await _save(other, {
-        PremiumKeys.txIds: [
-          for (final id in linkedPremiumIds(other))
+      return _save(p, {
+        PremiumKeys.txIds: {...linkedPremiumIds(p), txId}.toList(),
+        PremiumKeys.autoLink: true,
+        PremiumKeys.ignored: [
+          for (final id in _ids(p.details[PremiumKeys.ignored]))
             if (id != txId) id,
         ],
+        if (fundOn)
+          PremiumKeys.fundPending: {
+            ..._ids(p.details[PremiumKeys.fundPending]),
+            txId,
+          }.toList(),
       });
     }
-    final saved = await _save(p, {
-      PremiumKeys.txIds: {...linkedPremiumIds(p), txId}.toList(),
-      PremiumKeys.autoLink: true,
-      PremiumKeys.ignored: [
-        for (final id in _ids(p.details[PremiumKeys.ignored]))
-          if (id != txId) id,
-      ],
-    });
-    if (_flag(saved.details[PremiumKeys.fund])) {
-      await _moveIntoFund([txId], since: null);
-    }
+
+    // One write is atomic by itself; a move touches two policies.
+    final saved = others.isEmpty
+        ? await write()
+        : await store.transaction(write);
+    if (fundOn) await _fileInFund(saved.id, [txId]);
     return saved;
   }
 
@@ -293,6 +336,7 @@ class PremiumService {
         for (final id in linkedPremiumIds(p))
           if (id != txId) id,
       ],
+      ..._withoutPending(p, txId),
     });
   }
 
@@ -327,12 +371,16 @@ class PremiumService {
         picked.add(c.debit.id);
       }
       if (picked.isEmpty) continue;
+      final fundOn = _flag(p.details[PremiumKeys.fund]);
       final saved = await _save(p, {
         PremiumKeys.txIds: {...linkedPremiumIds(p), ...picked}.toList(),
+        if (fundOn)
+          PremiumKeys.fundPending: {
+            ..._ids(p.details[PremiumKeys.fundPending]),
+            ...picked,
+          }.toList(),
       });
-      if (_flag(saved.details[PremiumKeys.fund])) {
-        await _moveIntoFund(picked, since: null);
-      }
+      if (fundOn) await _fileInFund(saved.id, picked);
       n += picked.length;
       all = await store.policies();
     }
@@ -370,20 +418,25 @@ class PremiumService {
       );
     }
     final cat = await _fundCategory();
+    final key = await budget.currentKey();
     if (_flag(p.details[PremiumKeys.fund])) {
+      // Already marked: set the fund up again in case the first try was cut
+      // off after the mark (#603). Doing it twice changes nothing.
+      await _repairFund(p, cat.id);
       return PremiumFundResult(
         categoryId: cat.id,
         monthlyMinor: share,
         created: false,
       );
     }
+    final toMove = await _fromMonth(linkedPremiumIds(p), key);
     final saved = await _save(p, {
       PremiumKeys.fund: true,
       PremiumKeys.fundMonthly: share,
+      PremiumKeys.fundPending: toMove,
     });
-    final key = await budget.currentKey();
     await _syncFund(cat.id, key);
-    await _moveIntoFund(linkedPremiumIds(saved), since: key);
+    await _fileInFund(saved.id, toMove);
     return PremiumFundResult(
       categoryId: cat.id,
       monthlyMinor: share,
@@ -391,11 +444,86 @@ class PremiumService {
     );
   }
 
+  /// Puts right what a kill can leave behind for policies saved for monthly
+  /// (or just [policyId]): the fund's budget not set to every saved share
+  /// (#603), and linked premiums still waiting to be filed under the fund
+  /// (#604). Runs on app start; safe to call often: when nothing is off it
+  /// writes nothing, and a payment the person moved out of the fund by hand
+  /// stays where it is.
+  Future<void> repairFunds({String? policyId}) async {
+    final saving = [
+      for (final p in await store.policies())
+        if ((policyId == null || p.id == policyId) &&
+            _flag(p.details[PremiumKeys.fund]))
+          p,
+    ];
+    if (saving.isEmpty) return;
+    final cat = await _fundCategory();
+    for (final p in saving) {
+      await _repairFund(p, cat.id);
+    }
+  }
+
+  Future<void> _repairFund(InsurancePolicy p, String categoryId) async {
+    var monthly = 0;
+    for (final x in await store.policies()) {
+      if (!_flag(x.details[PremiumKeys.fund])) continue;
+      final v = x.details[PremiumKeys.fundMonthly];
+      if (v is num) monthly += v.toInt();
+    }
+    final plan = (await budget.store.categories())
+        .where((c) => c.id == categoryId)
+        .firstOrNull;
+    if (plan == null ||
+        plan.cycleCostMinor != monthly * 12 ||
+        plan.cycleMonths != 12 ||
+        plan.group != BudgetGroup.nonMonthly) {
+      await _syncFund(categoryId, await budget.currentKey());
+    }
+    final pending = _ids(p.details[PremiumKeys.fundPending]);
+    if (pending.isNotEmpty) await _fileInFund(p.id, pending);
+  }
+
+  /// Moves [txIds] into the fund, then clears them from the policy's
+  /// pending list.
+  Future<void> _fileInFund(String policyId, List<String> txIds) async {
+    await _moveIntoFund(txIds, since: null);
+    final p = await _policy(policyId);
+    if (p == null) return;
+    final was = _ids(p.details[PremiumKeys.fundPending]);
+    final left = [
+      for (final id in was)
+        if (!txIds.contains(id)) id,
+    ];
+    if (left.length != was.length) {
+      await _save(p, {PremiumKeys.fundPending: left});
+    }
+  }
+
+  /// The ones of [txIds] still on the ledger and dated in budget month
+  /// [since] or later.
+  Future<List<String>> _fromMonth(List<String> txIds, String since) async {
+    if (txIds.isEmpty) return const [];
+    final ids = txIds.toSet();
+    final pd = await budget.currentPayday();
+    return [
+      for (final t in await repository.transactions())
+        if (ids.contains(t.id) &&
+            cycleKeyFor(toDubaiDate(t.date), pd).compareTo(since) >= 0)
+          t.id,
+    ];
+  }
+
   /// Stops saving for [policyId]; the fund keeps what it already holds.
   Future<void> stopSaving(String policyId) async {
     final p = await _policy(policyId);
     if (p == null || !_flag(p.details[PremiumKeys.fund])) return;
-    await _save(p, {PremiumKeys.fund: false, PremiumKeys.fundMonthly: 0});
+    await _save(p, {
+      PremiumKeys.fund: false,
+      PremiumKeys.fundMonthly: 0,
+      if (p.details.containsKey(PremiumKeys.fundPending))
+        PremiumKeys.fundPending: const <String>[],
+    });
     final cat = await _existingFundCategory();
     if (cat != null) await _syncFund(cat.id, await budget.currentKey());
   }

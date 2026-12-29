@@ -110,7 +110,59 @@ class _ClaimSheetState extends ConsumerState<ClaimSheet> {
   late bool _more = (_old?.notes ?? '').isNotEmpty;
   bool _busy = false;
 
-  bool get _valid => (parseMinor(_claimed.text) ?? 0) > 0;
+  /// Why the amount claimed can't be saved, or null. Shown only once
+  /// something is typed, so an empty new form shows no error.
+  String? get _claimedError {
+    final t = _claimed.text.trim();
+    if (t.isEmpty) return null;
+    final v = parseMinor(t);
+    if (v == null) return moneyTooBigError(t) ?? 'Enter an amount, like 1,500';
+    return v > 0 ? null : 'Enter an amount above zero';
+  }
+
+  /// Approved can't be more than claimed (#614).
+  String? get _approvedError {
+    if (!_showApproved) return null;
+    final t = _approved.text.trim();
+    if (t.isEmpty) return null;
+    final v = parseMinor(t);
+    if (v == null) {
+      return moneyTooBigError(t) ?? 'Enter an amount of zero or more';
+    }
+    final claimed = parseMinor(_claimed.text);
+    if (claimed != null && v > claimed) {
+      return 'This is more than the amount claimed';
+    }
+    return null;
+  }
+
+  /// Paid back can't be more than approved, or than claimed when nothing
+  /// approved is entered (#614).
+  String? get _paidError {
+    if (_status != ClaimStatus.paid) return null;
+    final t = _paid.text.trim();
+    if (t.isEmpty) return null;
+    final v = parseMinor(t);
+    if (v == null) {
+      return moneyTooBigError(t) ?? 'Enter an amount of zero or more';
+    }
+    final approved = _approved.text.trim().isEmpty
+        ? null
+        : parseMinor(_approved.text);
+    if (approved != null && v > approved) {
+      return 'This is more than the amount approved';
+    }
+    final claimed = parseMinor(_claimed.text);
+    if (approved == null && claimed != null && v > claimed) {
+      return 'This is more than the amount claimed';
+    }
+    return null;
+  }
+
+  bool get _valid =>
+      (parseMinor(_claimed.text) ?? 0) > 0 &&
+      _approvedError == null &&
+      _paidError == null;
   bool get _showApproved =>
       _status == ClaimStatus.approved || _status == ClaimStatus.paid;
 
@@ -185,6 +237,7 @@ class _ClaimSheetState extends ConsumerState<ClaimSheet> {
     TextEditingController c,
     String hint, {
     String? helper,
+    String? error,
   }) => TextField(
     key: Key(key),
     controller: c,
@@ -193,6 +246,8 @@ class _ClaimSheetState extends ConsumerState<ClaimSheet> {
       hintText: hint,
       helperText: helper,
       helperMaxLines: 2,
+      errorText: error,
+      errorMaxLines: 2,
       prefixText: '$_cur ',
     ),
     onChanged: (_) => setState(() {}),
@@ -215,7 +270,12 @@ class _ClaimSheetState extends ConsumerState<ClaimSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _amountField('claim-amount', _claimed, 'Amount claimed'),
+          _amountField(
+            'claim-amount',
+            _claimed,
+            'Amount claimed',
+            error: _claimedError,
+          ),
           const FieldLabel('Date of the claim'),
           PrimaryButton(
             key: const Key('claim-date'),
@@ -265,11 +325,17 @@ class _ClaimSheetState extends ConsumerState<ClaimSheet> {
               'Amount approved (optional)',
               helper:
                   'What the insurer agreed to pay. Counts toward the limit.',
+              error: _approvedError,
             ),
           ],
           if (_status == ClaimStatus.paid) ...[
             const SizedBox(height: Space.md),
-            _amountField('claim-paid', _paid, 'Paid back to you (optional)'),
+            _amountField(
+              'claim-paid',
+              _paid,
+              'Paid back to you (optional)',
+              error: _paidError,
+            ),
           ],
           if (_showApproved) ..._payback(context),
           const SizedBox(height: Space.md),
@@ -343,7 +409,7 @@ class _ClaimSheetState extends ConsumerState<ClaimSheet> {
       leading: IconWell(Icons.south_west_rounded, size: 36, color: c.positive),
       title: t.merchant,
       subtitle:
-          '${policyMoney(t.currency, (t.amount * 100).round())} · ${formatDate(toDubaiDate(t.date))}',
+          '${policyMoney(t.shownCurrency, (t.shownAmount * 100).round())} · ${formatDate(toDubaiDate(t.date))}',
       stackTrailingOnLargeText: true,
       trailing: trailing,
     );

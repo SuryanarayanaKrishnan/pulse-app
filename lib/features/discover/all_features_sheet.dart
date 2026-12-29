@@ -13,6 +13,7 @@ import '../coach/coach.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 import '../transactions/tx_detail_sheet.dart';
 import '../wallet/add_sheets.dart' show AddCardSheet;
+import 'claims_entry.dart';
 import 'feature_catalog.dart';
 
 /// Search: one field for every screen and setting, plus your cards and your
@@ -73,6 +74,8 @@ class _AllFeaturesSheetState extends ConsumerState<AllFeaturesSheet> {
       case FeatureAction.quickAdd:
         if (demoTakesOver(root, DemoAction.addPayment)) return;
         showPulseSheet<void>(root, builder: (_) => const AddManualTxSheet());
+      case FeatureAction.insuranceClaims:
+        openClaimsEntry(root);
       case FeatureAction.scanCard:
         if (demoTakesOver(root, DemoAction.cards)) return;
         showPulseSheet<void>(

@@ -20,9 +20,10 @@ import '../assistant/assistant_sheet.dart' show showAssistant;
 import '../cards/card_widgets.dart' show showWhichCard;
 import '../demo/demo_mode.dart';
 import '../goals/contribution_sheet.dart';
-import '../goals/goal_widgets.dart' show aedMinor;
+import '../goals/goal_widgets.dart' show homeMinor;
 import '../transactions/tx_detail_sheet.dart';
 import '../transactions/tx_tile.dart';
+import '../../data/home_currency_providers.dart';
 
 /// The rounded "pocket" Home's hero card sits in: the forest card on top,
 /// and under it, on the light card surface, the small print that belongs
@@ -295,13 +296,19 @@ class NextUpItem {
     required this.title,
     required this.subtitle,
     this.amount,
+    this.currency = 'AED',
   });
   final CalDate on;
   final NextUpKind kind;
   final String title, subtitle;
 
-  /// AED; null when Pulse does not know it (payday with no salary typed in).
+  /// In [currency]; null when Pulse does not know it (payday with no salary
+  /// typed in).
   final double? amount;
+
+  /// A card bill is in the card's billing currency (#581); a renewal and
+  /// payday are in the home currency (#583).
+  final String currency;
 }
 
 /// Card bills, subscription renewals and payday in date order, soonest
@@ -318,6 +325,7 @@ List<NextUpItem> nextUpItems({
   double? salary,
   int limit = 3,
   int horizonDays = 45,
+  String home = 'AED',
 }) {
   final out = <NextUpItem>[];
   final byDay = <CalDate, List<CreditCard>>{};
@@ -352,6 +360,7 @@ List<NextUpItem> nextUpItems({
         title: s.merchant,
         subtitle: 'Renews · ${s.cadence}',
         amount: s.amountMinor / 100,
+        currency: home,
       ),
     );
   }
@@ -365,6 +374,7 @@ List<NextUpItem> nextUpItems({
           title: 'Payday',
           subtitle: 'Salary',
           amount: salary,
+          currency: home,
         ),
       );
     }
@@ -400,6 +410,7 @@ class NextUpCard extends ConsumerWidget {
       today: today,
       payday: v?.nextPayday == null ? null : toDubaiDate(v!.nextPayday!),
       salary: salary == null ? null : salary.amountMinor / 100,
+      home: ref.watch(homeCurrencyProvider).code,
     );
     if (items.isEmpty) return const SizedBox.shrink();
     return Column(
@@ -549,7 +560,7 @@ class _NextUpRow extends StatelessWidget {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        '${payday ? '+' : ''}${Money.aed(amount, decimals: false)}',
+                        '${payday ? '+' : ''}${Money.fmt(amount, item.currency, decimals: false)}',
                         maxLines: 1,
                         style:
                             PulseTheme.amount(
@@ -684,6 +695,7 @@ class GoalStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final list = ref.watch(goalsProvider).value;
     final active = [
@@ -695,10 +707,10 @@ class GoalStrip extends ConsumerWidget {
     final g = behind?.$1 ?? active.first;
     final gap = behind?.$2;
     final line = gap != null
-        ? '${aedMinor(gap)} to catch up'
+        ? '${homeMinor(gap, ccy)} to catch up'
         : g.isPaydown
-        ? '${aedMinor(g.state.currentMinor)} left to pay'
-        : '${aedMinor(g.state.currentMinor)} of ${aedMinor(g.record.targetMinor)}';
+        ? '${homeMinor(g.state.currentMinor, ccy)} left to pay'
+        : '${homeMinor(g.state.currentMinor, ccy)} of ${homeMinor(g.record.targetMinor, ccy)}';
     return Padding(
       padding: const EdgeInsets.only(top: Space.lg + Space.xs),
       child: _WhiteCard(

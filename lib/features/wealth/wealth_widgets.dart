@@ -20,10 +20,24 @@ double? parseNumber(String s) {
   return Money.parseTyped(s, allowZero: true);
 }
 
-/// AED text to fils, or null when empty/invalid.
+/// The largest amount a money field takes, in major units (one trillion).
+/// Far above any real holding, and far inside what the app can store and
+/// add up without overflowing (#611).
+const maxMoneyMajor = 1000000000000.0;
+
+/// AED text to fils, or null when empty, invalid or above [maxMoneyMajor]
+/// (a 20 digit amount used to round to int64 max and save as that).
 int? parseMinor(String s) {
   final v = parseNumber(s);
-  return v == null ? null : (v * 100).round();
+  if (v == null || v > maxMoneyMajor) return null;
+  return (v * 100).round();
+}
+
+/// A plain message for a money field whose text is too big to store, else
+/// null. Sheets show it as the field's error so the refusal is not silent.
+String? moneyTooBigError(String s) {
+  final v = parseNumber(s);
+  return v != null && v > maxMoneyMajor ? 'That amount is too big' : null;
 }
 
 String formatDate(CalDate d) {
@@ -48,20 +62,36 @@ String formatDate(CalDate d) {
 String pctText(double p) =>
     '${p >= 0 ? '+' : '−'}${p.abs().toStringAsFixed(1)}%';
 
+/// Opens a date picker. Without [future] it is for a date that has already
+/// happened (a purchase, a claim, a start date), so it ends today (#612);
+/// with [future] it runs from last year to 30 years ahead. [lastDate]
+/// overrides the end, for a past date that may also be a little ahead.
 Future<CalDate?> pickDate(
   BuildContext context, {
   CalDate? initial,
   bool future = false,
+  CalDate? lastDate,
 }) async {
   final now = AppClock.now();
-  final init = initial == null
-      ? now
+  final today = DateTime(now.year, now.month, now.day);
+  final first = DateTime(future ? now.year - 1 : 1990);
+  final last = lastDate != null
+      ? DateTime(lastDate.year, lastDate.month, lastDate.day)
+      : future
+      ? DateTime(now.year + 30)
+      : today;
+  var init = initial == null
+      ? (today.isAfter(last) ? last : today)
       : DateTime(initial.year, initial.month, initial.day);
+  // A saved date outside the range (say a purchase saved in the future
+  // before this limit) must not crash the picker: start at the nearest end.
+  if (init.isAfter(last)) init = last;
+  if (init.isBefore(first)) init = first;
   final d = await showDatePicker(
     context: context,
     initialDate: init,
-    firstDate: DateTime(future ? now.year - 1 : 1990),
-    lastDate: DateTime(future ? now.year + 30 : now.year + 1),
+    firstDate: first,
+    lastDate: last,
   );
   return d == null ? null : CalDate(d.year, d.month, d.day);
 }

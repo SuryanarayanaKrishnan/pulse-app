@@ -11,6 +11,7 @@ import '../../core/engine/review.dart';
 import '../../core/utils/app_clock.dart';
 import '../../core/router/router.dart';
 import '../../core/utils/money.dart';
+import '../../core/utils/text_scale.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
@@ -67,26 +68,49 @@ class ReviewTile extends ConsumerWidget {
                   // Two texts, one line: the state reads first and exactly,
                   // the streak is the quiet reward after it. The streak
                   // truncates first at large text, never the state.
-                  child: Row(
-                    children: [
-                      Text(
-                        'Nothing to review',
-                        style: context.tt.bodyMedium?.copyWith(
-                          color: c.textSecondary,
+                  // At large text on a narrow phone the state gets its own
+                  // line (it used to overflow the row, #620); the streak
+                  // follows under it.
+                  child: context.largeText
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Nothing to review',
+                              style: context.tt.bodyMedium?.copyWith(
+                                color: c.textSecondary,
+                              ),
+                            ),
+                            Text(
+                              streak ?? 'All caught up',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.tt.bodyMedium?.copyWith(
+                                color: c.textSecondary,
+                              ),
+                            ),
+                          ],
+                        )
+                      : Row(
+                          children: [
+                            Text(
+                              'Nothing to review',
+                              style: context.tt.bodyMedium?.copyWith(
+                                color: c.textSecondary,
+                              ),
+                            ),
+                            Flexible(
+                              child: Text(
+                                ' · ${streak ?? 'All caught up'}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.tt.bodyMedium?.copyWith(
+                                  color: c.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      Flexible(
-                        child: Text(
-                          ' · ${streak ?? 'All caught up'}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.tt.bodyMedium?.copyWith(
-                            color: c.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
                 Icon(
                   Icons.chevron_right_rounded,

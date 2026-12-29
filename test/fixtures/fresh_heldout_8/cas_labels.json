@@ -1,0 +1,258 @@
+{
+ "meta": {
+  "generator": "tool/gen_fresh_heldout_8.py",
+  "seed": 80261223,
+  "note": "Eighth fresh held-out batch. Frozen before the first run. Do not tune the readers against it. Multi-policy mails (tag multi_policy) are labelled with the first policy only."
+ },
+ "samples": [
+  {
+   "id": "cas8_01_nsdl_standard",
+   "depository": "nsdl",
+   "statement_date": "2026-11-30",
+   "equities": 3,
+   "funds": 2,
+   "tags": [
+    "nsdl",
+    "section_tables",
+    "sgb_section",
+    "gilt_fund_skipped"
+   ],
+   "file": "cas/cas8_01_nsdl_standard.txt",
+   "holdings": [
+    {
+     "isin": "INE441F07H82",
+     "security": "corporateBond",
+     "units": 60,
+     "value_minor": 6074700,
+     "coupon_bps": 915,
+     "face_value_minor": 100000,
+     "matures_on": "2029-04-22"
+    },
+    {
+     "isin": "INE577A08R80",
+     "security": "corporateBond",
+     "units": 40,
+     "value_minor": 3994800,
+     "coupon_bps": 875,
+     "face_value_minor": 100000,
+     "matures_on": "2028-01-09"
+    },
+    {
+     "isin": "IN0020236868",
+     "security": "government",
+     "units": 300,
+     "value_minor": 3051600,
+     "coupon_bps": 718,
+     "face_value_minor": 10000,
+     "matures_on": "2033-08-14"
+    },
+    {
+     "isin": "IN0020236900",
+     "security": "goldBond",
+     "units": 15,
+     "value_minor": 18646500,
+     "coupon_bps": 250,
+     "matures_on": "2031-12-26"
+    }
+   ]
+  },
+  {
+   "id": "cas8_02_cdsl_encoded_names",
+   "depository": "cdsl",
+   "statement_date": "2026-11-30",
+   "equities": 4,
+   "funds": 1,
+   "tags": [
+    "cdsl",
+    "encoded_names",
+    "tbill",
+    "face_value_in_words",
+    "sgb_month_year",
+    "etf_skipped"
+   ],
+   "file": "cas/cas8_02_cdsl_encoded_names.txt",
+   "holdings": [
+    {
+     "isin": "INE642U07GD7",
+     "security": "corporateBond",
+     "units": 80,
+     "value_minor": 8122400,
+     "coupon_bps": 925,
+     "face_value_minor": 100000,
+     "matures_on": "2029-04-22"
+    },
+    {
+     "isin": "INE229G08ZR0",
+     "security": "corporateBond",
+     "units": 3,
+     "value_minor": 30283500,
+     "coupon_bps": 810,
+     "face_value_minor": 10000000,
+     "matures_on": "2031-03-15"
+    },
+    {
+     "isin": "IN0020245968",
+     "security": "government",
+     "units": 200,
+     "value_minor": 2037000,
+     "coupon_bps": 710,
+     "maturity_year": 2034
+    },
+    {
+     "isin": "IN002026Z581",
+     "security": "government",
+     "units": 500,
+     "value_minor": 4902500,
+     "matures_on": "2027-06-18"
+    },
+    {
+     "isin": "IN0020229103",
+     "security": "goldBond",
+     "units": 10,
+     "value_minor": 12510000,
+     "coupon_bps": 250,
+     "maturity_year": 2032
+    }
+   ]
+  },
+  {
+   "id": "cas8_03_nsdl_equity_only",
+   "depository": "nsdl",
+   "statement_date": "2026-10-31",
+   "equities": 6,
+   "funds": 3,
+   "tags": [
+    "nsdl",
+    "equity_only",
+    "pipe_columns",
+    "bond_and_treasury_funds_skipped"
+   ],
+   "file": "cas/cas8_03_nsdl_equity_only.txt",
+   "holdings": []
+  },
+  {
+   "id": "cas8_04_cdsl_debt_named_equities",
+   "depository": "cdsl",
+   "statement_date": "2026-11-30",
+   "equities": 6,
+   "funds": 2,
+   "tags": [
+    "cdsl",
+    "debt_sounding_equity_names",
+    "bond_and_gilt_etfs",
+    "sdl",
+    "tax_free_bond",
+    "pipe_rows"
+   ],
+   "file": "cas/cas8_04_cdsl_debt_named_equities.txt",
+   "holdings": [
+    {
+     "isin": "IN2920244323",
+     "security": "government",
+     "units": 400,
+     "value_minor": 4086000,
+     "coupon_bps": 742,
+     "maturity_year": 2036
+    },
+    {
+     "isin": "INE450J07S34",
+     "security": "corporateBond",
+     "units": 50,
+     "value_minor": 5311500,
+     "coupon_bps": 728,
+     "face_value_minor": 100000,
+     "matures_on": "2030-12-21"
+    }
+   ]
+  },
+  {
+   "id": "cas8_05_nsdl_two_accounts_vertical",
+   "depository": "nsdl",
+   "statement_date": "2026-11-30",
+   "equities": 2,
+   "funds": 0,
+   "tags": [
+    "nsdl",
+    "two_demat_accounts",
+    "vertical_key_value",
+    "perpetual",
+    "call_date",
+    "long_date_words"
+   ],
+   "file": "cas/cas8_05_nsdl_two_accounts_vertical.txt",
+   "holdings": [
+    {
+     "isin": "INE497D08KQ4",
+     "security": "corporateBond",
+     "units": 1,
+     "value_minor": 1009850000,
+     "coupon_bps": 755,
+     "face_value_minor": 1000000000,
+     "perpetual": true
+    },
+    {
+     "isin": "IN0020232974",
+     "security": "government",
+     "units": 250,
+     "value_minor": 2560250,
+     "coupon_bps": 726,
+     "face_value_minor": 10000,
+     "matures_on": "2033-08-22"
+    },
+    {
+     "isin": "INE307O07LE8",
+     "security": "corporateBond",
+     "units": 2,
+     "value_minor": 20260000,
+     "coupon_bps": 840,
+     "face_value_minor": 10000000,
+     "matures_on": "2030-09-30"
+    }
+   ]
+  },
+  {
+   "id": "cas8_06_cdsl_pledge_and_transactions",
+   "depository": "cdsl",
+   "statement_date": "2026-10-31",
+   "equities": 3,
+   "funds": 0,
+   "tags": [
+    "cdsl",
+    "transactions_first",
+    "pledged_balance",
+    "new_allotment",
+    "redeemed_sgb_nil_balance",
+    "all_caps"
+   ],
+   "file": "cas/cas8_06_cdsl_pledge_and_transactions.txt",
+   "holdings": [
+    {
+     "isin": "INE038Q07F31",
+     "security": "corporateBond",
+     "units": 150,
+     "value_minor": 15126000,
+     "coupon_bps": 980,
+     "face_value_minor": 100000,
+     "matures_on": "2028-10-05"
+    },
+    {
+     "isin": "INE261W070P1",
+     "security": "corporateBond",
+     "units": 25,
+     "value_minor": 2500000,
+     "coupon_bps": 800,
+     "face_value_minor": 100000,
+     "matures_on": "2029-10-12"
+    },
+    {
+     "isin": "IN0020215433",
+     "security": "goldBond",
+     "units": 8,
+     "value_minor": 9908000,
+     "coupon_bps": 250,
+     "maturity_year": 2029
+    }
+   ]
+  }
+ ]
+}

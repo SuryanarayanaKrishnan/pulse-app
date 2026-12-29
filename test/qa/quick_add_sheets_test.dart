@@ -20,6 +20,7 @@ class _Spy extends MockPulseRepository {
     DateTime? date,
     String? note,
     String? accountId,
+    String? currency,
   }) {
     calls.add(
       'tx $merchant $amount ${category.id}'
@@ -32,6 +33,7 @@ class _Spy extends MockPulseRepository {
       date: date,
       note: note,
       accountId: accountId,
+      currency: currency,
     );
   }
 
@@ -53,6 +55,7 @@ class _Spy extends MockPulseRepository {
     required BankAccountKind kind,
     String? last4,
     double balance = 0,
+    String currency = 'AED',
   }) async {
     calls.add('account $bank $name ${kind.name} $balance');
     return (await bankAccounts()).first;

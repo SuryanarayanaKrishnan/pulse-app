@@ -1,3 +1,4 @@
+import '../tour/wealth_intro.dart';
 import '../wealth/wealth_icons.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +20,7 @@ import '../../data/why_number.dart';
 import '../why/why_sheet.dart';
 import '../../data/wealth_service.dart' show FundView;
 import '../../data/providers.dart';
+import '../../data/home_currency_providers.dart';
 import '../../core/household/household_engine.dart' show NwScope;
 import '../../household/household_providers.dart';
 import '../goals/goals_screen.dart' show GoalsSection;
@@ -67,25 +69,38 @@ String ago(DateTime t, {DateTime? now}) {
 }
 
 /// Own/owe consequence under the net-worth hero, from the same asset list
-/// the tiles use. Null when there is nothing to explain yet.
-String? wealthOwnOweLine(List<Asset> list) {
+/// the tiles use, in [currency] (the home currency the values are in).
+/// Null when there is nothing to explain yet.
+String? wealthOwnOweLine(List<Asset> list, {String currency = 'AED'}) {
   if (list.isEmpty) return null;
   var own = 0.0, owe = 0.0;
+  var ownApprox = false, oweApprox = false;
   for (final a in list) {
     if (a.isLiability) {
       owe += a.value;
+      oweApprox |= a.fxApprox;
     } else {
       own += a.value;
+      ownApprox |= a.fxApprox;
     }
   }
   if (own <= 0 && owe <= 0) return null;
+  // A total that includes an amount converted at a rate that is not live
+  // says "about" (#607).
+  String m(double v, bool approx) =>
+      '${approx ? 'about ' : ''}${Money.fmt(v, currency, compact: true)}';
   final base =
-      'You own ${Money.aedCompact(own)} · You owe ${Money.aedCompact(owe)}';
+      'You own ${m(own, ownApprox)} · You owe ${m(owe, oweApprox && owe > 0)}';
   if (owe > 0 && own > 0) {
     return '$base · debt is ${(owe / own * 100).round()}% of what you own';
   }
   return owe <= 0 ? '$base · nothing owed' : base;
 }
+
+/// True when some holding in [list] was converted at a rate that is not
+/// live (bundled, stale or saved days ago), so a total over it is about.
+bool wealthTotalApprox(List<Asset>? list) =>
+    list?.any((a) => a.fxApprox) ?? false;
 
 class WealthScreen extends ConsumerWidget {
   const WealthScreen({super.key});
@@ -98,6 +113,8 @@ class WealthScreen extends ConsumerWidget {
     final joint = ref.watch(jointDataProvider).value;
     final scope = ref.watch(wealthScopeProvider);
     final showJoint = joint != null && scope == NwScope.joint;
+    // Every total here is in the home currency (#582).
+    final home = ref.watch(homeMoneyProvider);
     return CoachHost(
       screen: CoachScreen.wealth,
       child: Scaffold(
@@ -135,6 +152,9 @@ class WealthScreen extends ConsumerWidget {
                   onChanged: (v) =>
                       ref.read(wealthScopeProvider.notifier).set(v),
                 ),
+              // Introduces cars, deposits, bonds, retirement and insurance
+              // once (and once more after 30 days if none was added) (#556).
+              if (!showJoint) const WealthIntroMoment(),
               if (showJoint)
                 JointNetWorthView(joint)
               else ...[
@@ -153,8 +173,13 @@ class WealthScreen extends ConsumerWidget {
                         builder: (context) {
                           final c = context.pc;
                           return HeroNumber(
-                            label: 'Total worth',
+                            // Includes an amount converted at a rate that is
+                            // not live: the total is about (#607).
+                            label: wealthTotalApprox(assets.value)
+                                ? 'Total worth (about)'
+                                : 'Total worth',
                             value: nw.total,
+                            currency: nw.currency,
                             onTap: () => showNetWorthWhy(context),
                             caption: nw.changePct.abs() < 0.05
                                 ? 'No change this month'
@@ -166,6 +191,7 @@ class WealthScreen extends ConsumerWidget {
                                 : c.negative,
                             footer: switch (wealthOwnOweLine(
                               assets.value ?? const [],
+                              currency: nw.currency,
                             )) {
                               final line? => Text(
                                 line,
@@ -204,20 +230,27 @@ class WealthScreen extends ConsumerWidget {
                               Space.gutter,
                               0,
                             ),
-                            child: InspectLineChart(
-                              labels: [
-                                for (final (i, l) in nw.labels.indexed)
-                                  i.isEven || i == nw.labels.length - 1
-                                      ? l
-                                      : '',
-                              ],
-                              title: (i) => nw.labels[i],
-                              fill: true,
-                              height: 140,
-                              format: Money.aedCompact,
-                              series: [
-                                ChartSeries('Total worth', nw.series, c.accent),
-                              ],
+                            child: _WithConvertedNote(
+                              show: nw.pastConverted,
+                              child: InspectLineChart(
+                                labels: [
+                                  for (final (i, l) in nw.labels.indexed)
+                                    i.isEven || i == nw.labels.length - 1
+                                        ? l
+                                        : '',
+                                ],
+                                title: (i) => nw.labels[i],
+                                fill: true,
+                                height: 140,
+                                format: (v) => home.fmt(v, compact: true),
+                                series: [
+                                  ChartSeries(
+                                    'Total worth',
+                                    nw.series,
+                                    c.accent,
+                                  ),
+                                ],
+                              ),
                             ),
                           )
                         : null,
@@ -231,6 +264,7 @@ class WealthScreen extends ConsumerWidget {
                       ? Column(
                           children: [
                             EmptyState(
+                              compact: true,
                               icon: Icons.account_balance_wallet_outlined,
                               title: 'Nothing here yet',
                               message:
@@ -258,6 +292,25 @@ class WealthScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// [child] with the one line that says past values were converted (#582).
+class _WithConvertedNote extends StatelessWidget {
+  const _WithConvertedNote({required this.show, required this.child});
+  final bool show;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => show
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            child,
+            const SizedBox(height: Space.sm),
+            const PastConvertedNote(),
+          ],
+        )
+      : child;
 }
 
 /// Jewellery and funds have their own sections with photos, gain and detail
@@ -368,18 +421,22 @@ class _Body extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
+    final home = ref.watch(homeMoneyProvider);
     final byKind = <AssetKind, List<Asset>>{};
     for (final a in list) {
       byKind.putIfAbsent(a.kind, () => []).add(a);
     }
     double sum(AssetKind k) =>
         (byKind[k] ?? []).fold(0.0, (a, e) => a + e.value);
+    // A kind with an amount converted at a rate that is not live (#607).
+    bool approx(AssetKind k) => wealthTotalApprox(byKind[k]);
     final kinds =
         AssetKind.values
             .where((k) => k != AssetKind.liability && byKind.containsKey(k))
             .toList()
           ..sort((a, b) => sum(b).compareTo(sum(a)));
     final totalAssets = kinds.fold(0.0, (a, k) => a + sum(k));
+    final anyApprox = kinds.any(approx);
     // At most nine slices, so each keeps a colour of its own; each kind
     // wears its own palette colour, the one its tile icon wears, never a
     // shade picked by rank (a fading shade fell below 3:1).
@@ -394,7 +451,8 @@ class _Body extends ConsumerWidget {
     // a cost stay out of the percentage rather than skewing it.
     var goldPaid = 0, goldNow = 0;
     for (final v in gold) {
-      final p = v.item.purchasePriceMinor;
+      // Paid and worth both in the home currency (#582).
+      final p = v.value.purchasePriceMinor;
       if (p == null || p <= 0) continue;
       goldPaid += p;
       goldNow += v.value.valueMinor;
@@ -497,7 +555,8 @@ class _Body extends ConsumerWidget {
                 key: Key('wealth-tile-${k.name}'),
                 icon: k.icon,
                 label: k.label,
-                value: Money.aedCompact(sum(k)),
+                value:
+                    '${approx(k) ? 'about ' : ''}${home.fmt(sum(k), compact: true)}',
                 caption: totalAssets > 0 && k != AssetKind.liability
                     ? '${(sum(k) / totalAssets * 100).round()}% of assets'
                     : countOf(k),
@@ -509,7 +568,7 @@ class _Body extends ConsumerWidget {
         // Maturities, coupons, renewals and document dates: nothing at all
         // when none is coming up (#549).
         const UpcomingSection(),
-        AssetsVsLiabilities(list),
+        AssetsVsLiabilities(list, currency: home.code),
         const SizedBox(height: Space.lg),
         // The split is secondary to the tiles above, which already show each
         // kind's share: one summary row, the chart one tap away (#399).
@@ -537,7 +596,7 @@ class _Body extends ConsumerWidget {
                 child: Center(
                   child: Semantics(
                     label:
-                        'Allocation of ${Money.aed(totalAssets, decimals: false)} in assets',
+                        'Allocation of ${anyApprox ? 'about ' : ''}${home.fmt(totalAssets, decimals: false)} in assets',
                     child: DonutChart(
                       size: 160,
                       thickness: 18,
@@ -549,15 +608,31 @@ class _Body extends ConsumerWidget {
                             tints[allocated[i]]!,
                           ),
                       ],
-                      center: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text('You own', style: context.tt.bodySmall),
-                          Text(
-                            Money.aedCompact(totalAssets),
-                            style: PulseTheme.amount(c.textPrimary, size: 22),
+                      // Inside the ring, shrunk to fit at large text
+                      // ("You own about" is one line wider).
+                      center: SizedBox.square(
+                        dimension: 160 - 2 * 18 - Space.sm * 2,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                anyApprox ? 'You own about' : 'You own',
+                                style: context.tt.bodySmall,
+                                maxLines: 1,
+                              ),
+                              Text(
+                                home.fmt(totalAssets, compact: true),
+                                style: PulseTheme.amount(
+                                  c.textPrimary,
+                                  size: 22,
+                                ),
+                                maxLines: 1,
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -661,6 +736,7 @@ class WealthSectionScreen extends ConsumerWidget {
     final kind = AssetKind.values.where((k) => k.name == id).firstOrNull;
     final title = plan?.$1 ?? kind?.label ?? 'Wealth';
     final joint = ref.watch(jointDataProvider).value;
+    final home = ref.watch(homeMoneyProvider);
     // Holdings that their own section above already lists (cars, deposits
     // with details, bonds, retirement accounts, gratuity).
     final shown = _shownInSections(ref, kind);
@@ -719,7 +795,11 @@ class WealthSectionScreen extends ConsumerWidget {
                         size: 36,
                       ),
                       title: a.name,
-                      subtitle: _subtitle(joint, a),
+                      subtitle: _subtitle(joint, a, home.code),
+                      // Held in another currency: its own amount, what it
+                      // comes to here and the note need a third line at
+                      // 320 pt (#617).
+                      subtitleMaxLines: a.originalCurrency != null ? 3 : 2,
                       onTap: a.id.startsWith('policy:')
                           ? () => openPolicy(
                               context,
@@ -747,7 +827,7 @@ class WealthSectionScreen extends ConsumerWidget {
                                     title: a.name,
                                   )),
                       trailing: Text(
-                        Money.aed(
+                        home.fmt(
                           a.isLiability ? -a.value : a.value,
                           decimals: false,
                         ),
@@ -791,18 +871,20 @@ class WealthSectionScreen extends ConsumerWidget {
       };
 
   /// The note, plus how the row is shared when there is a household. A
-  /// holding kept in another currency leads with its own amount and the AED
-  /// it comes to, "about" when the rate is not live (#543).
-  static String? _subtitle(JointData? j, Asset a) {
+  /// holding kept in another currency leads with its own amount and what it
+  /// comes to in the home currency [home], "about" when the rate is not live
+  /// (#543, #582).
+  static String? _subtitle(JointData? j, Asset a, String home) {
     final share = j == null ? null : lineCaption(j, a.id);
     final held = a.originalMinor, code = a.originalCurrency;
     // With no rate the value is 0 and the note says so ("No XYZ rate yet").
     final noRate = a.value == 0 && a.note.isNotEmpty;
     final parts = [
-      if (held != null && code != null) ...[
+      // Held in the home currency: [value] says it all.
+      if (held != null && code != null && code.toUpperCase() != home) ...[
         formatMoney(held, code),
         if (!noRate)
-          '${a.fxApprox ? 'about ' : ''}${Money.aed(a.value, decimals: false)}',
+          '${a.fxApprox ? 'about ' : ''}${Money.fmt(a.value, home, decimals: false)}',
       ],
       if (a.note.isNotEmpty) a.note,
       ?share,

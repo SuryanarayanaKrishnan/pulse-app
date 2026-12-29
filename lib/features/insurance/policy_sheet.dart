@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/dates.dart';
+import '../../core/utils/app_clock.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/health_cover.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/insurance_models.dart';
 import '../wealth/wealth_widgets.dart';
 import 'health_details.dart';
@@ -43,6 +45,9 @@ String amountText(int? minor) {
 /// sits under More details.
 class PolicySheet extends ConsumerStatefulWidget {
   const PolicySheet({super.key, this.initial, this.kind});
+
+  /// The policy to edit. One with an empty id only prefills a new policy
+  /// (a suggestion read from the insurer's mail, #554).
   final InsurancePolicy? initial;
 
   /// The type to start with when adding.
@@ -74,7 +79,9 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
   late final _notes = TextEditingController(text: _old?.notes);
 
   late List<String> _members = [...?_old?.members];
-  late String _currency = _old?.currency ?? 'AED';
+  // A new policy starts in the home currency (#636): with INR home an
+  // Indian policy is in rupees, so it counts in the India tax view.
+  late String _currency = _old?.currency ?? ref.read(homeCurrencyProvider).code;
   late PremiumFrequency _frequency =
       _old?.premiumFrequency ?? PremiumFrequency.yearly;
   late bool _employer = _old?.employerProvided ?? false;
@@ -115,7 +122,34 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
       p.currency != 'AED';
 
   bool get _savings => _kind == PolicyKind.lifeSavings;
-  bool get _valid => _insurer.text.trim().isNotEmpty && _date != null;
+
+  /// A plain error for an optional money field, or null when it is empty
+  /// or holds an amount. A negative, unreadable or too big amount used to
+  /// vanish on save while Save stayed on (#613).
+  static String? _moneyError(TextEditingController c) {
+    final t = c.text.trim();
+    if (t.isEmpty) return null;
+    if (parseMinor(t) != null) return null;
+    return moneyTooBigError(t) ?? 'Enter an amount of zero or more';
+  }
+
+  bool get _amountsOk =>
+      _moneyError(_sum) == null &&
+      (_employer || _moneyError(_premium) == null) &&
+      (!_savings || _moneyError(_cash) == null) &&
+      (_kind != PolicyKind.health || _health.amountsOk);
+
+  static CalDate _yearAhead() {
+    final t = toDubaiDate(AppClock.now());
+    return CalDate(
+      t.year + 1,
+      t.month,
+      t.month == 2 && t.day == 29 ? 28 : t.day,
+    );
+  }
+
+  bool get _valid =>
+      _insurer.text.trim().isNotEmpty && _date != null && _amountsOk;
 
   @override
   void dispose() {
@@ -224,6 +258,7 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
     required ValueChanged<CalDate?> onChanged,
     Key? key,
     bool clearable = false,
+    CalDate? lastDate,
   }) => Row(
     children: [
       Expanded(
@@ -233,7 +268,12 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
           icon: Icons.event_outlined,
           secondary: true,
           onPressed: () async {
-            final d = await pickDate(context, initial: value, future: future);
+            final d = await pickDate(
+              context,
+              initial: value,
+              future: future,
+              lastDate: lastDate,
+            );
             if (d != null) onChanged(d);
           },
         ),
@@ -251,7 +291,7 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
 
   @override
   Widget build(BuildContext context) {
-    final editing = _old != null;
+    final editing = _old != null && _old!.id.isNotEmpty;
     final c = context.pc;
     return SheetScaffold(
       title: editing ? 'Edit policy' : 'Add a policy',
@@ -379,7 +419,12 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
         ),
       ),
       if (_cover)
-        HealthCoverFields(form: _health, currency: _currency, bases: bases),
+        HealthCoverFields(
+          form: _health,
+          currency: _currency,
+          bases: bases,
+          onChanged: () => setState(() {}),
+        ),
     ];
   }
 
@@ -471,7 +516,10 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
       decoration: InputDecoration(
         hintText: 'Sum insured (optional)',
         prefixText: '$_currency ',
+        errorText: _moneyError(_sum),
+        errorMaxLines: 2,
       ),
+      onChanged: (_) => setState(() {}),
     ),
     const SizedBox(height: Space.sm),
     MergeSemantics(
@@ -508,7 +556,10 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
         decoration: InputDecoration(
           hintText: 'Premium (optional)',
           prefixText: '$_currency ',
+          errorText: _moneyError(_premium),
+          errorMaxLines: 2,
         ),
+        onChanged: (_) => setState(() {}),
       ),
       const FieldLabel('Paid'),
       Wrap(
@@ -536,6 +587,9 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
       empty: 'Pick the start date (optional)',
       value: _start,
       future: false,
+      // A new policy can start a little ahead (bought now, cover from
+      // next month), so the start runs up to a year from today.
+      lastDate: _yearAhead(),
       clearable: true,
       onChanged: (d) => setState(() => _start = d),
     ),
@@ -550,7 +604,10 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
           helperText: 'What you would get if you surrendered it now.',
           helperMaxLines: 2,
           prefixText: '$_currency ',
+          errorText: _moneyError(_cash),
+          errorMaxLines: 2,
         ),
+        onChanged: (_) => setState(() {}),
       ),
     ],
     const SizedBox(height: Space.md),

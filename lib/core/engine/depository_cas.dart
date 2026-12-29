@@ -19,9 +19,17 @@
 ///     ISIN Security Current Bal Frozen Bal ... Market Price / Face Value Value (`)
 ///     INE222D07EF3 DEMO CAPITAL LIMITED SEC RED NCD 10.50% 30JUN2028 FV RS 1000 15.000 0.000 ... 1,020.00 15,300.00
 ///
+/// NSDL tables printed with pipes ("ISIN | Security | No. of Bonds | ...")
+/// are read by their column names, so a table without a coupon, maturity or
+/// face value column still reads (#626).
+///
 /// A security name wrapped onto the next line is joined back. The coupon and
 /// maturity come from their columns, else from the security name ("10.50%",
-/// "30JUN2028"). Values are the market values printed for the statement
+/// "30JUN2028", NSDL's short "27JL27"). When a government security or gold
+/// bond names only its year ("GOI 7.26% 2040", "SGB 2.50% 2028 SR-VIII") the
+/// year is kept as [DepositoryHolding.maturityYear]; [bondMetaFromHolding]
+/// then takes 31 December of that year as the estimated maturity, which the
+/// user can correct. Values are the market values printed for the statement
 /// date. Built against SYNTHETIC samples that follow the public layout; a
 /// real statement must confirm the column order before this is trusted.
 ///
@@ -157,23 +165,43 @@ CalDate? _mk(int y, int m, int d) {
 
 final _dateNumRe = RegExp(r'\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})\b');
 final _dateWordRe = RegExp(
-  r'\b(\d{1,2})[- ]?([A-Za-z]{3})[A-Za-z]*[- ]?(\d{4}|\d{2})\b',
+  // "30-JUN-2028", "22 Apr 2064", "1st November 2026" (an ordinal day).
+  r'\b(\d{1,2})(?:st|nd|rd|th)?[- ]?([A-Za-z]{3})[A-Za-z]*,?[- ]?(\d{4}|\d{2})\b',
 );
 
-CalDate? _dateIn(String s) {
-  final n = _dateNumRe.firstMatch(s);
-  final w = _dateWordRe.firstMatch(s);
-  CalDate? fromN() => n == null
-      ? null
-      : _mk(int.parse(n[3]!), int.parse(n[2]!), int.parse(n[1]!));
-  CalDate? fromW() {
-    if (w == null) return null;
-    final mo = _months[w[2]!.toLowerCase()];
-    return mo == null ? null : _mk(int.parse(w[3]!), mo, int.parse(w[1]!));
+/// The first valid date [re] finds in [s] at or after a match start, with
+/// its position: a match that is no date ("12 MATURITY 30" before
+/// "30-JUN-2028") doesn't hide the one after it.
+(int, CalDate)? _firstValid(
+  RegExp re,
+  String s,
+  CalDate? Function(RegExpMatch) read,
+) {
+  var from = 0;
+  while (from <= s.length) {
+    final it = re.allMatches(s, from).iterator;
+    if (!it.moveNext()) return null;
+    final m = it.current;
+    final d = read(m);
+    if (d != null) return (m.start, d);
+    from = m.start + 1;
   }
+  return null;
+}
 
-  if (n != null && (w == null || n.start <= w.start)) return fromN() ?? fromW();
-  return fromW() ?? fromN();
+CalDate? _dateIn(String s) {
+  final n = _firstValid(
+    _dateNumRe,
+    s,
+    (m) => _mk(int.parse(m[3]!), int.parse(m[2]!), int.parse(m[1]!)),
+  );
+  final w = _firstValid(_dateWordRe, s, (m) {
+    final mo = _months[m[2]!.toLowerCase()];
+    return mo == null ? null : _mk(int.parse(m[3]!), mo, int.parse(m[1]!));
+  });
+  if (n == null) return w?.$2;
+  if (w == null) return n.$2;
+  return n.$1 <= w.$1 ? n.$2 : w.$2;
 }
 
 bool _isDateTok(String t) =>
@@ -188,12 +216,17 @@ enum _Section { equity, debtCorporate, government, gold, funds, other, none }
 
 _Section? _sectionOf(String line) {
   final l = line.trim().toLowerCase();
-  if (RegExp(r'^equities\b|^equity shares\b|^preference shares\b')
+  // A summary row that counts or values a kind of holding ("MUTUAL FUND
+  // FOLIOS : 0", "Mutual Fund Folios 2 Folios 2 1,03,976.49") is not the
+  // heading of its table.
+  if (RegExp(r':\s*\d|\d[\d,]*(?:\.\d+)?\s*$').hasMatch(l)) return null;
+  if (RegExp(r'^equities\b|^equity( shares)?\b|^preference shares\b')
       .hasMatch(l)) {
     return _Section.equity;
   }
   if (RegExp(
-    r'^(corporate bonds|debentures|bonds|non convertible debentures)\b',
+    r'^(corporate bonds|debentures|bonds|non convertible debentures|'
+    r'debt securities|debt instruments)\b',
   ).hasMatch(l)) {
     return _Section.debtCorporate;
   }
@@ -214,27 +247,99 @@ _Section? _sectionOf(String line) {
   ).hasMatch(l)) {
     return _Section.other;
   }
-  if (RegExp(r'^(nsdl|cdsl) demat account$').hasMatch(l)) return _Section.none;
+  if (RegExp(r'^(nsdl|cdsl) demat account\b').hasMatch(l)) {
+    return _Section.none;
+  }
   return null;
 }
 
-final _goldRe = RegExp(r'\bSGB\b|SOVEREIGN GOLD', caseSensitive: false);
-final _bondWordRe = RegExp(
-  r'\bNCDs?\b|DEBENTURE|\bBONDS?\b|\bBD\b|\bDEB\b|\bSEC RED\b|%|'
-  r'\bPERPETUAL\b|\bTAX FREE\b',
+/// A sovereign gold bond, also when CDSL runs the words together
+/// ("2.50%GOLDBONDS2031SR-VI").
+final _goldRe = RegExp(
+  r'\bSGB\b|SOVEREIGN\s*GOLD|\d\s*%\s*GOLD\s?BONDS?|'
+  r'GOLD\s?BONDS?\s*(?:19|20)\d\d',
   caseSensitive: false,
 );
+final _bondWordRe = RegExp(
+  r'\bNCDs?\b|DEBENTURE|\bBONDS?\b|\bBD\b|\bDEB\b|\bSEC RED\b|%|'
+  r'\bPERP(ETUAL)?\b|\bAT1\b|\bTAX FREE\b',
+  caseSensitive: false,
+);
+
+/// Words only a debt security's name carries.
+final _debtNameRe = RegExp(
+  r'%|\bNCDs?\b|DEBENTURE|\bDEB\b|\bSEC RED\b|\bPERP(ETUAL)?\b|'
+  r'\bTAX FREE\b|\bBONDS?\b|\bBD\b',
+  caseSensitive: false,
+);
+
+/// The security type an Indian company ISIN carries in its 8th and 9th
+/// characters ("INE280D01584": 01, equity shares; "INE683B07713": 07,
+/// debentures; "INE369E08B94": 08, bonds). Null for another ISIN.
+String? _isinTypeCode(String isin) {
+  if (!isin.startsWith('INE') || isin.length != 12) return null;
+  final code = isin.substring(7, 9);
+  return RegExp(r'^\d\d$').hasMatch(code) ? code : null;
+}
+
+/// The ISIN says equity shares (code 01): an equity, whatever words its
+/// issuer's name carries ("GILT EDGE BONDS LIMITED", "NATIONAL DEBT
+/// RECOVERY SERVICES LTD").
+bool _isinSaysEquity(String isin) => _isinTypeCode(isin) == '01';
+
+/// The ISIN says a debenture or bond (codes 07 and 08).
+bool _isinSaysDebt(String isin) {
+  final c = _isinTypeCode(isin);
+  return c == '07' || c == '08';
+}
+
+/// A share, whatever its issuer is called: the ISIN's security code is 01
+/// (equity shares), checked before any word of the name, or the name says
+/// "equity" or "shares" ("SAMPLE BOND HOLDINGS LTD EQUITY") and its ISIN
+/// is not a debenture's.
+bool _isShare(String isin, String name) {
+  if (_isinSaysEquity(isin)) return true;
+  if (_isinSaysDebt(isin)) return false;
+  return _nameSaysShare(name);
+}
+
+bool _nameSaysShare(String name) =>
+    RegExp(
+      r'\bEQUITY\b|\bEQ\.? ?SH|\bSHARES\b',
+      caseSensitive: false,
+    ).hasMatch(name) &&
+    !RegExp(r'%|\bNCDs?\b|DEBENTURE', caseSensitive: false).hasMatch(name);
 
 /// What a row is: a debt security this parser keeps, or why it is skipped.
 (DebtSecurity?, bool fund) _classify(String isin, String name, _Section s) {
   if (isin.startsWith('INF') || s == _Section.funds) return (null, true);
+  // An equity ISIN outside a gold bond table is a share, whatever gold
+  // words its issuer's name carries ("GOLD BONDS TRADING LIMITED").
+  if (_goldRe.hasMatch(name) &&
+      _isinSaysEquity(isin) &&
+      s != _Section.gold &&
+      s != _Section.debtCorporate) {
+    return (null, false);
+  }
   if (_goldRe.hasMatch(name) || s == _Section.gold) {
     return (DebtSecurity.goldBond, false);
   }
   if (RegExp(r'^IN\d').hasMatch(isin) || s == _Section.government) {
     return (DebtSecurity.government, false);
   }
-  if (s == _Section.debtCorporate) return (DebtSecurity.corporateBond, false);
+  if (s == _Section.debtCorporate) {
+    // Under a debt heading only a row that says it is a share is skipped
+    // (its name, or an equity ISIN with no debt word in the name).
+    final share =
+        !_isinSaysDebt(isin) &&
+        (_nameSaysShare(name) ||
+            (_isinSaysEquity(isin) && !_debtNameRe.hasMatch(name)));
+    return share ? (null, false) : (DebtSecurity.corporateBond, false);
+  }
+  if (_isShare(isin, name)) return (null, false);
+  if (_isinSaysDebt(isin) && s != _Section.equity && s != _Section.other) {
+    return (DebtSecurity.corporateBond, false);
+  }
   if (s == _Section.equity || s == _Section.other) return (null, false);
   return _bondWordRe.hasMatch(name)
       ? (DebtSecurity.corporateBond, false)
@@ -243,16 +348,225 @@ final _bondWordRe = RegExp(
 
 // ---- rows ------------------------------------------------------------------------
 
-enum _Layout { nsdlDebt, nsdlOther, cdsl, unknown }
+enum _Layout { nsdlDebt, nsdlOther, cdsl, pipe, cols, unknown }
 
-_Layout? _layoutOf(String line) {
-  if (!line.startsWith('ISIN') && !line.contains(' ISIN ')) return null;
-  if (line.contains('Current Bal')) return _Layout.cdsl;
-  if (line.contains('Coupon') || line.contains('Maturity')) {
-    return _Layout.nsdlDebt;
-  }
-  return _Layout.nsdlOther;
+enum _Col { isin, name, coupon, maturity, face, units, price, value, other }
+
+/// A holding table's header: its layout and which columns it has.
+class _Header {
+  const _Header(
+    this.layout, {
+    this.hasCoupon = false,
+    this.hasMaturity = false,
+    this.hasFace = true,
+    this.cols = const [],
+  });
+  final _Layout layout;
+  final bool hasCoupon, hasMaturity, hasFace;
+
+  /// Pipe and column tables: the column of each cell.
+  final List<_Col> cols;
+
+  static const none = _Header(_Layout.unknown);
 }
+
+_Col _colOf(String cell) {
+  final c = cell.toLowerCase();
+  if (c == 'isin') return _Col.isin;
+  // "Coupon (%)", "Interest (%)" (a gold bond's 2.50%), "Rate of interest".
+  if (c.contains('coupon') ||
+      RegExp(
+        r'^(?:interest|profit) rate\b|\brate of interest\b|^roi\b|'
+        r'^(?:interest|profit)\s*(?:\(\s*%\s*\)|%|p\.?a\.?)',
+      ).hasMatch(c)) {
+    return _Col.coupon;
+  }
+  // "Redemption Date" is a gold bond's maturity.
+  if (c.contains('maturity') || RegExp(r'^redemption( date)?\b').hasMatch(c)) {
+    return _Col.maturity;
+  }
+  if (c.contains('price') || c.contains('nav')) return _Col.price;
+  // "Rate" alone is CDSL's market rate of one unit.
+  if (RegExp(r'^(market )?rate\b').hasMatch(c)) return _Col.price;
+  if (RegExp(r'^(market |current )?value\b').hasMatch(c)) return _Col.value;
+  // "Face Value", "Face Val", "Face Val." (#696), "FV".
+  if (RegExp(r'\bface val(ue|\.)?(?![a-z])|^fv\b').hasMatch(c)) {
+    return _Col.face;
+  }
+  // CDSL's balance split ("Current | Frozen | Pledged | Free"): the
+  // current balance is the holding, pledged and frozen units included; the
+  // other balances are parts of it.
+  if (RegExp(
+    r'^(free|frozen|pledged?|pledge|lock[ \-]?in|locked|earmarked|blocked|'
+    r'pending|lent|safe ?keep\w*|remat|demat|pldg|frzn|lckd)\b',
+  ).hasMatch(c)) {
+    return _Col.other;
+  }
+  if (RegExp(r'^curr(ent|\.)?$|^(total|closing) (balance|holding)')
+      .hasMatch(c)) {
+    return _Col.units;
+  }
+  if (RegExp(
+    r'\bno\.? of\b|\bunits?\b|quantity|\bqty\b|'
+    r'^curr(ent|\.)? ?bal|\bbalance\b|\bbonds\b|^(no\.? of )?shares$',
+  ).hasMatch(c)) {
+    return _Col.units;
+  }
+  if (RegExp(r'security|company|description|name|issuer').hasMatch(c)) {
+    return _Col.name;
+  }
+  return _Col.other;
+}
+
+/// The columns of a fixed-width heading row, split on wide gaps ("ISIN
+/// Description   Coupon   Maturity   FV   Units   Market Value"); null when
+/// the row is not split that way or lacks the units or value column.
+List<_Col>? _gapCols(String raw) {
+  final cells = [
+    for (final c in raw.trim().split(RegExp(r'\t+| {2,}')))
+      if (c.trim().isNotEmpty) ..._splitBalanceHeads(c.trim()),
+  ];
+  if (cells.length < 4) return null;
+  final cols = [for (final c in cells) _colOf(c)];
+  if (cols.first != _Col.isin ||
+      !cols.contains(_Col.units) ||
+      !cols.contains(_Col.value) ||
+      cols.where((c) => c == _Col.name).length != 1) {
+    return null;
+  }
+  return cols;
+}
+
+/// Two balance headings printed one space apart ("PLEDGE BAL LOCK IN BAL")
+/// are two columns, not one (#696): split after each "Bal".
+List<String> _splitBalanceHeads(String cell) {
+  final bals = RegExp(
+    r'\bbal(ance)?\b\.?',
+    caseSensitive: false,
+  ).allMatches(cell).toList();
+  if (bals.length < 2) return [cell];
+  final out = <String>[];
+  var from = 0;
+  for (final m in bals) {
+    out.add(cell.substring(from, m.end).trim());
+    from = m.end;
+  }
+  out.add(cell.substring(from).trim());
+  return [
+    for (final c in out)
+      if (c.isNotEmpty) c,
+  ];
+}
+
+/// The columns of a heading row printed with single spaces, read phrase by
+/// phrase; null when any word is not a known heading.
+List<_Col>? _phraseCols(String line) {
+  const unit = r'(?:\s*\((?:₹|rs\.?|inr|%|`|grams)\))?';
+  final phrases = <(RegExp, _Col)>[
+    (RegExp(r'^isin\b'), _Col.isin),
+    (RegExp('^coupon(?: rate)?$unit'), _Col.coupon),
+    (RegExp(r'^maturity(?: date)?\b'), _Col.maturity),
+    (RegExp('^(?:market price|price|nav|rate)$unit(?! ?/)'), _Col.price),
+    (RegExp('^(?:market |current )?value(?: in ₹)?$unit'), _Col.value),
+    (RegExp('^(?:face value|face val\\.?|fv)$unit'), _Col.face),
+    (
+      RegExp(
+        '^(?:no\\.? of (?:bonds|units|shares|securities)|units|quantity|qty|'
+        'curr(?:ent|\\.)? ?bal(?:ance)?)$unit',
+      ),
+      _Col.units,
+    ),
+    (
+      RegExp(
+        r'^(?:(?:isin |security |bond |scheme |company |issuer )?'
+        r'(?:description|name)|security|company|issuer)\b',
+      ),
+      _Col.name,
+    ),
+  ];
+  var rest = line.trim().toLowerCase();
+  final cols = <_Col>[];
+  while (rest.isNotEmpty) {
+    final hit = phrases
+        .where((p) => cols.isEmpty || p.$2 != _Col.isin)
+        .map((p) => (p.$1.firstMatch(rest), p.$2))
+        .firstWhere((p) => p.$1 != null, orElse: () => (null, _Col.other));
+    if (hit.$1 == null) return null;
+    cols.add(hit.$2);
+    rest = rest.substring(hit.$1!.end).trim();
+  }
+  if (cols.isEmpty ||
+      cols.first != _Col.isin ||
+      !cols.contains(_Col.units) ||
+      !cols.contains(_Col.value) ||
+      cols.where((c) => c == _Col.name).length != 1) {
+    return null;
+  }
+  return cols;
+}
+
+/// A heading repeated after a page break says it goes on: "(contd.)",
+/// "(continued)", "contd", "cont'd" (#715). The mark is no column.
+final _contdRe = RegExp(
+  r"[(\[]?\s*\b(?:contd|cont'd|continued)\b\.*\s*[)\]]?",
+  caseSensitive: false,
+);
+
+_Header? _layoutOf(String line, [String? raw]) {
+  if (_contdRe.hasMatch(line) && RegExp(r'\bISIN\b').hasMatch(line)) {
+    // Blanked out in place, so a fixed-width heading keeps its columns.
+    String blank(String t) =>
+        t.replaceAllMapped(_contdRe, (m) => ' ' * m[0]!.length).trimRight();
+    line = blank(line).trim();
+    raw = raw == null ? null : blank(raw);
+  }
+  if (!line.startsWith('ISIN') && !line.contains(' ISIN ')) return null;
+  if (!line.contains('|')) {
+    // A fixed-width table split on wide gaps is read by its column names.
+    // So is a single-spaced heading with no price column (the layouts
+    // below take the figure before the value as the price).
+    final gap = raw == null ? null : _gapCols(raw);
+    if (gap != null) return _Header(_Layout.cols, cols: gap);
+    final phrase = _phraseCols(line);
+    if (phrase != null && !phrase.contains(_Col.price)) {
+      return _Header(_Layout.cols, cols: phrase);
+    }
+  }
+  if (line.contains('|')) {
+    final cols = [
+      for (final c in line.split('|'))
+        if (c.trim().isNotEmpty) _colOf(c.trim()),
+    ];
+    if (cols.contains(_Col.units) && cols.contains(_Col.value)) {
+      return _Header(_Layout.pipe, cols: cols);
+    }
+  }
+  if (RegExp(r'Curr(ent|\.) ?Bal', caseSensitive: false).hasMatch(line)) {
+    return const _Header(_Layout.cdsl);
+  }
+  // Headings may be printed in capitals ("FACE VALUE", "COUPON RATE").
+  final coupon = RegExp('coupon', caseSensitive: false).hasMatch(line);
+  final maturity = RegExp('maturity', caseSensitive: false).hasMatch(line);
+  // "Market Price/ Face Value" is the price column, not a face value one.
+  final face = RegExp(
+    r'(?<!Price/ )(?<!Price / )(?<!Price/)Face Val(?:ue)?\b',
+    caseSensitive: false,
+  ).hasMatch(line);
+  if (coupon || maturity) {
+    return _Header(
+      _Layout.nsdlDebt,
+      hasCoupon: coupon,
+      hasMaturity: maturity,
+      hasFace: face,
+    );
+  }
+  return _Header(_Layout.nsdlOther, hasFace: face);
+}
+
+List<String> _pipeCells(String line) => [
+  for (final c in line.split('|'))
+    if (c.trim().isNotEmpty) c.trim(),
+];
 
 final _pageNoiseRe = RegExp(
   r'^(page \d+ of \d+|sub ?total\b|total\b|portfolio value\b|grand total\b)',
@@ -263,6 +577,151 @@ class _Row {
   _Row(this.isin, this.rest);
   final String isin;
   String rest;
+
+  /// The end of a security name that wrapped onto the line after the row's
+  /// numbers ("2026 TAX FREE" under "... CORPORATION LIMITED SERIES").
+  String tail = '';
+  int tails = 0;
+
+  /// Lines joined onto the row while its figures were still missing.
+  int joined = 0;
+
+  /// Labelled detail lines printed under the row ("Coupon 7.72% | Face
+  /// value Rs. 1,00,00,000.00 | No fixed maturity").
+  _Details? details;
+}
+
+/// A row's details read from labelled lines under it.
+class _Details {
+  int? coupon, face;
+  CalDate? maturity;
+  bool perpetual = false;
+}
+
+final _detailKeyRe = RegExp(
+  r'^(coupon(?: rate)?|interest rate|face value|fv|maturity(?: date)?|'
+  r'matures on|redemption(?: date)?|call(?: date)?|'
+  r'no fixed maturity|perpetual)\b\s*:?\s*(.*)$',
+  caseSensitive: false,
+);
+
+/// A line of labelled cells under a holding's row, every cell a coupon,
+/// face value, maturity or call ("Coupon 8.85% | Face value Rs. 1,000.00",
+/// "Coupon: 7.10%   Maturity: 15-03-2029"); null for any other line.
+_Details? _detailLine(String line) {
+  final cells = [
+    // Cells part at a pipe or semicolon, or before the next "Key:" (the
+    // line's spacing is gone by now: "Coupon: 9.00% Face Value: Rs.
+    // 1,000.00 Maturity: 31/12/2030").
+    for (final c in line.trim().split(
+      RegExp(
+        r'\s*[|;]\s*|\s{3,}|\s+(?=(?:coupon(?: rate)?|interest rate|'
+        r'face value|fv|maturity(?: date)?|matures on|redemption(?: date)?|'
+        r'call(?: date)?)\s*:)',
+        caseSensitive: false,
+      ),
+    ))
+      if (c.trim().isNotEmpty) c.trim(),
+  ];
+  if (cells.isEmpty) return null;
+  final d = _Details();
+  for (final c in cells) {
+    final m = _detailKeyRe.firstMatch(c);
+    if (m == null) return null;
+    final key = m[1]!.toLowerCase();
+    final v = m[2]!;
+    if (key.startsWith('coupon') || key == 'interest rate') {
+      final p = RegExp(r'^(\d{1,2}(?:\.\d{1,4})?)\s*%').firstMatch(v);
+      if (p == null) return null;
+      d.coupon = (double.parse(p[1]!) * 100).round();
+    } else if (key == 'face value' || key == 'fv') {
+      final f = RegExp(
+        r'^(?:rs\.?|inr|₹)?\s*([\d,]+(?:\.\d+)?)$',
+        caseSensitive: false,
+      ).firstMatch(v);
+      final n = f == null ? null : _num(f[1]!);
+      if (n == null || n <= 0) return null;
+      d.face = _paise(n);
+    } else if (key == 'no fixed maturity' || key == 'perpetual') {
+      // Alone in its cell: "PERPETUAL BONDS" is the end of a name.
+      if (v.trim().isNotEmpty) return null;
+      d.perpetual = true;
+    } else if (key.startsWith('call')) {
+      // A perpetual bond's call date is no maturity: known, not kept.
+      continue;
+    } else {
+      if (RegExp(r'^perp', caseSensitive: false).hasMatch(v)) {
+        d.perpetual = true;
+        continue;
+      }
+      final md = _dateIn(v);
+      if (md == null) return null;
+      d.maturity = md;
+    }
+  }
+  return d;
+}
+
+/// A line that can only be the wrapped end of the row above's security
+/// name: short, upper case like the names, no cells and no figures, and not
+/// a page or account header.
+bool _isNameTail(String line) {
+  if (line.contains('|') || line.length > 60) return false;
+  if (!RegExp(r"^[A-Z0-9][A-Z0-9 &%.,()/'\-]*$").hasMatch(line)) return false;
+  if (!RegExp(r'[A-Z]{2,}').hasMatch(line)) return false;
+  if (_numericTail(line.split(' ')) >= 2) return false;
+  return !RegExp(
+    r'DEPOSITORY|STATEMENT|ACCOUNT|\bPAN\b|PAGE|SUMMARY|HOLDINGS?\b|'
+    r'\bISIN\b|CONSOLIDATED|TOTAL|\bDP\b|CLIENT|'
+    // A section heading after the holdings ("TRANSACTIONS DURING THE
+    // PERIOD", "NOTES").
+    r'TRANSACTIONS?\b|\bDURING\b|\bPERIOD\b|\bNOTES?\b|DISCLAIMER|LEGEND',
+  ).hasMatch(line);
+}
+
+/// A mutual fund holding printed by its folio, with no ISIN: "91765840/96
+/// ICICI Prudential Gilt Fund - Direct Plan - Growth 503.907 64.69
+/// 32,597.74", "HDFC Corporate Bond Fund - Direct Growth | Folio 580670054
+/// | Units 1204.882 | NAV 68.51 | Value 82,546.47". Never the table's
+/// heading ("Folio No. Scheme Name Units NAV Value"), a total or a note.
+bool _isFolioRow(String line) {
+  final t = line.replaceAll('|', ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (RegExp(
+    r'^(total|grand total|sub ?total|note|notes|disclaimer|nav as on)\b',
+    caseSensitive: false,
+  ).hasMatch(t)) {
+    return false;
+  }
+  // A transaction under the funds ("12-01-2027 Sample Liquid Fund
+  // Purchase 10.000 ..."): dated, or a purchase, redemption or switch.
+  if (RegExp(r'^\d{1,2}[\-/ .](\d{1,2}|[A-Za-z]{3,9})[\-/ .]\d{2,4}\b')
+          .hasMatch(t) ||
+      RegExp(
+        r'\b(purchase|redemption|redeemed|switch(ed)?[ \-](in|out)|'
+        r'systematic|sip|stp|swp|opening (balance|units)|'
+        r'closing (balance|units)|transactions?)\b',
+        caseSensitive: false,
+      ).hasMatch(t)) {
+    return false;
+  }
+  final fundName = RegExp(
+    r'\b(fund|scheme|plan|growth|idcw|dividend|direct|regular|etf|fof)\b',
+    caseSensitive: false,
+  ).hasMatch(t);
+  if (!fundName) return false;
+  final toks = t.split(' ');
+  final figures = _numericTail(toks) >= 2;
+  final labelled =
+      RegExp(
+        r'\bunits?\s*:?\s*[\d,]+(?:\.\d+)?\b',
+        caseSensitive: false,
+      ).hasMatch(t) &&
+      RegExp(
+        r'\b(value|nav|amount)\b\s*(?:\((?:rs\.?|inr|₹|`)\))?\s*:?\s*'
+        r'(?:rs\.?|inr|₹|`)?\s*[\d,]+',
+        caseSensitive: false,
+      ).hasMatch(t);
+  return figures || labelled;
 }
 
 /// Trailing numbers of [toks] (numeric tokens from the end).
@@ -275,18 +734,125 @@ int _numericTail(List<String> toks) {
 }
 
 int? _couponFromName(String name) {
-  final m = RegExp(r'(\d{1,2}(?:\.\d{1,3})?)\s*%').firstMatch(name);
+  // "10.50%", or NSDL's "SR III 10.75 NCD" with no percent sign.
+  final m =
+      RegExp(r'(\d{1,2}(?:\.\d{1,3})?)\s*%').firstMatch(name) ??
+      RegExp(
+        r'\b(\d{1,2}\.\d{1,3})\s+(?:NCD|BONDS?|DEB|DEBENTURES?|BD|BASEL|'
+        r'SEC|SECURED|UNSECURED|TAX FREE|PERPETUAL|TIER)\b',
+        caseSensitive: false,
+      ).firstMatch(name) ??
+      // CDSL encodes the coupon before the maturity code: "SR B 9.25 LOA
+      // 30SP30", "10.15 TIER II 14FB33" (a figure, up to three words, then
+      // the code).
+      RegExp(
+        r'\b(\d{1,2}\.\d{1,3})(?:\s+[A-Z]{1,6}){1,3}\s+\d{2}(?:'
+        '${_shortMonths.keys.join('|')}'
+        r')\d{2}\b',
+      ).firstMatch(name) ??
+      // CDSL's government names: "GOI 7.10 2034", "GS 7.18 2033", "7.26 GS
+      // 2033", "TN SDL 7.45 2035" (a figure next to the maturity year).
+      RegExp(
+        r'\b(?:GOI|GS|G-?SEC|GOVT|SDL)\s+(\d{1,2}\.\d{1,3})\s+(?:19|20)\d\d\b|'
+        r'\b(\d{1,2}\.\d{1,3})\s+(?:GOI|GS|G-?SEC|GOVT|SDL)\s+(?:19|20)\d\d\b|'
+        // "SDL KARNATAKA 7.42 2034", "GOI LOAN 7.18 2033": a state or word
+        // between the kind and the figure next to the year.
+        r'\b(?:GOI|GS|G-?SEC|GOVT|SDL)(?:\s+[A-Z][A-Z&\-]+){1,3}\s+'
+        r'(\d{1,2}\.\d{1,3})\s+(?:19|20)\d\d\b',
+        caseSensitive: false,
+      ).firstMatch(name) ??
+      // CDSL puts the coupon first, with no percent sign: "9.50 IIFL
+      // FINANCE NCD 21NV28 FVRS1000", "9.75 INDIABULLS HOUSING NCD 30SP29".
+      // Only a figure that opens the name, before a debt word.
+      // "8.55 MALWA BANK PERP AT1 BD CALL 2029 FVRS1CR" (#696): a word may
+      // carry a digit (AT1), and PERP or AT1 is a debt word too.
+      RegExp(
+        r'^\s*(\d{1,2}\.\d{1,3})\s+(?:[A-Z][A-Z0-9&.\-]*\s+){1,6}'
+        r'(?:NCDS?|BONDS?|BD|DEB\w*|SEC(?:URED)?|UNSECURED|TIER|PERP(?:ETUAL)?|'
+        r'AT-?1)\b',
+      ).firstMatch(name);
   if (m == null) return null;
-  return (double.parse(m[1]!) * 100).round();
+  final g = m[1] ?? m[2] ?? m[3]!;
+  final v = (double.parse(g) * 100).round();
+  // A coupon is below 30%.
+  return v < 3000 ? v : null;
 }
 
+/// NSDL short month codes in security names ("NCD 27JL27").
+const _shortMonths = {
+  'JA': 1,
+  'FB': 2,
+  'MR': 3,
+  'AP': 4,
+  'MY': 5,
+  'JN': 6,
+  'JL': 7,
+  'AG': 8,
+  'SP': 9,
+  'OT': 10,
+  'OC': 10,
+  'NV': 11,
+  'DC': 12,
+};
+
+/// A maturity date written in a security name: "30JUN2028", "16DEC26",
+/// "15-03-2027" or NSDL's "27JL27".
+CalDate? _maturityFromName(String s) {
+  final d = _dateIn(s);
+  if (d != null) return d;
+  final m = RegExp(r'\b(\d{2})([A-Z]{2})(\d{2})\b').firstMatch(s);
+  if (m == null) return null;
+  final mo = _shortMonths[m[2]!];
+  return mo == null ? null : _mk(int.parse(m[3]!), mo, int.parse(m[1]!));
+}
+
+/// The year a government security or gold bond names as its maturity
+/// ("GOI 7.26% 2040", "7.34% GS 2045", "7.62% GUJARAT SDL 2031",
+/// "SGB 2.50% 2028 SR-VIII"); never an issue year written as a financial
+/// year ("2023-24").
+int? _yearFromName(String name) {
+  for (final m in RegExp(
+    r'(?<![\d\-/.])(19|20)(\d\d)(?![\d\-/])',
+  ).allMatches(name)) {
+    return int.parse('${m[1]}${m[2]}');
+  }
+  return null;
+}
+
+/// The maturity year a corporate bond's name ends on ("7.70% ARAVALLI POWER
+/// CORPORATION LTD 2033 BONDS", "... NCD 2031"): a year right before the
+/// bond word or at the very end, never an issue year ("2023-24") or a
+/// series ("2023 SR-IV").
+int? _bondYearFromName(String name) {
+  // "... SEC NCD 2027 FV 1 LAKH": a face value after the year is no part
+  // of the name's end.
+  final core = name.trim().replaceFirst(
+    RegExp(r'\s+FV\b.*$', caseSensitive: false),
+    '',
+  );
+  final m = RegExp(
+    r'(?<![\d\-/.])(20\d\d)(?![\d\-/])'
+    r'(?=\s+(?:BONDS?|NCDS?|BD|DEB\w*|TAX FREE)\b|\s*$)',
+    caseSensitive: false,
+  ).firstMatch(core);
+  return m == null ? null : int.parse(m[1]!);
+}
+
+/// "FV 1000", "FV RS 1000", "FV 1 CR" (one crore), "FV 10 L" (ten lakh).
 int? _faceFromName(String name) {
   final m = RegExp(
-    r'\bFV\s*(?:RS\.?|INR|₹|`)?\s*([\d,]+(?:\.\d+)?)',
+    r'\bFV\s*(?:RS\.?|INR|₹|`)?\s*([\d,]+(?:\.\d+)?)'
+    r'(?:\s*(CR(?:ORES?)?|L(?:AKHS?|ACS?|AC)?)\b)?',
     caseSensitive: false,
   ).firstMatch(name);
   final v = m == null ? null : _num(m[1]!);
-  return v == null ? null : _paise(v);
+  if (v == null || v <= 0) return null;
+  final scale = switch (m![2]?.toUpperCase().substring(0, 1)) {
+    'C' => 10000000,
+    'L' => 100000,
+    _ => 1,
+  };
+  return _paise(v * scale);
 }
 
 String _cleanName(String name) => name
@@ -296,24 +862,104 @@ String _cleanName(String name) => name
 
 /// Parses [text], the extracted text of an NSDL or CDSL CAS.
 DepositoryCas parseDepositoryCas(String text) {
-  final lines = [
-    for (final l in text.split(RegExp(r'\r?\n')))
-      if (l.replaceAll(RegExp(r'\s+'), ' ').trim() case final t
-          when t.isNotEmpty)
-        t,
-  ];
+  final lines = <String>[];
+  final rawLines = <String>[];
+  // A serial number column ("Sr", "S.No.", "Sl No", "#") before the ISIN:
+  // the heading's and each row's first cell go, so the table reads like
+  // one that starts with its ISIN.
+  final serialHead = RegExp(
+    r'^(\s*)(?:sr\.?|s\.?\s?no\.?|sl\.?(?:\s?no\.?)?|no\.|#)(\s+)(?=isin\b)',
+    caseSensitive: false,
+  );
+  final serialRow = RegExp(r'^(\s*)\d{1,3}[.)]?(\s+)(?=IN[A-Z0-9]{10}\b)');
+  // A table printed with a pipe at each end of a row ("| INE633Y01317 |
+  // MARUTI | ..."): the first pipe goes, so the row starts with its ISIN
+  // like any other pipe table.
+  // A serial number cell before the ISIN ("| 1 | INE... |", "| Sr | ISIN
+  // |") goes with it.
+  final leadPipe = RegExp(
+    r'^(\s*)\|\s*(?:(?:sr\.?|s\.?\s?no\.?|sl\.?(?:\s?no\.?)?|no\.|#|'
+    r'\d{1,3}[.)]?)\s*\|\s*)?(?=(?:IN[A-Z0-9]{10}|ISIN)\b)',
+    caseSensitive: false,
+  );
+  // A no-break space from the PDF's text is a space: column gaps are read
+  // from runs of spaces.
+  for (var l in text.replaceAll('\u00a0', ' ').split(RegExp(r'\r?\n'))) {
+    l = l
+        .replaceFirstMapped(
+          serialHead,
+          (m) => '${m[1]}${' ' * (m[0]!.length - m[1]!.length)}',
+        )
+        .replaceFirstMapped(
+          serialRow,
+          (m) => '${m[1]}${' ' * (m[0]!.length - m[1]!.length)}',
+        )
+        .replaceFirstMapped(
+          leadPipe,
+          (m) => '${m[1]}${' ' * (m[0]!.length - m[1]!.length)}',
+        );
+    final t = l.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (t.isEmpty) continue;
+    lines.add(t);
+    rawLines.add(l);
+  }
 
   final head = lines.take(12).join('\n');
-  final depository =
-      RegExp(r'\bNSDL\b').hasMatch(head) &&
-          !RegExp(r'Central Depository').hasMatch(head)
+  final cdslName = RegExp(
+    r'central depository services',
+    caseSensitive: false,
+  ).hasMatch(head);
+  final depository = cdslName
+      ? Depository.cdsl
+      : RegExp(
+          r'\bNSDL\b|national securities depository',
+          caseSensitive: false,
+        ).hasMatch(head)
       ? Depository.nsdl
-      : RegExp(r'\bCDSL\b|Central Depository').hasMatch(head)
+      : RegExp(r'\bCDSL\b', caseSensitive: false).hasMatch(head)
       ? Depository.cdsl
       : Depository.unknown;
 
-  CalDate? asOn, periodEnd;
+  CalDate? asOn, periodEnd, stated, valuedOn;
   for (final l in lines) {
+    // "For the period 01-Nov-2026 to 30-Nov-2026", "Statement period:
+    // 1 Nov 2026 - 30 Nov 2026": the period's end. Both ends must be dates.
+    final span = RegExp(
+      r'\bperiod\b(?:\s+from)?\s*:?\s*(.+?)\s+(?:to|till|until|-|–)\s+(.+)$',
+      caseSensitive: false,
+    ).firstMatch(l);
+    if (span != null && _dateIn(span[1]!) != null) {
+      periodEnd ??= _dateIn(span[2]!);
+    }
+    // "Consolidated Account Statement as on 15-12-2026".
+    final stAsOn = RegExp(
+      r'\b(?:statement|cas)\b.{0,40}?\bas (?:on|of|at)\s+(.+)$',
+      caseSensitive: false,
+    ).firstMatch(l);
+    if (stAsOn != null) stated ??= _dateIn(stAsOn[1]!);
+    // "Summary of value of holdings as on 30-Nov-2026": the date the
+    // holdings were valued, used when nothing else dates the statement.
+    final valued = RegExp(
+      r'\b(holdings?|value|valuation|portfolio|balances?)\b.{0,40}?'
+      r'\bas (?:on|of|at)\s+(.+)$',
+      caseSensitive: false,
+    ).firstMatch(l);
+    if (valued != null) valuedOn ??= _dateIn(valued[2]!);
+    final sd = RegExp(
+      r'^statement date\s*:?\s*(.+)$',
+      caseSensitive: false,
+    ).firstMatch(l);
+    if (sd != null) stated ??= _dateIn(sd[1]!);
+    final ended = RegExp(
+      r'\b(?:half year|year|quarter|month|period) ended\s+(.+)$',
+      caseSensitive: false,
+    ).firstMatch(l);
+    if (ended != null) periodEnd ??= _dateIn(ended[1]!);
+    final range = RegExp(
+      r'^period\s*:?\s*\S+\s*(?:-|to)\s*(\S+)',
+      caseSensitive: false,
+    ).firstMatch(l);
+    if (range != null) periodEnd ??= _dateIn(range[1]!);
     final a = RegExp(
       r'HOLDING STATEMENT AS ON\s+(.+)$',
       caseSensitive: false,
@@ -324,31 +970,64 @@ DepositoryCas parseDepositoryCas(String text) {
       caseSensitive: false,
     ).firstMatch(l);
     if (p != null) periodEnd ??= _dateIn(p[1]!);
+    // "For the month of October 2026 (01-Oct-2026 to 31-Oct-2026)": two
+    // full dates joined by "to" are the statement's period, wherever the
+    // line puts them.
+    const d = r'(\d{1,2}[-/. ](?:\d{1,2}|[A-Za-z]{3,9})[-/. ,]+\d{4})';
+    final pair = RegExp(
+      '$d\\s*(?:to|till|until|-|–)\\s*$d',
+      caseSensitive: false,
+    ).firstMatch(l);
+    if (pair != null &&
+        _dateIn(pair[1]!) != null &&
+        RegExp(
+          r'\b(month|period|statement|from|for)\b|^\(',
+          caseSensitive: false,
+        ).hasMatch(l)) {
+      periodEnd ??= _dateIn(pair[2]!);
+    }
+    // "Summary (as on 31-Oct-2026)".
+    final summary = RegExp(
+      r'^summary\b.{0,40}?\bas (?:on|of|at)\s+(.+)$',
+      caseSensitive: false,
+    ).firstMatch(l);
+    if (summary != null) valuedOn ??= _dateIn(summary[1]!);
   }
 
   var section = _Section.none;
-  var layout = _Layout.unknown;
-  final rows = <(_Row, _Section, _Layout)>[];
+  var layout = _Header.none;
+  // Fund rows printed with the scheme name first ("SCHEME | INF... | ...").
+  var fundRows = 0;
+  final rows = <(_Row, _Section, _Header)>[];
+  final labelledRows = <(String, _Section, _Parsed)>[];
   _Row? open;
   _Section openSection = section;
-  _Layout openLayout = layout;
+  _Header openLayout = layout;
 
   void close() {
     if (open != null) rows.add((open!, openSection, openLayout));
     open = null;
   }
 
-  for (final line in lines) {
+  for (var li = 0; li < lines.length; li++) {
+    final line = lines[li];
     final s = _sectionOf(line);
     if (s != null) {
       close();
       section = s;
       continue;
     }
-    final lay = _layoutOf(line);
+    final lay = _layoutOf(line, rawLines[li]);
     if (lay != null) {
       close();
       layout = lay;
+      continue;
+    }
+    // A page break inside a row whose name wrapped and whose figures are
+    // still to come: the row goes on after it.
+    if (open != null &&
+        _needsMore(open!, openLayout) &&
+        RegExp(r'^page \d+ of \d+$', caseSensitive: false).hasMatch(line)) {
       continue;
     }
     if (_pageNoiseRe.hasMatch(line) ||
@@ -366,17 +1045,76 @@ DepositoryCas parseDepositoryCas(String text) {
       continue;
     }
     final isin = _isinRe.firstMatch(line);
-    if (isin != null && layout != _Layout.unknown) {
+    // "ISIN  NAME  Shares: 397  Price: 343.50  Value: 1,36,369.50": a row
+    // that labels its own figures, read whatever table it sits in.
+    final labelled = isin == null ? null : _labelledRow(line);
+    if (labelled != null) {
       close();
-      open = _Row(isin[1]!, line.substring(isin.end).trim());
+      labelledRows.add((isin![1]!, section, labelled));
+      continue;
+    }
+    // A fund unit row of a pipe table whose ISIN column is not the first
+    // ("SCHEME | INF... | folio | units | ..."): a skipped fund holding.
+    if (isin == null && layout.layout == _Layout.pipe) {
+      final at = layout.cols.indexOf(_Col.isin);
+      final cells = _pipeCells(line);
+      if (at > 0 &&
+          at < cells.length &&
+          RegExp(r'^INF[A-Z0-9]{9}$').hasMatch(cells[at])) {
+        close();
+        fundRows++;
+        continue;
+      }
+    }
+    // A fund held by folio, with no ISIN, under a fund heading (NSDL
+    // "Mutual Fund Folios (F)", CDSL "units held in SOA form"): a skipped
+    // fund holding (#696).
+    if (isin == null && section == _Section.funds && _isFolioRow(line)) {
+      close();
+      fundRows++;
+      continue;
+    }
+    if (isin != null && layout.layout != _Layout.unknown) {
+      close();
+      open = _Row(
+        isin[1]!,
+        line
+            .substring(isin.end)
+            .replaceAll(
+              RegExp(
+                r'(?<=\d)\s*\((?:grams?|gms?|gm|g)\)',
+                caseSensitive: false,
+              ),
+              '',
+            )
+            .trim(),
+      );
       openSection = section;
       openLayout = layout;
       continue;
+    }
+    // Labelled details under the row ("Coupon 7.72% | Face value Rs.
+    // 1,00,00,000.00 | No fixed maturity"): kept with the row, never read
+    // as its name or figures.
+    if (open != null && open!.details == null) {
+      final d = _detailLine(line);
+      if (d != null) {
+        open!.details = d;
+        continue;
+      }
     }
     // A wrapped security name: join it to the open row until the row's
     // numbers have all arrived.
     if (open != null && _needsMore(open!, openLayout)) {
       open!.rest = '${open!.rest} $line';
+      open!.joined++;
+      continue;
+    }
+    // The name wrapped after the row's figures: it belongs to the row (and
+    // may be what says it is a bond, "TAX FREE").
+    if (open != null && open!.tails < 2 && _isNameTail(line)) {
+      open!.tail = '${open!.tail} $line';
+      open!.tails++;
       continue;
     }
     close();
@@ -385,18 +1123,51 @@ DepositoryCas parseDepositoryCas(String text) {
 
   final byIsin = <String, DepositoryHolding>{};
   final order = <String>[];
-  var equities = 0, funds = 0;
+  var equities = 0, funds = fundRows;
   final warnings = <String>[];
 
-  for (final (row, sec, lay) in rows) {
-    final toks = row.rest.split(' ');
-    final parsed = switch (lay) {
-      _Layout.cdsl => _parseCdsl(row.isin, toks),
-      _Layout.nsdlDebt => _parseNsdlDebt(row.isin, toks),
-      _ => _parseNsdlOther(row.isin, toks),
-    };
-    final name = parsed?.name ?? row.rest;
-    final (kind, isFund) = _classify(row.isin, name, sec);
+  // Every holding read: its row (with the table's layout) or a vertical
+  // block of "Key: value" lines.
+  final entries = <(_Row, _Section, _Header, _Parsed?)>[
+    for (final (row, sec, lay) in rows) (row, sec, lay, null),
+    for (final (isin, parsed) in _verticalBlocks(lines))
+      (_Row(isin, parsed.name), _Section.none, _verticalHeader, parsed),
+    for (final (isin, sec, parsed) in labelledRows)
+      (_Row(isin, parsed.name), sec, _verticalHeader, parsed),
+  ];
+
+  for (final (row, sec, lay, given) in entries) {
+    final vertical = identical(lay, _verticalHeader);
+    final trail = lay.layout == _Layout.pipe || vertical
+        ? _Trailing._none
+        : _splitTrailing(row.rest);
+    final toks = (lay.layout == _Layout.pipe ? row.rest : trail.core).split(
+      ' ',
+    );
+    final parsed = vertical
+        ? given
+        : switch (lay.layout) {
+            _Layout.cdsl => _parseCdsl(row.isin, toks),
+            _Layout.nsdlDebt => _parseNsdlDebt(row.isin, toks, lay),
+            _Layout.pipe => _parsePipe(row, lay),
+            // A row whose balance cells outnumber the heading's columns:
+            // read as CDSL balances, the first being the current balance.
+            _Layout.cols =>
+              _parseCols(toks, lay.cols) ??
+                  (lay.cols.contains(_Col.units) &&
+                          !lay.cols.contains(_Col.coupon) &&
+                          !lay.cols.contains(_Col.maturity) &&
+                          !lay.cols.contains(_Col.face)
+                      ? _parseCdsl(row.isin, toks)
+                      : null),
+            _ => _parseNsdlOther(row.isin, toks, lay),
+          };
+    final name = '${parsed?.name ?? row.rest}${row.tail}';
+    final (kind, isFund) = _classify(
+      row.isin,
+      parsed == null || parsed.extra.isEmpty ? name : '$name ${parsed.extra}',
+      sec,
+    );
     if (isFund) {
       funds++;
       continue;
@@ -409,8 +1180,11 @@ DepositoryCas parseDepositoryCas(String text) {
       warnings.add('${row.isin}: row did not fit the layout');
       continue;
     }
+    final det = row.details;
     final coupon =
         parsed.coupon ??
+        trail.coupon ??
+        det?.coupon ??
         _couponFromName(name) ??
         (RegExp(
               r'T-?BILL|ZERO COUPON|\bZCB\b',
@@ -418,13 +1192,30 @@ DepositoryCas parseDepositoryCas(String text) {
             ).hasMatch(name)
             ? 0
             : null);
-    final maturity = parsed.maturity ?? _dateIn(_afterCoupon(name));
-    int? year;
-    if (maturity == null && kind == DebtSecurity.government) {
-      final y = RegExp(r'%\s*(20\d\d)\b').firstMatch(name);
-      if (y != null) year = int.parse(y[1]!);
+    final perpetual =
+        parsed.perpetual ||
+        (det?.perpetual ?? false) ||
+        RegExp(r'\bPERP(ETUAL)?\b', caseSensitive: false).hasMatch(name);
+    final maturity = perpetual
+        ? null
+        : parsed.maturity ??
+              trail.maturity ??
+              det?.maturity ??
+              _maturityFromName(_afterCoupon(name));
+    int? year = maturity == null && !perpetual ? parsed.maturityYear : null;
+    if (year == null &&
+        maturity == null &&
+        !perpetual &&
+        (kind == DebtSecurity.government || kind == DebtSecurity.goldBond)) {
+      year = _yearFromName(name);
     }
-    if (maturity == null && kind == DebtSecurity.goldBond) {
+    if (year == null &&
+        maturity == null &&
+        !perpetual &&
+        kind == DebtSecurity.corporateBond) {
+      year = _bondYearFromName(_afterCoupon(name));
+    }
+    if (maturity == null && year == null && kind == DebtSecurity.goldBond) {
       // A gold bond runs eight years from issue; the series names the
       // financial year it was issued in ("SR IV 2019-20").
       final fy = RegExp(r'\b(20\d\d)-(\d\d)\b').firstMatch(name);
@@ -432,6 +1223,8 @@ DepositoryCas parseDepositoryCas(String text) {
     }
     final face =
         parsed.face ??
+        trail.face ??
+        det?.face ??
         _faceFromName(name) ??
         (kind == DebtSecurity.government && year != null ||
                 kind == DebtSecurity.government && maturity != null
@@ -447,7 +1240,7 @@ DepositoryCas parseDepositoryCas(String text) {
       couponBps: coupon,
       maturesOn: maturity,
       maturityYear: year,
-      perpetual: RegExp(r'PERPETUAL', caseSensitive: false).hasMatch(name),
+      perpetual: perpetual,
       marketPriceMinor: parsed.price,
     );
     final prev = byIsin[h.isin];
@@ -457,12 +1250,168 @@ DepositoryCas parseDepositoryCas(String text) {
 
   return DepositoryCas(
     depository: depository,
-    statementDate: asOn ?? periodEnd,
+    statementDate: asOn ?? stated ?? periodEnd ?? valuedOn,
     holdings: [for (final i in order) byIsin[i]!],
     skippedEquities: equities,
     skippedFunds: funds,
     warnings: warnings,
   );
+}
+
+/// What a "Key: value" label of a holding block or row names: name, type,
+/// coupon, maturity, face, units, price or value; null for anything else.
+String? _blockKey(String k) {
+  if (RegExp(
+    r'^(security|scheme|company|issuer|bond|scrip)?\s*(name|description)$|^security$',
+  ).hasMatch(k)) {
+    return 'name';
+  } else if (RegExp(r'^(security |instrument |asset )?(type|class|category)$')
+      .hasMatch(k)) {
+    return 'type';
+  } else if (RegExp(r'^(coupon|interest|profit)( rate)?$|^rate of interest$')
+      .hasMatch(k)) {
+    return 'coupon';
+  } else if (RegExp(r'^(final )?(maturity|redemption)( date)?$|^matures on$')
+      .hasMatch(k)) {
+    return 'maturity';
+  } else if (RegExp(r'^(face value|fv)( per (unit|bond))?$').hasMatch(k)) {
+    return 'face';
+  } else if (RegExp(
+    r'^(units|shares|bonds|quantity|qty|balance|holding)( held)?$|^no\.? of (units|shares|bonds)$|^current balance$',
+  ).hasMatch(k)) {
+    return 'units';
+  } else if (RegExp(
+    r'^(market price|price|nav|closing price|rate)( per (unit|gram))?$',
+  ).hasMatch(k)) {
+    return 'price';
+  } else if (RegExp(r'^(market |current |closing )?value$|^valuation$')
+      .hasMatch(k)) {
+    return 'value';
+  }
+  return null;
+}
+
+/// A holding's "Key: value" fields (see [_blockKey]) as a parsed row; null
+/// without its units and value.
+_Parsed? _fromFields(Map<String, String> f) {
+  String money(String v) => v
+      .replaceAll(RegExp(r'(?:rs\.?|inr|₹|`)\s*', caseSensitive: false), '')
+      .replaceAll(_unitWordRe, '')
+      .trim()
+      .split(' ')
+      .first;
+  final units = f['units'] == null ? null : _num(money(f['units']!));
+  final value = f['value'] == null ? null : _num(money(f['value']!));
+  if (units == null || value == null) return null;
+  final price = f['price'] == null ? null : _num(money(f['price']!));
+  final face = f['face'] == null ? null : _num(money(f['face']!));
+  final c = f['coupon'] == null
+      ? null
+      : RegExp(r'(\d{1,2}(?:\.\d{1,4})?)\s*%').firstMatch(f['coupon']!);
+  final cv = c == null ? null : double.parse(c[1]!);
+  final mat = f['maturity'];
+  final perp =
+      mat != null && RegExp(r'^perp', caseSensitive: false).hasMatch(mat);
+  return _Parsed(
+    name: f['name'] ?? '',
+    units: units,
+    value: _paise(value),
+    price: price == null ? null : _paise(price),
+    face: face == null || face <= 0 ? null : _paise(face),
+    coupon: cv != null && cv < 30 ? (cv * 100).round() : null,
+    maturity: mat == null || perp ? null : _dateIn(mat),
+    perpetual: perp,
+    extra: f['type'] ?? '',
+  );
+}
+
+/// A holding printed on one line as its ISIN, its name and labelled
+/// figures ("INE079P016W1   STATE BANK OF INDIA   Shares: 397   Price:
+/// 343.50   Value: 1,36,369.50"); null for any other line, or one without
+/// its units and value.
+_Parsed? _labelledRow(String line) {
+  final m = _isinRe.firstMatch(line);
+  if (m == null) return null;
+  final rest = line.substring(m.end);
+  // Each colon's label: the longest run of its last one to four words
+  // that names a field.
+  final hits = <(int, int, String)>[];
+  for (final c in RegExp(r'\s*:\s*').allMatches(rest)) {
+    final words = RegExp(r'[A-Za-z][A-Za-z.()/]*')
+        .allMatches(rest.substring(0, c.start))
+        .toList();
+    for (var k = words.length < 4 ? words.length : 4; k >= 1; k--) {
+      final from = words[words.length - k];
+      final label = rest.substring(from.start, c.start).toLowerCase().trim();
+      final key = _blockKey(label);
+      if (key == null) continue;
+      hits.add((from.start, c.end, key));
+      break;
+    }
+  }
+  if (hits.length < 2) return null;
+  final f = <String, String>{'name': rest.substring(0, hits.first.$1).trim()};
+  for (var i = 0; i < hits.length; i++) {
+    final end = i + 1 < hits.length ? hits[i + 1].$1 : rest.length;
+    f.putIfAbsent(hits[i].$3, () => rest.substring(hits[i].$2, end).trim());
+  }
+  if (f['name']!.isEmpty) return null;
+  return _fromFields(f);
+}
+
+/// Marks a holding read from a vertical block.
+const _verticalHeader = _Header(_Layout.unknown, hasFace: false);
+
+/// Holdings printed as blocks of "Key: value" lines, one block per ISIN:
+///
+///     ISIN: INE956T07053
+///     Security name: CHOLA HOMES FINANCE 7.75% NCD
+///     Type: Corporate bond / debenture
+///     Coupon: 7.75% p.a.
+///     Maturity: 12-Sep-2030
+///     Face value per unit: Rs. 1,000.00
+///     Units held: 120
+///     Market value: Rs. 1,24,560.00
+///
+/// Each block needs its units and value. The "Type" line goes into the
+/// classification, so "Equity shares" and "Mutual fund units" are skipped
+/// like a table's shares and funds.
+List<(String, _Parsed)> _verticalBlocks(List<String> lines) {
+  final out = <(String, _Parsed)>[];
+  final isinLine = RegExp(
+    r'^isin(?:\s+(?:code|no\.?))?\s*[:\-]\s*(IN[A-Z0-9]{10})\s*$',
+    caseSensitive: false,
+  );
+  final kv = RegExp(r"^([A-Za-z][A-Za-z ./()'&]{1,40}?)\s*[:\-]\s*(\S.*)$");
+  for (var i = 0; i < lines.length; i++) {
+    final m = isinLine.firstMatch(lines[i]);
+    if (m == null) continue;
+    final isin = m[1]!.toUpperCase();
+    final f = <String, String>{};
+    var j = i + 1;
+    for (; j < lines.length && j <= i + 14; j++) {
+      if (isinLine.hasMatch(lines[j])) break;
+      final p = kv.firstMatch(lines[j]);
+      if (p == null) {
+        if (RegExp(
+          r'^(holding|security|bond|scrip)\s+\d+$',
+          caseSensitive: false,
+        ).hasMatch(lines[j])) {
+          break;
+        }
+        continue;
+      }
+      final k = p[1]!.toLowerCase().trim();
+      final v = p[2]!.trim();
+      final key = _blockKey(k);
+      if (key != null) f.putIfAbsent(key, () => v);
+    }
+    final parsed = _fromFields(f);
+    if (parsed == null) continue;
+    out.add((isin, parsed));
+    i = j - 1;
+  }
+  return out;
 }
 
 /// The part of a name after its coupon ("10.50% 30JUN2028"), so an issue
@@ -472,13 +1421,77 @@ String _afterCoupon(String name) {
   return m == null ? name : name.substring(m.end);
 }
 
-bool _needsMore(_Row r, _Layout lay) {
-  final toks = r.rest.split(' ');
+/// Coupon, maturity and face value printed as labelled cells after a row's
+/// figures ("... 1,001.50 75,112.50 Coupon 9.75% Maturity 20/12/2027 FV
+/// 1000.00", CDSL "Debentures").
+class _Trailing {
+  const _Trailing(this.core, {this.coupon, this.maturity, this.face});
+  static const _none = _Trailing('');
+
+  /// The row without the labelled cells.
+  final String core;
+  final int? coupon, face;
+  final CalDate? maturity;
+}
+
+const _trailKey =
+    r'(?:coupon(?: rate)?|maturity(?: date)?|matures(?: on)?|'
+    r'redemption(?: date)?|fv|face value)';
+final _trailStartRe = RegExp('\\s(?=$_trailKey\\b)', caseSensitive: false);
+final _trailAllRe = RegExp(
+  '^(?:\\s*$_trailKey\\s*:?\\s*(?:rs\\.?|inr|₹)?\\s*'
+  r"[\w./\-,%]+(?:\s(?!\s*(?:coupon|maturity|matures|redemption|fv|face)\b)"
+  r"[A-Za-z]{3}[\w,]*\s\d{2,4})?)+\s*$",
+  caseSensitive: false,
+);
+
+/// Splits labelled cells off the end of [rest], only where they follow the
+/// row's last figure (a name's own "FV RS 1000" stays in the name).
+_Trailing _splitTrailing(String rest) {
+  for (final m in _trailStartRe.allMatches(rest)) {
+    final before = rest.substring(0, m.start).trimRight();
+    final after = rest.substring(m.end);
+    final last = before.split(' ').last;
+    if (_num(last) == null || !_trailAllRe.hasMatch(after)) continue;
+    final c = RegExp(
+      r'coupon(?: rate)?\s*:?\s*(\d{1,2}(?:\.\d{1,4})?)\s*%?',
+      caseSensitive: false,
+    ).firstMatch(after);
+    final f = RegExp(
+      r'\b(?:fv|face value)\s*:?\s*(?:rs\.?|inr|₹)?\s*([\d,]+(?:\.\d+)?)',
+      caseSensitive: false,
+    ).firstMatch(after);
+    final md = RegExp(
+      r'\b(?:maturity(?: date)?|matures(?: on)?|redemption(?: date)?)\s*:?\s*'
+      r'(.+?)(?=\s+(?:coupon|fv|face value)\b|$)',
+      caseSensitive: false,
+    ).firstMatch(after);
+    final cv = c == null ? null : double.tryParse(c[1]!);
+    final fv = f == null ? null : _num(f[1]!);
+    return _Trailing(
+      before,
+      coupon: cv != null && cv < 30 ? (cv * 100).round() : null,
+      face: fv == null || fv <= 0 ? null : _paise(fv),
+      maturity: md == null ? null : _dateIn(md[1]!),
+    );
+  }
+  return _Trailing(rest);
+}
+
+bool _needsMore(_Row r, _Header lay) {
+  if (lay.layout == _Layout.pipe) {
+    return _pipeCells('${r.isin} ${r.rest}').length < lay.cols.length;
+  }
+  if (lay.layout == _Layout.cols) {
+    return r.joined < 2 &&
+        _parseCols(_splitTrailing(r.rest).core.split(' '), lay.cols) == null;
+  }
+  final toks = _splitTrailing(r.rest).core.split(' ');
   final tail = _numericTail(toks);
-  return switch (lay) {
+  return switch (lay.layout) {
     // price, value and at least one balance with three decimals
     _Layout.cdsl => tail < 3,
-    _Layout.nsdlDebt => tail < 4,
+    _Layout.nsdlDebt => tail < (lay.hasFace ? 4 : 3),
     _ => tail < 3,
   };
 }
@@ -492,12 +1505,192 @@ class _Parsed {
     this.face,
     this.coupon,
     this.maturity,
+    this.maturityYear,
+    this.perpetual = false,
+    this.extra = '',
   });
   final String name;
+
+  /// A maturity cell that prints only the year ("2033" under "Maturity").
+  final int? maturityYear;
+
+  /// The text of the row's other cells ("Type": "EQUITY SHARES",
+  /// "DEBENTURES (NCD) FV 1000 MAT 30-06-2031"): what kind of security it
+  /// is, and maybe its face value and maturity.
+  final String extra;
   final double units;
   final int value;
   final int? price, face, coupon;
   final CalDate? maturity;
+
+  /// The maturity cell says "Perpetual".
+  final bool perpetual;
+}
+
+/// A unit word after a count ("12 (grams)", "12 grams", "5 Nos."): no part
+/// of the number.
+final _unitWordRe = RegExp(
+  r'\s*\(?\b(grams?|gms?|gm|g|nos?\.?|units?|bonds?|qty)\b\)?\.?\s*$',
+  caseSensitive: false,
+);
+
+/// A maturity written with its label inside another cell ("DEBENTURES
+/// (NCD) FV 1000 MAT 30-06-2031", "Maturity: 15/03/2029").
+CalDate? _labelledMaturity(String s) {
+  final m = RegExp(
+    r'\b(?:MAT(?:URITY|URES)?|RED(?:EMPTION)?)\b\.?(?:\s*(?:DATE|ON))?\s*:?\s*'
+    r'(.{6,20})',
+    caseSensitive: false,
+  ).firstMatch(s);
+  return m == null ? null : _maturityFromName(m[1]!);
+}
+
+bool _isPerpetualTok(String t) =>
+    RegExp(r'^perpetual$', caseSensitive: false).hasMatch(t);
+
+/// A pipe table row, read by the header's column names.
+_Parsed? _parsePipe(_Row row, _Header h) {
+  final cells = _pipeCells('${row.isin} ${row.rest}');
+  String? cell(_Col c) {
+    final i = h.cols.indexOf(c);
+    return i < 0 || i >= cells.length ? null : cells[i];
+  }
+
+  final units = cell(_Col.units) == null
+      ? null
+      : _num(cell(_Col.units)!.replaceAll(_unitWordRe, ''));
+  final value = cell(_Col.value) == null ? null : _num(cell(_Col.value)!);
+  if (units == null || value == null) return null;
+  final price = cell(_Col.price) == null ? null : _num(cell(_Col.price)!);
+  final face = cell(_Col.face) == null ? null : _num(cell(_Col.face)!);
+  // "7.60%": the sign is part of the cell, not of the number.
+  final c = cell(_Col.coupon) == null
+      ? null
+      : _num(cell(_Col.coupon)!.replaceAll(RegExp(r'\s*%$'), ''));
+  final mat = cell(_Col.maturity);
+  final extra = [
+    for (var i = 0; i < h.cols.length && i < cells.length; i++)
+      if (h.cols[i] == _Col.other) cells[i],
+  ].join(' ');
+  return _Parsed(
+    name: cell(_Col.name) ?? '',
+    units: units,
+    value: _paise(value),
+    price: price == null ? null : _paise(price),
+    face: face == null ? _faceFromName(extra) : _paise(face),
+    coupon: c != null && c >= 0 && c < 30 ? (c * 100).round() : null,
+    maturity: mat == null ? _labelledMaturity(extra) : _dateIn(mat),
+    perpetual: mat != null && _isPerpetualTok(mat),
+    extra: extra,
+  );
+}
+
+/// A row read by its heading's columns, from the right: each column after
+/// the name takes one cell (a figure, a "-" for an empty cell, a coupon with
+/// its "%", a date, which may be three words, or "Perpetual"); columns
+/// before the name take one word each; the name is what is left. Null when
+/// a cell does not fit its column or the units or value are missing.
+_Parsed? _parseCols(List<String> toks, List<_Col> cols) {
+  final ni = cols.indexOf(_Col.name);
+  if (ni < 0) return null;
+  // Columns before the name (after the ISIN, which is not in toks).
+  var lo = 0;
+  for (var k = 1; k < ni; k++) {
+    if (lo >= toks.length) return null;
+    lo++;
+  }
+  var hi = toks.length;
+  bool dash(String t) => RegExp(r'^[-–]+$').hasMatch(t);
+  final cells = <_Col, String>{};
+  for (var k = cols.length - 1; k > ni; k--) {
+    if (hi <= lo) return null;
+    final col = cols[k];
+    final t = toks[hi - 1];
+    if (col == _Col.maturity) {
+      if (hi - 3 >= lo &&
+          RegExp(r'^\d{1,2} [A-Za-z]{3,9},? \d{4}$')
+              .hasMatch(toks.sublist(hi - 3, hi).join(' '))) {
+        cells[col] = toks.sublist(hi - 3, hi).join(' ');
+        hi -= 3;
+        continue;
+      }
+      if (dash(t) ||
+          _isPerpetualTok(t) ||
+          RegExp(r'^perp$', caseSensitive: false).hasMatch(t) ||
+          _dateIn(t) != null ||
+          // A government security's maturity cell may print only its year:
+          // "7.18% GOVERNMENT OF INDIA 2033   7.18%   2033   100.00 ...".
+          RegExp(r'^(19|20)\d\d$').hasMatch(t)) {
+        cells[col] = t;
+        hi--;
+        continue;
+      }
+      return null;
+    }
+    // A bare year where the face value should be is the end of the name
+    // ("GOI 7.18% 2037" over an empty face value cell): the cell is empty.
+    if (col == _Col.face && RegExp(r'^(19|20)\d\d$').hasMatch(t)) continue;
+    // A column the parser does not keep ("Issue Date", "Folio No."): one
+    // cell, a date (maybe three words), a figure, a code or "-".
+    if (col == _Col.other) {
+      if (hi - 3 >= lo &&
+          RegExp(r'^\d{1,2} [A-Za-z]{3,9},? \d{4}$')
+              .hasMatch(toks.sublist(hi - 3, hi).join(' '))) {
+        hi -= 3;
+        continue;
+      }
+      if (dash(t) ||
+          _dateIn(t) != null ||
+          _num(t) != null ||
+          RegExp(r'^[A-Z0-9/\-]{2,}$').hasMatch(t)) {
+        hi--;
+        continue;
+      }
+      return null;
+    }
+    final numeric = col == _Col.coupon
+        ? _num(t.replaceAll(RegExp(r'%$'), ''))
+        : _num(t);
+    if (numeric == null && !dash(t)) return null;
+    if (dash(t) && (col == _Col.units || col == _Col.value)) return null;
+    cells[col] = t;
+    hi--;
+  }
+  if (hi <= lo) return null;
+  // A balance figure left at the end of the name ("... FVRS1000 60.000"):
+  // the row has more balance cells than the heading has columns, so the
+  // cells were read off by one (#696).
+  if (RegExp(r'^[\d,]+\.\d{3}$').hasMatch(toks[hi - 1])) return null;
+  double? numOf(_Col c, {bool pct = false}) {
+    final v = cells[c];
+    if (v == null) return null;
+    return _num(pct ? v.replaceAll(RegExp(r'%$'), '') : v);
+  }
+
+  final units = numOf(_Col.units);
+  final value = numOf(_Col.value);
+  if (units == null || value == null) return null;
+  final price = numOf(_Col.price);
+  final face = numOf(_Col.face);
+  final c = numOf(_Col.coupon, pct: true);
+  final mat = cells[_Col.maturity];
+  final perp =
+      mat != null &&
+      RegExp(r'^perp(etual)?$', caseSensitive: false).hasMatch(mat);
+  final matYear = mat != null && RegExp(r'^(19|20)\d\d$').hasMatch(mat)
+      ? int.parse(mat)
+      : null;
+  return _Parsed(
+    name: toks.sublist(lo, hi).join(' '),
+    units: units,
+    value: _paise(value),
+    price: price == null ? null : _paise(price),
+    face: face == null || face <= 0 ? null : _paise(face),
+    coupon: c != null && c >= 0 && c < 30 ? (c * 100).round() : null,
+    maturity: mat == null || perp || matYear != null ? null : _dateIn(mat),
+    maturityYear: matYear,
+    perpetual: perp,
+  );
 }
 
 /// CDSL: name, balances (three decimals; the first is the current balance),
@@ -521,26 +1714,42 @@ _Parsed? _parseCdsl(String isin, List<String> toks) {
   );
 }
 
-/// NSDL debt tables: name, [coupon], [maturity date], face value, quantity,
-/// market price, value.
-_Parsed? _parseNsdlDebt(String isin, List<String> toks) {
-  if (toks.length < 5) return null;
+/// NSDL debt tables: name, [coupon], [maturity date], [face value],
+/// quantity, market price, value (the header says which columns there are;
+/// a gold bond table has no face value column).
+_Parsed? _parseNsdlDebt(String isin, List<String> toks, _Header h) {
+  if (toks.length < (h.hasFace ? 5 : 4)) return null;
   final n = toks.length;
   final value = _num(toks[n - 1]);
   final price = _num(toks[n - 2]);
   final qty = _num(toks[n - 3]);
-  final face = _num(toks[n - 4]);
-  if (value == null || price == null || qty == null || face == null) {
-    return null;
+  if (value == null || price == null || qty == null) return null;
+  var i = n - 3;
+  double? face;
+  if (h.hasFace) {
+    face = _num(toks[i - 1]);
+    if (face == null) return null;
+    i--;
   }
-  var i = n - 4;
   // Empty coupon or maturity cells print as "-".
   bool dash(String t) => RegExp(r'^[-–]+$').hasMatch(t);
   CalDate? maturity;
+  int? maturityYear;
+  var perpetual = false;
   if (i > 0 && dash(toks[i - 1])) {
     i--;
   } else if (i > 0 && _isDateTok(toks[i - 1])) {
     maturity = _dateIn(toks[i - 1]);
+    i--;
+  } else if (i > 0 && _isPerpetualTok(toks[i - 1])) {
+    perpetual = true;
+    i--;
+  } else if (i > 1 &&
+      RegExp(r'^(19|20)\d\d$').hasMatch(toks[i - 1]) &&
+      RegExp(r'^\d{1,2}(\.\d{1,4})?%$').hasMatch(toks[i - 2])) {
+    // A year alone in the maturity cell, right after a coupon cell with
+    // its "%": "7.18% GOVERNMENT OF INDIA 2033 7.18% 2033 100.00 ...".
+    maturityYear = int.parse(toks[i - 1]);
     i--;
   }
   int? coupon;
@@ -558,15 +1767,19 @@ _Parsed? _parseNsdlDebt(String isin, List<String> toks) {
     units: qty,
     value: _paise(value),
     price: _paise(price),
-    face: _paise(face),
+    face: face == null ? null : _paise(face),
     coupon: coupon,
     maturity: maturity,
+    maturityYear: maturityYear,
+    perpetual: perpetual,
   );
 }
 
-/// NSDL equity / fund tables: only the name matters (the row is skipped),
-/// but a debt row met here is read as name, quantity, price, value.
-_Parsed? _parseNsdlOther(String isin, List<String> toks) {
+/// NSDL equity / fund / government tables: name, [face value], quantity,
+/// price, value. A debt row met here keeps the year that ends its name
+/// ("GOI 7.18% 2033 100.00 300 102.15 30,645.00": the header's face value
+/// column is 100.00, and 2033 is the name's).
+_Parsed? _parseNsdlOther(String isin, List<String> toks, _Header h) {
   if (toks.length < 4) return null;
   final n = toks.length;
   final value = _num(toks[n - 1]);
@@ -574,11 +1787,28 @@ _Parsed? _parseNsdlOther(String isin, List<String> toks) {
   final qty = _num(toks[n - 3]);
   if (value == null || price == null || qty == null) return null;
   final tail = _numericTail(toks);
+  double? face;
+  var end = n - 3;
+  final yearTok = RegExp(r'^(19|20)\d\d$');
+  // Four figures where the first is a bare year: the face value cell is
+  // empty and the year is the name's.
+  if (h.hasFace && tail >= 4 && !(tail == 4 && yearTok.hasMatch(toks[n - 4]))) {
+    face = _num(toks[n - 4]);
+    end = n - 4;
+  }
+  // Numbers left between the name and the figures: a name's year stays
+  // ("2033"), any other figure is a column the header did not name.
+  while (end > 0 &&
+      _num(toks[end - 1]) != null &&
+      !yearTok.hasMatch(toks[end - 1])) {
+    end--;
+  }
   return _Parsed(
-    name: toks.sublist(0, n - tail).join(' '),
+    name: toks.sublist(0, end).join(' '),
     units: qty,
     value: _paise(value),
     price: _paise(price),
+    face: face == null || face <= 0 ? null : _paise(face),
   );
 }
 

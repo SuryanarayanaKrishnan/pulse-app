@@ -16,6 +16,7 @@ import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/field_origins.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/local/remittance_store.dart';
@@ -31,6 +32,8 @@ import 'edit_tx_sheet.dart';
 import 'paid_with.dart';
 import 'recategorise_sheet.dart';
 import 'tx_impact.dart';
+import 'payment_amount.dart';
+import 'payment_currency.dart';
 
 /// Transaction detail. Re-categorising offers to turn the choice into a rule.
 class TxDetailSheet extends ConsumerStatefulWidget {
@@ -295,13 +298,26 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
           ),
           const SizedBox(height: Space.md),
           AmountText(
-            tx.signed,
+            // In the payment's own currency (#583); AED as before.
+            paymentAmount(tx).$1,
+            currency: paymentAmount(tx).$2,
             size: 40,
             weight: FontWeight.w700,
             decimals: true,
             signed: tx.isIncome,
             color: tx.isIncome ? c.positive : null,
           ),
+          // Paid in another currency than shown (#633): "Paid ₹500.00".
+          if (paidAsText(tx) case final paid?) ...[
+            const SizedBox(height: Space.xs),
+            Text(
+              tx.foreign?.approximate == true
+                  ? '$paid · at today\'s rate'
+                  : paid,
+              key: const Key('tx_paid_as'),
+              style: context.tt.bodyMedium?.copyWith(color: c.textSecondary),
+            ),
+          ],
           const SizedBox(height: Space.lg),
           _ImpactCard(
             tx: tx,
@@ -572,11 +588,16 @@ class AddManualTxSheet extends ConsumerStatefulWidget {
     this.initialNote,
     this.initialPaidWith,
     this.initialDate,
+    this.initialCurrency,
   });
 
   /// Filled in from a spoken payment that needs a look (another currency,
   /// or no amount heard).
   final double? initialAmount;
+
+  /// The currency [initialAmount] was said in (#633), when it is one a
+  /// payment can be typed in (AED or INR). Null starts in the home currency.
+  final String? initialCurrency;
   final String? initialMerchant;
   final SpendCategory? initialCategory;
   final String? initialNote;
@@ -602,6 +623,25 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
 
   /// The card it was paid with. Null saves it as cash.
   String? _paidWith;
+
+  /// The currency picked on the switch (#633). Null until the person taps
+  /// it: the form then follows [AddManualTxSheet.initialCurrency], else the
+  /// home currency.
+  String? _pickedCurrency;
+
+  String get _currency {
+    final picked = _pickedCurrency;
+    if (picked != null) return picked;
+    final said = widget.initialCurrency?.trim().toUpperCase();
+    if (isTypedCurrency(said)) return said!;
+    // Read, not watched: build watches the home currency itself.
+    return ref.read(homeCurrencyProvider).code;
+  }
+
+  /// [amount] (in [_currency]) in [to] at today's rate, or null with no rate.
+  double? _in(double? amount, String to) => amount == null
+      ? null
+      : convertPaid(amount, _currency, to, ref.read(homeMoneyProvider).book);
 
   /// True once the person picks Paid with themselves (Cash included):
   /// preselection never overrides their choice.
@@ -711,6 +751,8 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
   Future<void> _save() async {
     final amt = _parsed;
     if (amt == null || _busy) return;
+    final currency = _currency;
+    final home = ref.read(homeCurrencyProvider).code;
     setState(() => _busy = true);
     try {
       final now = DateTime.now();
@@ -731,11 +773,15 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
         date: today ? null : DateTime(_date.year, _date.month, _date.day, 12),
         note: _note.text,
         accountId: _paidWith,
+        // Null is the home currency: only another one is sent.
+        currency: currency == home ? null : currency,
       );
       final card = _card(ref.read(myCardsProvider).value);
-      final back = card == null || _income
+      // Cards bill in AED: the cashback is on the AED charge.
+      final aed = _in(amt, 'AED');
+      final back = card == null || _income || aed == null
           ? null
-          : cashbackLine(card, _cat, amt);
+          : cashbackLine(card, _cat, aed);
       ref
           .read(analyticsProvider)
           .track(AnalyticsEvent.manualTransactionAdded(category: _cat.name));
@@ -743,7 +789,9 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
       // counts in your budget. A failed split keeps the payment (it is real)
       // and says so.
       String? splitNote;
-      if (!_income) {
+      // Splits are kept in the home currency: the picker is only offered
+      // for a payment in it.
+      if (!_income && currency == home) {
         try {
           var person = _splitWith;
           final typed = _personName.text.trim();
@@ -800,7 +848,7 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
     final id = await pickPaidWith(
       context,
       current: _paidWith ?? cashAccountKey,
-      amount: _parsed,
+      amount: _in(_parsed, 'AED'),
       category: _income ? null : _cat,
     );
     if (id != null && mounted) {
@@ -818,9 +866,21 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
     _preselect(cards, ref.watch(transactionsProvider).value ?? const []);
     final card = _card(cards);
     final amt = _parsed;
-    final back = card == null || amt == null || _income
+    final home = ref.watch(homeCurrencyProvider).code;
+    final book = ref.watch(homeMoneyProvider).book;
+    final currency = _currency;
+    // Cards bill in AED (#633): cashback and the charge are on that figure.
+    final aed = _in(amt, 'AED');
+    final back = card == null || aed == null || _income
         ? null
-        : cashbackLine(card, _cat, amt);
+        : cashbackLine(card, _cat, aed);
+    final fxLine = paidCurrencyLine(
+      amount: amt,
+      currency: currency,
+      home: home,
+      book: book,
+      cardBills: card == null || _income ? null : 'AED',
+    );
     final merchant = _merchant.text.trim();
     return SheetScaffold(
       title: 'Add a payment',
@@ -878,27 +938,44 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
             onChanged: _merchantChanged,
           ),
           const SizedBox(height: Space.md),
-          // The amount is the hero number, not a plain field.
-          TextField(
-            key: const Key('manual_amount'),
-            controller: _amount,
-            autofocus: widget.initialMerchant != null,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            textInputAction: TextInputAction.next,
-            style: context.tt.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-            decoration: const InputDecoration(
-              hintText: '0',
-              prefixIcon: CurrencyPrefix('AED'),
-              prefixIconConstraints: kCurrencyPrefixConstraints,
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: Space.md,
-                vertical: Space.md,
+          // The amount is the hero number, not a plain field, with its
+          // currency one tap away (#633).
+          AmountWithCurrency(
+            currency: currency,
+            keyPrefix: 'manual_currency',
+            onCurrency: (c) => setState(() => _pickedCurrency = c),
+            field: TextField(
+              key: const Key('manual_amount'),
+              controller: _amount,
+              autofocus: widget.initialMerchant != null,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
               ),
+              textInputAction: TextInputAction.next,
+              style: context.tt.headlineMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+              decoration: InputDecoration(
+                hintText: '0',
+                // In the currency on the switch beside it (#633).
+                prefixIcon: CurrencyPrefix(Money.symbolFor(currency)),
+                prefixIconConstraints: kCurrencyPrefixConstraints,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: Space.md,
+                  vertical: Space.md,
+                ),
+              ),
+              onChanged: (_) => setState(() {}),
             ),
-            onChanged: (_) => setState(() {}),
           ),
+          if (fxLine != null) ...[
+            const SizedBox(height: Space.xs),
+            Text(
+              fxLine,
+              key: const Key('manual_fx_line'),
+              style: context.tt.bodySmall,
+            ),
+          ],
           const SizedBox(height: Space.md),
           Wrap(
             spacing: Space.sm,
@@ -964,13 +1041,17 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
             onTap: _pickPaidWith,
           ),
           if (addImpactLine(
-                amount: amt,
+                // The budget is in the home currency, the card's reward
+                // on its AED charge (#633).
+                amount: _in(amt, home),
+                cardAmount: aed,
                 category: _cat,
                 income: _income,
                 date: _date,
                 budget: ref.watch(budgetProvider).value,
                 card: card,
                 now: DateTime.now(),
+                home: ref.watch(homeCurrencyProvider).code,
               )
               case final impact?)
             Padding(
@@ -1003,7 +1084,7 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
             decoration: const InputDecoration(hintText: 'Note (optional)'),
             onSubmitted: (_) => _save(),
           ),
-          if (!_income) ...[
+          if (!_income && currency == home) ...[
             const SizedBox(height: Space.lg),
             _SplitPicker(
               amount: _parsed,
@@ -1054,6 +1135,7 @@ class _ImpactCard extends ConsumerWidget {
       budget: ref.watch(budgetProvider).value,
       card: card,
       now: DateTime.now(),
+      home: ref.watch(homeCurrencyProvider).code,
     );
     if (lines.isEmpty) return const SizedBox.shrink();
     IconData icon(TxImpactKind k) => switch (k) {

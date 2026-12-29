@@ -1,0 +1,62 @@
+NSDL Consolidated Account Statement (text version)
+Period: 01 November 2026 to 30 November 2026
+
+Account holder: SNEHA JOSHI
+DP ID IN302991  Client ID 10537350
+
+HOLDINGS AS ON 30 NOVEMBER 2026
+
+Holding 1
+ISIN: INE525N01219
+Security name: SAHYADRI CABLES LIMITED
+Type: Equity shares
+Shares held: 276
+Market price: Rs. 3,816.18
+Market value: Rs. 10,53,265.68
+
+Holding 2
+ISIN: INE863Q01639
+Security name: GODAVARI CHEMICALS LTD
+Type: Equity shares
+Shares held: 121
+Market price: Rs. 3,710.65
+Market value: Rs. 4,48,988.65
+
+Holding 3
+ISIN: INE368Q07164
+Security name: STATE BANK OF INDIA SR III 7.55% BASEL III AT1 PERPETUAL BOND
+Type: Bond (perpetual, call option)
+Coupon: 7.55% p.a.
+Maturity: Perpetual
+Face value per unit: Rs. 1,00,000.00
+Units held: 2
+Market value: Rs. 2,01,760.00
+
+Holding 4
+ISIN: INE956T07053
+Security name: CHOLA HOMES FINANCE 7.75% NCD
+Type: Corporate bond / debenture
+Coupon: 7.75% p.a.
+Maturity: 12-Sep-2030
+Face value per unit: Rs. 1,000.00
+Units held: 120
+Market value: Rs. 1,24,560.00
+
+Holding 5
+ISIN: IN0020023340
+Security name: SGB 2.50% 2021-22 SERIES I
+Type: Sovereign Gold Bond
+Interest: 2.50% p.a. on issue price
+Final redemption: 25-May-2029
+Units held: 8 grams
+Market value: Rs. 99,120.00
+
+Holding 6
+ISIN: INF173M01M83
+Security name: Plateau Corporate Bond Fund - Direct Growth
+Type: Mutual fund units
+Units held: 3916.625
+NAV: Rs. 227.29
+Market value: Rs. 8,90,209.70
+
+End of statement

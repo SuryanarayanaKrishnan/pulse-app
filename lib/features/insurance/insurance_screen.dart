@@ -6,6 +6,7 @@ import '../../core/engine/dates.dart';
 import '../../core/engine/valuation.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/insurance_models.dart';
 import '../../data/insurance_service.dart';
@@ -14,6 +15,7 @@ import '../wealth/wealth_widgets.dart';
 import 'insurance_providers.dart';
 import 'policy_detail_screen.dart';
 import 'policy_sheet.dart';
+import 'tax_summary_screen.dart' show IndiaTaxEntry;
 
 /// Opens the add-a-policy sheet.
 Future<void> addPolicy(BuildContext context, {PolicyKind? kind}) =>
@@ -24,7 +26,15 @@ Future<void> addPolicy(BuildContext context, {PolicyKind? kind}) =>
     );
 
 /// The line under a policy in a list: "Renews in 12 days" or "Matures …".
+/// An ended policy (#627) reads "Ended 3 Mar 2026, surrendered".
 String policyDueLine(InsurancePolicy p, CalDate today) {
+  if (p.isEnded) {
+    final on = p.endedOn, r = p.endReason;
+    return [
+      on == null ? 'Ended' : 'Ended ${formatDate(on)}',
+      ?r?.word,
+    ].join(', ');
+  }
   final due = policyReminderDate(p);
   if (due == null) return p.kind.label;
   final verb = policyDateIsMaturity(p) ? 'Matures' : 'Renews';
@@ -43,7 +53,7 @@ class InsuranceSection extends ConsumerWidget {
     final summary = ref.watch(insuranceSummaryProvider).value;
     final today = ref.watch(insuranceServiceProvider).today;
     void open() => context.push(Routes.insurance);
-    if (summary == null || summary.count == 0) {
+    if (summary == null || (summary.count == 0 && summary.ended == 0)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -69,14 +79,16 @@ class InsuranceSection extends ConsumerWidget {
     final nextStatus = summary.nextDate == null
         ? null
         : dueStatus(summary.nextDate!, today);
-    final premium = summary.yearlyPremiumAedMinor > 0
-        ? '${policyMoney('AED', summary.yearlyPremiumAedMinor)} a year'
+    // Totalled in the home currency (#621).
+    final premium = summary.yearlyPremiumMinor > 0
+        ? '${Money.fmt(summary.yearlyPremiumMinor / 100, summary.currency, decimals: false)} a year'
         : null;
+    final others = summary.otherCurrencies.join(' and ');
     final notes = [
       if (summary.mixedCurrencies && summary.unconverted == 0)
-        'INR premiums shown in AED at today’s rate',
+        '$others premiums shown in ${summary.currency} at today’s rate',
       if (summary.unconverted > 0)
-        '${summary.unconverted} INR ${summary.unconverted == 1 ? 'premium' : 'premiums'} not counted yet, no rate',
+        '${summary.unconverted} $others ${summary.unconverted == 1 ? 'premium' : 'premiums'} not counted yet, no rate',
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -87,9 +99,13 @@ class InsuranceSection extends ConsumerWidget {
             ListRow(
               key: const Key('insurance-section'),
               leading: IconWell(Icons.shield_outlined, color: c.calm, size: 40),
-              title:
-                  '${summary.count} ${summary.count == 1 ? 'policy' : 'policies'}',
-              subtitle: nextLine,
+              title: summary.count == 0
+                  ? 'No active policies'
+                  : '${summary.count} ${summary.count == 1 ? 'policy' : 'policies'}',
+              subtitle: [
+                if (summary.count > 0) nextLine,
+                if (summary.ended > 0) '${summary.ended} ended',
+              ].join(' · '),
               subtitleColor:
                   nextStatus == null || nextStatus == DueStatus.upcoming
                   ? null
@@ -139,7 +155,18 @@ class InsuranceScreen extends ConsumerWidget {
     final groups = <String, List<InsurancePolicy>>{
       for (final g in policyGroups) g: [],
     };
+    // Ended policies (#627) sit together at the end, newest end first.
+    final ended =
+        [
+          for (final p in list)
+            if (p.isEnded) p,
+        ]..sort(
+          (a, b) => (b.endedOn ?? const CalDate(1970, 1, 1)).compareTo(
+            a.endedOn ?? const CalDate(1970, 1, 1),
+          ),
+        );
     for (final p in list) {
+      if (p.isEnded) continue;
       groups[policyGroup(p.kind)]!.add(p);
     }
     for (final g in groups.values) {
@@ -171,15 +198,27 @@ class InsuranceScreen extends ConsumerWidget {
       body: list.isEmpty
           ? (async.isLoading
                 ? const SkeletonList(rows: 3)
-                : EmptyState(
-                    icon: Icons.shield_outlined,
-                    title: 'No policies yet',
-                    message: 'Add one and Pulse reminds you before it renews.',
-                    action: PrimaryButton(
-                      key: const Key('insurance-empty-add'),
-                      label: 'Add a policy',
-                      icon: Icons.add_rounded,
-                      onPressed: () => addPolicy(context),
+                // Scrolls when large text makes it taller than the screen
+                // (#638). The India tax summary stays one tap away for an
+                // NPS or PPF account with no policy yet.
+                : SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        EmptyState(
+                          icon: Icons.shield_outlined,
+                          title: 'No policies yet',
+                          message:
+                              'Add one and Pulse reminds you before it renews.',
+                          action: PrimaryButton(
+                            key: const Key('insurance-empty-add'),
+                            label: 'Add a policy',
+                            icon: Icons.add_rounded,
+                            onPressed: () => addPolicy(context),
+                          ),
+                        ),
+                        const IndiaTaxEntry(),
+                      ],
                     ),
                   ))
           : ListView(
@@ -198,6 +237,21 @@ class InsuranceScreen extends ConsumerWidget {
                       ],
                     ),
                   ],
+                if (ended.isNotEmpty) ...[
+                  const SectionHeader('Ended'),
+                  RowGroup(
+                    children: [
+                      for (final p in ended)
+                        _SwipeToDelete(
+                          policy: p,
+                          child: _PolicyRow(policy: p, today: today),
+                        ),
+                    ],
+                  ),
+                ],
+                // The India tax summary, only for people with something
+                // Indian in Pulse (#553).
+                const IndiaTaxEntry(),
               ],
             ),
     );
@@ -213,7 +267,7 @@ class _PolicyRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.pc;
     final p = policy;
-    final due = policyReminderDate(p);
+    final due = p.isEnded ? null : policyReminderDate(p);
     final status = due == null ? null : dueStatus(due, today);
     final yearly = p.yearlyPremiumMinor;
     final number = p.maskedNumber;
@@ -230,7 +284,13 @@ class _PolicyRow extends StatelessWidget {
           : statusColor(context, status),
       subtitleMaxLines: 2,
       stackTrailingOnLargeText: true,
-      trailing: p.employerProvided
+      trailing: p.isEnded
+          ? Text(
+              'Ended',
+              key: Key('policy-ended-${p.id}'),
+              style: context.tt.bodySmall!.copyWith(color: c.textTertiary),
+            )
+          : p.employerProvided
           ? Text('Employer', style: context.tt.bodySmall)
           : yearly == null
           ? null

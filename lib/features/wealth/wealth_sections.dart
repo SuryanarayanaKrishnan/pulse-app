@@ -7,13 +7,15 @@ import '../../core/engine/valuation.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
-import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/providers.dart';
 import '../../data/wealth_service.dart';
 import '../net_worth/wealth_screen.dart' show ago;
 import '../../core/engine/live_quote.dart';
 import '../../data/local/live_prices.dart';
+import '../../data/insurance_service.dart' show PolicyUpcomingKind;
+import '../insurance/claim_sheet.dart' show openClaimSheet;
 import '../insurance/insurance_providers.dart';
 import '../insurance/insurance_screen.dart' show addPolicy;
 import '../insurance/policy_detail_screen.dart' show openPolicy;
@@ -27,12 +29,14 @@ import 'gratuity_screens.dart';
 import 'retirement_screens.dart';
 import 'vehicle_screens.dart';
 import 'live_widgets.dart';
+import 'mail_wealth.dart';
 import 'fund_screens.dart';
 import 'investing_screens.dart';
 import 'jewellery_screens.dart';
 import 'wealth_icons.dart';
 import 'wealth_widgets.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
+import '../../core/utils/app_clock.dart';
 
 /// What can be added from Wealth.
 Future<void> showWealthAddMenu(
@@ -270,16 +274,17 @@ class _PriceStatusLineState extends ConsumerState<PriceStatusLine> {
     // Funds and stocks refresh from public sources on the phone, so there is
     // always something to refresh.
     const canFetch = true;
-    final fresh =
-        at != null && DateTime.now().difference(at) < const Duration(hours: 1);
+    // The app's clock, so a test's fixed time (and a device's) agree (#583).
+    final now = AppClock.now();
+    final fresh = at != null && now.difference(at) < const Duration(hours: 1);
     final (label, color) = book.origin == PriceOrigin.bundled
         ? (
             'Gold price is an estimate for now · funds and stocks update from public sources',
             c.warning,
           )
         : fresh
-        ? ('Live · updated ${ago(at)}', c.positive)
-        : ('Saved prices · updated ${ago(at!)}', c.warning);
+        ? ('Live · updated ${ago(at, now: now)}', c.positive)
+        : ('Saved prices · updated ${ago(at!, now: now)}', c.warning);
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.gutter, Space.xs, Space.sm, 0),
       child: Row(
@@ -349,7 +354,10 @@ final wealthUpcomingProvider = FutureProvider<List<UpcomingItem>>((ref) async {
     for (final p in await policies)
       UpcomingItem(
         kind: UpcomingKind.policy,
-        refId: p.policyId,
+        // A claim line opens its claim, so it carries the claim's id too.
+        refId: p.kind == PolicyUpcomingKind.claim && p.claimId != null
+            ? claimUpcomingRef(p.policyId, p.claimId!)
+            : p.policyId,
         title: p.title,
         detail: p.detail,
         date: p.date,
@@ -359,6 +367,31 @@ final wealthUpcomingProvider = FutureProvider<List<UpcomingItem>>((ref) async {
   out.sort((a, b) => a.date.compareTo(b.date));
   return out;
 });
+
+const _claimRefSep = '#claim#';
+
+/// The Upcoming ref of an open claim on [policyId].
+String claimUpcomingRef(String policyId, String claimId) =>
+    '$policyId$_claimRefSep$claimId';
+
+/// Opens the claim behind a claim line, or the policy when the claim is
+/// gone.
+Future<void> _openClaim(BuildContext context, String ref) async {
+  final i = ref.indexOf(_claimRefSep);
+  final policyId = ref.substring(0, i);
+  final claimId = ref.substring(i + _claimRefSep.length);
+  final svc = ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(insuranceServiceProvider);
+  final policy = await svc.policy(policyId);
+  final claim = (await svc.claims(policyId: policyId))
+      .where((c) => c.id == claimId)
+      .firstOrNull;
+  if (!context.mounted || policy == null) return;
+  if (claim == null) return openPolicy(context, policyId);
+  await openClaimSheet(context, policy, claim: claim);
+}
 
 IconData _upcomingIcon(UpcomingKind k) => switch (k) {
   UpcomingKind.document => Icons.event_available_outlined,
@@ -386,49 +419,141 @@ VoidCallback? _upcomingTap(BuildContext context, UpcomingItem u) =>
           builder: (_) => BondDetailScreen(holdingId: u.refId),
         ),
       ),
-      UpcomingKind.policy => () => openPolicy(context, u.refId),
+      UpcomingKind.policy =>
+        u.refId.contains(_claimRefSep)
+            ? () => _openClaim(context, u.refId)
+            : () => openPolicy(context, u.refId),
     };
 
-/// What is coming up, soonest first (see [wealthUpcomingProvider]).
+/// How many Upcoming lines the Wealth tab shows before "See all".
+const upcomingShown = 6;
+
+/// How many mail suggestions show at the top of Upcoming before "See all".
+const mailSuggestionsShown = 3;
+
+Widget _upcomingRow(BuildContext context, UpcomingItem u, Key key) {
+  final c = context.pc;
+  return ListRow(
+    key: key,
+    dense: true,
+    leading: IconWell(
+      _upcomingIcon(u.kind),
+      color: statusColor(context, u.status),
+    ),
+    title: u.title,
+    subtitle: u.detail,
+    subtitleColor: u.status == DueStatus.upcoming
+        ? null
+        : statusColor(context, u.status),
+    subtitleMaxLines: 2,
+    stackTrailingOnLargeText: true,
+    trailing: Text(
+      formatDate(u.date),
+      style: PulseTheme.amount(c.textSecondary, size: 13),
+    ),
+    chevron: u.kind != UpcomingKind.buy,
+    onTap: _upcomingTap(context, u),
+  );
+}
+
+/// What is coming up, soonest first (see [wealthUpcomingProvider]). The tab
+/// shows the soonest [upcomingShown] lines and [mailSuggestionsShown] mail
+/// suggestions; "See all" opens [UpcomingAllScreen] with the rest (#619).
 class UpcomingSection extends ConsumerWidget {
   const UpcomingSection({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final items = ref.watch(wealthUpcomingProvider).value ?? const [];
-    if (items.isEmpty) return const SizedBox.shrink();
-    final c = context.pc;
+    final fromMail = ref.watch(mailSuggestionsProvider).value ?? const [];
+    if (items.isEmpty && fromMail.isEmpty) return const SizedBox.shrink();
+    final more =
+        items.length > upcomingShown || fromMail.length > mailSuggestionsShown;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader('Upcoming'),
-        RowGroup(
-          children: [
-            for (final (i, u) in items.take(6).indexed)
-              ListRow(
-                key: Key('upcoming-${u.kind.name}-${u.refId}-$i'),
-                dense: true,
-                leading: IconWell(
-                  _upcomingIcon(u.kind),
-                  color: statusColor(context, u.status),
-                ),
-                title: u.title,
-                subtitle: u.detail,
-                subtitleColor: u.status == DueStatus.upcoming
-                    ? null
-                    : statusColor(context, u.status),
-                subtitleMaxLines: 2,
-                stackTrailingOnLargeText: true,
-                trailing: Text(
-                  formatDate(u.date),
-                  style: PulseTheme.amount(c.textSecondary, size: 13),
-                ),
-                chevron: u.kind != UpcomingKind.buy,
-                onTap: _upcomingTap(context, u),
-              ),
-          ],
+        SectionHeader(
+          'Upcoming',
+          action: more ? 'See all' : null,
+          onAction: more
+              ? () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const UpcomingAllScreen(),
+                  ),
+                )
+              : null,
         ),
+        // Policies and deposits read from mail (#554, #555), Plus only.
+        if (fromMail.isNotEmpty) ...[
+          const MailSuggestionRows(limit: mailSuggestionsShown),
+          if (items.isNotEmpty) const SizedBox(height: Space.sm),
+        ],
+        if (items.isNotEmpty)
+          RowGroup(
+            children: [
+              for (final (i, u) in items.take(upcomingShown).indexed)
+                _upcomingRow(
+                  context,
+                  u,
+                  Key('upcoming-${u.kind.name}-${u.refId}-$i'),
+                ),
+            ],
+          ),
       ],
+    );
+  }
+}
+
+/// Everything in Upcoming: every mail suggestion, then every coming date,
+/// soonest first. Opened from "See all" on the Wealth tab.
+class UpcomingAllScreen extends ConsumerWidget {
+  const UpcomingAllScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(wealthUpcomingProvider).value ?? const [];
+    final fromMail = ref.watch(mailSuggestionsProvider).value ?? const [];
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Upcoming'),
+        leading: IconButton(
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+      ),
+      body: items.isEmpty && fromMail.isEmpty
+          ? const EmptyState(
+              icon: Icons.event_available_outlined,
+              title: 'Nothing coming up',
+              message: 'Renewals, coupons and maturities show here.',
+            )
+          : ListView(
+              key: const Key('upcoming-all-list'),
+              padding: const EdgeInsets.only(bottom: 60),
+              children: [
+                if (fromMail.isNotEmpty) ...[
+                  const SectionHeader('From your mail', top: Space.md),
+                  const MailSuggestionRows(),
+                ],
+                if (items.isNotEmpty) ...[
+                  SectionHeader(
+                    '${items.length} coming up',
+                    top: fromMail.isEmpty ? Space.md : Space.section,
+                  ),
+                  RowGroup(
+                    children: [
+                      for (final (i, u) in items.indexed)
+                        _upcomingRow(
+                          context,
+                          u,
+                          Key('upcoming_all-${u.kind.name}-${u.refId}-$i'),
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
     );
   }
 }
@@ -463,9 +588,11 @@ class JewellerySection extends ConsumerWidget {
         ],
       );
     }
+    // Valued and paid both in the home currency (#582).
+    final home = ref.watch(homeMoneyProvider);
     final total = list.fold<int>(0, (a, v) => a + v.value.valueMinor);
-    final paid = list.every((v) => v.item.purchasePriceMinor != null)
-        ? list.fold<int>(0, (a, v) => a + v.item.purchasePriceMinor!)
+    final paid = list.every((v) => v.value.purchasePriceMinor != null)
+        ? list.fold<int>(0, (a, v) => a + v.value.purchasePriceMinor!)
         : null;
     final grams = list.fold<double>(0, (a, v) => a + v.item.weightGrams);
     return Column(
@@ -498,7 +625,7 @@ class JewellerySection extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      '${v.item.approximate ? '~' : ''}${Money.aed(v.value.valueMinor / 100, decimals: false)}',
+                      '${v.item.approximate ? '~' : ''}${home.fmtMinor(v.value.valueMinor, decimals: false)}',
                       style: PulseTheme.amount(c.textPrimary, size: 15),
                     ),
                     if (v.value.gainPct != null)
@@ -523,7 +650,7 @@ class JewellerySection extends ConsumerWidget {
             0,
           ),
           child: Text(
-            '${list.length} ${list.length == 1 ? 'piece' : 'pieces'} · ${grams.toStringAsFixed(1)} g · ${Money.aed(total / 100, decimals: false)}'
+            '${list.length} ${list.length == 1 ? 'piece' : 'pieces'} · ${grams.toStringAsFixed(1)} g · ${home.fmtMinor(total, decimals: false)}'
             '${paid == null || paid <= 0 ? '' : ' · ${pctText((total - paid) / paid * 100)} vs paid'}',
             style: context.tt.bodySmall,
           ),
@@ -539,6 +666,7 @@ class FundsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
+    final home = ref.watch(homeMoneyProvider);
     final list = ref.watch(fundsProvider).value ?? const [];
     final quotes = ref.watch(liveQuotesProvider).value ?? const {};
     final today = DateTime.now();
@@ -585,8 +713,8 @@ class FundsSection extends ConsumerWidget {
                     Text(
                       v.value.valueAedMinor == null
                           ? '–'
-                          : Money.aed(
-                              v.value.valueAedMinor! / 100,
+                          : home.fmtMinor(
+                              v.value.valueAedMinor!,
                               decimals: false,
                             ),
                       style: PulseTheme.amount(c.textPrimary, size: 15),

@@ -1,0 +1,18 @@
+NATIONAL SECURITIES DEPOSITORY LIMITED
+Consolidated Account Statement as on 15-12-2026
+
+Holdings in demat account IN301111 / 20000002
+
+Debt Securities - Bonds / Debentures
+ISIN | Security | Maturity Date | Coupon | No. of Bonds | Face Value (₹) | Market Value (₹)
+INEFHI607DM0 | EXAMPLE INFRA LTD 8.65% NCD | 20-05-2030 | 8.65% | 60 | 1,000.00 | 66,043.00
+INEYMS3079Q5 | TRIAL POWER FINANCE CORPORATION LIMITED SERIES | 10-01-2036 | 7.60% | 100 | 1,000.00 | 1,02,712.00
+2026 TAX FREE
+
+Government Securities
+ISIN | Security | Maturity Date | Coupon | Quantity | Market Value (₹)
+IN0020322379 | 364 DAY TBILL 18-06-2027 | 18-06-2027 | 0.00% | 500 | 48,320.00
+
+Equity Shares
+ISIN | Company | Quantity | Market Price | Market Value (₹)
+INEDTRJ01214 | SAMPLE CHEMICALS LIMITED | 40 | 1,234.50 | 49,380.00

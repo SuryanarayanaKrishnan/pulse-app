@@ -17,10 +17,12 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/budget_plan_service.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/recurring_providers.dart';
 import '../../household/household_providers.dart';
+import '../household/joint_views.dart' show JointMoney;
 import 'treemap_view.dart';
 
 enum ReportView { category, member }
@@ -93,6 +95,8 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       before = spendByCategory(all, range.previous);
     } else if (joint != null) {
       DateTime utc(CalDate d) => DateTime.utc(d.year, d.month, d.day);
+      // Shared payments are kept in AED; shown in the home currency (#639).
+      final jm = JointMoney(ref.watch(homeMoneyProvider));
       List<SpendSlice> memberSlices(ReportRange r) => [
         for (final m in hh.spendByMember(
           joint.txs,
@@ -101,13 +105,19 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           me: joint.me,
           shareMine: joint.shareMine,
         ))
-          SpendSlice(m.owner, m.spentMinor, m.count),
+          SpendSlice(m.owner, jm.minor(m.spentMinor), m.count),
       ];
       slices = memberSlices(range);
       before = memberSlices(range.previous);
       labelOf = joint.nameOf;
     }
     final shown = view == ReportView.category ? foldSmall(slices) : slices;
+    // Spending by category is in the home currency (#583), and so is the
+    // member view: the household's shared payments, kept in AED, are
+    // converted (#639; AED when there is no rate).
+    final ccy = view == ReportView.member
+        ? JointMoney(ref.watch(homeMoneyProvider)).currency
+        : ref.watch(homeCurrencyProvider).code;
     final total = slices.fold(0, (a, s) => a + s.totalMinor);
     final prevTotal = before.fold(0, (a, s) => a + s.totalMinor);
     final sel = shown.where((s) => s.id == _selected).firstOrNull;
@@ -200,6 +210,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           HeroNumber(
             label: view == ReportView.member ? 'Household spent' : 'Spent',
             value: total / 100,
+            currency: ccy,
             caption: prevTotal == 0
                 ? null
                 : '${total >= prevTotal ? '+' : '-'}${((total - prevTotal).abs() / prevTotal * 100).round()}% vs the period before',
@@ -249,7 +260,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                       s.id,
                       labelOf(s.id),
                       s.totalMinor.toDouble(),
-                      Money.aed(s.totalMinor / 100, decimals: false),
+                      Money.fmt(s.totalMinor / 100, ccy, decimals: false),
                     ),
                 ],
                 colors: tints,
@@ -275,7 +286,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                           children: [
                             Text(labelOf(sel.id), style: context.tt.titleSmall),
                             Text(
-                              '${Money.aed(sel.totalMinor / 100, decimals: false)} · '
+                              '${Money.fmt(sel.totalMinor / 100, ccy, decimals: false)} · '
                               '${(sel.totalMinor / total * 100).round()}% · ${sel.count} ${sel.count == 1 ? 'payment' : 'payments'}',
                               style: context.tt.bodySmall,
                             ),
@@ -309,7 +320,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                         '${(s.totalMinor / total * 100).round()}% of spend',
                     onTap: () => setState(() => _selected = s.id),
                     trailing: Text(
-                      Money.aed(s.totalMinor / 100, decimals: false),
+                      Money.fmt(s.totalMinor / 100, ccy, decimals: false),
                       style: PulseTheme.amount(c.textPrimary, size: 15),
                     ),
                   ),
@@ -390,8 +401,8 @@ class _ReportMonthBar extends StatelessWidget {
   }
 }
 
-String _signedAed(int minor) =>
-    '${minor < 0 ? '-' : '+'}${Money.aed(minor.abs() / 100, decimals: false)}';
+String _signed(int minor, String currency) =>
+    '${minor < 0 ? '-' : '+'}${Money.fmt(minor.abs() / 100, currency, decimals: false)}';
 
 /// The review rows under the month's total: cashback earned, cashback missed
 /// by using another card, spend against plan, and net worth change. A row
@@ -434,6 +445,10 @@ class _MonthReviewCardState extends ConsumerState<_MonthReviewCard> {
     }
 
     final planned = plan?.plannedMinor ?? 0;
+    // Card lines are in the cards' billing currency (#581); the budget and
+    // total worth lines in the home currency (#583).
+    final cardCcy = review.currency;
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final rows = <Widget>[
       if (review.hasCards)
         ListRow(
@@ -444,7 +459,7 @@ class _MonthReviewCardState extends ConsumerState<_MonthReviewCard> {
               ? 'Per statement cycle. Estimate, from unverified card terms'
               : 'Per card statement cycle',
           trailing: Text(
-            Money.aed(review.earnedMinor / 100, decimals: false),
+            Money.fmt(review.earnedMinor / 100, cardCcy, decimals: false),
             style: PulseTheme.amount(c.positive, size: 15),
           ),
         ),
@@ -462,7 +477,7 @@ class _MonthReviewCardState extends ConsumerState<_MonthReviewCard> {
           trailing: Text(
             review.missedMinor == 0
                 ? 'None'
-                : Money.aed(review.missedMinor / 100, decimals: false),
+                : Money.fmt(review.missedMinor / 100, cardCcy, decimals: false),
             style: PulseTheme.amount(
               review.missedMinor == 0 ? c.positive : c.warning,
               size: 15,
@@ -481,7 +496,7 @@ class _MonthReviewCardState extends ConsumerState<_MonthReviewCard> {
             title: m.merchant.isEmpty ? 'Payment' : m.merchant,
             subtitle: 'Use ${m.bestTitle} instead of ${m.paidTitle}',
             trailing: Text(
-              Money.aed(m.missedMinor / 100, decimals: false),
+              Money.fmt(m.missedMinor / 100, cardCcy, decimals: false),
               style: PulseTheme.amount(c.textSecondary, size: 14),
             ),
           ),
@@ -491,9 +506,9 @@ class _MonthReviewCardState extends ConsumerState<_MonthReviewCard> {
           dense: true,
           title: 'Spent against your budget',
           subtitle:
-              '${(plan.spentMinor / planned * 100).round()}% of ${Money.aed(planned / 100, decimals: false)} planned',
+              '${(plan.spentMinor / planned * 100).round()}% of ${Money.fmt(planned / 100, ccy, decimals: false)} planned',
           trailing: Text(
-            Money.aed(plan.spentMinor / 100, decimals: false),
+            Money.fmt(plan.spentMinor / 100, ccy, decimals: false),
             style: PulseTheme.amount(
               plan.spentMinor > planned ? c.warning : c.textPrimary,
               size: 15,
@@ -509,7 +524,7 @@ class _MonthReviewCardState extends ConsumerState<_MonthReviewCard> {
               ? null
               : '${nw.deltaMinor >= 0 ? '+' : '-'}${nw.pct.abs().toStringAsFixed(1)}% this month',
           trailing: Text(
-            _signedAed(nw.deltaMinor),
+            _signed(nw.deltaMinor, ccy),
             style: PulseTheme.amount(
               nw.deltaMinor >= 0 ? c.positive : c.warning,
               size: 15,

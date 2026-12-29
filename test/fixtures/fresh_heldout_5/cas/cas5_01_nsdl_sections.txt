@@ -1,0 +1,49 @@
+NSDL
+National Securities Depository Limited
+CONSOLIDATED ACCOUNT STATEMENT
+CAS ID : AB19582803
+Statement for the period from 01-Nov-2026 to 30-Nov-2026
+
+HARISH DESAI
+FLAT NO 740, PRESTIGE SHANTINIKETAN
+KOCHI 682030
+PAN : XXXXX7004X   Mobile : +91 XXXXXX9037   Email : x****@example.com
+
+This statement is sent to you as you hold demat account(s) with NSDL / CDSL depository participants and / or mutual fund folios.
+In case of any discrepancy, please contact your Depository Participant within 30 days.
+
+Summary of value of holdings
+As on 30-Nov-2026
+Account Type | Account Details | No. of ISINs | Value in ₹
+NSDL Demat Account | DP ID: IN305466 Client ID: 07808082 | 8 | 29,04,734.20
+Mutual Fund Folios | 2 folios | 2 | 19,24,462.44
+Grand Total | | | 48,29,196.64
+
+NSDL Demat Account   DP Name : ICICI SECURITIES LTD
+
+Equities (E)
+ISIN | Stock Symbol | Company Name | Face Value (₹) | No. of Shares | Market Price (₹) | Value (₹)
+INE290E01821 | KAVERI | KAVERI TEXTILE MILLS LIMITED | 2.00 | 109 | 913.85 | 99,609.65
+INE090D01C14 | NORTHSTA | NORTHSTAR PHARMA LIMITED | 10.00 | 511 | 4,359.05 | 22,27,474.55
+INE076K01656 | MALABAR | MALABAR LOGISTICS LTD | 10.00 | 146 | 1,360.00 | 1,98,560.00
+Sub Total | | | | | | 25,25,644.20
+
+Corporate Bonds (CB)
+ISIN | ISIN Description | Coupon Rate | Maturity Date | Face Value per bond (₹) | No. of Bonds | Market Price (₹) | Value (₹)
+INE565K07A66 | 8.45% SAHYADRI HOUSING FINANCE LIMITED SR-III NCD | 8.45% | 15-Mar-2029 | 1,000.00 | 40 | 1,012.35 | 40,494.00
+INE777H07009 | 9.10% PRAGATI BANK LTD BASEL III AT1 PERPETUAL BOND | 9.10% | Perpetual (call date 22-Dec-2028) | 1,00,000.00 | 2 | 1,00,412.00 | 2,00,824.00
+
+Government Securities (GS)
+ISIN | Security Name | Coupon | Maturity | Face Value (₹) | No. of Units | Market Price (₹) | Value (₹)
+IN0020257609 | 7.18% GOVERNMENT OF INDIA 2034 | 7.18 | 2034 | 100.00 | 300 | 101.42 | 30,426.00
+IN2220155666 | 7.32% KARNATAKA SDL 2036 | 7.32 | 24-Aug-2036 | 100.00 | 150 | 100.88 | 15,132.00
+IN0020223635 | SOVEREIGN GOLD BOND 2.50% 2023-24 SR-IV | 2.50 | 20-Feb-2032 | - | 12 (grams) | 7,684.50 | 92,214.00
+
+Mutual Fund Folios (F)
+Scheme Name | ISIN | Folio No. | Closing Units | NAV (₹) | Value (₹)
+BLUECREST CORPORATE BOND FUND - DIRECT PLAN - GROWTH | INF993K018M3 | 05797360/19 | 5519.226 | 315.05 | 17,38,832.15
+ASHOKA GILT FUND - DIRECT - IDCW | INF676C01FY3 | 27558315/33 | 2228.990 | 83.28 | 1,85,630.29
+
+Notes: Market prices are as on the last trading day of the month. Values of bonds not traded are at face value.
+NSDL does not guarantee the accuracy of prices. Toll free: 1800 1020 990.
+Page 4 of 4

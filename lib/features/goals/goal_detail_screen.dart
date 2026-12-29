@@ -18,6 +18,7 @@ import '../household/ownership_widgets.dart';
 import 'goal_sheet.dart';
 import 'goal_path_chart.dart';
 import 'goal_widgets.dart';
+import '../../data/home_currency_providers.dart';
 
 void _back(BuildContext context) {
   if (context.canPop()) {
@@ -128,12 +129,13 @@ class _Body extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final s = v.state;
     final rec = v.record;
-    final big = aedMinor(s.currentMinor);
+    final big = homeMinor(s.currentMinor, ccy);
     final of = v.isPaydown
-        ? 'left of ${aedMinor(rec.startMinor)}'
-        : 'of ${aedMinor(rec.targetMinor)}';
+        ? 'left of ${homeMinor(rec.startMinor, ccy)}'
+        : 'of ${homeMinor(rec.targetMinor, ccy)}';
     final tt = context.tt;
     final path = goalPath(v);
     return ListView(
@@ -176,7 +178,7 @@ class _Body extends ConsumerWidget {
               ),
               const SizedBox(height: Space.xs),
               Text(
-                paceDetail(v),
+                paceDetail(v, ccy),
                 key: const Key('goal_pace_detail'),
                 textAlign: TextAlign.center,
                 style: tt.bodyMedium,
@@ -198,7 +200,7 @@ class _Body extends ConsumerWidget {
             child: PrimaryButton(
               key: const Key('goal_catch_up'),
               label:
-                  '${v.isPaydown ? 'Pay' : 'Put in'} ${aedMinor(path.catchUpMinor)} to catch up',
+                  '${v.isPaydown ? 'Pay' : 'Put in'} ${homeMinor(path.catchUpMinor, ccy)} to catch up',
               onPressed: () => showPulseSheet<void>(
                 context,
                 builder: (_) =>
@@ -254,10 +256,10 @@ class _Body extends ConsumerWidget {
                         : 'Suggested from your date')
                   : (v.suggestedMinor != null &&
                             v.suggestedMinor != rec.monthlyMinor
-                        ? 'Your figure. Your date suggests ${aedMinor(v.suggestedMinor!)}'
+                        ? 'Your figure. Your date suggests ${homeMinor(v.suggestedMinor!, ccy)}'
                         : 'Your figure'),
               trailing: Text(
-                aedMinor(v.plannedMinor),
+                homeMinor(v.plannedMinor, ccy),
                 style: PulseTheme.amount(c.textPrimary, size: 15),
               ),
             ),
@@ -280,7 +282,7 @@ class _Body extends ConsumerWidget {
                   ? 'Paused'
                   : 'Held back from Safe to spend',
               trailing: Text(
-                aedMinor(v.reservedMinor),
+                homeMinor(v.reservedMinor, ccy),
                 key: const Key('goal_reserved'),
                 style: PulseTheme.amount(c.textPrimary, size: 15),
               ),
@@ -333,7 +335,7 @@ class _Body extends ConsumerWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          '${h.amountMinor >= 0 ? '+' : '−'}${Money.aed(h.amountMinor.abs() / 100, decimals: false)}',
+                          '${h.amountMinor >= 0 ? '+' : '−'}${Money.fmt(h.amountMinor.abs() / 100, ccy, decimals: false)}',
                           style: PulseTheme.amount(
                             h.amountMinor >= 0 ? c.positive : c.textSecondary,
                             size: 15,

@@ -10,10 +10,14 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/app_clock.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/providers.dart';
 import '../../data/salary_sorter.dart';
 
-String _aed(int minor) => Money.aed(minor / 100, decimals: false);
+/// [minor] in [currency], whole units: the salary sorter runs in the home
+/// currency (#579, #583). Exactly `Money.aed` for AED.
+String _aed(int minor, String currency) =>
+    Money.fmt(minor / 100, currency, decimals: false);
 String _day(CalDate d) => DateFormat('d MMM').format(d.toUtcMidnight());
 
 /// Salary day: one plan that splits the salary into bills before payday,
@@ -118,6 +122,7 @@ class _SorterBodyState extends ConsumerState<_SorterBody> {
 
   @override
   Widget build(BuildContext context) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final p = _plan;
     final today = ref.watch(todayProvider);
@@ -130,7 +135,7 @@ class _SorterBodyState extends ConsumerState<_SorterBody> {
         ScreenHeader(
           'Salary day',
           subtitle:
-              '${_aed(p.salaryMinor)} landed ${_day(p.salaryOn)} · '
+              '${_aed(p.salaryMinor, ccy)} landed ${_day(p.salaryOn)} · '
               'next payday ${_day(p.nextPayday)}',
         ),
         ForestCard(
@@ -151,6 +156,7 @@ class _SorterBodyState extends ConsumerState<_SorterBody> {
                 AmountText(
                   p.spendingMinor.abs() / 100,
                   key: const Key('sorter_spending'),
+                  currency: ccy,
                   size: 40,
                   weight: FontWeight.w700,
                   animate: false,
@@ -159,7 +165,7 @@ class _SorterBodyState extends ConsumerState<_SorterBody> {
                 Text(
                   short
                       ? 'The lines below add up to more than the salary. Lower one to make it fit.'
-                      : '${_aed(p.dailyMinor(today))} a day for $days '
+                      : '${_aed(p.dailyMinor(today), ccy)} a day for $days '
                             '${days == 1 ? 'day' : 'days'} to payday',
                   key: const Key('sorter_daily'),
                   style: context.tt.bodyMedium!.copyWith(
@@ -176,7 +182,7 @@ class _SorterBodyState extends ConsumerState<_SorterBody> {
                             SortBucket.bills => 'Bills',
                             SortBucket.cards => 'Cards',
                             SortBucket.goals => 'Goals',
-                          }} ${_aed(p.bucketMinor(b))}',
+                          }} ${_aed(p.bucketMinor(b), ccy)}',
                     ].join(' · '),
                     key: const Key('sorter_buckets'),
                     style: context.tt.bodySmall!.copyWith(
@@ -221,7 +227,7 @@ class _SorterBodyState extends ConsumerState<_SorterBody> {
                       if (l.edited) 'You changed it',
                     ].join(' · '),
                     trailing: Text(
-                      _aed(l.amountMinor),
+                      _aed(l.amountMinor, ccy),
                       style: context.tt.bodyLarge!.copyWith(
                         color: l.done ? c.textTertiary : c.textPrimary,
                         fontWeight: FontWeight.w600,
@@ -275,14 +281,14 @@ class _SorterBodyState extends ConsumerState<_SorterBody> {
   }
 }
 
-class _AmountSheet extends StatefulWidget {
+class _AmountSheet extends ConsumerStatefulWidget {
   const _AmountSheet({required this.line});
   final SortLine line;
   @override
-  State<_AmountSheet> createState() => _AmountSheetState();
+  ConsumerState<_AmountSheet> createState() => _AmountSheetState();
 }
 
-class _AmountSheetState extends State<_AmountSheet> {
+class _AmountSheetState extends ConsumerState<_AmountSheet> {
   late final _ctl = TextEditingController(
     text: Money.number(widget.line.amountMinor / 100).replaceAll(',', ''),
   );
@@ -302,12 +308,13 @@ class _AmountSheetState extends State<_AmountSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final l = widget.line;
     final suggested = l.suggestedMinor;
     return SheetScaffold(
       title: l.title,
       subtitle: suggested != null && suggested != l.amountMinor
-          ? 'Pulse suggested ${_aed(suggested)}'
+          ? 'Pulse suggested ${_aed(suggested, ccy)}'
           : 'How much goes here this month',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -317,9 +324,9 @@ class _AmountSheetState extends State<_AmountSheet> {
             controller: _ctl,
             autofocus: true,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: 'Amount',
-              prefixIcon: CurrencyPrefix('AED'),
+              prefixIcon: CurrencyPrefix(Money.symbolFor(ccy)),
               prefixIconConstraints: kCurrencyPrefixConstraints,
             ),
             onChanged: (_) => setState(() {}),
@@ -334,7 +341,7 @@ class _AmountSheetState extends State<_AmountSheet> {
             const SizedBox(height: Space.sm),
             Center(
               child: TextAction(
-                'Use ${_aed(suggested)}',
+                'Use ${_aed(suggested, ccy)}',
                 onTap: () => Navigator.of(context).pop(suggested),
               ),
             ),
@@ -352,6 +359,7 @@ class SalaryDayCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final s = ref.watch(salarySorterProvider).value;
     if (s == null) return const SizedBox.shrink();
     final p = s.plan;
@@ -364,7 +372,7 @@ class SalaryDayCard extends ConsumerWidget {
       title = "This month's plan";
       line =
           '${p.doneCount} of ${p.todo.length} transfers done · '
-          '${_aed(p.dailyMinor(today))} a day to spend';
+          '${_aed(p.dailyMinor(today), ccy)} a day to spend';
     } else {
       // A fresh salary is worth a nudge for ten days, unless waved away.
       if (s.dismissed || today.daysSince(s.landing.on) > 10) {
@@ -372,7 +380,7 @@ class SalaryDayCard extends ConsumerWidget {
       }
       // "AED" and the number stay on one line at large text.
       title =
-          'Salary landed: ${_aed(p.salaryMinor).replaceFirst(' ', '\u00A0')}';
+          'Salary landed: ${_aed(p.salaryMinor, ccy).replaceFirst(' ', '\u00A0')}';
       line = 'Sort it in one tap: bills, cards, goals and spending money';
     }
     final c = context.pc;

@@ -412,6 +412,8 @@ class _PulseAppState extends ConsumerState<PulseApp>
 
   @override
   Widget build(BuildContext context) {
+    // Budgets and the ledger follow a home currency switch (#599).
+    refreshLedgerOnHomeSwitch(ref);
     // Keeps the backup change-watcher alive for the life of the app.
     ref.watch(backupSchedulerProvider);
     // Same for sync: the service watches local writes while it is alive.

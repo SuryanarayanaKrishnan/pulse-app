@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../core/engine/bank_email.dart';
 import '../../core/entitlement/mail_access.dart';
 import '../../core/engine/receipts/receipt_models.dart';
@@ -100,7 +102,8 @@ class GmailBackedReceiptSource implements PartialReceiptSource {
     final out = <ReceiptMessage>[];
     for (final id in ids.take(maxPerMailbox)) {
       try {
-        final mail = bankEmailFromGmail(await reader.message(id));
+        final raw = await reader.message(id);
+        final mail = bankEmailFromGmail(raw);
         if (mail == null) continue;
         out.add(
           ReceiptMessage(
@@ -111,6 +114,7 @@ class GmailBackedReceiptSource implements PartialReceiptSource {
             subject: mail.subject,
             body: mail.body,
             receivedAt: mail.receivedAt,
+            html: gmailHtmlPart(raw),
           ),
         );
       } on Object {
@@ -119,4 +123,36 @@ class GmailBackedReceiptSource implements PartialReceiptSource {
     }
     return out;
   }
+}
+
+/// The first HTML part of a Gmail API message that is not an attachment,
+/// decoded; null when it has none.
+String? gmailHtmlPart(Map<String, Object?> msg) {
+  String? found;
+  void walk(Object? part) {
+    if (found != null || part is! Map) return;
+    final mime = '${part['mimeType'] ?? ''}'.toLowerCase();
+    final body = part['body'];
+    final data = body is Map ? body['data'] : null;
+    if (mime == 'text/html' &&
+        '${part['filename'] ?? ''}'.isEmpty &&
+        data is String &&
+        data.isNotEmpty) {
+      try {
+        var s = data.replaceAll('-', '+').replaceAll('_', '/');
+        while (s.length % 4 != 0) {
+          s += '=';
+        }
+        found = utf8.decode(base64.decode(s), allowMalformed: true);
+      } on FormatException {
+        // A broken part: try the others.
+      }
+    }
+    for (final p in (part['parts'] as List?) ?? const []) {
+      walk(p);
+    }
+  }
+
+  walk(msg['payload']);
+  return found;
 }
