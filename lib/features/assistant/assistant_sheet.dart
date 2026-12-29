@@ -18,6 +18,7 @@ import '../transactions/tx_detail_sheet.dart' show AddManualTxSheet;
 import '../../core/ai/assistant_routes.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 import '../voice/voice_sheet.dart' show showVoiceLog;
+import 'ai_setup_line.dart';
 import 'answers/answer_view.dart';
 import 'ask_chats.dart';
 import 'ask_start.dart';
@@ -142,7 +143,7 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
     final usedUp = left == 0;
     final ready = access == AssistantAccess.needsPlus
         ? !counted || (left ?? 0) > 0
-        : access == AssistantAccess.ready;
+        : true;
     // Answers already given stay readable after the last free one.
     final chats = ready || (usedUp && chat.history.isNotEmpty);
     if (chats && _showHistory) {
@@ -248,49 +249,45 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
           ),
           if (!start) Divider(height: 1, color: c.border),
           Expanded(
-            child: switch (access) {
-              // The count is still being read.
-              AssistantAccess.needsPlus when counted && left == null =>
-                const SizedBox.shrink(),
-              AssistantAccess.needsPlus when usedUp && chat.lines.isEmpty =>
-                _Gate(
-                  key: const Key('assistant_needs_plus'),
-                  title: 'Ask Pulse, on this phone',
-                  lead: freeAsksUsedText,
-                  text:
-                      'Ask Pulse is part of Pulse Plus. With Plus, Pulse downloads '
-                      'its on-device AI once, and your questions never leave your '
-                      'phone. In this beta the payment is a test and nothing is '
-                      'charged.',
-                  label: 'See Plus',
-                  onTap: () => _open(Routes.plus),
+            child: _WithSetupLine(
+              show: access == AssistantAccess.needsModel,
+              child: switch (access) {
+                // The count is still being read.
+                AssistantAccess.needsPlus when counted && left == null =>
+                  const SizedBox.shrink(),
+                AssistantAccess.needsPlus when usedUp && chat.lines.isEmpty =>
+                  _Gate(
+                    key: const Key('assistant_needs_plus'),
+                    title: 'Ask Pulse, on this phone',
+                    lead: freeAsksUsedText,
+                    text:
+                        'Ask Pulse is part of Pulse Plus. With Plus, Pulse downloads '
+                        'its on-device AI once, and your questions never leave your '
+                        'phone. In this beta the payment is a test and nothing is '
+                        'charged.',
+                    label: 'See Plus',
+                    onTap: () => _open(Routes.plus),
+                  ),
+                _ when start => AskStartView(
+                  chat: chat,
+                  onPick: _ask,
+                  onResume: (r) =>
+                      ref.read(assistantChatProvider.notifier).restore(r),
+                  onAllChats: () => setState(() => _showHistory = true),
                 ),
-              AssistantAccess.needsModel => _Gate(
-                key: const Key('assistant_needs_model'),
-                title: 'Turn on the on-device AI',
-                text: 'The assistant needs the on-device AI. Turn it on and download the model (about a few hundred MB, once) in Settings. It never leaves your phone.',
-                label: 'Set up on-device AI',
-                onTap: () => _open(Routes.ai),
-              ),
-              _ when start => AskStartView(
-                chat: chat,
-                onPick: _ask,
-                onResume: (r) =>
-                    ref.read(assistantChatProvider.notifier).restore(r),
-                onAllChats: () => setState(() => _showHistory = true),
-              ),
-              _ => _Chat(
-                chat: chat,
-                scroll: _scroll,
-                onPick: _ask,
-                onCancel: ref.read(assistantChatProvider.notifier).cancelAsk,
-                // Only the model can take a correction, so without it there
-                // is no button that leads nowhere.
-                onCorrect: access == AssistantAccess.ready
-                    ? () => _text.text = 'That is not right: '
-                    : null,
-              ),
-            },
+                _ => _Chat(
+                  chat: chat,
+                  scroll: _scroll,
+                  onPick: _ask,
+                  onCancel: ref.read(assistantChatProvider.notifier).cancelAsk,
+                  // Only the model can take a correction, so without it there
+                  // is no button that leads nowhere.
+                  onCorrect: access == AssistantAccess.ready
+                      ? () => _text.text = 'That is not right: '
+                      : null,
+                ),
+              },
+            ),
           ),
           // Also after the last free question: it may have been "add 50 at
           // Carrefour", which still waits for its yes.
@@ -428,7 +425,31 @@ class _ChatsPill extends StatelessWidget {
   }
 }
 
-/// The Plus / model gate: the local AI is the headline, so it gets an icon,
+/// The setup line over the chat, for the paid plan without its model yet:
+/// the rules answer meanwhile, so nobody waits for the download (#730). It
+/// steps aside when the keyboard leaves little room.
+class _WithSetupLine extends StatelessWidget {
+  const _WithSetupLine({required this.show, required this.child});
+  final bool show;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => Column(
+      children: [
+        if (show && box.maxHeight >= 300)
+          const Padding(
+            key: Key('assistant_needs_model'),
+            padding: EdgeInsets.fromLTRB(Space.lg, Space.sm, Space.lg, 0),
+            child: AiSetupLine(),
+          ),
+        Expanded(child: child),
+      ],
+    ),
+  );
+}
+
+/// The Plus gate: the local AI is the headline, so it gets an icon,
 /// a title and one clear action — not a centred wall of small text in an
 /// empty sheet.
 class _Gate extends StatelessWidget {

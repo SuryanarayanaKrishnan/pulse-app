@@ -76,11 +76,12 @@ void main() {
     expect(find.byKey(const Key('assistant_input')), findsNothing);
   });
 
-  testWidgets('without the model it points to on-device AI settings', (
+  testWidgets('without the model it says so, and still takes questions', (
     t,
   ) async {
     await open(t, access: AssistantAccess.needsModel);
     expect(find.byKey(const Key('assistant_needs_model')), findsOneWidget);
+    expect(find.byKey(const Key('assistant_input')), findsOneWidget);
   });
 
   testWidgets('ask, see the proposal, change only after Do it', (t) async {
