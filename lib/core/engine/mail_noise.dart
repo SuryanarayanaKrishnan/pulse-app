@@ -208,3 +208,69 @@ bool isPartnerCoverPerkMail(String subject, Iterable<String> lines) {
   if (sentences.isEmpty) return false;
   return sentences.every(_perkCoverRe.hasMatch);
 }
+
+// ---- channel normalising (#749) -------------------------------------------------
+
+/// Pictographs and emoji (the Misc Symbols, Dingbats, Supplemental Arrows,
+/// emoji planes), variation selectors, zero width joiners and the
+/// keycap mark. "✓" and "✔" after a verified business name too.
+final _pictographRe = RegExp(
+  '[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}'
+  '\u{2300}-\u{23FF}\u{FE00}-\u{FE0F}\u{200D}\u{20E3}\u{E0020}-\u{E007F}]',
+  unicode: true,
+);
+
+/// WhatsApp's marks around a run of words: *bold*, _italic_, ~strike~.
+/// The mark must touch text on its inner side and stand apart from
+/// letters on its outer side, so masks ("******6552"), file names
+/// ("Policy_Schedule.pdf") and footnote stars ("*T&C apply") stay.
+final _waMarkRe = RegExp(
+  r'(?<![\w*_~])([*_~])(?=[^\s*_~])([^*_~\n]{1,120}?)(?<=[^\s*_~])\1(?![\w*_~])',
+);
+
+/// One way of writing a message, whatever channel brought it (#749): a
+/// WhatsApp business message's *bold* and _italic_ marks and its emoji go,
+/// an arrow between two dates reads "to", and a "•" or "|" run of SMS
+/// fields is left to the readers' own table rules. Plain text without
+/// these marks comes back unchanged.
+String plainChannelText(String s) {
+  if (s.isEmpty) return s;
+  var t = s;
+  // "31 October 2026 → 30 October 2027".
+  t = t.replaceAllMapped(RegExp(r'[ \t]*(?:→|⟶|➔|➜|➝)[ \t]*'), (_) => ' to ');
+  if (_pictographRe.hasMatch(t)) {
+    t = t.replaceAll(_pictographRe, ' ');
+    // A line that held only an emoji and a space keeps no stray blanks.
+    t = t.replaceAll(RegExp(r'[ \t]{2,}'), ' ');
+    t = t.replaceAll(RegExp(r'^[ \t]+|[ \t]+$', multiLine: true), '');
+  }
+  for (var guard = 0; guard < 3 && _waMarkRe.hasMatch(t); guard++) {
+    t = t.replaceAllMapped(_waMarkRe, (m) => m[2]!);
+  }
+  return t;
+}
+
+/// An HTML mail's shell without what no reader shows (#749): comments
+/// (Outlook's "<!--[if mso]><table>...<![endif]-->" wrappers hold half a
+/// table), the head, styles and scripts, and a hidden preheader
+/// ("display:none") whose text is no fact of the mail.
+String cleanHtmlShell(String html) {
+  var s = html
+      .replaceAll(RegExp(r'<!--.*?-->', dotAll: true), ' ')
+      .replaceAll(
+        RegExp(
+          r'<(head|style|script|title)\b[^>]*>.*?</\1\s*>',
+          caseSensitive: false,
+          dotAll: true,
+        ),
+        ' ',
+      );
+  s = s.replaceAll(
+    RegExp(
+      r'''<(div|span|p|td)\b[^>]*style\s*=\s*["'][^"']*display\s*:\s*none[^"']*["'][^>]*>[^<]*</\1\s*>''',
+      caseSensitive: false,
+    ),
+    ' ',
+  );
+  return s;
+}

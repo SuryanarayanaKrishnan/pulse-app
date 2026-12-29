@@ -54,10 +54,12 @@ import 'dates.dart' show CalDate, toDubaiDate;
 import 'institutions.dart' show institutions;
 import 'mail_noise.dart'
     show
+        cleanHtmlShell,
         isAutoReplyMail,
         isCorporateExpenseMail,
         isOneTimeCodeMail,
-        isPartnerCoverPerkMail;
+        isPartnerCoverPerkMail,
+        plainChannelText;
 import 'receipts/receipt_parsers.dart' show htmlToLines;
 
 enum InsuranceMailKind {
@@ -188,6 +190,31 @@ class InsuranceMailResult {
 /// Reads one email. Returns null unless it clearly concerns one of the
 /// user's own policies or claims.
 InsuranceMailResult? detectInsuranceMail({
+  required String from,
+  required String subject,
+  required String body,
+  DateTime? receivedAt,
+}) {
+  // Every channel is read as one kind of text (#749): a WhatsApp message's
+  // *bold* marks and emoji, and an HTML mail's comments, styles and hidden
+  // preheader, go before any rule below looks at it.
+  return _detect(
+    from: plainChannelText(from),
+    subject: plainChannelText(subject),
+    body: _channelBody(body),
+    receivedAt: receivedAt,
+  );
+}
+
+final _htmlBodyRe = RegExp(
+  r'<\s*(html|body|p|div|table|tr|td|br|span)\b',
+  caseSensitive: false,
+);
+
+String _channelBody(String body) =>
+    plainChannelText(_htmlBodyRe.hasMatch(body) ? cleanHtmlShell(body) : body);
+
+InsuranceMailResult? _detect({
   required String from,
   required String subject,
   required String body,
@@ -4253,7 +4280,9 @@ int _premiumScore(String label, InsuranceMailKind kind) {
     r'amount (to be )?(due|payable|paid|received|debited|deducted|collected|charged)|total (amount|payable|due|paid)|'
     r'amount\s*[:\-]?\s*$|\b(an|the) amount of\s*$|you paid|paid\s*[:\-]?\s*$|payable\s*[:\-]?\s*$|'
     // "Recd Rs.45356.00 towards Pol 9171" in a text message (#741).
-    r"\b(received|recd|rcvd|rec'd|reced)( with thanks)?( (a |the )?(sum|amount) of)?\s*[:\-]?\s*$|"
+    // "Thanks! We got ₹ 20,192.00 for your policy" in a WhatsApp receipt
+    // (#749).
+    r"\b(received|recd|rcvd|rec'd|reced|(?<=\bwe (have |'ve )?)got)( with thanks)?( (a |the )?(sum|amount) of)?\s*[:\-]?\s*$|"
     r'renewal (amount|price)|total\s*[:\-]?\s*$|قسط|المبلغ',
   ).hasMatch(label)) {
     s += 2;
@@ -4460,6 +4489,12 @@ final _medicalCoverRe = RegExp(
         ).hasMatch(m.label) &&
         !RegExp(r'to be|will be|payable').hasMatch(m.label)) {
       s = 3;
+    }
+    // "Status: settled" over "Amount: ₹ 40,075.00" in a claim update
+    // (#749): a bare "Amount" is the claim's, when nothing else names one.
+    if (s == 0 &&
+        RegExp(r'^\W*(the |total )?amount\s*[:\-=]?\s*$').hasMatch(m.label)) {
+      s = 1;
     }
     // "Total = 500/-AED" under the figures it adds up.
     if (RegExp(r'^\s*(grand )?total( amount)?\s*[=:\-]?\s*$')
