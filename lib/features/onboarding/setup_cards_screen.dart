@@ -10,7 +10,9 @@ import '../../data/providers.dart';
 import '../cards/card_pick_parts.dart';
 import '../cards/due_days_sheet.dart';
 import '../cards/quick_pick_sheet.dart' show addCatalogCards;
+import '../cards/suggestion_widgets.dart' show FirstCardScreen;
 import 'reminder_lead_in.dart';
+import 'setup_steps.dart';
 
 /// Setup's card step: every card drawn like the real one, tap the ones you
 /// hold, add them in one go. Last digits and limits can wait.
@@ -50,6 +52,16 @@ class _SetupCardsScreenState extends ConsumerState<SetupCardsScreen> {
         const SnackBar(content: Text('Could not add every card. Try again.')),
       );
     }
+  }
+
+  /// Nothing to add: the step is handled (it can still be done any time), and
+  /// what could be a first card is shown instead of a dead end.
+  Future<void> _noCardYet() async {
+    await skipSetupStep(ref, SetupStep.cards);
+    if (!mounted) return;
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const FirstCardScreen()));
+    if (mounted) context.pop(false);
   }
 
   @override
@@ -186,14 +198,26 @@ class _SetupCardsScreenState extends ConsumerState<SetupCardsScreen> {
                 Space.gutter,
                 Space.md,
               ),
-              child: PrimaryButton(
-                key: const Key('setup-cards-next'),
-                label: n == 0
-                    ? 'Back to setup'
-                    : (n == 1 ? 'Add 1 card' : 'Add $n cards'),
-                secondary: n == 0,
-                loading: _busy,
-                onPressed: _saveCards,
+              child: Column(
+                children: [
+                  PrimaryButton(
+                    key: const Key('setup-cards-next'),
+                    label: n == 0
+                        ? 'Back to setup'
+                        : (n == 1 ? 'Add 1 card' : 'Add $n cards'),
+                    secondary: n == 0,
+                    loading: _busy,
+                    onPressed: _saveCards,
+                  ),
+                  if (n == 0 && held.isEmpty) ...[
+                    const SizedBox(height: Space.xs),
+                    TextAction(
+                      'I have no card yet',
+                      key: const Key('setup-no-card'),
+                      onTap: _noCardYet,
+                    ),
+                  ],
+                ],
               ),
             ),
           ],
