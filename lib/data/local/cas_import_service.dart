@@ -118,8 +118,13 @@ class CasImportService {
     required this.extractor,
     required this.amfi,
     required this.wealth,
+    this.depositoryOn = true,
   });
   final PdfTextExtractor extractor;
+
+  /// Reads bonds, NCDs and gold bonds from an NSDL or CDSL statement.
+  /// Off in a release built with the wealth readers off.
+  final bool depositoryOn;
   final AmfiService amfi;
   final WealthService wealth;
 
@@ -145,8 +150,8 @@ class CasImportService {
         if (st.isEmpty) {
           // An NSDL or CDSL statement: its bonds, NCDs and gold bonds
           // (#555). Shares and fund units on it are left out.
-          final dep = parseDepositoryCas(r.text);
-          if (!dep.isEmpty) {
+          final dep = depositoryOn ? parseDepositoryCas(r.text) : null;
+          if (dep != null && !dep.isEmpty) {
             return CasReadOutcome(CasReadStatus.demat, depository: dep);
           }
           return CasReadOutcome(

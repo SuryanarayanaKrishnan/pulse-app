@@ -134,9 +134,16 @@ Future<void> _journey(
   _Mailbox box,
   Future<void> Function(Journey j) body, {
   bool plus = true,
+  bool readersOn = true,
 }) async {
   addTearDown(() => MailGate.current = MailAccess.free);
-  final j = await Journey.open(tester, overrides: _mail(box, plus: plus));
+  final j = await Journey.open(
+    tester,
+    overrides: [
+      ..._mail(box, plus: plus),
+      if (!readersOn) wealthReadersOnProvider.overrideWithValue(false),
+    ],
+  );
   await qaGuard(j.app, () async {
     await body(j);
     expect(j.errors(), isEmpty);
@@ -281,6 +288,20 @@ void main() {
         isEmpty,
         reason: 'renews in August, outside the month Upcoming shows',
       );
+    });
+  });
+
+  testWidgets('a release built without the wealth readers suggests nothing '
+      'and still keeps policy mail out of spending', (tester) async {
+    final box = _Mailbox();
+    await _journey(tester, box, readersOn: false, (j) async {
+      final rows = await _ledgerRows(j);
+      box.add('n1', newPolicyMail, _daysAgo(3));
+      await _scan(j, box);
+      expect(await _policies(j), isEmpty);
+      await j.upcomingOnWealth();
+      expect(find.text('Add your motor policy from Watania?'), findsNothing);
+      expect(await _ledgerRows(j), rows, reason: 'not a spend either');
     });
   });
 
