@@ -1,7 +1,9 @@
 // FD channel re-render check (#752): every plain text FD positive of
 // held-out batches 3 to 16 is re-rendered as an HTML table mail, an HTML
-// definition list mail, a WhatsApp business message and a one-line SMS
-// (see fd_channel_rerender.dart), and each field the reader read right in
+// definition list mail, a WhatsApp business message, a one-line SMS and a
+// terse SMS in the bank's short words ("FD A/c XXXX1234 Prin Rs.50,000 ROI
+// 7.25% w.e.f. 01/02/2027 Mat dt 01/02/2028 Mat amt Rs.53,625", #758; see
+// fd_channel_rerender.dart), and each field the reader read right in
 // the plain text must still be read right in the other channel. Fields the
 // plain reading got wrong are not scored here (the batch reports score
 // them).
@@ -189,7 +191,10 @@ void main() {
       'email_html_dl': 99.0,
       'whatsapp': 99.5,
       'sms': 97.5,
-      'sms_short': 0.0,
+      // First measured Dec 29 2026 (#758) at 74.5%. The rest are mostly
+      // what the terse form leaves out (a label it can't shorten, an old
+      // and a new deposit number side by side).
+      'sms_short': 74.0,
     };
     for (final k in renders.keys) {
       final it = items[k]!;

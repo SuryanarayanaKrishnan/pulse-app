@@ -3216,6 +3216,77 @@ String _smsLabelWords(String s) {
   return t;
 }
 
+/// The labels a terse text message runs together, after its short words
+/// are written out ([_smsLabelWords]): "Principal", "Amount", "Rate",
+/// "with effect from", "Maturity Date", "Maturity Amount", "Tenure".
+final _smsLabelRe = _ci(
+  r'\b(?:Principal(?: Amount)?|Deposit Amount|Amount (?:Deposited|Invested)|'
+  r'Maturity (?:Date|Amount|Value|Proceeds)|Due Date|Rate of Interest|'
+  r'Interest Rate|(?:Expected |Indicative )?Profit Rate|Rate|'
+  r'with effect from|Start Date|Value Date|Date of Deposit|Deposit Date|'
+  r'Tenure|Period|Amount)\b',
+);
+
+/// A text message's fields read by where their labels stand (#758): "TD
+/// A/c XXXX4213 Principal Rs.8,00,000 Rate 6.85% with effect from
+/// 22/11/2026 Maturity Date 22/11/2031 Maturity Amount Rs.11,20,000" reads
+/// one "Label: value" per line, after the message's own words. A bare
+/// "Amount" right after the maturity date is the maturity amount ("Mat dt
+/// 13.06.2028. Amt Rs. 2,69,151.83"). Only when three or more labels each
+/// hold a value that fits them; otherwise the text stays as it is.
+String _smsLabelLines(String t) {
+  // Bars and colons part the fields already (see [_barFields] and
+  // [_fieldRuns]).
+  if (RegExp(r'[|¦]').hasMatch(t) || ':'.allMatches(t).length >= 2) return t;
+  final ms = _smsLabelRe.allMatches(t).toList();
+  if (ms.length < 3) return t;
+  // Dots that end no sentence: "p.a.", "Rs.", "No.", a decimal point.
+  String endless(String v) => v.replaceAllMapped(
+    _ci(
+      r'(?<=\bp)\.(?=\s?a\b)|(?<=\bp\.\s?a)\.|'
+      r'(?<=\b(?:rs|dhs?|inr|aed|usd|no|mr|ms))\.|\.(?=\d)',
+    ),
+    (_) => '\u0000',
+  );
+  final pieces = <String>[];
+  final tails = <String>[];
+  _F? previous;
+  var fields = 0;
+  for (var i = 0; i < ms.length; i++) {
+    final m = ms[i];
+    final to = i + 1 < ms.length ? ms[i + 1].start : t.length;
+    var label = m[0]!;
+    var value = t.substring(m.end, to);
+    // The value ends at its sentence's end: "Amount Rs. 2,69,151.83.
+    // -South Indian Bank" leaves the sign-off out.
+    final cut = RegExp(r'[.;!]\s+(?=\S)|[.;!]$').firstMatch(endless(value));
+    var tail = '';
+    if (cut != null) {
+      tail = value.substring(cut.end).trim();
+      value = value.substring(0, cut.start);
+    }
+    value = value.replaceFirst(RegExp(r'^\s*(?:is|of|on)?\s*[:\-]?\s*'), '');
+    value = value.replaceFirst(RegExp(r'[\s,]+$'), '');
+    if (RegExp(r'^amount$', caseSensitive: false).hasMatch(label) &&
+        previous == _F.maturity) {
+      label = 'Maturity Amount';
+    }
+    final lv = value.isEmpty ? null : _labelSpaceValue('$label $value');
+    if (lv == null) {
+      pieces.add('$label $value'.trim());
+      previous = null;
+    } else {
+      pieces.add(lv);
+      fields++;
+      previous = _fieldOf(label);
+    }
+    if (tail.isNotEmpty) tails.add(tail);
+  }
+  if (fields < 3) return t;
+  final head = t.substring(0, ms.first.start).trim();
+  return [if (head.isNotEmpty) head, ...pieces, ...tails].join('\n');
+}
+
 /// Whether [body] is a text message's shape: one or two short lines.
 bool _smsShaped(String body) {
   final t = body.trim();
@@ -3339,12 +3410,16 @@ DepositAdvice? detectDepositAdvice({
 }) {
   // A no-break space is a space, in the forwarded headers too.
   final nb = RegExp('[\u00a0\u2007\u202f]');
-  // A text message's short label words are written out once (#758).
+  // A text message's short label words are written out once, and its
+  // run-together fields read by where their labels stand (#758).
   final body1 = plainChatText(body.replaceAll(nb, ' '));
+  final smsBody = _smsShaped(body1) ? body1 : null;
   final mail = _unwrap(
     from.replaceAll(nb, ' '),
     plainChatText(subject.replaceAll(nb, ' ')),
-    _smsShaped(body1) ? _smsLabelWords(body1) : body1,
+    smsBody == null
+        ? body1
+        : _smsLabelLines(_smsLabelWords(body1.replaceAll(RegExp(r'\s+'), ' '))),
   );
   final subj = mail.subject.replaceAll(_ci(r'^\s*(fwd?|fw|re)\s*:\s*'), '');
   final (ownBody, extraLines) = _extraSources(mail.body);
@@ -3638,7 +3713,7 @@ DepositAdvice? detectDepositAdvice({
   // A text message read by where its labels stand (#758): "Maturity dt
   // 13.06.2028. Amt Rs. 2,69,151.83" is the maturity amount, never the
   // principal; "renewed for Rs 2,50,000" is the amount placed.
-  final sms = _smsShaped(ownBody) ? _smsFields(ownBody, kind) : null;
+  final sms = smsBody == null ? null : _smsFields(smsBody, kind);
   var smsMatBound = false;
   if (sms != null) {
     final sm = sms.matAmount;
@@ -3878,9 +3953,12 @@ DepositAdvice? detectDepositAdvice({
   }
 
   // A text message's dates by where their labels stand (#758).
+  // A maturity date bound to its own label wins over one a sentence's cue
+  // found ("matured on 21 Nov 2026 and has been rolled over ... Maturity
+  // dt 21 Feb 2027": the old term's end, then the new one's).
   if (sms != null) {
     start ??= sms.start;
-    maturity ??= sms.maturity;
+    if (sms.maturity != null && !labelledMaturity) maturity = sms.maturity;
   }
 
   // An opening advice's field table with a bare "Date : 22/12/2026" next to
