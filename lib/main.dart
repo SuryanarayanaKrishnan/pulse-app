@@ -16,6 +16,7 @@ import 'app.dart';
 import 'core/theme/font_licences.dart';
 import 'core/logos/merchant_logos.dart';
 import 'bugreport/bug_log.dart';
+import 'capture/inbox_files.dart';
 import 'capture/kv_store.dart';
 import 'core/analytics/analytics.dart';
 import 'core/analytics/gated_analytics.dart';
@@ -192,6 +193,7 @@ Future<void> main() async {
       } on Object catch (e) {
         debugPrint('Moving personal values into the database skipped: $e');
       }
+      unawaited(keepAppleInboxOutOfDeviceBackup());
       // A newer catalog is a bonus; never block start-up on the network.
       unawaited(catalog.checkForUpdate());
       // Registers the daily backup task with the OS (no-op where unsupported).
