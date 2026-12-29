@@ -817,10 +817,15 @@ class Asset {
     required this.value,
     this.note = '',
     this.editable = false,
+    this.addedAt,
   });
   final String id;
   final String name;
   final AssetKind kind;
+
+  /// When it was put into Pulse, so a new holding is "added", never a gain.
+  /// Null when not known.
+  final DateTime? addedAt;
 
   /// True for things the user typed in (a manual asset, loan or account
   /// balance): they can be edited and deleted. Priced holdings, cards and
@@ -839,6 +844,8 @@ class NetWorth {
     required this.series,
     required this.changePct,
     required this.changeAed,
+    this.addedAed = 0,
+    this.hasEarlier = true,
     this.labels = const [],
     this.updatedAt,
     this.prices = const [],
@@ -854,8 +861,18 @@ class NetWorth {
 
   /// Short month label per [series] point.
   final List<String> labels;
+
+  /// How the total moved since the last month Pulse saw, leaving out what was
+  /// added since ([addedAed]). Both 0 without an earlier month.
   final double changePct;
   final double changeAed;
+
+  /// Worth of the holdings put into Pulse this month, less the debts.
+  final double addedAed;
+
+  /// False when Pulse saved no total before this month: there is nothing to
+  /// compare with, which is not the same as "no change".
+  final bool hasEarlier;
 
   /// When the valuations were last refreshed.
   final DateTime? updatedAt;
@@ -1085,6 +1102,10 @@ enum BankAccountKind {
   final String label;
 }
 
+/// The money pot setup fills with "what is in your bank now": bank money and
+/// cash in one figure, so it is never called cash on hand.
+const bankAndCashName = 'Bank and cash';
+
 /// A bank account or wallet, shown as a card in the wallet stack.
 class BankAccount {
   const BankAccount({
@@ -1115,7 +1136,12 @@ class BankAccount {
   final DateTime? updatedAt;
 
   double get monthNet => monthIn - monthOut;
-  String get label => '$bank $name';
+  String get label => '$bank $name'.trim();
+
+  /// The kind under the account's name. The pot from setup holds bank money
+  /// too, so it says what is known: you entered it.
+  String get kindLabel =>
+      bank == bankAndCashName ? 'Balance you entered' : kind.label;
 }
 
 /// One row of a best-card answer for a purchase.

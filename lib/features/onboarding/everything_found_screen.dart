@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../capture/providers.dart' show kvStoreProvider;
+import '../../core/utils/plural.dart';
 import '../../core/engine/everything_found.dart';
 import '../../core/logos/merchant_logos.dart';
 import '../../core/router/router.dart';
@@ -668,7 +669,10 @@ class EverythingFoundLink extends ConsumerWidget {
                   const SizedBox(height: 2),
                   Text(
                     [
-                      n == 1 ? '1 payment' : '$n payments',
+                      // The figure is for a window that moves with the day,
+                      // so it says which one: old payments leave it.
+                      '${counted(n, 'payment')} in the last '
+                          '${view.lookbackDays} days',
                       if (look > 0) '$look to look at',
                     ].join(' · '),
                     style: context.tt.bodySmall!.copyWith(

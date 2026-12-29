@@ -2,11 +2,13 @@
 /// Changes only ever become a confirmation (see `assistant_tools.dart`).
 library;
 
+import '../utils/plural.dart';
 import '../source/payment_source.dart' show SourceBook;
 import '../../data/local/splits_store.dart' show NewGroupMember;
 import '../../data/models.dart';
 import '../../data/rules.dart';
 import '../../features/home/dashboard/dashboard_layout.dart' show DashKind;
+import '../engine/card_choice.dart';
 import 'ai_memory.dart';
 import 'assistant_services.dart';
 import 'assistant_tools.dart';
@@ -287,7 +289,7 @@ final List<AssistantTool> assistantTools = [
     (a, e) async {
       final o = await e.repo.budgetOverview();
       return ReadResult(
-        'spent ${_aed(o.spent)} of ${_aed(o.planned)}, ${o.daysLeft} days left. ${o.lines.map((l) => '${l.category.label} ${l.spent.toStringAsFixed(0)}/${l.planned.toStringAsFixed(0)}').join(', ')}',
+        'spent ${_aed(o.spent)} of ${_aed(o.planned)}, ${counted(o.daysLeft, 'day')} left. ${o.lines.map((l) => '${l.category.label} ${l.spent.toStringAsFixed(0)}/${l.planned.toStringAsFixed(0)}').join(', ')}',
       );
     },
   ),
@@ -304,7 +306,7 @@ final List<AssistantTool> assistantTools = [
         );
       }
       return ReadResult(
-        'today ${_aed(s.today)}, available ${_aed(s.available)}, ${s.daysLeft} days left',
+        'today ${_aed(s.today)}, available ${_aed(s.available)}, ${counted(s.daysLeft, 'day')} left',
       );
     },
   ),
@@ -351,6 +353,12 @@ final List<AssistantTool> assistantTools = [
     ['category', 'amount'],
     (a, e) async {
       final cat = await _category(e, a.str('category'));
+      if (!isCardPurchase(category: cat.id)) {
+        return const ReadResult(
+          'not a purchase: no card or cashback applies to transfers, savings '
+          'or fees',
+        );
+      }
       final picks = await e.repo.bestCard(cat, a.number('amount'));
       if (picks.isEmpty) return const ReadResult('no card to recommend');
       return ReadResult(

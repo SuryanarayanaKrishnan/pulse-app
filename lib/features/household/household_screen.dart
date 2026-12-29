@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/network/cloud_access.dart';
 import '../../core/utils/app_clock.dart';
+import '../../core/utils/plural.dart';
 import '../../core/utils/money.dart';
 import '../../core/household/household_models.dart';
 import '../../core/router/router.dart';
@@ -443,7 +444,7 @@ class _HomeState extends ConsumerState<_Home> {
     if (d.inMinutes < 1) return 'Updated just now';
     if (d.inMinutes < 60) return 'Updated ${d.inMinutes} min ago';
     if (d.inHours < 24) return 'Updated ${d.inHours} h ago';
-    return 'Updated ${d.inDays} days ago';
+    return 'Updated ${counted(d.inDays, 'day')} ago';
   }
 
   Future<void> _confirmRemove(

@@ -134,7 +134,7 @@ MonthReview reviewMonth({
 
   for (final s in ordered.where(counts)) {
     final card = byId[s.cardId]!;
-    if (cards.length >= 2) {
+    if (cards.length >= 2 && s.spend.isPurchase) {
       final ranked = rankCards(
         [
           for (final c in cards)

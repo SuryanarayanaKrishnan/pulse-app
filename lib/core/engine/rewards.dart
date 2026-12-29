@@ -20,6 +20,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'card_choice.dart';
 import 'dates.dart';
 import 'types.dart';
 
@@ -180,6 +181,11 @@ class Spend {
   final int amountMinor;
   final String? category;
   final String? merchantKey;
+
+  /// False for a transfer, cash out, a card bill and the like: no card is
+  /// ever suggested or compared for it.
+  bool get isPurchase =>
+      isCardPurchase(category: category, merchant: merchantKey);
 }
 
 class CapUsage {
@@ -503,6 +509,7 @@ RewardNudge? nudgeFor({
   String? category,
   String? merchantKey,
 }) {
+  if (!isCardPurchase(category: category, merchant: merchantKey)) return null;
   final rule = selectRule(card.spec, category, merchantKey);
   if (rule == null || rule.capUnits == null) return null;
   final pct = card.state.usage[rule.name]?.pctUsed;

@@ -12,6 +12,7 @@ library;
 import 'dart:math' as math;
 
 import 'cap_tracker.dart';
+import 'card_choice.dart';
 import 'merchants.dart';
 import 'rewards.dart';
 
@@ -232,6 +233,17 @@ CheckoutAdvice adviseCheckout({
   );
 
   final options = <CheckoutOption>[];
+  // Sending money or taking cash out: no card to suggest.
+  if (!isCardPurchase(category: category, merchant: merchant)) {
+    return CheckoutAdvice(
+      options: options,
+      amountMinor: amount,
+      amountAssumed: assumed,
+      channel: channel,
+      merchant: merchant,
+      category: category,
+    );
+  }
 
   for (final c in held) {
     // A primary and its supplementary card share one cap: show one of them.
@@ -459,17 +471,6 @@ CheckoutOption? _chain(
 // Merchant lookup
 // ---------------------------------------------------------------------------
 
-/// Categories that are not purchases at a till.
-const _notPurchase = {
-  'salary',
-  'cc_payment',
-  'fees',
-  'transfer',
-  'savings',
-  'family',
-  'income',
-};
-
 class MerchantChoice {
   const MerchantChoice(this.name, this.category);
   final String name;
@@ -487,7 +488,8 @@ List<MerchantChoice> searchMerchants(String query, {int limit = 6}) {
   final has = <MerchantChoice>[];
   final seen = <String>{};
   for (final e in merchantDictionary) {
-    if (_notPurchase.contains(e.category) || !seen.add(e.name)) continue;
+    if (notPurchaseCategories.contains(e.category) || !seen.add(e.name))
+      continue;
     final n = e.name.toLowerCase();
     if (n.startsWith(q)) {
       starts.add(MerchantChoice(e.name, e.category));
@@ -502,6 +504,6 @@ List<MerchantChoice> searchMerchants(String query, {int limit = 6}) {
 /// the answer matches how the purchase will be categorised afterwards.
 MerchantChoice? resolveMerchant(String text) {
   final e = matchEntry(text);
-  if (e == null || _notPurchase.contains(e.category)) return null;
+  if (e == null || notPurchaseCategories.contains(e.category)) return null;
   return MerchantChoice(e.name, e.category);
 }

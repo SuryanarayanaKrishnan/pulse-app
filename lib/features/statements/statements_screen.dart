@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/statement_passwords.dart';
 import '../../core/router/router.dart';
@@ -86,7 +87,7 @@ class _StatementsScreenState extends ConsumerState<StatementsScreen> {
                     Text(
                       current.isEmpty
                           ? 'No statements yet.'
-                          : '${current.length} statements in. '
+                          : '${counted(current.length, 'statement')} in. '
                                 '${needs.isEmpty ? 'All match.' : '${needs.length} ${needs.length == 1 ? 'thing needs' : 'things need'} you.'}',
                       style: context.tt.headlineMedium,
                     ),
@@ -867,7 +868,7 @@ class _MatchHeadline extends StatelessWidget {
       title = '$pct% matched';
       final total = r.linked + r.missing;
       detail =
-          '${r.linked} of $total purchases on the statement were already captured.';
+          '${r.linked} of ${counted(total, 'purchase')} on the statement already captured.';
     }
     final parts = [
       if (r.missing > 0) '${r.missing} missing',

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/pay_cycle.dart';
 import '../../core/engine/recurring_plan.dart' show RecChoice;
@@ -207,13 +208,13 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
     if (pot.isNotEmpty) {
       await repo.updateAsset(
         'account:${pot.first.id}',
-        name: pot.first.name,
+        name: bankAndCashName,
         value: aed,
       );
     } else {
       await repo.addBankAccount(
         bank: '',
-        name: 'Cash',
+        name: bankAndCashName,
         kind: BankAccountKind.cash,
         balance: aed,
       );
@@ -342,7 +343,7 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
                           ? 'Tap the day on the calendar.'
                           : 'Last paid ${show(paid)}. Your month runs '
                                 '${show(cycle!.start)} to ${show(cycle.end)}, '
-                                '${cycle.daysLeft(today)} days left.',
+                                '${counted(cycle.daysLeft(today), 'day')} left.',
                       key: const Key('setup-money-cycle'),
                       style: context.tt.bodyMedium!.copyWith(
                         color: paid == null ? c.textTertiary : c.textSecondary,

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/engine/card_planner.dart';
 import '../../core/engine/dbr.dart';
 import '../../core/engine/next_best.dart' show ForecastBasis;
@@ -343,7 +344,7 @@ class PlanStepSheet extends ConsumerWidget {
               'Spend',
               '${_aed(s.spendTargetMinor!)}'
                   '${s.spendDoneBy == null ? '' : ' by ${_d.format(s.spendDoneBy!)}'}'
-                  '${s.daysToQualify == null ? '' : ' (about ${s.daysToQualify} days of your spending)'}',
+                  '${s.daysToQualify == null ? '' : ' (about ${counted(s.daysToQualify!, 'day')} of your spending)'}',
             ),
           line(
             'Bonus lands',

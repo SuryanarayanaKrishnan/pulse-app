@@ -1,3 +1,4 @@
+import '../../core/utils/plural.dart';
 import '../../core/utils/app_clock.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -175,7 +176,7 @@ class _Body extends ConsumerWidget {
               SummaryTile.link(
                 icon: Icons.category_outlined,
                 label: 'Categories & budgets',
-                caption: '${categories.length} categories',
+                caption: counted(categories.length, 'category', 'categories'),
                 onTap: () => context.push(Routes.categories),
               ),
               SummaryTile.link(

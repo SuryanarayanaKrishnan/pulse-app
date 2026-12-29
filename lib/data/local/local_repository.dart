@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart' show Color, DateUtils;
 
 import '../card_util.dart' show formatRate;
 import '../../core/engine/card_art.dart';
+import '../../core/engine/card_choice.dart';
 import '../../core/engine/catalog.dart' show CatalogCard;
 import '../../core/engine/dates.dart';
 import '../../core/engine/dedupe.dart' show merchantScore, minMerchantScore;
@@ -2437,6 +2438,7 @@ class LocalPulseRepository
     SpendCategory category,
     double amount,
   ) async {
+    if (!isCardPurchase(category: category.id)) return const [];
     final cards = await loadOwnedCards(db);
     if (cards.isEmpty) return const [];
     final amountMinor = (amount * 100).round();
@@ -2721,6 +2723,7 @@ class LocalPulseRepository
           value: _aed(balance),
           note: 'Account balance',
           editable: true,
+          addedAt: a.createdAt,
         ),
       );
     }
@@ -2732,6 +2735,7 @@ class LocalPulseRepository
           kind: _assetKind(a.kind),
           value: _aed(a.manualValueMinor ?? a.costBasisMinor ?? 0),
           editable: true,
+          addedAt: a.createdAt,
         ),
       );
     }
@@ -2745,6 +2749,7 @@ class LocalPulseRepository
           value: _aed(l.outstandingMinor),
           note: l.lender ?? '',
           editable: true,
+          addedAt: l.createdAt,
         ),
       );
     }
@@ -2777,6 +2782,7 @@ class LocalPulseRepository
             kind: AssetKind.liability,
             value: _aed(owed),
             note: payer == null ? 'Card balance' : 'Paid with $payer',
+            addedAt: c.account.createdAt,
           ),
         );
     }
@@ -2819,11 +2825,12 @@ class LocalPulseRepository
   /// The bank and account name a [BankAccount] shows for [a].
   static (String, String) _bankAndName(AccountRow a) {
     final kind = _accountKind(a);
+    if (a.institution == null && kind == BankAccountKind.cash) {
+      return (a.name == bankAndCashName ? bankAndCashName : 'Cash', '');
+    }
     return (
-      a.institution ?? (kind == BankAccountKind.cash ? 'Cash' : a.name),
-      a.institution == null
-          ? (kind == BankAccountKind.cash ? 'On hand' : kind.label)
-          : a.name,
+      a.institution ?? a.name,
+      a.institution == null ? kind.label : a.name,
     );
   }
 
@@ -3141,7 +3148,28 @@ class LocalPulseRepository
       );
     }
     final prev = series.length > 1 ? series[series.length - 2] : series.last;
-    final change = series.last - prev;
+    // What was put into Pulse is "added", not a gain (#734), and only a total
+    // Pulse saved itself before this month can be compared with: the days it
+    // rebuilt from payments already hold today's accounts.
+    final month = CalDate(today.year, today.month, 1);
+    final earlier = snaps
+        .where(
+          (s) =>
+              s.snapshotDate.compareTo(month.toIso()) < 0 &&
+              !s.breakdown.contains(_backfillMark),
+        )
+        .lastOrNull;
+    double addedAfter(bool Function(CalDate d) when) => all.fold(0, (sum, a) {
+      final at = a.addedAt;
+      if (at == null || !when(toDubaiDate(at))) return sum;
+      return sum + (a.isLiability ? -a.value : a.value);
+    });
+    final added = addedAfter((d) => d >= month);
+    final change = earlier == null
+        ? 0.0
+        : series.last -
+              prev -
+              addedAfter((d) => d > CalDate.parse(earlier.snapshotDate));
     final book = wealth == null ? null : await wealth!.book();
     return NetWorth(
       total: _aed(result.netWorthMinor),
@@ -3149,6 +3177,8 @@ class LocalPulseRepository
       labels: labels,
       changeAed: change,
       changePct: prev == 0 ? 0 : change / prev.abs() * 100,
+      addedAed: added,
+      hasEarlier: earlier != null,
       updatedAt: book?.fetchedAt,
       prices: book == null ? const [] : priceInputs(book),
       pricesLive:

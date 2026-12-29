@@ -9,23 +9,24 @@ import 'package:pulse/data/models.dart';
 import '../../qa/harness.dart';
 import '../../qa/seed.dart';
 
-CreditCard _card({double total = 1250, double min = 0, bool bill = true}) => CreditCard(
-  id: 'k1',
-  issuer: 'Mashreq',
-  name: 'Cashback',
-  last4: '6601',
-  network: CardNetwork.visa,
-  gradient: const [Color(0xFF000000), Color(0xFF111111)],
-  limit: 20000,
-  balance: total,
-  dueDate: DateTime(2027, 1, 5),
-  minDue: min,
-  statementBalance: bill ? total : null,
-  rewardsLabel: 'Cashback this cycle',
-  rewardPoints: 0,
-  rewardValueAed: 0,
-  categoryRates: const {},
-);
+CreditCard _card({double total = 1250, double min = 0, bool bill = true}) =>
+    CreditCard(
+      id: 'k1',
+      issuer: 'Mashreq',
+      name: 'Cashback',
+      last4: '6601',
+      network: CardNetwork.visa,
+      gradient: const [Color(0xFF000000), Color(0xFF111111)],
+      limit: 20000,
+      balance: total,
+      dueDate: DateTime(2027, 1, 5),
+      minDue: min,
+      statementBalance: bill ? total : null,
+      rewardsLabel: 'Cashback this cycle',
+      rewardPoints: 0,
+      rewardValueAed: 0,
+      categoryRates: const {},
+    );
 
 void main() {
   group('minimum due', () {

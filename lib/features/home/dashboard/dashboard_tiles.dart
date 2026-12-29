@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utils/plural.dart';
 import '../../../core/router/router.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/theme/tokens.dart';
@@ -13,6 +14,7 @@ import '../../../data/card_util.dart';
 import '../../../data/insights.dart' show SafeToSpend;
 import '../../../data/models.dart';
 import '../../../core/utils/app_clock.dart';
+import '../../../data/net_worth_change.dart';
 import '../../../data/providers.dart';
 import '../../../data/safe_reason.dart';
 import '../../../data/splits_util.dart';
@@ -554,7 +556,7 @@ class _HeroFooter extends ConsumerWidget {
     final none = v.available <= 0;
     final end = v.nextPayday == null ? 'month end' : 'payday';
     final period = v.nextPayday == null
-        ? 'for the next ${v.daysLeft} days'
+        ? 'for the next ${counted(v.daysLeft, 'day')}'
         : 'until payday on ${DateFormat('d MMM').format(v.nextPayday!)} '
               '(${v.daysLeft} ${v.daysLeft == 1 ? 'day' : 'days'})';
     // On the line above the three figures: short enough for one line.
@@ -657,7 +659,7 @@ class _BudgetTile extends ConsumerWidget {
       return _compactRow(
         context,
         title: 'Budget',
-        subtitle: '$left · ${b.daysLeft} days to go',
+        subtitle: '$left · ${counted(b.daysLeft, 'day')} to go',
         subtitleColor: over ? c.negative : null,
         trailing: ProgressRing(
           progress: b.progress.clamp(0, 1).toDouble(),
@@ -705,7 +707,7 @@ class _BudgetTile extends ConsumerWidget {
               Meter(value: b.progress, color: tone, height: 6),
               const SizedBox(height: Space.sm),
               Text(
-                '$left · ${b.daysLeft} days to go',
+                '$left · ${counted(b.daysLeft, 'day')} to go',
                 style: context.tt.bodySmall!.copyWith(
                   color: over ? c.negative : null,
                 ),
@@ -737,7 +739,7 @@ class _UpcomingTile extends ConsumerWidget {
       final d = dues.first;
       final when = d.overdue
           ? 'overdue'
-          : (d.daysLeft == 0 ? 'today' : 'in ${d.daysLeft} days');
+          : (d.daysLeft == 0 ? 'today' : 'in ${counted(d.daysLeft, 'day')}');
       return _compactRow(
         context,
         title: 'Next payment',
@@ -831,9 +833,13 @@ class _NetWorthTile extends ConsumerWidget {
     final c = context.pc;
     final nw = ref.watch(netWorthProvider).value;
     if (nw == null) return const SizedBox.shrink();
-    final change =
-        '${nw.changePct >= 0 ? '+' : ''}${nw.changePct.toStringAsFixed(1)}% this month';
-    final tone = nw.changePct >= 0 ? c.positive : c.negative;
+    final line = netWorthChangeLine(nw);
+    final change = line.text;
+    final tone = switch (line.tone) {
+      0 => c.textSecondary,
+      > 0 => c.positive,
+      _ => c.negative,
+    };
     void open() => context.go(Routes.wealth);
     if (compact) {
       return _compactRow(
