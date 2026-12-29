@@ -1094,8 +1094,45 @@ List<String> _fieldRuns(String line) {
 /// and italic marks and emoji go (see [plainChannelText]), a text message's
 /// bar-joined fields go one to a line (see [splitBarFields]) and a footer
 /// glued to the last field goes to a line of its own.
+/// Letters of the Indian scripts and Arabic a bilingual advice prints its
+/// labels in beside the English ones.
+const _nativeLetters =
+    '\u0900-\u097F\u0980-\u09FF\u0A00-\u0A7F\u0A80-\u0AFF\u0B00-\u0B7F'
+    '\u0B80-\u0BFF\u0C00-\u0C7F\u0C80-\u0CFF\u0D00-\u0D7F\u0600-\u06FF';
+
+/// A bilingual label (#761): "जमा खाता / Deposit A/c : 8037...",
+/// "Amount / राशि : ₹1,20,000.00", "ব্যাজ হার (ROI): 7.00%". The English
+/// part of the label is read, whichever side of the slash or bracket it
+/// stands; the native words are the same label again. A line whose label
+/// has no English part is left as it is.
+String _englishLabel(String line) {
+  final m = RegExp('^(\\s*)([^:：\\n]{1,80}?)\\s*([:：])\\s*(.*)\$')
+      .firstMatch(line);
+  if (m == null) return line;
+  final label = m[2]!;
+  final native = RegExp('[$_nativeLetters]');
+  if (!native.hasMatch(label) || !RegExp('[A-Za-z]').hasMatch(label)) {
+    return line;
+  }
+  // Split on a slash between words (never the one in "A/c"), a bar or
+  // brackets.
+  final parts = [
+    for (final p in label.split(RegExp(r'\s+/\s*|\s*/\s+|[|()\[\]]')))
+      if (p.trim().isNotEmpty) p.trim(),
+  ];
+  final english = [
+    for (final p in parts)
+      if (!native.hasMatch(p) && RegExp('[A-Za-z]').hasMatch(p)) p,
+  ];
+  if (english.length != 1) return line;
+  return '${m[1]}${english.first} : ${m[4]}';
+}
+
 String _channelText(String text) {
   var t = plainChannelText(text);
+  if (RegExp('[$_nativeLetters]').hasMatch(t)) {
+    t = [for (final l in t.split('\n')) _englishLabel(l)].join('\n');
+  }
   if (t.contains('|') || t.contains('¦')) {
     final ls = t.split('\n');
     bool barred(int i) =>
@@ -1526,6 +1563,7 @@ final _bookedRe = _ci(
 
 /// Reminder words a renewal notice may carry: they don't make it a
 /// promotion.
+final _never = RegExp(r'(?!)');
 final _maturingWordsRe = _ci(
   r'is maturing|is due for (renewal|maturity)|about to mature',
 );
@@ -1694,6 +1732,7 @@ final _maturedRe = _ci(
   r'paid out on maturity|closed on maturity|closed upon maturity|'
   r'maturity proceeds|maturity advice|proceeds have been credited|'
   r'(have|has) matured|\bmatured\b|\bhas been paid out\b|'
+  '$_creditedTowardsMaturityRe|'
   // "The maturity amount has been paid by NEFT".
   r'\bmaturity (amount|proceeds|value) (has|have) been (paid|credited|'
   r'transferred|remitted)|'
@@ -1714,8 +1753,16 @@ final _maturedPastRe = _ci(
   r'\bwas (paid|credited|closed)|paid (out )?on maturity|'
   r'closed (on|upon) maturity|maturity advice|\b(was|is|got) matured|'
   r'\bmatured\b(?! (on|in) (the )?(future|due course))|'
+  '$_creditedTowardsMaturityRe|'
   '$_maturityPaidRe',
 );
+
+/// "INR 49,418.00 credited to a/c XX6297 towards maturity of deposit
+/// ****9000" (#761): a payout already made, never "will be credited".
+const _creditedTowardsMaturityRe =
+    r'(?<!\b(will|shall|to|would|can) be )(?<!\b(will|shall|to|would|can) )'
+    r'\bcredited\b(?:[^.\n]|\.(?=\d)){0,60}?\btowards (the )?maturity '
+    r'(proceeds |amount |value )?of\b';
 
 /// "Maturity of deposit XXXX2946: ₹2,17,084.34 paid to your account".
 /// A notice that a deposit will mature and then be closed and paid out
@@ -1801,6 +1848,11 @@ final _openedRe = _ci(
   r'\bFD receipt (no|number)\b|'
   r'\bdeposit\s+[Xx*•]{2,}\d{2,4}\b[^\n]{0,60}(?<!\bbe )(?<!\bto )(?<!\bget )'
   r'\b(opened|booked|placed)\b|'
+  // "Deposit of Rs 3,00,000.00 in FD ****9491 created on 20/04/2027"
+  // (#761): a deposit number, then the day it was made.
+  r'\b(FD|TD|deposit)\s+(no\.?\s*|number\s*)?[Xx*•]{2,}\d{2,4}\b'
+  r'(?:[^\n.]|\.(?=\d)){0,30}?(?<!\bbe )(?<!\bto )(?<!\bget )'
+  r'\b(created|opened|booked|placed) on\b|'
   r'\b(is )?now earning (interest|profit)\b|'
   r'^(?:(?:fwd?|fw|re)\s*:\s*)*(FD|TD|fixed deposit|term deposit|deposit)\s+'
   r'(booked|opened|placed)\b|'
@@ -2085,7 +2137,10 @@ final _digestItemRe = RegExp(
   r'^\s*(?:\[\d{1,2}:\d{2}(?:\s?[AaPp][Mm])?\]\s*|[•·▪◦‣\-*]\s+|'
   r'\d{1,2}[.)]\s+)'
   r"([A-Za-z0-9][A-Za-z0-9&.'’\- ]{0,48}?):\s+(\S.*?)"
-  r'(?:\s*\(\d{1,2}:\d{2}(?:\s?[AaPp][Mm])?\))?\s*$',
+  r'(?:\s*\(\d{1,2}:\d{2}(?:\s?[AaPp][Mm])?\))?\s*$|'
+  // "Groww · FD with Bajaj Finance Limited (••0690) closed early." (#761):
+  // the app's name and its text parted by a middle dot.
+  r"^\s*([A-Za-z0-9][A-Za-z0-9&.'’\- ]{0,30}?)\s+[·•]\s+(\S.*?)\s*$",
 );
 
 final _digestTimeRe = RegExp(
@@ -2097,7 +2152,8 @@ final _digestTimeRe = RegExp(
 /// "notification summary for 02 Dec 2026", "Manage notification settings".
 final _digestHeadRe = _ci(
   r'\b(\d+\s+new\s+notifications?|notification (summary|digest)|'
-  r'manage notification settings|your (daily )?(notification )?digest)\b',
+  r'manage notification settings|your (daily )?(notification )?digest|'
+  r'other notifications)\b',
 );
 
 /// An app's notification digest split into its items (#760): read only
@@ -2114,7 +2170,7 @@ List<(String, String)>? _digestItems(String body) {
   for (final l in body.split('\n')) {
     final m = _digestItemRe.firstMatch(l);
     if (m == null) continue;
-    items.add((m[1]!.trim(), m[2]!.trim()));
+    items.add(((m[1] ?? m[3])!.trim(), (m[2] ?? m[4])!.trim()));
     if (_digestTimeRe.hasMatch(l)) timed++;
   }
   if (items.length < 2) return null;
@@ -2622,7 +2678,10 @@ final _labels = <_F, RegExp>{
     // A marketplace booking's "You will get: INR 27,267.13", "You'll
     // receive at maturity".
     r"^(amount )?you('ll| will)? (get|receive)( back)?"
-    r'( (at|on|upon) maturity)?$',
+    r'( (at|on|upon) maturity)?$|'
+    // A fintech chat's payout card (#761): "Invested: ₹1,00,000" over "You
+    // got: ₹1,13,904.57".
+    r'^(amount )?you (got|received)( back)?( (at|on|upon) maturity)?$',
   ),
   _F.payout: _ci(
     r'^(interest payout|interest frequency|maturity instruction|'
@@ -3073,6 +3132,22 @@ _Pairs _pairs(List<String> lines, {bool notice = false, bool paidOut = true}) {
   bool put(String label, String value) {
     var f = _fieldOf(label, notice: notice);
     if (f == null || value.trim().isEmpty) return false;
+    // "Amount paid to your account: AED 50,859.00" on a closure or maturity
+    // advice (#761): the money paid out, never an account. Over an account
+    // number ("Amount credited to: XXXX2174") the label stays the account
+    // the proceeds went to.
+    if (f == _F.ignored &&
+        paidOut &&
+        RegExp(
+          r'^(the )?(amount|sum|money|payout)( (that )?(was|has been|is))? '
+          r'(paid|credited|transferred|sent|moved) (to|into) (your|the) '
+          r'(registered |linked |savings |current |operative |bank )*'
+          r'(bank )?(account|a/?c)$',
+        ).hasMatch(_normLabel(label)) &&
+        _moneyIn(value) != null &&
+        _monies(value).first.currency != null) {
+      f = _F.matAmount;
+    }
     if (f == _F.ignored) return true;
     // A booking or renewal pays nothing out yet: "Amount credited (INR)"
     // over an NRE remittance, "Amount paid" for the booking are money that
@@ -3357,7 +3432,9 @@ final _creditedAfterRe = _ci(
   // savings account", "₹ 21,022.52 will reach your bank account".
   r'^\s*((has|have) been |was |were )?(moved|sent|returned) (to|into) your\b|'
   r'^\s*(will|shall) (reach|be (credited|paid|transferred|moved|sent) to) '
-  r'your\b',
+  r'your\b|'
+  // "₹5,02,034.17 is on its way to your bank account" (#761).
+  r'^\s*(is|are) (now )?on (its|their) way (to|into) your\b',
 );
 final _notPrincipalRe = _ci(
   r'(previous|old|earlier)\s+(deposit\s+)?(amount|principal)\s*:?\s*$|'
@@ -3369,7 +3446,10 @@ final _notPrincipalRe = _ci(
 final _otherAccountRe = _ci(
   r'(credited to|debited from|transferred to|paid to|paid into|'
   r'from your|to your|funded from|linked|debit account|credit account|'
-  r'into your|from (a/?c|account)|to (a/?c|account))\b[^.]*',
+  r'into your|from (a/?c|account)|to (a/?c|account))\b'
+  // "credited to a/c XX6297 towards maturity of deposit ****9000" (#761):
+  // the deposit named after "towards" is the deposit's own.
+  r'(?:(?!\b(towards|against) (the )?(maturity|closure|deposit|FD|TD)\b)[^.])*',
 );
 
 /// The rate in the advice's own sentences: "at 7.10%", "rate of 3.08%",
@@ -3742,7 +3822,23 @@ DepositAdvice? detectDepositAdvice({
       !(listedSender && _advanceIntimationRe.hasMatch(both))) {
     return null;
   }
-  if (_rejectSubjectRe.hasMatch(subj.replaceAll(_payoutProductRe, ''))) {
+  // A company deposit's "Your FD matures soon - renew & earn more" (#761):
+  // a renewal pitch in the subject over the user's own deposit (its
+  // number, amount and maturity date in a field block) and the bank's word
+  // that the deposit is about to mature is its maturity notice, never an
+  // offer. Without that field block the subject still reads as an offer.
+  final ownDepositReminder =
+      _ci(
+        r'\bmatur(es|ing) (soon|shortly)\b|\bdue for (maturity|renewal)\b|'
+        r'\b(is|are) about to mature\b',
+      ).hasMatch(subj) &&
+      _dueForMaturityRe.hasMatch(decide) &&
+      _proceedsToAccountRe.hasMatch(decide) &&
+      _pairs(lines).map.keys
+          .toSet()
+          .containsAll(const {_F.number, _F.principal, _F.maturity});
+  if (!ownDepositReminder &&
+      _rejectSubjectRe.hasMatch(subj.replaceAll(_payoutProductRe, ''))) {
     return null;
   }
   // PPF, NSC, KVP, Sukanya, senior citizens' savings, a recurring deposit
@@ -3770,8 +3866,25 @@ DepositAdvice? detectDepositAdvice({
       !_renewedPastRe.hasMatch(decide) &&
       !_closedEarlyRe.hasMatch(decide) &&
       _pairs(lines).map[_F.principal] != null;
+  // A one-line pre-maturity notice (#761): "FD XX3085 for Rs.200000.00
+  // matures on 03-Apr-2027. Proceeds will be credited to your SB a/c. To
+  // renew, use the app." The deposit, its amount and its day, and the
+  // bank's word that it will be paid out: read as matured, like the
+  // longer payout notice.
+  final shortCreditNotice =
+      _ci(r'\b(FD|TD|S?TDR|deposit)\b(?:[^.\n]|\.(?=\d)){0,60}?\bmatures on\b')
+          .hasMatch(decide) &&
+      _proceedsToAccountRe.hasMatch(decide) &&
+      _monies(text).isNotEmpty &&
+      !_openedRe.hasMatch(both) &&
+      !_doneOpenRe.hasMatch(decide) &&
+      !_selfRenewRe.hasMatch(decide) &&
+      !_renewedPastRe.hasMatch(decide) &&
+      !_closedEarlyRe.hasMatch(decide) &&
+      !_maturedPastRe.hasMatch(decide);
   final payoutNotice =
       creditNotice ||
+      shortCreditNotice ||
       (_willMatureRe.hasMatch(decide) &&
           _closeOnMaturityRe.hasMatch(decide) &&
           !_doneOpenRe.hasMatch(decide) &&
@@ -3812,8 +3925,24 @@ DepositAdvice? detectDepositAdvice({
           !_closedRe.hasMatch(decide) &&
           !_maturedPastRe.hasMatch(both) &&
           !_openedOrRenewedRe.hasMatch(both);
+  // A payout notice's own invitation to renew instead (#761): "Renew now
+  // and get an additional 0.25%" beside "If no renewal instruction is
+  // received, the maturity amount will be paid to your registered bank
+  // account". Only a notice that prints the deposit's own field block
+  // with its maturity date (its number, amount and day) counts; a
+  // reminder that only asks to renew, or a payout line beside a pitch with
+  // no maturity date, stays out.
+  final renewPitchOk =
+      payoutNotice &&
+      _pairs(lines).map.keys
+          .toSet()
+          .containsAll(const {_F.number, _F.principal, _F.maturity});
   if (_rejectBodyRe.hasMatch(
-    notice || payoutNotice ? both.replaceAll(_maturingWordsRe, ' ') : both,
+    notice || payoutNotice
+        ? both
+              .replaceAll(_maturingWordsRe, ' ')
+              .replaceAll(renewPitchOk ? _ci(r'\brenew now\b') : _never, ' ')
+        : both,
   )) {
     return null;
   }

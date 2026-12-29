@@ -474,6 +474,11 @@ _Col _colOf(String cell) {
   if (RegExp(r'security|company|description|name|issuer').hasMatch(c)) {
     return _Col.name;
   }
+  // "Instrument", "Scrip", "Particulars" (#761): the security's name.
+  if (RegExp(r'^(instrument|scrip|particulars)( name| details)?$')
+      .hasMatch(c)) {
+    return _Col.name;
+  }
   return _Col.other;
 }
 
@@ -551,7 +556,9 @@ _Parsed? _parseByPosition(String raw, String isin, _Header h) {
       _num(t.replaceAll(RegExp(r'%$'), '')) != null ||
       _dateIn(t) != null ||
       _isPerpetualTok(t) ||
-      RegExp(r'^(perp(etual)?|[-–]+)$', caseSensitive: false).hasMatch(t);
+      RegExp(r'^(perp(etual)?|[-–]+)$', caseSensitive: false).hasMatch(t) ||
+      // A floating rate bond's coupon cell (#761): "VAR", "Floating".
+      RegExp(r'^(var|variable|float(ing)?)$', caseSensitive: false).hasMatch(t);
   // The figures: from the right, each ending at or after the first figure
   // column's heading starts.
   var cut = toks.length;
@@ -1290,7 +1297,319 @@ String? _valueFirstRow(String raw, int n) {
   ].join('   ');
 }
 
+// ---- layouts rebuilt before reading (#761) ----------------------------------
+
+final _isinAloneRe = RegExp(
+  r'^\s*(?:ISIN(?:\s*(?:code|no\.?))?\s*[:\-]?\s*)?(IN[A-Z0-9]{10})\s*$',
+  caseSensitive: false,
+);
+final _isinTokRe = RegExp(r'\bIN[A-Z0-9]{10}\b');
+
+/// A table printed one cell per line (#761): "ISIN", "Security
+/// Description", "Current Bal", ..., "Value" on lines of their own, then
+/// each holding's cells in the same order. Each holding becomes one pipe
+/// row under a pipe heading, its cells counted from the heading, so a
+/// year inside the name ("7.90% SIDBI BONDS 2029") is never its units. A
+/// holding whose cells don't fill the heading's count (one is missing, as
+/// another ISIN comes too soon) is left as printed.
+List<String> _oneCellRows(List<String> ls) {
+  final out = <String>[];
+  var i = 0;
+  while (i < ls.length) {
+    if (!RegExp(
+      r'^isin(\s*(code|no\.?))?$',
+      caseSensitive: false,
+    ).hasMatch(ls[i].trim())) {
+      out.add(ls[i]);
+      i++;
+      continue;
+    }
+    final heads = <String>['ISIN'];
+    var j = i + 1;
+    var ok = true;
+    while (j < ls.length && heads.length <= 15) {
+      final t = ls[j].trim();
+      if (t.isEmpty) {
+        j++;
+        continue;
+      }
+      if (_isinAloneRe.hasMatch(t)) break;
+      // A heading cell: short, no figures but in brackets ("Value (Rs)").
+      if (t.length > 40 ||
+          t.contains('|') ||
+          RegExp(r'\d').hasMatch(t.replaceAll(RegExp(r'\([^)]*\)'), ''))) {
+        ok = false;
+        break;
+      }
+      heads.add(t);
+      j++;
+    }
+    final cols = [for (final h in heads) _colOf(h)];
+    if (!ok ||
+        heads.length < 4 ||
+        j >= ls.length ||
+        !_isinAloneRe.hasMatch(ls[j]) ||
+        !cols.contains(_Col.units) ||
+        !cols.contains(_Col.value) ||
+        cols.where((c) => c == _Col.name).length != 1) {
+      out.add(ls[i]);
+      i++;
+      continue;
+    }
+    final rows = <String>[];
+    var k = j;
+    while (k < ls.length) {
+      final cells = <String>[];
+      var m = k;
+      while (m < ls.length && cells.length < heads.length) {
+        final t = ls[m].trim();
+        if (t.isEmpty) {
+          m++;
+          continue;
+        }
+        if (cells.isNotEmpty && _isinAloneRe.hasMatch(t)) break;
+        cells.add(t);
+        m++;
+      }
+      final isin = cells.isEmpty
+          ? null
+          : _isinAloneRe.firstMatch(cells.first)?[1];
+      // A figure cell is short: a sentence after the table is no cell.
+      if (isin == null ||
+          cells.skip(1).any((c) => c.contains('|')) ||
+          cells.skip(2).any((c) => c.length > 30)) {
+        break;
+      }
+      if (cells.length != heads.length) {
+        // A cell is missing (the next ISIN came too soon): which one can't
+        // be told, so only the ISIN and the name are kept, its figures
+        // left empty (it gives a warning, never wrong units). The end of
+        // the table (a short last record) ends the rebuild.
+        if (m >= ls.length || cells.length < 2) break;
+        final ni = cols.indexOf(_Col.name);
+        rows.add(
+          [
+            isin.toUpperCase(),
+            for (var c = 1; c < heads.length; c++)
+              c == ni && cells.length > 1 ? cells[1] : '',
+          ].join(' | '),
+        );
+        k = m;
+        continue;
+      }
+      rows.add([isin.toUpperCase(), ...cells.skip(1)].join(' | '));
+      k = m;
+    }
+    if (rows.isEmpty) {
+      out.add(ls[i]);
+      i++;
+      continue;
+    }
+    out
+      ..add(heads.join(' | '))
+      ..addAll(rows);
+    i = k;
+  }
+  return out;
+}
+
+/// A holdings table that prints each ISIN on a line of its own below its
+/// row ("10.00% EDELWEISS ... NCD SR II   76   1013.47   77023.72" over
+/// "  ISIN: INE702C08AB2", #761). Each ISIN goes to the nearest row above
+/// it that has figures and no ISIN of its own (a wrapped name's tail line
+/// in between stays where it is), so the row reads as one that starts
+/// with its ISIN; the heading gets an ISIN column the same width, its
+/// columns kept in place. An ISIN line with figures of its own under a
+/// name alone ("NAME" over "ISIN: INE... 76 1013.47 77023.72") takes the
+/// name. An ISIN with no such row above it is left as printed.
+List<String> _isinBelowName(List<String> ls) {
+  final out = [...ls];
+  final drop = <int>{};
+  final moved = <int>{};
+  final figuresEnd = RegExp(r'(?:\d[\d,]*(?:\.\d+)?)\s*$');
+  for (var i = 0; i < out.length; i++) {
+    final m = RegExp(
+      r'^\s*ISIN(?:\s*(?:code|no\.?))?\s*[:\-]?\s*(IN[A-Z0-9]{10})\b(.*)$',
+      caseSensitive: false,
+    ).firstMatch(out[i]);
+    final bare = m == null ? _isinAloneRe.firstMatch(out[i]) : null;
+    if (m == null && bare == null) continue;
+    final isin = (m?[1] ?? bare![1]!).toUpperCase();
+    final rest = m?[2]?.trim() ?? '';
+    // A key / value card's first field ("ISIN : INE..." over "Security
+    // Name : ..."): the card is read as it is.
+    var nx = i + 1;
+    while (nx < out.length && out[nx].trim().isEmpty) {
+      nx++;
+    }
+    if (nx < out.length &&
+        RegExp(r'^\s*[A-Za-z][A-Za-z .()/%`]{0,30}\s*[:=]\s*\S')
+            .hasMatch(out[nx]) &&
+        !RegExp(r'^\s*ISIN\b', caseSensitive: false).hasMatch(out[nx])) {
+      continue;
+    }
+    // Never an ISIN printed beside a name in its own row, or inside a
+    // table read by column ("ISIN" heading above).
+    var j = i - 1;
+    var tails = 0;
+    while (j >= 0 && out[j].trim().isEmpty) {
+      j--;
+    }
+    // A wrapped name's tail ("SR II") between the row and its ISIN.
+    while (j >= 0 &&
+        tails < 1 &&
+        !figuresEnd.hasMatch(out[j]) &&
+        !_isinTokRe.hasMatch(out[j]) &&
+        out[j].trim().length <= 40 &&
+        RegExp(r'[A-Za-z]').hasMatch(out[j]) &&
+        !RegExp(r'^\s*[-=_]{5,}\s*$').hasMatch(out[j]) &&
+        !RegExp(
+          r'\b(isin|units?|qty|quantity|price|value|balance)\b|:',
+          caseSensitive: false,
+        ).hasMatch(out[j]) &&
+        rest.isEmpty) {
+      j--;
+      tails++;
+    }
+    if (j < 0 || drop.contains(j) || moved.contains(j)) continue;
+    final above = out[j];
+    if (_isinTokRe.hasMatch(above) ||
+        RegExp(r'^\s*[-=_]{5,}\s*$').hasMatch(above) ||
+        // A key / value card's line ("Balance : 19"): its ISIN is a card
+        // field of its own.
+        RegExp(r'^\s*[A-Za-z][A-Za-z .()/%`]{0,30}\s*[:=]\s*\S')
+            .hasMatch(above) ||
+        RegExp(r'^\s*isin\b', caseSensitive: false).hasMatch(above)) {
+      continue;
+    }
+    if (rest.isEmpty) {
+      // The row above: a name and its figures.
+      // At least two figures after the name (units and value).
+      if (!RegExp(
+        r'[A-Za-z]{3}.*\s(?:-?[\d,]+(?:\.\d+)?)\s+(?:-?[\d,]+(?:\.\d+)?)\s*$',
+      ).hasMatch(above)) {
+        continue;
+      }
+      out[j] = '${isin.padRight(14)}${above.trimLeft()}';
+      moved.add(j);
+      drop.add(i);
+    } else {
+      // The ISIN's own line carries the figures; the line above is the
+      // name alone.
+      if (figuresEnd.hasMatch(above) ||
+          !RegExp(r'[A-Za-z]{3}').hasMatch(above) ||
+          !figuresEnd.hasMatch(rest)) {
+        continue;
+      }
+      out[j] = '$isin  ${above.trim()}  $rest';
+      moved.add(j);
+      drop.add(i);
+    }
+  }
+  // One ISIN that happened to follow a row is no layout: the table pairs
+  // its rows and ISINs throughout.
+  if (moved.length < 2) return ls;
+  // The heading: the nearest line above the first moved row that names a
+  // units or value column, given an ISIN column as wide as the moved
+  // rows' own.
+  final first = moved.reduce((a, b) => a < b ? a : b);
+  for (var h = first - 1; h >= 0 && h >= first - 6; h--) {
+    final cells = out[h].trim().split(RegExp(r'\s{2,}'));
+    final cols = [for (final c in cells) _colOf(c)];
+    if (cells.length >= 3 &&
+        (cols.contains(_Col.units) || cols.contains(_Col.value)) &&
+        cols.contains(_Col.name) &&
+        !cols.contains(_Col.isin)) {
+      out[h] = '${'ISIN'.padRight(14)}${out[h].trimLeft()}';
+      break;
+    }
+  }
+  return [
+    for (var i = 0; i < out.length; i++)
+      if (!drop.contains(i)) out[i],
+  ];
+}
+
+/// A transaction statement (#761): each security's block, "INE550M070F4 -
+/// 9.50% SHRIRAM FINANCE ... NCD SR II" over its opening balance, the
+/// period's credits and debits, and "Closing Balance  6  Value as on
+/// 31-Jan-2027: Rs. 6,107.46". The holding is the closing balance (and its
+/// value when printed), read as a key / value card; the opening balance
+/// and the transactions are no holdings. A block with no closing balance
+/// is left as printed.
+List<String> _transactionCards(List<String> ls) {
+  final headRe = RegExp(r'^\s*(IN[A-Z0-9]{10})\s*(?:[-–—:|]\s*)(\S.{2,})$');
+  final openRe = RegExp(r'^\s*opening\s+bal(ance)?\b', caseSensitive: false);
+  final closeRe = RegExp(
+    r'^\s*closing\s+bal(?:ance)?\s*[:\-]?\s*(-?[\d,]+(?:\.\d+)?)\b(.*)$',
+    caseSensitive: false,
+  );
+  if (!ls.any(openRe.hasMatch) || !ls.any(closeRe.hasMatch)) return ls;
+  final out = <String>[];
+  var i = 0;
+  while (i < ls.length) {
+    final h = headRe.firstMatch(ls[i]);
+    if (h == null) {
+      out.add(ls[i]);
+      i++;
+      continue;
+    }
+    // The block: up to the next head, a blank line after the closing
+    // balance, or 40 lines.
+    var j = i + 1;
+    var sawOpen = false;
+    RegExpMatch? close;
+    String? valueLine;
+    while (j < ls.length && j < i + 40 && headRe.firstMatch(ls[j]) == null) {
+      final t = ls[j];
+      if (openRe.hasMatch(t)) sawOpen = true;
+      final c = closeRe.firstMatch(t);
+      if (c != null) {
+        close = c;
+        j++;
+        // "Value as on 31-Jan-2027: Rs. 6,107.46" on the closing line, or
+        // on the line right after it.
+        valueLine = c[2];
+        if ((valueLine == null || !_valueAsOnRe.hasMatch(valueLine)) &&
+            j < ls.length &&
+            _valueAsOnRe.hasMatch(ls[j]) &&
+            !_isinTokRe.hasMatch(ls[j])) {
+          valueLine = ls[j];
+          j++;
+        }
+        break;
+      }
+      j++;
+    }
+    if (!sawOpen || close == null) {
+      out.add(ls[i]);
+      i++;
+      continue;
+    }
+    final v = valueLine == null ? null : _valueAsOnRe.firstMatch(valueLine);
+    out
+      ..add('ISIN : ${h[1]}')
+      ..add('Security : ${h[2]!.trim()}')
+      ..add('Balance : ${close[1]}');
+    if (v != null) out.add('Valuation (Rs.) : ${v[1]}');
+    out.add('-' * 40);
+    i = j;
+  }
+  return out;
+}
+
+final _valueAsOnRe = RegExp(
+  r'\b(?:market\s+)?value(?:\s+as\s+on\s+[^:]{4,20})?\s*[:\-]?\s*'
+  r'(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d+)?)',
+  caseSensitive: false,
+);
+
 DepositoryCas parseDepositoryCas(String text) {
+  text = _transactionCards(
+    _isinBelowName(
+      _oneCellRows(text.replaceAll('\u00a0', ' ').split(RegExp(r'\r?\n'))),
+    ),
+  ).join('\n');
   final lines = <String>[];
   final rawLines = <String>[];
   // A serial number column ("Sr", "S.No.", "Sl No", "#") before the ISIN:
@@ -1792,6 +2111,19 @@ DepositoryCas parseDepositoryCas(String text) {
       continue;
     }
     if (parsed == null) {
+      warnings.add('${row.isin}: row did not fit the layout');
+      continue;
+    }
+    // Units that are a year printed in the name ("7.90% SIDBI BONDS 2029"
+    // read as 2029 units, #761), worth less than ₹10 a unit: the row was
+    // misread. No bond, bill or gold bond trades that low; empty over
+    // wrong.
+    final u = parsed.units;
+    if (u == u.roundToDouble() &&
+        u >= 1990 &&
+        u <= 2099 &&
+        RegExp('(?<![\\d.])${u.round()}(?![\\d.])').hasMatch(name) &&
+        parsed.value < u * 1000) {
       warnings.add('${row.isin}: row did not fit the layout');
       continue;
     }
