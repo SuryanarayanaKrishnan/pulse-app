@@ -2153,7 +2153,20 @@ List<String>? _delimitedCells(String l) {
   }
 
   // A sentence or a labelled line around the ISIN.
-  final text = line
+  // A summary-first statement's holding (#760): its ISIN and name on one
+  // line, its figures on the next ("Units 434 @ 1,136.90 = 493,414.60").
+  // The figures' line goes with the holding above it.
+  var src = line;
+  if (i + 1 < lines.length &&
+      !_isinAnyRe.hasMatch(lines[i + 1]) &&
+      RegExp(
+        r'^(?:units?|qty|quantity|holding|balance|bonds held|units held)\b'
+        r'\s*[:\-]?\s*\d[\d,]*(?:\.\d+)?\s*(?:units?\s*)?@',
+        caseSensitive: false,
+      ).hasMatch(lines[i + 1])) {
+    src = '$line ${lines[i + 1]}';
+  }
+  final text = src
       .replaceAllMapped(
         RegExp(
           r'[(\[]\s*(?:isin(?:\s+(?:code|no\.?))?\s*[:\-]?\s*)?'
@@ -2179,8 +2192,11 @@ List<String>? _delimitedCells(String l) {
       RegExp(
         // "You hold 55 grams of SGB 2.50% 2030 SR-X" (#752): a gold bond
         // counts its units in grams.
-        '(?<![\\d.,])$n\\s+(?:units?|shares?|bonds?|debentures?|nos\\.?|'
-        'grams?|gms?)\\b',
+        // Never "... BONDS 2027 Units 434 @ ..." (#760): a word followed by
+        // its own figure is a label, and the year before it the name's.
+        // Nor the digit of a word ("AT1 BOND").
+        '(?<![\\w.,])$n\\s+(?:units?|shares?|bonds?|debentures?|nos\\.?|'
+        'grams?|gms?)\\b(?!\\s*[:\\-]?\\s*\\d)',
         caseSensitive: false,
       ).firstMatch(text) ??
       RegExp(
@@ -2188,14 +2204,31 @@ List<String>? _delimitedCells(String l) {
         '\\s*[:\\-]?\\s*$n',
         caseSensitive: false,
       ).firstMatch(text);
-  final value = RegExp(
-    r'\b(?:worth|valued at|valuation|market value|current value|value)'
-    r'(?:\s+(?:of|at|is))?\s*[:\-]?\s*(?:rs\.?|inr|₹)?\s*'
+  // The value by its own words (#760): "valued at", "worth", "market
+  // value" first; a bare "value" only where it is no face, nominal or par
+  // value ("face value ₹100.00, ..., valued at ₹2,00,436.39").
+  final value =
+      RegExp(
+        r'\b(?:worth|valued at|valuation|market value|current value|'
+        r'closing value)(?:\s+(?:of|at|is))?\s*[:\-]?\s*(?:rs\.?|inr|₹)?\s*'
+        '$n',
+        caseSensitive: false,
+      ).firstMatch(text) ??
+      RegExp(
+        r'(?<!\b(?:face|nominal|par|issue|maturity|redemption) )\bvalue'
+        r'(?:\s+(?:of|at|is))?\s*[:\-]?\s*(?:rs\.?|inr|₹)?\s*'
+        '$n',
+        caseSensitive: false,
+      ).firstMatch(text);
+  final faceValue = RegExp(
+    r'\b(?:face|nominal|par) value(?:\s+(?:of|is|per (?:unit|bond)))?\s*'
+    r'[:\-]?\s*(?:rs\.?|inr|₹)?\s*'
     '$n',
     caseSensitive: false,
   ).firstMatch(text);
   if (units != null) f['units'] = units[1]!;
   if (value != null) f['value'] = value[1]!;
+  if (faceValue != null) f.putIfAbsent('face', () => faceValue[1]!);
   // "Qty 294 @ 989.24 = 2,90,836.56" (#752): the price after "@", the value
   // after "=".
   final priced = RegExp(
@@ -2288,7 +2321,9 @@ String? _blockKey(String k) {
       )
       .trim();
   if (RegExp(
-    r'^(security|scheme|company|issuer|bond|scrip)?\s*(name|description)$|^security$',
+    r'^(security|scheme|company|issuer|bond|scrip)?\s*(name|description)$|^security$|'
+    // "Name of Security", "Name of the Scrip" (#760).
+    r'^(name|description) of (the )?(security|scrip|bond|instrument|company)$',
   ).hasMatch(k)) {
     return 'name';
   } else if (RegExp(r'^(security |instrument |asset )?(type|class|category)$')
