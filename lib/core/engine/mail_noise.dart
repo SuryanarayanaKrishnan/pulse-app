@@ -393,3 +393,20 @@ String splitBarFields(String text) {
   }
   return out.join('\n');
 }
+
+/// A masked number in any grouping (#760): "XXXX XXXX 1234", "xxxx-xxxx-
+/// 1234", "•••• 1234", "**** **** 1234" read as one token, its mask run
+/// together with its visible digits ("XXXXXXXX1234", "••••1234"), the way
+/// "XXXXXX1234" is printed. Only mask groups of two or more mask
+/// characters before three to six digits; nothing else changes.
+String collapseMaskedDigits(String s) {
+  if (!_maskGroupRe.hasMatch(s)) return s;
+  return s.replaceAllMapped(
+    _maskGroupRe,
+    (m) => '${m[1]!.replaceAll(RegExp(r'[\s\-]'), '')}${m[2]}',
+  );
+}
+
+final _maskGroupRe = RegExp(
+  r'(?<![A-Za-z0-9*•])((?:[xX*•]{2,}[ \-]){1,4}[xX*•]*)(\d{3,6})(?![\d])',
+);

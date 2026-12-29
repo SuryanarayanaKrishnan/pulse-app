@@ -55,6 +55,7 @@ import 'institutions.dart' show institutions;
 import 'mail_noise.dart'
     show
         cleanHtmlShell,
+        collapseMaskedDigits,
         isAutoReplyMail,
         isCorporateExpenseMail,
         isOneTimeCodeMail,
@@ -229,6 +230,24 @@ String _channelBody(String body) => _htmlBodyRe.hasMatch(body)
     ? plainChannelText(cleanHtmlShell(body))
     : splitBarFields(plainChannelText(body));
 
+/// A policy's label followed by only its last digits, in any words
+/// (#760): "Policy No.: ending 5283", "Policy Number - ending with 6402",
+/// "policy no. (last 4 digits) 1234", "Contract no: last four digits
+/// 4846", read as "Policy No.: XXXX5283". Masks in groups run together
+/// first ("XXXX XXXX 4700"). Only a policy, certificate or contract
+/// label: a card's or an account's ending stays as it is, and so does a
+/// claim's.
+String _canonPolicyMask(String l) {
+  final c = collapseMaskedDigits(l);
+  return c.replaceAllMapped(_policyEndingRe, (m) => '${m[1]}: XXXX${m[2]}');
+}
+
+final _policyEndingRe = RegExp(
+  r'(?<![a-z])((?:policy|pol\.?|certificate|contract)(?:\s*(?:no\.?|number|num\.?|#))?)\s*[:\-–]?\s*\(?\s*'
+  r'(?:ending(?: with| in)?|ends (?:with|in)|(?:with )?last (?:4|four) digits(?: of)?(?: are| is)?|last 4)\s*\)?\s*[:\-–]?\s*(?:[xX*•]+\s*)?(\d{4,6})(?![\d,.]?\d)',
+  caseSensitive: false,
+);
+
 InsuranceMailResult? _detect({
   required String from,
   required String subject,
@@ -248,14 +267,19 @@ InsuranceMailResult? _detect({
       _bankDebitSms(sender, body) ||
       _bankDebitSms(from, body);
 
-  final lines = fwd.lines;
+  // Every masked policy number reads as one token, bound to its label
+  // (#760): "Policy Number: XXXX XXXX 4700", "Policy No. - ending 6402",
+  // "Policy number (last 4 digits): 1234".
+  final lines = [for (final l in fwd.lines) _canonPolicyMask(l)];
   final history = {
     for (final i in prep.history)
       if (fwd.index[i] != null) fwd.index[i]!,
   };
   // The subject is read with the body's spellings ("Premium AED. 2873.51",
   // "Due 5th Jan'27").
-  final subj = _clean(_normaliseText(_decodeEntities(subject, html: false)));
+  final subj = _canonPolicyMask(
+    _clean(_normaliseText(_decodeEntities(subject, html: false))),
+  );
   final all = [if (subj.isNotEmpty) subj, ...lines];
   final off = subj.isNotEmpty ? 1 : 0;
   // A bank's debit alert, a UPI AutoPay run or a payment gateway's receipt
