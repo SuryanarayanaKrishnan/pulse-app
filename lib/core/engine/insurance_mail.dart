@@ -752,8 +752,9 @@ const _histMark = '\uE000';
   // A plain text table kept in an HTML mail's paragraphs ("| Base premium
   // | 17,595.50 |", or "Policy No. | Product | Sum Insured" over its row)
   // is read like one in a plain text mail (#688).
-  List<String> htmlLines(List<String> l) =>
-      l.any((x) => '|'.allMatches(x).length >= 2)
+  // So is a run of "Policy No. | 656305215945" field rows (#749): an
+  // HTML mail's lines go through the plain text table rules too.
+  List<String> htmlLines(List<String> l) => l.any((x) => x.contains('|'))
       ? _flattenPipeTables(_markPipeTables(l))
       : l;
   // "Sum insured ....... AED 63,000", "Policy No . . . . 5257": a dotted

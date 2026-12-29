@@ -53,6 +53,18 @@ Rendered toHtml(String from, String subject, String body, {String? brand}) {
     );
   var inTable = false;
   for (final l in _lines(body)) {
+    // A plain text column table ("Policy No   Plan   Premium" over its
+    // row) is an HTML table: one cell per column, side by side.
+    if (RegExp(r'^[\-=_+|:\s]{8,}$').hasMatch(l)) continue;
+    final cols = l.split(RegExp(r'\s{2,}|\t+'));
+    if (cols.length >= 3) {
+      if (!inTable) out.write('<table>');
+      inTable = true;
+      out.write(
+        '<tr>${[for (final c in cols) '<td>${_esc(c.trim())}</td>'].join()}</tr>\n',
+      );
+      continue;
+    }
     final kv = _kvRe.firstMatch(l);
     if (kv != null) {
       if (!inTable) out.write('<table>');
