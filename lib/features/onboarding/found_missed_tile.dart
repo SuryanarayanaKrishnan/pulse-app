@@ -96,6 +96,14 @@ class MissedCashbackSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.pc;
     final top = missed.categories.take(3).toList();
+    final rest = missed.categories.skip(3).toList();
+    final restMinor =
+        missed.totalMinor - top.fold<int>(0, (a, m) => a + m.missedMinor);
+    // The lines add up to the total above them, "Other" included (#733).
+    final shown = Money.wholeLines([
+      for (final m in top) m.missedMinor / 100,
+      if (restMinor > 0) restMinor / 100,
+    ]);
     return SheetScaffold(
       title: 'Where the cashback went',
       subtitle:
@@ -109,7 +117,7 @@ class MissedCashbackSheet extends StatelessWidget {
             padding: EdgeInsets.zero,
             indent: ListRow.leadingInset,
             children: [
-              for (final m in top)
+              for (final (i, m) in top.indexed)
                 ListRow(
                   key: Key('found-missed-${m.categoryId}'),
                   leading: CategoryIcon(
@@ -122,11 +130,21 @@ class MissedCashbackSheet extends StatelessWidget {
                       ' · ${m.bestTitle} earns more',
                   stackTrailingOnLargeText: true,
                   trailing: Text(
-                    Money.fmt(
-                      m.missedMinor / 100,
-                      missed.currency,
-                      decimals: false,
-                    ),
+                    Money.fmt(shown[i], missed.currency, decimals: false),
+                    style: PulseTheme.amount(c.textPrimary),
+                  ),
+                ),
+              if (restMinor > 0)
+                ListRow(
+                  key: const Key('found-missed-rest'),
+                  leading: CategoryIcon(SpendCategory.other),
+                  title: 'Other',
+                  subtitle: rest.length == 1
+                      ? rest.single.categoryLabel
+                      : '${rest.length} more categories',
+                  stackTrailingOnLargeText: true,
+                  trailing: Text(
+                    Money.fmt(shown.last, missed.currency, decimals: false),
                     style: PulseTheme.amount(c.textPrimary),
                   ),
                 ),

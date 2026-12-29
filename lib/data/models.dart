@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/engine/card_art.dart';
+import '../core/engine/rewards.dart' show wholeAed;
 
 /// How a transaction entered the system. Automation is the norm.
 enum TxSource {
@@ -562,6 +563,10 @@ class TxPage {
 
 enum CardNetwork { visa, mastercard, amex }
 
+/// What Pulse knows about a card's current bill. [unknown] is not [paid]:
+/// no statement or due notice has said an amount for it yet.
+enum BillState { owing, paid, unknown }
+
 class CreditCard {
   const CreditCard({
     required this.id,
@@ -583,6 +588,9 @@ class CreditCard {
     this.highlight = '',
     this.statementDate,
     this.statementBalance,
+    this.minCovered = false,
+    this.minMonthlySpend = 0,
+    this.minSpendLeft = 0,
     this.baseRate = 0.5,
     this.caps = const {},
     this.rulesVerifiedOn,
@@ -644,8 +652,20 @@ class CreditCard {
   /// Last statement date; the due date follows it.
   final DateTime? statementDate;
 
-  /// Full amount due on the last statement (pay this to avoid interest).
+  /// What is left to pay of the current bill (pay this to avoid interest);
+  /// 0 once it is paid. Null while no bill is in for this card.
   final double? statementBalance;
+
+  /// The statement's minimum is zero or already covered by payments.
+  final bool minCovered;
+
+  /// AED a month the card needs before it earns anything; 0 when it needs none.
+  final double minMonthlySpend;
+
+  /// AED still to spend this month to get there, when it is not on course to
+  /// (#733). 0: reached, likely or not needed.
+  final double minSpendLeft;
+  bool get earnsNow => minSpendLeft <= 0;
 
   /// Rate (percent) for categories without a specific rate, and once a
   /// category's cap is used up.
@@ -659,7 +679,17 @@ class CreditCard {
   final DateTime? rulesVerifiedOn;
 
   double get utilisation => limit == 0 ? 0 : balance / limit;
+
+  /// What to hold back for this card: the bill when it is in, else what is
+  /// on the card so far. Only [billState] says whether it is a bill.
   double get totalDue => statementBalance ?? balance;
+
+  BillState get billState => switch (statementBalance) {
+    null => BillState.unknown,
+    > 0 => BillState.owing,
+    _ => BillState.paid,
+  };
+  bool get billKnown => billState != BillState.unknown;
 
   CreditCard copyWith({
     double? balance,
@@ -693,6 +723,9 @@ class CreditCard {
     highlight: highlight,
     statementDate: statementDate,
     statementBalance: statementBalance,
+    minCovered: minCovered,
+    minMonthlySpend: minMonthlySpend,
+    minSpendLeft: minSpendLeft,
     baseRate: baseRate,
     caps: caps ?? this.caps,
     rulesVerifiedOn: rulesVerifiedOn,
@@ -868,6 +901,7 @@ class Asset {
     this.originalMinor,
     this.originalCurrency,
     this.fxApprox = false,
+    this.addedAt,
   });
   final String id;
   final String name;
@@ -882,6 +916,10 @@ class Asset {
   /// True when [value] came from a cached or bundled rate rather than a live
   /// one, so the UI can say "about".
   final bool fxApprox;
+
+  /// When it was put into Pulse, so a new holding is "added", never a gain.
+  /// Null when not known.
+  final DateTime? addedAt;
 
   /// True for things the user typed in (a manual asset, loan or account
   /// balance): they can be edited and deleted. Priced holdings, cards and
@@ -901,6 +939,8 @@ class NetWorth {
     required this.series,
     required this.changePct,
     required this.changeAed,
+    this.addedAed = 0,
+    this.hasEarlier = true,
     this.labels = const [],
     this.updatedAt,
     this.prices = const [],
@@ -927,8 +967,18 @@ class NetWorth {
 
   /// Short month label per [series] point.
   final List<String> labels;
+
+  /// How the total moved since the last month Pulse saw, leaving out what was
+  /// added since ([addedAed]). Both 0 without an earlier month.
   final double changePct;
   final double changeAed;
+
+  /// Worth of the holdings put into Pulse this month, less the debts.
+  final double addedAed;
+
+  /// False when Pulse saved no total before this month: there is nothing to
+  /// compare with, which is not the same as "no change".
+  final bool hasEarlier;
 
   /// When the valuations were last refreshed.
   final DateTime? updatedAt;
@@ -1177,6 +1227,10 @@ enum BankAccountKind {
   final String label;
 }
 
+/// The money pot setup fills with "what is in your bank now": bank money and
+/// cash in one figure, so it is never called cash on hand.
+const bankAndCashName = 'Bank and cash';
+
 /// A bank account or wallet, shown as a card in the wallet stack.
 class BankAccount {
   const BankAccount({
@@ -1212,7 +1266,12 @@ class BankAccount {
   final DateTime? updatedAt;
 
   double get monthNet => monthIn - monthOut;
-  String get label => '$bank $name';
+  String get label => '$bank $name'.trim();
+
+  /// The kind under the account's name. The pot from setup holds bank money
+  /// too, so it says what is known: you entered it.
+  String get kindLabel =>
+      bank == bankAndCashName ? 'Balance you entered' : kind.label;
 }
 
 /// One row of a best-card answer for a purchase.
@@ -1224,6 +1283,7 @@ class BestCardPick {
     this.estimate = 0,
     this.hitsCap = false,
     this.verified = false,
+    this.minLeft = 0,
   });
   final String? cardId;
   final String name;
@@ -1231,4 +1291,13 @@ class BestCardPick {
   final double estimate;
   final bool hitsCap;
   final bool verified;
+
+  /// AED still to spend on it this month before it earns anything, when it is
+  /// not on course to get there (#733). 0: it earns.
+  final double minLeft;
+  bool get earnsNow => minLeft <= 0;
+
+  /// The words that must stand beside this pick when it does not earn yet.
+  String get minNote =>
+      'earns nothing this month until you spend ${wholeAed((minLeft * 100).round())} more on it';
 }

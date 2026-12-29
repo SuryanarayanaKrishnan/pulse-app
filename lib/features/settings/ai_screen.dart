@@ -16,7 +16,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../voice/voice_language_section.dart';
 
-/// The on-device AI: the off switch, the model download and a place to try a
+/// The on-device AI: the off switch, the download and a place to try a
 /// bank message. Everything runs on this phone; nothing is sent anywhere.
 class AiScreen extends ConsumerWidget {
   const AiScreen({super.key});
@@ -50,9 +50,11 @@ class AiScreen extends ConsumerWidget {
               0,
             ),
             child: Text(
-              'A small model that lives on this phone. It only steps in when '
-              'Pulse cannot read a bank message by itself. Free, private, and '
-              'never sent anywhere. Pulse works fully without it.',
+              'A small AI that runs on this phone. It helps with Ask Pulse '
+              'questions, bank messages and statement rows that Pulse cannot '
+              'work out by its own rules, and it checks payments waiting in '
+              'Review. What it reads stays on this phone. Budgets, cards and '
+              'everyday questions work without it.',
               style: tt.bodyMedium,
             ),
           ),
@@ -65,12 +67,12 @@ class AiScreen extends ConsumerWidget {
                 leading: const IconWell(Icons.auto_awesome_outlined),
                 title: 'Use on-device AI',
                 subtitle: off
-                    ? 'Off. Pulse reads messages with rules only.'
+                    ? 'Off. Pulse works with its own rules only.'
                     : tier == AiTier.none
                     ? 'On, but this phone is too small to run it.'
                     : model is AiInstalled
                     ? 'On'
-                    : 'On once a model is downloaded',
+                    : 'On once it is downloaded',
                 trailing: Switch(
                   key: const Key('ai_switch'),
                   value: !off,
@@ -87,7 +89,7 @@ class AiScreen extends ConsumerWidget {
             ],
           ),
           if (offered) ...[
-            const SectionHeader('Model'),
+            const SectionHeader('Download'),
             _ModelSection(state: model, tier: tier),
           ],
           const SectionHeader('Voice'),
@@ -119,8 +121,8 @@ class AiScreen extends ConsumerWidget {
     final ram = gb == null ? 'Memory unknown' : '$gb GB memory';
     return switch (tier) {
       AiTier.none => '$ram. Too small for the AI, so rules only.',
-      AiTier.small => '$ram. Can run the small model.',
-      AiTier.standard => '$ram. Can run the better model.',
+      AiTier.small => '$ram. Can run the smaller one.',
+      AiTier.standard => '$ram. Can run the one with better answers.',
     };
   }
 }
@@ -170,10 +172,10 @@ class _ModelSection extends ConsumerWidget {
                 ListRow(
                   key: const Key('ai_model_installed'),
                   leading: const IconWell(Icons.check_circle_outline_rounded),
-                  title: option.label,
+                  title: 'On-device AI',
                   subtitle: plus
-                      ? 'Downloaded, ${option.sizeMb} MB'
-                      : 'Downloaded, ${option.sizeMb} MB. Starts working '
+                      ? 'Downloaded, ${option.sizeLabel}'
+                      : 'Downloaded, ${option.sizeLabel}. Starts working '
                             'with Pro.',
                   trailing: TextButton(
                     key: const Key('ai_remove'),
@@ -200,7 +202,7 @@ class _ModelSection extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Downloading ${option.label}', style: tt.bodyMedium),
+              Text('Downloading ${option.sizeLabel}', style: tt.bodyMedium),
               const SizedBox(height: Space.sm),
               LinearProgressIndicator(
                 key: const Key('ai_progress'),
@@ -224,7 +226,9 @@ class _ModelSection extends ConsumerWidget {
               for (final m in modelsFor(tier)) ...[
                 PrimaryButton(
                   key: Key('ai_download_${m.id}'),
-                  label: 'Download ${m.label} (${m.sizeMb} MB)',
+                  label: modelsFor(tier).length == 1
+                      ? 'Download (${m.sizeLabel})'
+                      : 'Download ${m.label} (${m.sizeLabel})',
                   secondary: m != modelsFor(tier).first,
                   onPressed: () => ctl.download(m),
                 ),

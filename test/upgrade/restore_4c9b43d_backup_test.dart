@@ -8,7 +8,6 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pulse/backup/attachment_files.dart';
 import 'package:pulse/backup/backup_provider.dart';
 import 'package:pulse/backup/restore_service.dart';
 import 'package:pulse/core/analytics/analytics.dart';

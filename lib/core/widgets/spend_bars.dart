@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../utils/plural.dart';
 import '../engine/dates.dart';
 import '../theme/tokens.dart';
 import '../utils/money.dart';
@@ -50,7 +51,7 @@ class SpendBars extends StatelessWidget {
     final first = today.addDays(-(days.length - 1));
     final still = MediaQuery.disableAnimationsOf(context);
     final label =
-        'Spending over the last ${days.length} days. Today '
+        'Spending over the last ${counted(days.length, 'day')}. Today '
         '${Money.fmt(days.last, currency, decimals: false)}'
         '${pace > 0 ? ', today\'s allowance ${Money.fmt(pace, currency, decimals: false)}' : ''}.';
     return Semantics(

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../core/engine/card_choice.dart';
 import '../../core/learning/learning_controller.dart';
 import '../../data/learning_hooks.dart';
 
@@ -175,6 +176,16 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
   String? _cashback;
   String? _paidWithId;
 
+  /// Who it was paid to, for the card questions. A payment marked as sent
+  /// home or moved between own accounts reads as a transfer whatever it is
+  /// called.
+  String get _merchantForCards {
+    final tx = widget.tx;
+    final sent =
+        ref.read(remittancesProvider).value?.any((e) => e.id == tx.id) ?? false;
+    return sent || tx.isOwnTransfer ? 'transfer' : tx.merchant;
+  }
+
   /// Optional: which card (or account, or cash) this was paid with. The
   /// payment moves there and counts toward that card's cashback.
   Future<void> _setPaidWith() async {
@@ -184,6 +195,7 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
       current: tx.cardId,
       amount: tx.amount,
       category: tx.isIncome ? null : _cat,
+      merchant: _merchantForCards,
     );
     if (id == null || id == tx.cardId || !mounted) return;
     try {
@@ -195,7 +207,7 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
         _paidWithId = id;
         _cashback = card == null || tx.isIncome
             ? null
-            : cashbackLine(card, _cat, tx.amount);
+            : cashbackLine(card, _cat, tx.amount, merchant: _merchantForCards);
       });
       invalidateLedger(ref);
       ref.invalidate(myCardsProvider);
@@ -705,7 +717,17 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
 
   /// Preselect last-used/best card once cards arrive, named in the row.
   void _preselect(List<CreditCard> cards, List<Transaction> txs) {
-    if (_income || _paidWithTouched || _paidWith != null) return;
+    if (_income || _paidWithTouched) return;
+    if (!isCardPurchase(category: _cat.id, merchant: _merchant.text)) {
+      // It turned into a transfer or cash out: take back the card Pulse
+      // picked, a card you picked stays.
+      if (_paidWith == null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_paidWithTouched) setState(() => _paidWith = null);
+      });
+      return;
+    }
+    if (_paidWith != null) return;
     final id = preselectedPaidWith(cards, txs, _cat);
     if (id != null) {
       // Build-time call: schedule, never setState mid-build.
@@ -786,7 +808,7 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
       final aed = _in(amt, 'AED');
       final back = card == null || _income || aed == null
           ? null
-          : cashbackLine(card, _cat, aed);
+          : cashbackLine(card, _cat, aed, merchant: _merchant.text);
       ref
           .read(analyticsProvider)
           .track(AnalyticsEvent.manualTransactionAdded(category: _cat.name));
@@ -855,6 +877,7 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
       context,
       current: _paidWith ?? cashAccountKey,
       amount: _in(_parsed, 'AED'),
+      merchant: _merchant.text,
       category: _income ? null : _cat,
     );
     if (id != null && mounted) {
@@ -879,7 +902,7 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
     final aed = _in(amt, 'AED');
     final back = card == null || aed == null || _income
         ? null
-        : cashbackLine(card, _cat, aed);
+        : cashbackLine(card, _cat, aed, merchant: _merchant.text);
     final fxLine = paidCurrencyLine(
       amount: amt,
       currency: currency,
@@ -1056,6 +1079,7 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
                 date: _date,
                 budget: ref.watch(budgetProvider).value,
                 card: card,
+                merchant: _merchant.text,
                 now: DateTime.now(),
                 home: ref.watch(homeCurrencyProvider).code,
               )
@@ -1135,11 +1159,15 @@ class _ImpactCard extends ConsumerWidget {
     final card = (ref.watch(myCardsProvider).value ?? const <CreditCard>[])
         .where((k) => k.id == paidWithId)
         .firstOrNull;
+    // Marked as sent home: a transfer, so no card line.
+    final sent =
+        ref.watch(remittancesProvider).value?.any((e) => e.id == tx.id) ??
+        false;
     final lines = txImpactLines(
       tx,
       category: category,
       budget: ref.watch(budgetProvider).value,
-      card: card,
+      card: sent ? null : card,
       now: DateTime.now(),
       home: ref.watch(homeCurrencyProvider).code,
     );

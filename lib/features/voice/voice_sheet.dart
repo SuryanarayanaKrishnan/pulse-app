@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/source/payment_source.dart' show sourceBankName;
 import '../../core/analytics/analytics.dart';
 import '../../core/ai/assistant_routes.dart';
 import '../../core/engine/split_settle.dart' show Counterparty;
@@ -753,12 +754,21 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
     try {
       final custom = await repo.categories();
       final card = _cards.where((c) => c.id == accountId).firstOrNull;
+      final bank = card != null || accountId == null
+          ? null
+          : (await repo.bankAccounts())
+                .where((b) => b.id == accountId)
+                .firstOrNull;
       final saved = await saveVoiceDraft(
         repo,
         d,
         categories: custom,
         accountId: accountId,
-        cardLabel: card == null ? null : cardLabel(card),
+        cardLabel: card != null
+            ? cardLabel(card)
+            : bank == null
+            ? null
+            : sourceBankName(bank: bank.bank, name: bank.name),
         bookRate: _world.bookRate,
       );
       // "Undo that" and "make it 60" mean this sentence from now on.
@@ -965,7 +975,9 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
 
   /// Tap chips, suggested best card first (cap-aware), with the cards the
   /// words could mean ahead of the rest when it was ambiguous.
+  /// A transfer or cash out ranks nothing: your cards as they are.
   List<CreditCard> _orderedCards(VoiceDraft d) {
+    if (!voiceIsPurchase(d)) return _cards;
     final cat = SpendCategory.byId(d.categoryId) ?? SpendCategory.other;
     final ranked = rankCardsFor(_cards, cat);
     if (d.cardCandidates.isEmpty) return ranked;
@@ -1009,6 +1021,13 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
           ref.watch(homeMoneyProvider).book,
         ),
         cards: _orderedCards(_draft!),
+        banks: [
+          if (!voiceIsPurchase(_draft!))
+            for (final b
+                in ref.watch(bankAccountsProvider).value ??
+                    const <BankAccount>[])
+              if (b.kind != BankAccountKind.cash) b,
+        ],
         onPick: (id) => unawaited(_save(_draft!, accountId: id)),
       ),
       _Stage.saved => VoiceRecordedView(

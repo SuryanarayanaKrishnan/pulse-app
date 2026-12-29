@@ -6,6 +6,7 @@ import 'package:pulse/app.dart';
 import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/capture/providers.dart';
 import 'package:pulse/core/ai/ai_providers.dart';
+import 'package:pulse/core/ai/ask_trial.dart';
 import 'package:pulse/core/ai/assistant_providers.dart';
 import 'package:pulse/core/ai/local_model.dart';
 import 'package:pulse/core/theme/theme.dart';
@@ -27,6 +28,7 @@ Future<void> open(
   FakeServices? services,
   MockPulseRepository? repo,
   bool openSheet = true,
+  MemoryKvStore? kv,
   String location = '/home',
 }) async {
   PulseTheme.useGoogleFonts = false;
@@ -39,7 +41,7 @@ Future<void> open(
         repositoryProvider.overrideWithValue(
           repo ?? MockPulseRepository(latency: Duration.zero),
         ),
-        kvStoreProvider.overrideWithValue(MemoryKvStore()),
+        kvStoreProvider.overrideWithValue(kv ?? MemoryKvStore()),
         // Its own tour store: walkthrough, tip and intro marks of one test
         // do not carry into the next.
         tourKvProvider.overrideWithValue(MemoryKvStore()),
@@ -67,17 +69,24 @@ Future<void> open(
 }
 
 void main() {
-  testWidgets('without Plus the sheet says so and points to Plus', (t) async {
-    await open(t, access: AssistantAccess.needsPlus);
+  testWidgets('without Plus, free questions used: the sheet points to Plus', (
+    t,
+  ) async {
+    await open(
+      t,
+      access: AssistantAccess.needsPlus,
+      kv: MemoryKvStore()..data[AskTrialController.storageKey] = '3',
+    );
     expect(find.byKey(const Key('assistant_needs_plus')), findsOneWidget);
     expect(find.byKey(const Key('assistant_input')), findsNothing);
   });
 
-  testWidgets('without the model it points to on-device AI settings', (
+  testWidgets('without the model it says so, and still takes questions', (
     t,
   ) async {
     await open(t, access: AssistantAccess.needsModel);
     expect(find.byKey(const Key('assistant_needs_model')), findsOneWidget);
+    expect(find.byKey(const Key('assistant_input')), findsOneWidget);
   });
 
   testWidgets('ask, see the proposal, change only after Do it', (t) async {

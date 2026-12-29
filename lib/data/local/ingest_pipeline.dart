@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../core/currency/capture_currency.dart';
+import '../../core/engine/card_choice.dart';
 import '../../core/engine/card_value.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/dedupe.dart';
@@ -20,6 +21,7 @@ import '../../core/engine/own_transfers.dart';
 import '../../core/engine/wallet_parser.dart' show walletNamed;
 import '../../core/learning/global_merchant_map.dart';
 import '../../core/learning/merchant_memory.dart';
+import '../../core/engine/remittance.dart' show RemitHit;
 import '../../core/engine/rewards.dart';
 import '../../core/engine/rule_engine.dart';
 import '../../core/engine/salary.dart';
@@ -1808,9 +1810,10 @@ class IngestPipeline {
         ? null
         : await detectOwnTransfer(db, txId, text: text);
     // Money sent abroad is tagged for the remittance tracker.
+    RemitHit? sentHome;
     if (!asHold && transfer == null) {
       try {
-        await detectRemittance(db, txId, text: text, now: _clock());
+        sentHome = await detectRemittance(db, txId, text: text, now: _clock());
       } on Object catch (e) {
         debugPrint('Remittance detection failed: $e');
       }
@@ -1823,6 +1826,7 @@ class IngestPipeline {
     RewardOutcome? reward;
     if (!asHold &&
         (transfer == null || paysCardBill) &&
+        sentHome == null &&
         direction == Direction.debit &&
         p.currency == 'AED' &&
         account.type == 'credit_card') {
@@ -2000,6 +2004,7 @@ class IngestPipeline {
     final today = toDubaiDate(postedAt);
     final slug = rewardSlug(categoryId);
     final key = merchantKey(merchant);
+    if (!isCardPurchase(category: slug, merchant: key)) return null;
     final before = await cycleState(db, card, today, excludeTxId: txId);
     final q = quote(card.spec, before, Spend(amountMinor, slug, key));
     final after = await cycleState(db, card, today);

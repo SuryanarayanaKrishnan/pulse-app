@@ -206,12 +206,15 @@ class _CardsViewState extends ConsumerState<_CardsView> {
         // (the digit question sits above the totals, see below)
         final due = list.fold<double>(0, (a, k) => a + k.totalDue);
         final minDue = list.fold<double>(0, (a, k) => a + k.minDue);
-        // A card with a balance but no statement yet has no known minimum.
+        // A card with no bill in yet has no known minimum either.
         final owing = [
           for (final k in list)
-            if (k.totalDue > 0) k,
+            if (k.billState != BillState.paid) k,
         ];
-        final minKnown = owing.where((k) => k.minDue > 0).length;
+        final notIn = owing.where((k) => !k.billKnown).length;
+        final minKnown = owing
+            .where((k) => k.billKnown && (k.minDue > 0 || k.minCovered))
+            .length;
         final limit = list.fold<double>(0, (a, k) => a + k.limit);
         final used = list.fold<double>(0, (a, k) => a + k.balance);
         final u = limit == 0 ? 0.0 : used / limit;
@@ -234,7 +237,7 @@ class _CardsViewState extends ConsumerState<_CardsView> {
               padding: const EdgeInsets.fromLTRB(0, Space.sm + 2, 0, 0),
               child: Builder(
                 builder: (context) => HeroNumber(
-                  label: 'Total due',
+                  label: cardDuesLabel(list),
                   value: due,
                   onTap: () => showWhyTreeSheet(
                     context,
@@ -247,7 +250,9 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                       ? 'Overdue: ${next.card.issuer} ${next.card.name}, '
                             'due ${DateFormat('d MMM').format(next.card.dueDate)}'
                       : (bill == null
-                            ? 'Nothing owed on your cards'
+                            ? notIn > 0
+                                  ? '$notIn ${notIn == 1 ? 'bill' : 'bills'} not in yet'
+                                  : 'Nothing owed on your cards'
                             : 'Next: $bill'),
                   captionColor: next != null && next.urgent
                       ? context.pc.warning

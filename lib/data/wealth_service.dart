@@ -401,6 +401,7 @@ class WealthService {
           name: i.name,
           kind: AssetKind.gold,
           value: v.valueMinor / 100,
+          addedAt: i.createdAt,
           note:
               '${i.weightGrams.toStringAsFixed(i.weightGrams == i.weightGrams.roundToDouble() ? 0 : 1)} g · ${i.purityLabel}',
         ),
@@ -415,6 +416,7 @@ class WealthService {
           name: f.name,
           kind: AssetKind.funds,
           value: v.valueAedMinor! / 100,
+          addedAt: f.createdAt,
           note:
               '${_units(f.units)} units · NAV ${f.currency} ${f.nav.toStringAsFixed(2)}',
         ),
@@ -435,6 +437,7 @@ class WealthService {
                   kind: a.kind,
                   value: (a.value * 100 * toHome).round() / 100,
                   note: a.note,
+                  addedAt: a.addedAt,
                 ),
         );
       }

@@ -10,8 +10,11 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/home_currency_providers.dart';
+import '../../data/insights.dart' show SafeToSpend;
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../data/safe_reason.dart';
+import '../home/home_sheets.dart' show SafeToSpendSheet;
 import '../why/why_sheet.dart';
 import 'flex_budget_section.dart' show openMoveMoney;
 
@@ -60,10 +63,18 @@ LineStatus billStatus(BudgetLine l) =>
 }
 
 /// The top of Budget: what is left (or over), how much was spent of how much,
-/// and what that means per day. Tap the number to see every payment in it.
+/// and what that means per day.
+///
+/// "Left to spend" is Home's number ([safe]), worked out once and opened in
+/// the same sheet (#724). What the plan itself has left is a second figure
+/// under it, named for what it is. Over budget, or with no budget, the card
+/// is about the plan alone; tap the number for every payment in it.
 class BudgetSummaryCard extends ConsumerWidget {
-  const BudgetSummaryCard(this.o, {super.key});
+  const BudgetSummaryCard(this.o, {super.key, this.safe});
   final BudgetOverview o;
+
+  /// Null when it could not be worked out: only the plan is shown then.
+  final SafeToSpend? safe;
 
   // The hero number sits in Pulse's forest-green card, the same family as
   // Home's; the verdict and pace read their colours from the card.
@@ -83,7 +94,14 @@ class BudgetSummaryCard extends ConsumerWidget {
     final c = context.pc;
     final noBudget = o.planned == 0;
     final over = !noBudget && o.remaining < 0;
-    final v = budgetVerdict(context, o);
+    final free = noBudget || over || !(safe?.known ?? false) ? null : safe;
+    // Nothing left to spend: why, instead of "On track" beside AED 0.
+    final gone = free == null ? null : safeUsedUpLine(free);
+    final v = gone == null
+        ? budgetVerdict(context, o)
+        : (text: gone, color: c.warning);
+    final planLeft = money(o.remaining);
+    final perDay = free?.today ?? o.safePerDay;
     final days = '${o.daysLeft} ${o.daysLeft == 1 ? 'day' : 'days'} left';
     // Rollout (calm ledger, living pulse): the one hero number sits on a
     // verdict-tinted grouped surface, so Budget reads at a glance and the
@@ -92,14 +110,19 @@ class BudgetSummaryCard extends ConsumerWidget {
       key: const Key('budget_summary'),
       label: noBudget
           ? 'Spent this month'
-          : (over ? 'Over budget by' : 'Left to spend'),
-      value: noBudget ? o.spent : o.remaining.abs(),
+          : over
+          ? 'Over budget by'
+          : (free == null ? 'Left in your plan' : 'Left to spend'),
+      value: noBudget ? o.spent : (free?.available ?? o.remaining.abs()),
       currency: ccy,
-      color: over ? c.negative : null,
-      onTap: () => showWhySpent(context, o.spent),
-      caption: noBudget
-          ? days
-          : '${money(o.spent)} spent of ${money(o.planned)} · $days',
+      color: over ? c.negative : (gone == null ? null : c.warning),
+      onTap: free == null
+          ? () => showWhySpent(context, o.spent)
+          : () => showPulseSheet<void>(
+              context,
+              builder: (_) => SafeToSpendSheet(free),
+            ),
+      caption: noBudget ? days : null,
       footer: noBudget
           ? Padding(
               // Spending but no budget: building one is the first thing to
@@ -130,7 +153,30 @@ class BudgetSummaryCard extends ConsumerWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: Space.sm),
+                // Two figures that read the same are one figure.
+                if (free != null && planLeft != money(free.available))
+                  Padding(
+                    padding: const EdgeInsets.only(top: Space.xs),
+                    child: Text(
+                      'Left in your plan: $planLeft',
+                      key: const Key('budget_plan_left'),
+                      style: context.tt.bodyMedium!.copyWith(
+                        color: c.textPrimary,
+                      ),
+                    ),
+                  ),
+                Pressable(
+                  key: const Key('budget_spent_why'),
+                  onTap: () => showWhySpent(context, o.spent),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: Space.xs),
+                    child: Text(
+                      '${money(o.spent)} spent of ${money(o.planned)} · $days',
+                      style: context.tt.bodyMedium,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: Space.xs),
                 _PaceMeter(o, color: v.color),
                 // Over: the label already says so; no second "Over budget".
                 if (!over) const SizedBox(height: Space.md),
@@ -148,13 +194,13 @@ class BudgetSummaryCard extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      if (o.daysLeft > 0) ...[
+                      if (o.daysLeft > 0 && gone == null) ...[
                         const SizedBox(width: Space.sm),
                         // Flexible so a large per-day amount at large
                         // text wraps instead of overflowing the hero.
                         Flexible(
                           child: Text(
-                            '${money(o.safePerDay)} a day',
+                            '${money(perDay)} a day',
                             key: const Key('budget_per_day'),
                             textAlign: TextAlign.right,
                             style: context.tt.bodyMedium!.copyWith(

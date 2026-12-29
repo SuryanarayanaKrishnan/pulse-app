@@ -20,6 +20,7 @@ import '../../data/vault_service.dart' show vaultTypeForAsset;
 import '../vault/held_at.dart';
 import 'holding_currency.dart';
 import 'loan_terms.dart';
+import '../cards/due_days_sheet.dart' show confirmDueDays;
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 
 double? _parseAmount(String s) {
@@ -351,6 +352,9 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
         dueDay: _parseDay(_due.text),
       );
       invalidateWallet(ref);
+      if (mounted && _parseDay(_due.text) != null) {
+        await confirmDueDays(context, ref, {created.id});
+      }
       if (mounted) Navigator.of(context).pop(created.id);
     } on Object catch (e) {
       // Shown in the sheet: a snackbar would sit behind it and look like nothing happened.
@@ -576,6 +580,22 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
               _duplicateWarnedFor = null;
             }),
           ),
+          const SizedBox(height: Space.md),
+          TextField(
+            key: const Key('add_card_due_day'),
+            controller: _due,
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(2),
+            ],
+            decoration: const InputDecoration(
+              labelText: 'Due day',
+              hintText: '1 to 31',
+              helperText: 'Optional. Pulse reminds you before the bill is due.',
+              helperMaxLines: 4,
+            ),
+          ),
           if (_scanned && _alternatives.isNotEmpty) ...[
             const SizedBox(height: Space.md),
             _ScanAlternatives(
@@ -630,40 +650,18 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
               ),
             ),
             const SizedBox(height: Space.md),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('add_card_statement_day'),
-                    controller: _statement,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(2),
-                    ],
-                    decoration: const InputDecoration(
-                      labelText: 'Statement day',
-                      hintText: '1 to 31',
-                    ),
-                  ),
-                ),
-                const SizedBox(width: Space.md),
-                Expanded(
-                  child: TextField(
-                    key: const Key('add_card_due_day'),
-                    controller: _due,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(2),
-                    ],
-                    decoration: const InputDecoration(
-                      labelText: 'Due day',
-                      hintText: '1 to 31',
-                    ),
-                  ),
-                ),
+            TextField(
+              key: const Key('add_card_statement_day'),
+              controller: _statement,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(2),
               ],
+              decoration: const InputDecoration(
+                labelText: 'Statement day',
+                hintText: '1 to 31',
+              ),
             ),
           ] else
             Align(
@@ -671,7 +669,7 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
               child: TextButton(
                 key: const Key('add_card_manual'),
                 onPressed: () => setState(() => _manual = true),
-                child: const Text('Enter limit and dates myself'),
+                child: const Text('Enter limit and other details myself'),
               ),
             ),
           if (_error != null) ...[
@@ -1459,6 +1457,10 @@ class _EditCardSheetState extends ConsumerState<EditCardSheet> {
         await repo.setCardNickname(widget.card.id, nick);
       }
       invalidateWallet(ref);
+      final day = _parseDay(_due.text);
+      if (mounted && day != null && day != widget.card.dueDay) {
+        await confirmDueDays(context, ref, {widget.card.id});
+      }
       if (mounted) Navigator.of(context).pop();
     } on Object catch (e) {
       if (mounted)

@@ -41,6 +41,7 @@ import 'data/providers.dart';
 import 'features/splits/auto_settle.dart';
 import 'features/auth/session.dart';
 import 'features/voice/voice_launch.dart';
+import 'core/session/visit_log.dart';
 import 'core/widgets/phone_width.dart';
 import 'features/demo/demo_bar.dart';
 import 'features/privacy/consent_prompt.dart';
@@ -127,12 +128,15 @@ class _PulseAppState extends ConsumerState<PulseApp>
     coachOpen.addListener(_onCoach);
     _modals.open.addListener(_onModals);
     final session = ref.read(sessionProvider);
-    // Only a person who started on the demo is asked here; everyone else
-    // was asked after the tour.
     if (session.demo) {
       ref.read(analyticsProvider).track(AnalyticsEvent.demoStarted);
-      _session = session..addListener(_onSession);
     }
+    _session = session..addListener(_onSession);
+    unawaited(
+      _visits.start(setUp: session.connected && !session.demo).then((_) {
+        if (mounted) _onSession();
+      }),
+    );
   }
 
   /// A captured card payment may clear a bill; a Tabby due email may set one.
@@ -151,11 +155,17 @@ class _PulseAppState extends ConsumerState<PulseApp>
     _dueNoticeSub = pipeline?.cardDueChanges.listen((_) => _refreshCardDues());
   }
 
-  /// After the demo, once the person is set up: ask the one usage question
-  /// that the tour used to ask (it is asked once, ever).
+  /// Whether this is still the session in which Pulse was set up.
+  late final VisitLog _visits = ref.read(visitLogProvider);
+
+  /// Once the person is set up: ask the one usage question (it is asked
+  /// once, ever), on a later visit and never in the first session (#731).
   void _onSession() {
     final s = ref.read(sessionProvider);
-    if (_usageAsked || s.demo || !s.connected || s.mustSignIn) return;
+    if (s.demo || !s.connected) return;
+    unawaited(_visits.noteSetUp());
+    if (_usageAsked || s.mustSignIn || !_visits.laterVisit) return;
+    if (ref.read(privacyControllerProvider).asked) return;
     _usageAsked = true;
     _askUsageWhenCalm();
   }
@@ -275,8 +285,10 @@ class _PulseAppState extends ConsumerState<PulseApp>
     if (state == AppLifecycleState.paused) {
       // Nothing can run when the app is deleted: send waiting changes now.
       unawaited(ref.read(backupSchedulerProvider)?.onPaused());
+      _visits.paused();
     }
     if (state == AppLifecycleState.resumed) {
+      if (_visits.resumed()) _onSession();
       ref.read(captureServiceProvider).onResumed();
       unawaited(VoiceLaunch.checkPending());
       // A new day (or payday) since the app was last in front: move "this

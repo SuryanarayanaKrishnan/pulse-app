@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/currency/home_currency.dart';
+import '../../core/utils/plural.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/prices.dart' show bundledPriceBook;
 import '../../core/engine/pay_cycle.dart';
@@ -24,6 +25,7 @@ import '../../data/setup_prefill.dart';
 import '../recurring/recurring_screen.dart' show cadenceLabel;
 import '../settings/home_currency_picker.dart';
 import '../settings/pay_cycle_sheet.dart' show ordinalDay;
+import 'setup_bills.dart';
 
 /// Setup's first step: the three answers that make "left to spend" right on
 /// day one (surya, 2026-12-08: "I don't have any money to spend" on a fresh
@@ -71,6 +73,9 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
   List<SubItem> _subs = const [];
   final Map<String, bool> _keep = {};
 
+  /// Rent, loans and money sent home, all optional (#724).
+  final _bills = SetupBills();
+
   /// Asking "right?" now: something was found, nothing saved, not answered.
   bool get _asking => _found != null && _saved == null && _foundRight == null;
 
@@ -109,6 +114,9 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
         }
       });
     }, onError: (_) {});
+    _bills.load(ref).then((_) {
+      if (mounted) setState(() {});
+    }, onError: (_) {});
     ref.read(bankAccountsProvider.future).then((accounts) {
       if (!mounted) return;
       setState(
@@ -121,6 +129,7 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
   void dispose() {
     _salary.dispose();
     _balance.dispose();
+    _bills.dispose();
     super.dispose();
   }
 
@@ -158,6 +167,7 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
     return s != null &&
         s > 0 &&
         _lastPaid != null &&
+        _bills.ok &&
         (_hasBank || _amount(_balance) != null);
   }
 
@@ -210,6 +220,7 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
           cadence: i.cadence,
         );
       }
+      await _bills.save(ref, _today);
       if (!_hasBank) {
         await _setMoneyNow(repo, _amount(_balance)!);
       }
@@ -237,14 +248,14 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
     if (pot.isNotEmpty) {
       await repo.updateAsset(
         'account:${pot.first.id}',
-        name: pot.first.name,
+        name: bankAndCashName,
         value: aed,
         currency: _currency.code,
       );
     } else {
       await repo.addBankAccount(
         bank: '',
-        name: 'Cash',
+        name: bankAndCashName,
         kind: BankAccountKind.cash,
         balance: aed,
         // Typed in the home currency; the pot is kept in it (#632).
@@ -383,7 +394,7 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
                           ? 'Tap the day on the calendar.'
                           : 'Last paid ${show(paid)}. Your month runs '
                                 '${show(cycle!.start)} to ${show(cycle.end)}, '
-                                '${cycle.daysLeft(today)} days left.',
+                                '${counted(cycle.daysLeft(today), 'day')} left.',
                       key: const Key('setup-money-cycle'),
                       style: context.tt.bodyMedium!.copyWith(
                         color: paid == null ? c.textTertiary : c.textSecondary,
@@ -405,6 +416,13 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
                           d.day,
                         ), // local
                       ),
+                    ),
+                  ],
+                  if (!asking) ...[
+                    const SizedBox(height: Space.xl),
+                    SetupBillsBlock(
+                      bills: _bills,
+                      onChanged: () => setState(() {}),
                     ),
                   ],
                   if (_subs.isNotEmpty) ...[

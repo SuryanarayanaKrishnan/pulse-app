@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/engine/card_choice.dart';
 import '../insights.dart';
 import '../local/splits_store.dart' show NewGroupMember;
 import '../models.dart';
@@ -644,6 +645,7 @@ class ApiPulseRepository
     SpendCategory category,
     double amount,
   ) async {
+    if (!isCardPurchase(category: category.id)) return const [];
     final (json, summary) = await (
       _send('POST', '/v1/rewards/best-card', {
         'category': category.id,

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:dio/dio.dart' show DioException, DioExceptionType;
+
 import '../backup/backup_crypto.dart';
 import '../core/analytics/analytics.dart';
 import '../core/household/household_bridge.dart';
@@ -28,6 +30,7 @@ class JointData {
     required this.goals,
     required this.bills,
     required this.limits,
+    this.ownTxIds = const {},
   });
   final HouseholdConfig config;
   final List<HMember> members;
@@ -36,6 +39,9 @@ class JointData {
   final List<HGoal> goals;
   final List<HBill> bills;
   final List<HLimit> limits;
+
+  /// Ids in [txs] that live on this phone: the ones it can change.
+  final Set<String> ownTxIds;
 
   String get me => config.myMemberId;
   bool get shareMine => config.shareMine;
@@ -320,9 +326,13 @@ class HouseholdService {
   /// It cannot take back what the others already saw, and it does not
   /// re-key the household: any member can do that afterwards with
   /// [rotateKey] (see `docs/HOUSEHOLD.md`).
-  Future<void> leave() async {
+  ///
+  /// False when the others could not be told (offline, signed out): they may
+  /// still see what was shared before.
+  Future<bool> leave() async {
     final cfg = await store.config();
-    if (cfg == null) return;
+    if (cfg == null) return true;
+    var told = true;
     try {
       // One last sync with all my rows withdrawn and my membership gone, so
       // the others' mirrors drop what I shared.
@@ -333,12 +343,14 @@ class HouseholdService {
       await _sync(withdraw: true);
     } catch (_) {
       // Offline: leaving still works locally; the withdrawal could not be sent.
+      told = false;
     }
     await store.clearAll();
     await keys.clear();
     final st = stateStoreFor?.call(cfg.id);
     if (st is ClearableStateStore) await st.clear();
     _emit(const HouseholdStatus());
+    return told;
   }
 
   Future<void> setShareMine(bool on) async {
@@ -468,6 +480,10 @@ class HouseholdService {
       goals: goals,
       bills: await store.bills(),
       limits: await store.limits(),
+      ownTxIds: {
+        for (final r in own)
+          if (r.table == HTable.transactions) r.id,
+      },
     );
   }
 
@@ -503,7 +519,9 @@ class HouseholdService {
       return const HouseholdSyncResult();
     }
     final tf = transportFor, sf = stateStoreFor;
-    if (tf == null || sf == null) return const HouseholdSyncResult();
+    if (tf == null || sf == null) {
+      return const HouseholdSyncResult(canShare: false);
+    }
     // Removed by another member: this phone no longer writes to the log.
     if (!withdraw && await iWasRemoved()) return const HouseholdSyncResult();
     _emit(HouseholdStatus(running: true, lastSuccess: _last.lastSuccess));
@@ -544,7 +562,10 @@ class HouseholdService {
         (e is SyncException && e.reason == 'signed_out')) {
       return 'Sign in to share with your household.';
     }
-    if (isConnectionProblem(e)) {
+    if (isConnectionProblem(e) ||
+        (e is DioException &&
+            e.response == null &&
+            e.type != DioExceptionType.unknown)) {
       return "You're offline. Changes are shared when you're back.";
     }
     return "Couldn't sync just now. Your data is safe on this phone.";
@@ -552,8 +573,15 @@ class HouseholdService {
 }
 
 class HouseholdSyncResult {
-  const HouseholdSyncResult({this.sent = 0, this.received = 0});
+  const HouseholdSyncResult({
+    this.sent = 0,
+    this.received = 0,
+    this.canShare = true,
+  });
   final int sent, received;
+
+  /// False: this build has no way to reach the others, so nothing ran.
+  final bool canShare;
 }
 
 /// A state store that can be wiped when leaving.

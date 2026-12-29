@@ -58,7 +58,8 @@ void main() {
       await tester.pumpWidget(_hero(BudgetSummaryCard(_overview())));
       expect(find.byKey(const Key('budget_hero_surface')), findsOneWidget);
       expect(find.byKey(const Key('budget_summary')), findsOneWidget);
-      expect(find.text('Left to spend'), findsOneWidget);
+      // On its own the card knows the plan only, and says so (#724).
+      expect(find.text('Left in your plan'), findsOneWidget);
       // 4340/7000 = 62% spent; 14 of 31 days gone = 45%.
       expect(find.byKey(const Key('budget_pace_tick')), findsOneWidget);
       expect(find.text('62% spent · 45% of the month gone'), findsOneWidget);

@@ -8,10 +8,10 @@ import '../core/engine/pay_cycle.dart';
 import '../core/engine/recurring_plan.dart';
 import '../core/engine/salary_sorter.dart';
 import '../core/household/household_engine.dart' show billShares;
-import '../core/source/payment_source.dart' show cardSourceName;
 import '../core/source/payment_source_provider.dart'
     show instalmentPlansProvider;
 import '../household/household_providers.dart' show jointDataProvider;
+import 'card_util.dart' show cardDueTitle;
 import 'models.dart';
 import 'home_currency_providers.dart';
 import 'providers.dart';
@@ -277,7 +277,7 @@ Future<SalaryPlan> suggestPlan(Ref ref, SalaryLanding landing) async {
         if (c.hasDueDate && c.totalDue > 0 && inWindow(toDubaiDate(c.dueDate)))
           DueInput(
             'card:${c.id}',
-            cardSourceName(c),
+            cardDueTitle(c),
             toDubaiDate(c.dueDate),
             home((c.totalDue * 100).round()),
           ),

@@ -1,9 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/engine/dates.dart';
 import '../../core/household/household_engine.dart';
-import '../../core/household/household_models.dart' show HLimit;
+import '../../core/household/household_models.dart' show HLimit, HTx, Owner;
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
@@ -11,13 +12,16 @@ import '../../core/widgets/widgets.dart';
 import '../../core/currency/home_currency.dart';
 import '../../data/home_currency_providers.dart';
 import '../../data/household_service.dart';
+import '../../household/household_providers.dart' show jointDataProvider;
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../core/engine/budget_moves.dart';
 import '../../core/engine/pay_cycle.dart';
 import '../budgets/move_money_sheet.dart';
+import '../../core/source/payment_source.dart' show cardSourceName;
 import 'household_common.dart';
 import 'household_screen.dart' show JointLimitSheet, addJointLimit;
+import 'ownership_widgets.dart' show showOwnershipSheet;
 
 /// "Mine" or "Joint", remembered while the app is open.
 class ScopeNotifier extends Notifier<NwScope> {
@@ -155,8 +159,8 @@ class JointBudgetView extends ConsumerWidget {
           value: jm.minor(totalSpent) / 100,
           currency: jm.currency,
           caption: hasLimits
-              ? 'of ${jm.text(b.plannedMinor)} in joint limits · $daysLeft days left'
-              : 'No joint limits yet · $daysLeft days left',
+              ? 'of ${jm.text(b.plannedMinor)} in joint limits · ${counted(daysLeft, 'day')} left'
+              : 'No joint limits yet · ${counted(daysLeft, 'day')} left',
           footer: hasLimits
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -316,6 +320,7 @@ class JointBudgetView extends ConsumerWidget {
                 ),
             ],
           ),
+        _CardOwners(j, from: from, to: to),
         const SectionHeader('Shared goals'),
         if (goals.isEmpty)
           Padding(
@@ -364,6 +369,135 @@ class JointBudgetView extends ConsumerWidget {
   }
 }
 
+/// Budget > Joint > Shared card payments: for each card, how much of this
+/// month was mine, theirs and shared (#726). Hidden until a card payment
+/// counts in the joint totals.
+class _CardOwners extends ConsumerWidget {
+  const _CardOwners(this.j, {required this.from, required this.to});
+  final JointData j;
+  final DateTime from, to;
+
+  static List<CardOwnerSpend> _of(JointData j, DateTime from, DateTime to) =>
+      cardSpendByOwner(
+        j.txs,
+        from: from,
+        to: to,
+        me: j.me,
+        ownTxIds: j.ownTxIds,
+        shareMine: j.shareMine,
+      );
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final jm = JointMoney(ref.watch(homeMoneyProvider));
+    final cards = _of(j, from, to);
+    if (cards.isEmpty) return const SizedBox.shrink();
+    final mine = ref.watch(myCardsProvider).value ?? const <CreditCard>[];
+    final all = ref.watch(catalogProvider).value ?? const <CreditCard>[];
+    String nameOf(CardOwnerSpend s) {
+      final k =
+          (s.onThisPhone ? mine : const <CreditCard>[])
+              .where((k) => k.catalogId == s.catalogId)
+              .firstOrNull ??
+          all.where((k) => k.id == s.catalogId).firstOrNull;
+      final name = k == null ? 'Card' : cardSourceName(k);
+      return s.onThisPhone ? name : '$name, from another phone';
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader('Shared card payments'),
+        RowGroup(
+          key: const Key('joint_cards'),
+          children: [
+            for (final s in cards)
+              ListRow(
+                key: Key(
+                  'joint_card_${s.catalogId}_${s.onThisPhone ? 'here' : 'away'}',
+                ),
+                title: nameOf(s),
+                subtitle: [
+                  for (final o in [...j.memberIds, Owner.shared])
+                    '${absOwnerLabel(j, o)} ${jm.text(s.totalOf(o))}',
+                ].join(' · '),
+                subtitleMaxLines: null,
+                chevron: true,
+                onTap: () => showPulseSheet<void>(
+                  context,
+                  builder: (_) => _CardOwnersSheet(
+                    title: nameOf(s),
+                    catalogId: s.catalogId,
+                    onThisPhone: s.onThisPhone,
+                    from: from,
+                    to: to,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// One card's payments with who each is for. Tap one to change it.
+class _CardOwnersSheet extends ConsumerWidget {
+  const _CardOwnersSheet({
+    required this.title,
+    required this.catalogId,
+    required this.onThisPhone,
+    required this.from,
+    required this.to,
+  });
+  final String title, catalogId;
+  final bool onThisPhone;
+  final DateTime from, to;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final jm = JointMoney(ref.watch(homeMoneyProvider));
+    final j = ref.watch(jointDataProvider).value;
+    final payments = j == null
+        ? null
+        : _CardOwners._of(j, from, to)
+              .where(
+                (s) => s.catalogId == catalogId && s.onThisPhone == onThisPhone,
+              )
+              .firstOrNull
+              ?.payments;
+    return SheetScaffold(
+      title: title,
+      subtitle: onThisPhone
+          ? 'Tap a payment to say who it is for.'
+          : 'Only the phone that got these payments can change them.',
+      child: RowGroup(
+        padding: EdgeInsets.zero,
+        children: [
+          for (final t in payments ?? const <HTx>[])
+            ListRow(
+              title: t.merchant.isEmpty ? 'Payment' : t.merchant,
+              subtitle: absOwnerLabel(j!, t.owner),
+              stackTrailingOnLargeText: true,
+              trailing: Text(
+                Money.fmt(jm.minor(t.amountMinor) / 100, jm.currency),
+                style: PulseTheme.amount(context.pc.textPrimary, size: 15),
+              ),
+              onTap: onThisPhone
+                  ? () => showOwnershipSheet(
+                      context,
+                      table: 'transactions',
+                      id: t.id,
+                      title: t.merchant,
+                    )
+                  : null,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _LimitRow extends ConsumerWidget {
   const _LimitRow(this.l, this.cat, this.j);
   final JointBudgetLine l;
@@ -397,20 +531,23 @@ class _LimitRow extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(cat.label, style: context.tt.bodyLarge),
-                      ),
-                      Text(
-                        over
-                            ? '${jm.text(-l.remainingMinor)} over'
-                            : '${jm.text(l.remainingMinor)} left',
-                        style: context.tt.bodyMedium!.copyWith(
-                          color: over ? c.negative : c.textSecondary,
+                  // Wraps at large text, where both do not fit on one line.
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      children: [
+                        Text(cat.label, style: context.tt.bodyLarge),
+                        Text(
+                          over
+                              ? '${jm.text(-l.remainingMinor)} over'
+                              : '${jm.text(l.remainingMinor)} left',
+                          style: context.tt.bodyMedium!.copyWith(
+                            color: over ? c.negative : c.textSecondary,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Meter(value: l.progress, color: c.forProgress(l.progress)),

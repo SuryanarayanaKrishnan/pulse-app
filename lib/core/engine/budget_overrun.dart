@@ -423,7 +423,7 @@ String overrunSentence(CategoryOverrun o, {String currency = 'AED'}) {
     case OverrunReason.singlePurchase:
       return 'One payment, $one, accounts for it. The earlier months stayed within plan or close to it.';
     case OverrunReason.singleMonth:
-      return 'Over this month only. The ${o.monthsCompared} months before were within plan.';
+      return 'Over this month only. ${o.monthsCompared == 1 ? 'The month before was' : 'The ${o.monthsCompared} months before were'} within plan.';
     case OverrunReason.repeatedMonths:
       final of = math.min(o.monthsCompared + 1, overrunLookback + 1);
       final typ = o.typicalOverMinor == null
@@ -433,7 +433,9 @@ String overrunSentence(CategoryOverrun o, {String currency = 'AED'}) {
     case OverrunReason.risingTrend:
       return 'Spending here has risen each month and is now above plan.';
     case OverrunReason.oneEarlierMonth:
-      return 'Over now and in one of the ${o.monthsCompared} months before. Not a habit yet.';
+      return o.monthsCompared == 1
+          ? 'Over now and in the month before. Not a habit yet.'
+          : 'Over now and in one of the ${o.monthsCompared} months before. Not a habit yet.';
     case OverrunReason.twoMonthsRunning:
       return 'Over this month and last. One more month will show if it is a habit.';
     case OverrunReason.shortHistory:

@@ -2,6 +2,7 @@
 /// Changes only ever become a confirmation (see `assistant_tools.dart`).
 library;
 
+import '../utils/plural.dart';
 import '../source/payment_source.dart' show SourceBook;
 import '../../data/local/splits_store.dart' show NewGroupMember;
 import '../../data/models.dart';
@@ -9,6 +10,7 @@ import '../../data/splits_util.dart' show inGroupCurrency, paymentRate;
 import '../engine/prices.dart' show bundledPriceBook;
 import '../../data/rules.dart';
 import '../../features/home/dashboard/dashboard_layout.dart' show DashKind;
+import '../engine/card_choice.dart';
 import 'ai_memory.dart';
 import 'ask_currency.dart';
 import 'assistant_services.dart';
@@ -304,7 +306,7 @@ final List<AssistantTool> assistantTools = [
     (a, e) async {
       final o = await e.repo.budgetOverview();
       return ReadResult(
-        'spent ${_amt(e, o.spent)} of ${_amt(e, o.planned)}, ${o.daysLeft} days left. ${o.lines.map((l) => '${l.category.label} ${l.spent.toStringAsFixed(0)}/${l.planned.toStringAsFixed(0)}').join(', ')}',
+        'spent ${_amt(e, o.spent)} of ${_amt(e, o.planned)}, ${counted(o.daysLeft, 'day')} left. ${o.lines.map((l) => '${l.category.label} ${l.spent.toStringAsFixed(0)}/${l.planned.toStringAsFixed(0)}').join(', ')}',
       );
     },
   ),
@@ -314,9 +316,14 @@ final List<AssistantTool> assistantTools = [
     'How much is safe to spend today and until payday.',
     [],
     (a, e) async {
-      final s = await e.repo.safeToSpend();
+      final s = await e.safeToSpend();
+      if (!s.known) {
+        return const ReadResult(
+          'not known yet: no bank balance and no budget entered',
+        );
+      }
       return ReadResult(
-        'today ${_amt(e, s.today)}, available ${_amt(e, s.available)}, ${s.daysLeft} days left',
+        'today ${_amt(e, s.today)}, available ${_amt(e, s.available)}, ${counted(s.daysLeft, 'day')} left',
       );
     },
   ),
@@ -363,6 +370,12 @@ final List<AssistantTool> assistantTools = [
     ['category', 'amount'],
     (a, e) async {
       final cat = await _category(e, a.str('category'));
+      if (!isCardPurchase(category: cat.id)) {
+        return const ReadResult(
+          'not a purchase: no card or cashback applies to transfers, savings '
+          'or fees',
+        );
+      }
       final picks = await e.repo.bestCard(cat, a.number('amount'));
       if (picks.isEmpty) return const ReadResult('no card to recommend');
       return ReadResult(
@@ -370,7 +383,8 @@ final List<AssistantTool> assistantTools = [
             .take(3)
             .map(
               (p) =>
-                  '${p.name} ${p.ratePct.toStringAsFixed(1)}% (about ${_aedFixed(p.estimate)})${p.hitsCap ? ', hits its cap' : ''}',
+                  '${p.name} ${p.ratePct.toStringAsFixed(1)}% (about ${_aedFixed(p.estimate)})${p.hitsCap ? ', hits its cap' : ''}'
+                  '${p.earnsNow ? '' : ', ${p.minNote}'}',
             )
             .join('; '),
       );

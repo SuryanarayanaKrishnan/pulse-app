@@ -92,6 +92,17 @@ bool _isAggregator(String url) {
   return _aggregatorHosts.any((h) => host == h || host.endsWith('.$h'));
 }
 
+/// The bank's own page for [card], when the catalog has one: its source, unless
+/// that is a comparison site or not a plain https address.
+String? bankPageOf(CatalogCard card) {
+  final url = card.source;
+  if (url == null || _isAggregator(url)) return null;
+  final uri = Uri.tryParse(url);
+  return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty
+      ? url
+      : null;
+}
+
 OfferEvidence offerEvidence(String? sourceUrl, DateTime? checkedOn) {
   if (sourceUrl == null || sourceUrl.isEmpty || checkedOn == null) {
     return OfferEvidence.unverified;

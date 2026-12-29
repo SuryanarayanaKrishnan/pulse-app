@@ -17,6 +17,7 @@ import '../core/household/household_engine.dart' show billShares;
 import '../core/source/payment_source_provider.dart';
 import '../capture/providers.dart' show kvStoreProvider;
 import '../household/household_providers.dart';
+import 'card_util.dart' show cardDueTitle;
 import 'field_origins.dart' show txWires;
 import 'providers.dart';
 import 'recurring_service.dart';
@@ -470,7 +471,7 @@ final recurringMonthProvider = FutureProvider<RecurringMonth>((ref) async {
         if (c.totalDue > 0)
           CardDueInput(
             c.id,
-            cardSourceName(c),
+            cardDueTitle(c),
             toDubaiDate(c.dueDate),
             home((c.totalDue * 100).round()),
           ),

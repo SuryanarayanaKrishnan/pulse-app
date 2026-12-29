@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/engine/card_value.dart';
 import '../../core/engine/fee_tracker.dart';
 import '../../core/theme/theme.dart';
@@ -41,7 +42,7 @@ class MilestoneRingView extends StatelessWidget {
       RingState.expired => 'Window closed',
       RingState.active =>
         '${_money(ring.remainingMinor, currency)} to go'
-            '${ring.daysLeft == null ? '' : ' · ${ring.daysLeft} days left'}',
+            '${ring.daysLeft == null ? '' : ' · ${counted(ring.daysLeft!, 'day')} left'}',
     };
     return Semantics(
       label: '${ring.label}: ${(ring.fraction * 100).round()} percent. $detail',

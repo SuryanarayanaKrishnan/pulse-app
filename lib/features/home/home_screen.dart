@@ -22,6 +22,7 @@ import '../coach/coach.dart';
 import '../statements/found_card_prompt.dart';
 import '../statements/locked_prompt.dart';
 import '../goals/round_ups.dart' show RoundUpCard;
+import '../reports/last_month_card.dart';
 import '../salary/salary_sorter_screen.dart' show SalaryDayCard;
 
 /// Home answers one question: how much can I safely spend today?
@@ -36,6 +37,8 @@ class HomeScreen extends ConsumerWidget {
     final accounts = ref.watch(bankAccountsProvider).value;
     final cards = ref.watch(myCardsProvider).value;
     final txs = ref.watch(transactionsProvider).value;
+    // With one card there is nothing to choose: what is next moves up (#729).
+    final oneCard = cards?.length == 1;
     final empty =
         accounts != null &&
         cards != null &&
@@ -141,9 +144,10 @@ class HomeScreen extends ConsumerWidget {
                       if (!widgets.any((w) => w.kind == DashKind.review))
                         const ReviewTile(),
                       const HomeQuickChips(),
+                      const LastMonthOffer(),
                       // Before-you-pay is the decision Home is opened for
                       // several times a day: its picks stay near the top.
-                      const WhichCardRow(),
+                      if (!oneCard) const WhichCardRow(),
                       // Yesterday in one sentence and the one card worth a
                       // look.
                       TodaySlot(skip: {for (final w in widgets) w.kind}),
@@ -183,7 +187,8 @@ class HomeScreen extends ConsumerWidget {
                             const ReviewTile(),
                           // Before-you-pay outranks the rotating insight: it is
                           // the decision Home is opened for, several times a day.
-                          const WhichCardRow(),
+                          if (!oneCard) const WhichCardRow(),
+                          const LastMonthOffer(),
                           TodaySlot(skip: {for (final w in widgets) w.kind}),
                           const SalaryDayCard(),
                         ],
@@ -194,7 +199,8 @@ class HomeScreen extends ConsumerWidget {
                       const FoundCardPrompt(),
                       const EverythingFoundLink(),
                       const ReviewTile(),
-                      const WhichCardRow(),
+                      if (!oneCard) const WhichCardRow(),
+                      const LastMonthOffer(),
                       const TodaySlot(),
                     ],
                     Padding(

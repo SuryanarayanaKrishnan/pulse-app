@@ -81,11 +81,7 @@ Future<FoundMissed> buildFoundMissedData(
         FoundCardSpend(
           cardId: c.account.id,
           date: d,
-          spend: Spend(
-            t.amountMinor,
-            rewardSlug(t.categoryId),
-            merchantKey(name),
-          ),
+          spend: Spend(t.amountMinor, choiceSlug(t), merchantKey(name)),
           categoryId: t.categoryId ?? 'other',
           categoryLabel: label(t.categoryId),
         ),

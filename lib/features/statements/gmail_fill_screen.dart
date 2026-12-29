@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/engine/dates.dart' show CalDate;
 import '../../core/entitlement/entitlement.dart';
 import '../../core/entitlement/mail_access.dart';
@@ -68,7 +69,7 @@ class _GmailFillScreenState extends ConsumerState<GmailFillScreen> {
       null || GmailFillPhase.connecting => 'Connecting to Gmail...',
       GmailFillPhase.searching => 'Finding bank emails...',
       GmailFillPhase.reading =>
-        'Read ${p!.read} of ${p.found} bank emails. Newest first, so this '
+        'Read ${p!.read} of ${counted(p.found, 'bank email')}. Newest first, so this '
             'month is ready before the older ones.',
       // Free (#576): the last 30 days, then new mail as it comes.
       GmailFillPhase.done when !p!.fullHistory =>
@@ -83,10 +84,10 @@ class _GmailFillScreenState extends ConsumerState<GmailFillScreen> {
           'No bank emails in the last 12 months. New ones will be read '
               'each time you open Pulse.',
         (_, true) =>
-          'All ${p.found} bank emails read, back 12 months. New ones are '
+          '${p.found == 1 ? 'The 1 bank email' : 'All ${p.found} bank emails'} read, back 12 months. New ones are '
               'read each time you open Pulse.',
         _ =>
-          'Read ${p.found} bank emails, back to '
+          'Read ${counted(p.found, 'bank email')}, back to '
               '${_month(p.lookbackDay)}. Older ones, up to a year back, '
               'are read next time.',
       },

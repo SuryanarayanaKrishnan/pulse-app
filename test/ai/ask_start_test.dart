@@ -6,6 +6,7 @@ import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/capture/providers.dart';
 import 'package:pulse/core/ai/ai_providers.dart';
 import 'package:pulse/core/ai/ask_history.dart';
+import 'package:pulse/core/ai/ask_trial.dart';
 import 'package:pulse/core/ai/assistant_providers.dart';
 import 'package:pulse/core/ai/local_model.dart';
 import 'package:pulse/core/theme/theme.dart';
@@ -213,8 +214,12 @@ void main() {
       expect(find.byKey(const Key('ask_start')), findsNothing);
     });
 
-    testWidgets('free user: Plus gate as before, no start screen', (t) async {
-      await _open(t, access: AssistantAccess.needsPlus);
+    testWidgets('free questions used: Plus gate, no start screen', (t) async {
+      await _open(
+        t,
+        access: AssistantAccess.needsPlus,
+        kv: MemoryKvStore()..data[AskTrialController.storageKey] = '3',
+      );
       expect(find.byKey(const Key('assistant_needs_plus')), findsOneWidget);
       expect(find.byKey(const Key('ask_start')), findsNothing);
       expect(find.byKey(const Key('assistant_input')), findsNothing);

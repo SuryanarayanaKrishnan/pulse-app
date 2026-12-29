@@ -2,10 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/ai/ai_providers.dart' show deviceProfileProvider;
+import '../../core/ai/ai_settings.dart' show AiTier, aiTierFor;
 import '../../core/entitlement/entitlement.dart';
 import '../../core/entitlement/tier_copy.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/utils/text_scale.dart';
 import '../../core/widgets/widgets.dart';
+import '../assistant/ai_setup_line.dart';
 import '../coach/coach.dart';
 import '../film/film_routes.dart';
 
@@ -104,6 +108,15 @@ class _PlusPaywallScreenState extends ConsumerState<PlusPaywallScreen> {
                 ],
               ),
             ),
+            if (!e.isPlus && _cannotRunAi(ref)) ...[
+              const SizedBox(height: Space.sm),
+              Text(
+                'This phone cannot run the on-device AI, so Ask Pulse answers '
+                'everyday questions only.',
+                key: const Key('plus_ai_cannot_run'),
+                style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
+              ),
+            ],
             const SizedBox(height: Space.md),
             RowGroup(
               indent: ListRow.leadingInset,
@@ -199,6 +212,13 @@ class _PlusPaywallScreenState extends ConsumerState<PlusPaywallScreen> {
   }
 }
 
+/// Said before paying, not after (#730). Only when the phone's memory is
+/// known: unknown is not "cannot".
+bool _cannotRunAi(WidgetRef ref) {
+  final phone = ref.watch(deviceProfileProvider).value;
+  return phone != null && phone.ramMb > 0 && aiTierFor(phone) == AiTier.none;
+}
+
 class _OfferTile extends StatelessWidget {
   const _OfferTile(this.offer, {required this.selected, required this.onTap});
   final PlusOffer offer;
@@ -208,6 +228,19 @@ class _OfferTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
+    final monthly = plusOffers.where((o) => o.period == 'month').firstOrNull;
+    final saving = offer.period == 'year' && monthly != null
+        ? yearlySavingAed(offer, monthly)
+        : null;
+    final note = saving == null
+        ? offer.note
+        : 'Saves AED $saving a ${offer.period}';
+    // Beside the name at normal sizes, under it when the text is large.
+    final stacked = context.largeText;
+    final price = Text(
+      'AED ${offer.priceAed} / ${offer.period}',
+      style: context.tt.bodyMedium,
+    );
     return Semantics(
       button: true,
       selected: selected,
@@ -240,18 +273,16 @@ class _OfferTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(offer.title, style: context.tt.titleMedium),
-                    if (offer.note != null)
+                    if (note != null)
                       Text(
-                        offer.note!,
+                        note,
                         style: context.tt.bodySmall!.copyWith(color: c.accent),
                       ),
+                    if (stacked) price,
                   ],
                 ),
               ),
-              Text(
-                'AED ${offer.priceAed} / ${offer.period}',
-                style: context.tt.bodyMedium,
-              ),
+              if (!stacked) price,
             ],
           ),
         ),
@@ -432,37 +463,41 @@ class _Done extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
-    return Padding(
-      padding: const EdgeInsets.all(Space.gutter),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              color: c.accent.withValues(alpha: 0.14),
-              shape: BoxShape.circle,
+    // Centred when it fits, scrolls when the text is large.
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(Space.gutter),
+        child: Column(
+          children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: c.accent.withValues(alpha: 0.14),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.check_rounded, color: c.accent, size: 36),
             ),
-            child: Icon(Icons.check_rounded, color: c.accent, size: 36),
-          ),
-          const SizedBox(height: Space.xl),
-          Text('Pro is on', style: context.tt.headlineMedium),
-          const SizedBox(height: Space.sm),
-          Text(
-            'Niche card intel and Ask Pulse are unlocked. This was a test purchase.',
-            textAlign: TextAlign.center,
-            style: context.tt.bodyLarge!.copyWith(color: c.textSecondary),
-          ),
-          const SizedBox(height: Space.xxl),
-          PrimaryButton(
-            label: 'Done',
-            onPressed: () {
-              context.pop(); // billing
-              if (context.canPop()) context.pop(); // paywall
-            },
-          ),
-        ],
+            const SizedBox(height: Space.xl),
+            Text('Pro is on', style: context.tt.headlineMedium),
+            const SizedBox(height: Space.sm),
+            Text(
+              'Niche card intel and Ask Pulse are unlocked. This was a test purchase.',
+              textAlign: TextAlign.center,
+              style: context.tt.bodyLarge!.copyWith(color: c.textSecondary),
+            ),
+            const SizedBox(height: Space.xl),
+            const AiSetupLine(),
+            const SizedBox(height: Space.xl),
+            PrimaryButton(
+              label: 'Done',
+              onPressed: () {
+                context.pop(); // billing
+                if (context.canPop()) context.pop(); // paywall
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

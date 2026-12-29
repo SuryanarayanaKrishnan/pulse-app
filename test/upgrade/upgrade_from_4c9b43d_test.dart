@@ -39,6 +39,8 @@ class _Reminders implements Reminders {
   @override
   Future<bool> requestPermission() async => true;
   @override
+  Future<bool?> allowed() async => true;
+  @override
   Future<void> schedule({
     required int id,
     required String title,

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/valuation.dart';
 import '../../core/theme/theme.dart';
@@ -349,7 +350,7 @@ class DocumentDetailScreen extends ConsumerWidget {
                         trailing: Text(
                           d.remindDaysBefore == null
                               ? 'Off'
-                              : '${_remindOptions[d.remindDaysBefore] ?? '${d.remindDaysBefore} days'} before',
+                              : '${_remindOptions[d.remindDaysBefore] ?? counted(d.remindDaysBefore!, 'day')} before',
                           style: PulseTheme.amount(c.textPrimary, size: 15),
                         ),
                       ),

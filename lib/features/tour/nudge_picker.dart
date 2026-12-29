@@ -31,6 +31,7 @@ class NudgeMoment {
 class NudgeSignals {
   const NudgeSignals({
     this.hasCards = false,
+    this.severalCards = true,
     this.hasStatements = false,
     this.hasGoals = false,
     this.hasSalary = false,
@@ -43,6 +44,9 @@ class NudgeSignals {
   });
 
   final bool hasCards;
+
+  /// Two or more: "which card" is a question, and Home shows its row.
+  final bool severalCards;
   final bool hasStatements;
   final bool hasGoals;
 

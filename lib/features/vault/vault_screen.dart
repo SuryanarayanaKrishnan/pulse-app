@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/vault/release.dart';
@@ -405,11 +406,13 @@ class VaultScreen extends ConsumerWidget {
   }
 
   static String _statusLine(CheckInStatus? s, int? fallback) {
-    if (s == null) return 'Every ${fallback ?? defaultCheckInDays} days';
+    if (s == null)
+      return 'Every ${counted(fallback ?? defaultCheckInDays, 'day')}';
     return switch (s.phase) {
       CheckInPhase.ok =>
-        'About ${s.daysLeft} days left of silence before release',
-      CheckInPhase.soon => '${s.daysLeft} days left. Opening Pulse restarts it',
+        'About ${counted(s.daysLeft, 'day')} left of silence before release',
+      CheckInPhase.soon =>
+        '${counted(s.daysLeft, 'day')} left. Opening Pulse restarts it',
       CheckInPhase.overdue => 'Window passed. Opening Pulse restarts it',
     };
   }

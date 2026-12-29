@@ -260,6 +260,7 @@ DueInfo? urgentBill(Iterable<CreditCard> cards, {DateTime? today}) {
   final dues =
       [
           for (final k in cards)
+            // A bill not in yet counts once something is spent on the card.
             if (k.totalDue > 0 && k.hasDueDate) dueInfo(k, today: today),
         ].where((d) => d.urgent).toList()
         ..sort((a, b) => a.daysLeft.compareTo(b.daysLeft));
@@ -307,7 +308,10 @@ class BillDueLine extends StatelessWidget {
                     style: context.tt.titleSmall,
                   ),
                   Text(
-                    'Full ${Money.aed(info.totalDue, decimals: false)}',
+                    info.billKnown
+                        ? 'Full ${Money.aed(info.totalDue, decimals: false)}'
+                        : '${Money.aed(info.card.balance, decimals: false)} '
+                              'spent, bill not in yet',
                     style: context.tt.bodySmall?.copyWith(color: tone),
                   ),
                 ],

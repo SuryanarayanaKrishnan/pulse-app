@@ -147,8 +147,8 @@ class AccountsView extends ConsumerWidget {
                       leading: BankMark(issuer: list[i].bank),
                       title: list[i].label,
                       subtitle: list[i].last4 == null
-                          ? list[i].kind.label
-                          : '${list[i].kind.label} · •• ${list[i].last4}',
+                          ? list[i].kindLabel
+                          : '${list[i].kindLabel} · •• ${list[i].last4}',
                       trailing: Text(
                         Money.fmt(
                           list[i].balance,
@@ -209,8 +209,8 @@ class AccountsView extends ConsumerWidget {
                     leading: BankMark(issuer: list[i].bank),
                     title: list[i].label,
                     subtitle: list[i].last4 == null
-                        ? list[i].kind.label
-                        : '${list[i].kind.label} · •• ${list[i].last4}',
+                        ? list[i].kindLabel
+                        : '${list[i].kindLabel} · •• ${list[i].last4}',
                     trailing: Text(
                       Money.fmt(
                         list[i].balance,

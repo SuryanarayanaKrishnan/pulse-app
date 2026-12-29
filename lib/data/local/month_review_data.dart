@@ -77,11 +77,7 @@ Future<MonthReview> buildMonthReviewData(
         ReviewSpend(
           cardId: c.account.id,
           date: d,
-          spend: Spend(
-            t.amountMinor,
-            rewardSlug(t.categoryId),
-            merchantKey(name),
-          ),
+          spend: Spend(t.amountMinor, choiceSlug(t), merchantKey(name)),
           merchant: name,
         ),
       );

@@ -20,6 +20,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'card_choice.dart';
 import 'dates.dart';
 import 'types.dart';
 
@@ -180,6 +181,11 @@ class Spend {
   final int amountMinor;
   final String? category;
   final String? merchantKey;
+
+  /// False for a transfer, cash out, a card bill and the like: no card is
+  /// ever suggested or compared for it.
+  bool get isPurchase =>
+      isCardPurchase(category: category, merchant: merchantKey);
 }
 
 class CapUsage {
@@ -338,6 +344,74 @@ CalDate _clamp(int year, int month, int day) =>
 // Ranking and nudges
 // ---------------------------------------------------------------------------
 
+/// How a card stands against its minimum monthly spend. Below the minimum the
+/// issuer pays nothing for the whole cycle, whatever the rate.
+enum MinSpendState {
+  /// The catalog has no minimum for this card.
+  none,
+
+  /// Already reached this cycle.
+  met,
+
+  /// Not reached yet, but it will be: this purchase reaches it, or the spend
+  /// so far kept up to the end of the cycle does ([paceSpendMinor]).
+  likely,
+
+  /// Neither: a purchase on it earns nothing this cycle as things stand.
+  short,
+}
+
+class MinSpend {
+  const MinSpend(this.state, this.minMinor, this.leftMinor);
+  final MinSpendState state;
+  final int minMinor;
+
+  /// Still to spend this cycle, before the purchase in question; 0 when met.
+  final int leftMinor;
+  bool get isShort => state == MinSpendState.short;
+}
+
+/// "AED 2,400", rounded up: a target must not read lower than it is.
+String wholeAed(int minor) => 'AED ${groupThousands((minor / 100).ceil())}';
+
+/// Where [state] stands against [spec]'s minimum once [purchaseMinor] is
+/// added. [projectedMinor] is the cycle's total at the current pace, when
+/// there is enough of the cycle to tell.
+MinSpend minSpendOf(
+  CardSpec spec,
+  CycleResult state, {
+  int purchaseMinor = 0,
+  int? projectedMinor,
+}) {
+  final min = spec.minMonthlySpendMinor;
+  if (min <= 0) return const MinSpend(MinSpendState.none, 0, 0);
+  final left = math.max(0, min - state.spendMinor);
+  if (left == 0) return MinSpend(MinSpendState.met, min, 0);
+  final likely =
+      left <= purchaseMinor ||
+      (projectedMinor != null && projectedMinor >= min);
+  return MinSpend(
+    likely ? MinSpendState.likely : MinSpendState.short,
+    min,
+    left,
+  );
+}
+
+/// The cycle's total if its spend so far keeps the same pace to the end. Null
+/// with fewer than 5 days or 3 payments: one early purchase is not a pace.
+int? paceSpendMinor({
+  required int spentMinor,
+  required int payments,
+  required CalDate start,
+  required CalDate end,
+  required CalDate today,
+}) {
+  final gone = today.daysSince(start) + 1;
+  final days = end.daysSince(start) + 1;
+  if (payments < 3 || gone < 5 || gone > days) return null;
+  return (spentMinor * days / gone).round();
+}
+
 /// One owned card with its cycle state, ready to be ranked.
 class RankableCard {
   RankableCard({
@@ -346,21 +420,34 @@ class RankableCard {
     required this.spec,
     required this.state,
     this.createdOrder = 0,
+    this.projectedSpendMinor,
   });
   final String id;
   final String title;
   final CardSpec spec;
   final CycleResult state;
+
+  /// This cycle's total spend at the current pace ([paceSpendMinor]).
+  final int? projectedSpendMinor;
   final int createdOrder;
 }
 
 class RankedCard {
-  const RankedCard(this.card, this.quote);
+  const RankedCard(this.card, this.quote, this.min);
   final RankableCard card;
+
+  /// What the rate and caps give, before the monthly minimum is considered.
   final Quote quote;
+  final MinSpend min;
+
+  /// What the purchase will really earn this cycle, in fils: nothing on a
+  /// card that is not going to reach its minimum spend.
+  int get worthMinor => min.isShort ? 0 : quote.valueMinor;
 }
 
-/// Cards ranked best first for a purchase (ties: the older card first).
+/// Cards ranked best first by what the purchase will really earn this cycle
+/// ([RankedCard.worthMinor]). When none earns, the better rate goes first; then
+/// the older card. A first card with `min.isShort` must be shown with that.
 List<RankedCard> rankCards(
   List<RankableCard> cards, {
   String? category,
@@ -374,9 +461,17 @@ List<RankedCard> rankCards(
         RankedCard(
           c,
           quote(c.spec, c.state, Spend(amountMinor, category, merchantKey)),
+          minSpendOf(
+            c.spec,
+            c.state,
+            purchaseMinor: amountMinor,
+            projectedMinor: c.projectedSpendMinor,
+          ),
         ),
   ];
   out.sort((a, b) {
+    final w = b.worthMinor.compareTo(a.worthMinor);
+    if (w != 0) return w;
     final v = b.quote.valueMinor.compareTo(a.quote.valueMinor);
     return v != 0 ? v : a.card.createdOrder.compareTo(b.card.createdOrder);
   });
@@ -414,6 +509,7 @@ RewardNudge? nudgeFor({
   String? category,
   String? merchantKey,
 }) {
+  if (!isCardPurchase(category: category, merchant: merchantKey)) return null;
   final rule = selectRule(card.spec, category, merchantKey);
   if (rule == null || rule.capUnits == null) return null;
   final pct = card.state.usage[rule.name]?.pctUsed;
@@ -434,7 +530,7 @@ RewardNudge? nudgeFor({
     card.state,
     Spend(10000, category, merchantKey),
   ).valueMinor;
-  final best = alts.isNotEmpty && alts.first.quote.valueMinor > mine
+  final best = alts.isNotEmpty && alts.first.worthMinor > mine
       ? alts.first
       : null;
   if (best == null) {

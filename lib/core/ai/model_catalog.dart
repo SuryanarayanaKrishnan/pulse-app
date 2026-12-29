@@ -14,6 +14,8 @@ class AiModelOption {
   });
 
   final String id;
+
+  /// What it means for the person, as in "Download the smaller one". Never the model's own name (#730).
   final String label;
   final String url;
   final String filename;
@@ -21,13 +23,17 @@ class AiModelOption {
   /// Approximate download size, shown before the person taps Download.
   final int sizeMb;
 
+  /// "520 MB", "1.6 GB".
+  String get sizeLabel =>
+      sizeMb < 1000 ? '$sizeMb MB' : '${(sizeMb / 1000).toStringAsFixed(1)} GB';
+
   /// The smallest phone tier this model is offered on.
   final AiTier tier;
 }
 
 const qwen05 = AiModelOption(
   id: 'qwen2.5-0.5b',
-  label: 'Qwen 2.5 (0.5B), small',
+  label: 'the smaller one',
   url: 'https://huggingface.co/litert-community/Qwen2.5-0.5B-Instruct/resolve/main/Qwen2.5-0.5B-Instruct_multi-prefill-seq_q8_ekv1280.task',
   filename: 'Qwen2.5-0.5B-Instruct_multi-prefill-seq_q8_ekv1280.task',
   sizeMb: 520,
@@ -36,12 +42,16 @@ const qwen05 = AiModelOption(
 
 const qwen15 = AiModelOption(
   id: 'qwen2.5-1.5b',
-  label: 'Qwen 2.5 (1.5B), better answers',
+  label: 'the one with better answers',
   url: 'https://huggingface.co/litert-community/Qwen2.5-1.5B-Instruct/resolve/main/Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv1280.task',
   filename: 'Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv1280.task',
   sizeMb: 1600,
   tier: AiTier.standard,
 );
+
+/// The model set up without asking which (#730): the best one this phone can
+/// carry. Null when it can carry none.
+AiModelOption? defaultModelFor(AiTier tier) => modelsFor(tier).firstOrNull;
 
 /// Models a phone of [tier] may download, best first. Empty on [AiTier.none].
 List<AiModelOption> modelsFor(AiTier tier) => switch (tier) {

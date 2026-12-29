@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utils/plural.dart';
 import '../../../core/router/router.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/theme/tokens.dart';
@@ -14,7 +15,9 @@ import '../../../data/insights.dart' show SafeToSpend;
 import '../../../data/home_currency_providers.dart';
 import '../../../data/models.dart';
 import '../../../core/utils/app_clock.dart';
+import '../../../data/net_worth_change.dart';
 import '../../../data/providers.dart';
+import '../../../data/safe_reason.dart';
 import '../../../data/splits_util.dart';
 import '../../cards/card_glance_section.dart';
 import '../../transactions/tx_detail_sheet.dart';
@@ -28,6 +31,8 @@ import '../../budgets/overrun_section.dart';
 import '../../cards/best_moves_strip.dart';
 import '../../cards/cap_watch_card.dart';
 import '../../net_worth/wealth_screen.dart' show showNetWorthWhy;
+import '../../onboarding/setup_screen.dart' show openSetupStep;
+import '../../onboarding/setup_steps.dart' show SetupStep;
 import '../../why/why_sheet.dart';
 import '../../../data/why_number.dart';
 import '../home_extras.dart';
@@ -165,6 +170,15 @@ class SafeToSpendTile extends ConsumerWidget {
         final none = v.available <= 0;
         void open() =>
             showPulseSheet<void>(context, builder: (_) => SafeToSpendSheet(v));
+        if (!v.known) {
+          return CoachTarget(
+            id: 'safe',
+            child: TabTip(
+              tab: TipTab.home,
+              child: _SafeNotKnown(compact: compact),
+            ),
+          );
+        }
         return CoachTarget(
           id: 'safe',
           child: TabTip(
@@ -204,6 +218,84 @@ class SafeToSpendTile extends ConsumerWidget {
       },
     );
   }
+}
+
+/// No balance and no budget: the number is not known, so Home asks for what
+/// is missing instead of showing AED 0 (#728). One line and one button.
+class _SafeNotKnown extends ConsumerWidget {
+  const _SafeNotKnown({required this.compact});
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // With the salary in, the budget is what is missing.
+    final salary = ref.watch(manualSalaryProvider).value != null;
+    final line = salary
+        ? 'Build a budget to see a daily amount'
+        : 'Add your salary to see a daily amount';
+    void open() => openSetupStep(
+      context,
+      ref,
+      salary ? SetupStep.budget : SetupStep.salary,
+    );
+    if (compact) {
+      return RowGroup(
+        children: [
+          ListRow(
+            key: const Key('safe_add_salary'),
+            title: line,
+            chevron: true,
+            onTap: open,
+          ),
+        ],
+      );
+    }
+    return ForestCard(
+      key: const Key('safe_hero'),
+      radius: HomePocket.radius,
+      margin: const EdgeInsets.symmetric(horizontal: HomePocket.margin),
+      padding: const EdgeInsets.all(Space.gutter),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            line,
+            style: context.tt.titleMedium?.copyWith(
+              color: context.pc.onBand.textPrimary,
+            ),
+          ),
+          const SizedBox(height: Space.lg),
+          PrimaryButton(
+            key: const Key('safe_add_salary'),
+            label: salary ? 'Build my budget' : 'Add my salary',
+            onPressed: open,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The line under the number: what today has taken, what used the number up,
+/// or that today is untouched. Null while today's spending is not read yet.
+/// "The full amount is yours" only ever sits next to an amount (#728).
+String? heroLine(
+  SafeToSpend v,
+  BudgetOverview? budget, {
+  String currency = 'AED',
+}) {
+  final spent = spentTodayLine(budget, currency: currency);
+  final gone = safeUsedUpLine(v);
+  if (gone != null) return spent == null ? gone : '$spent $gone';
+  if (v.today < 0.5) {
+    final little =
+        'Less than ${Money.fmt(1, currency, decimals: false)} a day is free.';
+    return spent == null ? little : '$spent $little';
+  }
+  if (spent != null) return spent;
+  return budget == null
+      ? null
+      : 'Nothing spent yet today. The full amount is yours.';
 }
 
 /// How much of today's allowance is already used, 0..1. [remainingToday] is
@@ -321,16 +413,17 @@ class _SafeHero extends ConsumerWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: Space.xs),
-              Text(
-                spentTodayLine(budget, currency: hm.code) ??
-                    'Nothing spent yet today — the full amount is yours.',
-                key: const Key('hero_spent_today'),
-                style: context.tt.bodyMedium?.copyWith(
-                  color: on.textSecondary,
-                  fontSize: 14,
+              if (heroLine(v, budget, currency: hm.code) case final line?) ...[
+                const SizedBox(height: Space.xs),
+                Text(
+                  line,
+                  key: const Key('hero_spent_today'),
+                  style: context.tt.bodyMedium?.copyWith(
+                    color: on.textSecondary,
+                    fontSize: 14,
+                  ),
                 ),
-              ),
+              ],
               if (days != null) ...[
                 const SizedBox(height: Space.md),
                 SpendBars(
@@ -387,9 +480,16 @@ String? _laterDue(WidgetRef ref, int daysLeft) {
       if (k.totalDue > 0 && k.hasDueDate) dueInfo(k),
   ]..sort((a, b) => a.daysLeft.compareTo(b.daysLeft));
   if (later.isEmpty || later.first.daysLeft <= daysLeft) return null;
-  final total = later
+  final onDay = later
       .where((d) => d.card.dueDate == later.first.card.dueDate)
-      .fold<double>(0, (a, d) => a + d.totalDue);
+      .toList();
+  final total = onDay.fold<double>(0, (a, d) => a + d.totalDue);
+  if (onDay.any((d) => !d.billKnown)) {
+    return 'Card bills fall on '
+        '${DateFormat('d MMM').format(later.first.card.dueDate)}, after this '
+        'period. ${Money.aed(total, decimals: false)} on them so far, not all '
+        'bills are in yet.';
+  }
   // Card dues stay in the card's billing currency (#581).
   return 'Card bills of ${Money.aed(total, decimals: false)} fall on '
       '${DateFormat('d MMM').format(later.first.card.dueDate)}, after this period.';
@@ -472,9 +572,13 @@ class _HeroFooter extends ConsumerWidget {
     final none = v.available <= 0;
     final end = v.nextPayday == null ? 'month end' : 'payday';
     final period = v.nextPayday == null
-        ? 'for the next ${v.daysLeft} days'
+        ? 'for the next ${counted(v.daysLeft, 'day')}'
         : 'until payday on ${DateFormat('d MMM').format(v.nextPayday!)} '
               '(${v.daysLeft} ${v.daysLeft == 1 ? 'day' : 'days'})';
+    // On the line above the three figures: short enough for one line.
+    final short = v.nextPayday == null
+        ? 'for ${v.daysLeft} ${v.daysLeft == 1 ? 'day' : 'days'}'
+        : period;
     final ccy = ref.watch(homeCurrencyProvider).code;
     final free = Money.fmt(v.available, ccy, decimals: false);
     final style = context.tt.bodySmall?.copyWith(color: c.textSecondary);
@@ -497,7 +601,10 @@ class _HeroFooter extends ConsumerWidget {
             TextSpan(
               children: [
                 TextSpan(text: free, style: strong),
-                TextSpan(text: ' free $period. Nothing comes off before $end.'),
+                TextSpan(
+                  text:
+                      ' left to spend $period. Nothing comes off before $end.',
+                ),
               ],
             ),
             key: const Key('hero_nothing_promised'),
@@ -506,7 +613,8 @@ class _HeroFooter extends ConsumerWidget {
         else ...[
           if (none)
             Text(
-              'Bills, card dues and goals take what is left until $end.',
+              // Why there is nothing left is on the card above.
+              'Still to come off before $end:',
               style: style,
             )
           else
@@ -514,7 +622,7 @@ class _HeroFooter extends ConsumerWidget {
               TextSpan(
                 children: [
                   TextSpan(text: free, style: strong),
-                  TextSpan(text: ' free $period, after'),
+                  TextSpan(text: ' left to spend $short, after'),
                 ],
               ),
               style: style,
@@ -581,12 +689,12 @@ class _BudgetTile extends ConsumerWidget {
     final tone = over ? c.negative : (b.progress > 0.85 ? c.warning : c.accent);
     final left = over
         ? '${money(b.spent - b.planned)} over'
-        : '${money(b.remaining)} left';
+        : '${money(b.remaining)} left in your plan';
     if (compact) {
       return _compactRow(
         context,
         title: 'Budget',
-        subtitle: '$left · ${b.daysLeft} days to go',
+        subtitle: '$left · ${counted(b.daysLeft, 'day')} to go',
         subtitleColor: over ? c.negative : null,
         trailing: ProgressRing(
           progress: b.progress.clamp(0, 1).toDouble(),
@@ -634,7 +742,7 @@ class _BudgetTile extends ConsumerWidget {
               Meter(value: b.progress, color: tone, height: 6),
               const SizedBox(height: Space.sm),
               Text(
-                '$left · ${b.daysLeft} days to go',
+                '$left · ${counted(b.daysLeft, 'day')} to go',
                 style: context.tt.bodySmall!.copyWith(
                   color: over ? c.negative : null,
                 ),
@@ -659,22 +767,22 @@ class _UpcomingTile extends ConsumerWidget {
     if (cards == null) return const SizedBox.shrink();
     final dues = [
       for (final k in cards)
-        if (k.totalDue > 0 && k.hasDueDate) dueInfo(k),
+        if (k.billState != BillState.paid && k.hasDueDate) dueInfo(k),
     ]..sort((a, b) => a.daysLeft.compareTo(b.daysLeft));
     if (dues.isEmpty) return const SizedBox.shrink();
     if (compact) {
       final d = dues.first;
       final when = d.overdue
           ? 'overdue'
-          : (d.daysLeft == 0 ? 'today' : 'in ${d.daysLeft} days');
+          : (d.daysLeft == 0 ? 'today' : 'in ${counted(d.daysLeft, 'day')}');
       return _compactRow(
         context,
         title: 'Next payment',
         subtitle: '${d.card.name} · due $when',
         subtitleColor: d.urgent ? c.warning : null,
         trailing: Text(
-          Money.aed(d.totalDue, decimals: false),
-          style: _num(context),
+          d.billKnown ? Money.aed(d.totalDue, decimals: false) : 'Not in yet',
+          style: d.billKnown ? _num(context) : context.tt.bodySmall,
         ),
         onTap: () => context.go(Routes.cards),
       );
@@ -760,9 +868,13 @@ class _NetWorthTile extends ConsumerWidget {
     final c = context.pc;
     final nw = ref.watch(netWorthProvider).value;
     if (nw == null) return const SizedBox.shrink();
-    final change =
-        '${nw.changePct >= 0 ? '+' : ''}${nw.changePct.toStringAsFixed(1)}% this month';
-    final tone = nw.changePct >= 0 ? c.positive : c.negative;
+    final line = netWorthChangeLine(nw);
+    final change = line.text;
+    final tone = switch (line.tone) {
+      0 => c.textSecondary,
+      > 0 => c.positive,
+      _ => c.negative,
+    };
     void open() => context.go(Routes.wealth);
     if (compact) {
       return _compactRow(
@@ -937,7 +1049,8 @@ class _CashFlowTile extends ConsumerWidget {
                 // home currency (#579, #583).
                 aedIn(k.totalDue),
                 subtitle:
-                    'Card payment, due ${DateFormat('d MMM').format(k.dueDate)}',
+                    '${k.billKnown ? 'Card payment' : 'Spent so far, bill not in yet'}'
+                    ', due ${DateFormat('d MMM').format(k.dueDate)}',
               ),
         ],
         cashNow: f.balanceNow,

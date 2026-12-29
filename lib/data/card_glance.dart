@@ -84,7 +84,7 @@ List<CardGlance> cardGlances({
         currency: s?.currency ?? 'AED',
         bestFor: [
           for (final (_, label, pick) in best)
-            if (pick?.cardId == k.id) label,
+            if (pick?.cardId == k.id && pick!.earnsNow) label,
         ],
       ),
     );

@@ -15,11 +15,14 @@ library;
 
 export 'answer_builders.dart';
 
+import '../utils/plural.dart';
 import '../source/payment_source.dart' show cardLabelOf;
 import '../../data/card_ranking.dart' show CardStanding, cardStandings;
 import '../../data/models.dart';
+import '../../data/safe_reason.dart';
 import '../../data/splits_util.dart' show PersonBalance, peopleSummary;
 import '../engine/benefits_wallet.dart';
+import '../engine/card_choice.dart';
 import '../engine/dates.dart';
 import '../engine/voice_entry.dart';
 import 'answer_builders.dart';
@@ -33,6 +36,13 @@ import 'assistant_wealth.dart';
 
 /// A step to show while working, like "Looking at your payments".
 typedef AssistantStep = void Function(String step);
+
+/// No balance and no budget: say what is missing, never "AED 0" (#728).
+const _notKnownYet = AssistantTurn(
+  'I cannot work that out yet: there is no bank balance or budget to go on. '
+  'Add your salary on Home, or build a budget, and I can.',
+  [],
+);
 
 /// A total in the home currency of this answer (#584): "AED 1,234" or
 /// "₹1,23,456".
@@ -291,7 +301,11 @@ class _Q {
       }
       if (r is ReadResult) return AssistantTurn(r.text, const []);
     } on ToolError catch (e) {
-      return AssistantTurn('I could not do that: ${e.message}.', const []);
+      return AssistantTurn(
+        'I could not do that: ${e.message}.',
+        const [],
+        useful: false,
+      );
     }
     return null;
   }
@@ -438,6 +452,7 @@ Future<AssistantTurn?> _quickAnswer(
         'That sounds like an offer, not a payment, so I have not added '
         'anything.',
         [],
+        useful: false,
       );
     }
     q.step('Reading the amount and shop');
@@ -488,6 +503,7 @@ Future<AssistantTurn?> _quickAnswer(
             'in $home. Add it with Type it using the $home amount on your '
             'statement.',
             const [],
+            useful: false,
           );
         }
         amount = m / 100;
@@ -514,6 +530,7 @@ Future<AssistantTurn?> _quickAnswer(
           'Which card was that on — ${names.join(' or ')}? '
           'Say it again with the card and I will add it.',
           const [],
+          useful: false,
         );
       }
       final card = cards.where((c) => c.id == d.cardId).firstOrNull;
@@ -556,6 +573,7 @@ Future<AssistantTurn?> _quickAnswer(
       return AssistantTurn(
         'Opening ${_title(screen.replaceAll('_', ' '))}.',
         const [],
+        useful: false,
       );
     }
   }
@@ -589,7 +607,8 @@ Future<AssistantTurn?> _quickAnswer(
   final amount = afford == null ? null : _askedAmount(afford.group(4)!);
   if (afford != null && amount != null && amount > 0) {
     q.step('Checking your budget and bills');
-    final s = await env.repo.safeToSpend();
+    final s = await env.safeToSpend();
+    if (!s.known) return _notKnownYet;
     final until = s.nextPayday == null ? 'month end' : 'payday';
     final days = '${s.daysLeft} ${s.daysLeft == 1 ? 'day' : 'days'} away';
     final String verdict;
@@ -631,10 +650,12 @@ Future<AssistantTurn?> _quickAnswer(
       // Cards earn on what they bill, in AED: a home-currency amount is
       // converted first (#584). Unchanged for AED.
       final cardAmount = _toAed(amount, env);
-      if (cat != null && cardAmount != null) {
+      if (cat != null &&
+          cardAmount != null &&
+          isCardPurchase(category: cat.id, merchant: where)) {
         final picks = await env.repo.bestCard(cat, cardAmount);
         final p = picks.firstOrNull;
-        if (p != null && p.ratePct > 0) {
+        if (p != null && p.ratePct > 0 && p.earnsNow) {
           final back = p.estimate > 0
               ? p.estimate
               : cardAmount * p.ratePct / 100;
@@ -716,7 +737,9 @@ Future<AssistantTurn?> _quickAnswer(
     final items = <DueItem>[
       for (final c in owing)
         (
-          what: '${c.name} ••${c.last4}',
+          what:
+              '${c.name} ••${c.last4}'
+              '${c.billKnown ? '' : ' (spent so far, bill not in yet)'}',
           amount: _fromAed(c.totalDue, env),
           on: c.dueDate,
         ),
@@ -743,7 +766,7 @@ Future<AssistantTurn?> _quickAnswer(
       offerMail = book.offerConnect;
     }
     q.step('Adding up what is due');
-    final plan = await env.repo.safeToSpend();
+    final plan = await env.safeToSpend();
     final today = DateTime(q.now.year, q.now.month, q.now.day);
     return AssistantTurn(
       dueSoonAnswer(items, q.now, days: days),
@@ -768,18 +791,20 @@ Future<AssistantTurn?> _quickAnswer(
     r'(safe to spend|can i (still )?spend|how much (can i|do i have|is) (left|spend)|left to spend|can i afford|how much (money )?(do i have )?left)',
   ).hasMatch(t)) {
     q.step('Checking your budget and bills');
-    final s = await env.repo.safeToSpend();
+    final s = await env.safeToSpend();
+    if (!s.known) return _notKnownYet;
     if (s.available <= 0 || s.today <= 0) {
       return AssistantTurn(
-        'Nothing is free to spend right now: bills and card dues coming '
-        'before payday (${s.daysLeft} days away) already take what is left. '
+        'Nothing is free to spend right now. ${safeUsedUpLine(s) ?? ''} '
         'Open Budget to see where it goes.',
         const [],
       );
     }
     return AssistantTurn(
       'You can spend about ${_money(s.today)} today. '
-      '${_money(s.available)} is free until payday, ${s.daysLeft} days away, '
+      '${_money(s.available)} is free until '
+      '${s.nextPayday == null ? 'month end' : 'payday'}, '
+      '${counted(s.daysLeft, 'day')} away, '
       'after bills and card dues.',
       const [],
       card: safeToSpendCard(s, q.now),
@@ -828,6 +853,7 @@ Future<AssistantTurn?> _quickAnswer(
       card: subscriptionsCard(subs, q.now, fromMail: fromMail),
       // Renewal emails find subscriptions the card history has not shown.
       connectMail: book.known && !book.mailboxConnected,
+      useful: subs.isNotEmpty,
     );
   }
 
@@ -914,6 +940,7 @@ Future<AssistantTurn?> _quickAnswer(
         expiringOnly: expiringAsk && benefitKind == null,
         now: q.now,
       ),
+      useful: items.isNotEmpty,
     );
   }
 
@@ -930,6 +957,7 @@ Future<AssistantTurn?> _quickAnswer(
       return const AssistantTurn(
         'Add your cards first, then I can add up what they earn.',
         [],
+        useful: false,
       );
     }
     final txs = await q.recent(q.now.subtract(const Duration(days: 62)));
@@ -949,17 +977,31 @@ Future<AssistantTurn?> _quickAnswer(
       !RegExp(r'\b(add|create|new|set up|make|delete|remove)\b').hasMatch(t)) {
     q.step('Checking your goals');
     final goals = await env.services.goalStatus();
-    return AssistantTurn(goalsAnswer(goals), const []);
+    return AssistantTurn(
+      goalsAnswer(goals),
+      const [],
+      useful: goals.isNotEmpty,
+    );
   }
 
   final cardAsk = RegExp(
     r'(which|what|best) card (should i use |to use |do i use )?(at|for|on) (.+)$',
   ).firstMatch(t);
-  if (cardAsk != null) {
-    final where = cardAsk
-        .group(4)!
-        .replaceAll(RegExp(r'\b(today|now)\b'), '')
-        .trim();
+  // Also the start screen's own "Which of my 3 cards is best for dining?" and
+  // "Is my card best for dining, or should I use another?" (#730).
+  final cardFor =
+      cardAsk?.group(4) ??
+      RegExp(
+        r'\bcards? (?:is |are )?(?:the )?best (?:for|at) (.+?)(?: or should i use another)?$',
+      ).firstMatch(t)?.group(1);
+  if (cardFor != null) {
+    final where = cardFor.replaceAll(RegExp(r'\b(today|now)\b'), '').trim();
+    const noCard = AssistantTurn(
+      'That is money moving, not a purchase, so there is no best card or '
+      'cashback for it.',
+      [],
+    );
+    if (!isCardPurchase(merchant: where)) return noCard;
     q.step('Comparing your cards');
     final cats = await env.repo.categories();
     var cat = matchCategories(where, cats).firstOrNull;
@@ -972,18 +1014,21 @@ Future<AssistantTurn?> _quickAnswer(
           .firstOrNull;
     }
     if (cat == null) return null;
+    if (!isCardPurchase(category: cat.id)) return noCard;
     final picks = await env.repo.bestCard(cat, 100);
     if (picks.isEmpty) {
       return const AssistantTurn(
         'Add your cards first, then I can compare them.',
         [],
+        useful: false,
       );
     }
     final p = picks.first;
     return AssistantTurn(
       'Use ${p.name} for ${cat.label.toLowerCase()}: about '
-      '${p.ratePct.toStringAsFixed(1)}% back${p.hitsCap ? ' (it is near its monthly cap)' : ''}.'
-      '${picks.length > 1 ? ' Next best: ${picks[1].name}, ${picks[1].ratePct.toStringAsFixed(1)}%.' : ''}',
+      '${p.ratePct.toStringAsFixed(1)}% back${p.hitsCap ? ' (it is near its monthly cap)' : ''}'
+      '${p.earnsNow ? '' : ', but it ${p.minNote}'}.'
+      '${picks.length > 1 ? ' Next best: ${picks[1].name}, ${picks[1].ratePct.toStringAsFixed(1)}%${picks[1].earnsNow ? '' : ', but it ${picks[1].minNote}'}.' : ''}',
       const [],
       card: bestCardCard(picks, cat.label, q.now),
     );
@@ -1017,7 +1062,11 @@ Future<AssistantTurn?> _quickAnswer(
         if (c.limit > 0)
           (what: '${c.name} ••${c.last4}', balance: c.balance, limit: c.limit),
     ];
-    return AssistantTurn(utilisationAnswer(cards), const []);
+    return AssistantTurn(
+      utilisationAnswer(cards),
+      const [],
+      useful: cards.isNotEmpty,
+    );
   }
 
   // With mail (#502): each card's current statement balance, minimum and
@@ -1029,21 +1078,21 @@ Future<AssistantTurn?> _quickAnswer(
   }
 
   if (RegExp(
-    r'\b(my cards|card due|cards due|when is my .*due|due date|what do i owe|how much do i owe|card bills?|card balances?|total (card )?balance)\b',
+    r'\b(my cards|card due|cards due|due on my|when is my .*due|due date|what do i owe|how much do i owe|card bills?|card balances?|total (card )?balance)\b',
   ).hasMatch(t)) {
     q.step('Looking at your cards');
     final cards = await env.repo.myCards();
     if (cards.isEmpty)
-      return const AssistantTurn('You have not added any cards yet.', []);
-    final lines = [
-      for (final c in cards)
-        '${c.name} ••${c.last4}: owes ${_cardMoney(c.balance)}'
-            '${c.hasDueDate ? ', due ${_date(c.dueDate)}' : ''}',
-    ];
+      return const AssistantTurn(
+        'You have not added any cards yet.',
+        [],
+        useful: false,
+      );
+    final lines = [for (final c in cards) cardOweLine(c)];
     final owed = cards.fold<double>(0, (a, c) => a + c.balance);
     return AssistantTurn(
       [
-        if (cards.length > 1)
+        if (cards.length > 1 && cards.every((c) => c.billKnown))
           'You owe ${_cardMoney(owed)} across ${cards.length} cards.',
         ...lines,
       ].join('\n'),
@@ -1057,10 +1106,13 @@ Future<AssistantTurn?> _quickAnswer(
     r'\b(pay ?day|get paid|next salary|salary (day|date|come|coming))\b',
   ).hasMatch(t)) {
     q.step('Checking your pay cycle');
-    final s = await env.repo.safeToSpend();
-    final left = s.available > 0
+    final s = await env.safeToSpend();
+    final used = safeUsedUpLine(s);
+    final left = !s.known
+        ? 'I cannot say what is free: there is no bank balance or budget yet'
+        : used == null
         ? 'you have ${_money(s.available)} free after bills and card dues'
-        : 'bills and card dues already take what is left';
+        : 'nothing is free. ${used.substring(0, used.length - 1)}';
     if (s.nextPayday == null) {
       // Budgets run on the calendar month until a payday is known.
       final when = s.daysLeft == 1 ? 'tomorrow' : 'in ${s.daysLeft} days';
@@ -1116,10 +1168,13 @@ Future<AssistantTurn?> _quickAnswer(
         .where(q.spend)
         .take(5)
         .toList();
-    if (txs.isEmpty) return const AssistantTurn('No payments yet.', []);
+    if (txs.isEmpty)
+      return const AssistantTurn('No payments yet.', [], useful: false);
     return AssistantTurn(
       [
-        'Your last ${txs.length} payments:',
+        txs.length == 1
+            ? 'Your last payment:'
+            : 'Your last ${txs.length} payments:',
         for (final x in txs)
           '${_date(x.date)}  ${x.merchant}  ${_paymentMoney(x)}',
       ].join('\n'),
@@ -1169,7 +1224,7 @@ Future<AssistantTurn?> _quickAnswer(
             '${_money(line.planned)}. It looks about right.';
       }
       return AssistantTurn(
-        '$name: ${_money(line.spent)} spent so far, ${o.daysLeft} days left. '
+        '$name: ${_money(line.spent)} spent so far, ${counted(o.daysLeft, 'day')} left. '
         '$advice Say "set $name budget to …" to change it.',
         const [],
       );
@@ -1193,7 +1248,11 @@ Future<AssistantTurn?> _quickAnswer(
           )).where(q.spend).toList()
           ..sort((a, b) => b.spendAmount.compareTo(a.spendAmount));
     if (top.isEmpty && txs.isEmpty) {
-      return const AssistantTurn('No payments this month yet.', []);
+      return const AssistantTurn(
+        'No payments this month yet.',
+        [],
+        useful: false,
+      );
     }
     String cat(BudgetLine l) =>
         '${l.category.label} ${_money(l.spent)}'
@@ -1285,7 +1344,7 @@ Future<AssistantTurn?> _quickAnswer(
       ]..sort((a, b) => (b.spent - b.planned).compareTo(a.spent - a.planned));
       return AssistantTurn(
         'This month you have spent ${_money(o.spent)} of ${_money(o.planned)}, '
-        'with ${o.daysLeft} days left.'
+        'with ${counted(o.daysLeft, 'day')} left.'
         '${over.isEmpty ? ' Every category is within budget.' : ' Over budget: ${over.take(3).map((l) => '${l.category.label} by ${_money(l.spent - l.planned)}').join(', ')}.'}',
         const [],
         card: spendByCategoryCard(
@@ -1295,6 +1354,7 @@ Future<AssistantTurn?> _quickAnswer(
           planned: o.planned,
           daysLeft: o.daysLeft,
         ),
+        useful: o.spent > 0 || o.planned > 0,
       );
     }
     final txs = (await q.recent(per.from))
@@ -1314,6 +1374,7 @@ Future<AssistantTurn?> _quickAnswer(
           to: perTo,
           periodLabel: per.label,
         ),
+        useful: txs.isNotEmpty,
       );
     }
     final cats = matchCategories(target, await env.repo.categories());
@@ -1372,6 +1433,7 @@ Future<AssistantTurn?> _quickAnswer(
           'You spent ${part(picked.first)} ${per.label}.',
           const [],
           card: catCard,
+          useful: txs.isNotEmpty,
         );
       }
       final total = inCats.fold<double>(0, (s, x) => s + x.spendAmount);
@@ -1379,11 +1441,13 @@ Future<AssistantTurn?> _quickAnswer(
         'You spent ${_money(total)} ${per.label}: ${part(picked[0])} and ${part(picked[1])}.',
         const [],
         card: catCard,
+        useful: txs.isNotEmpty,
       );
     }
     return AssistantTurn(
       'I found no payments for "$target" ${per.label}.',
       const [],
+      useful: false,
     );
   }
   return null;
@@ -1568,7 +1632,7 @@ String categoryLeftAnswer(
         'this month.';
   }
   final perDay = daysLeft > 0
-      ? ', about ${_money(left / daysLeft)} a day for the $daysLeft days left'
+      ? ', about ${_money(left / daysLeft)} a day for the ${counted(daysLeft, 'day')} left'
       : '';
   return 'You have ${_money(left)} left in $label: ${_money(spent)} of '
       '${_money(planned)} spent this month$perDay.';

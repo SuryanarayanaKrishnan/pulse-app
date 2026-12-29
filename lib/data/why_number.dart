@@ -2,6 +2,7 @@ import '../core/engine/cap_tracker.dart';
 import '../core/engine/dates.dart';
 import '../core/engine/pay_cycle.dart';
 import '../core/utils/money.dart';
+import 'card_util.dart' show cardDuesLabel;
 import 'models.dart';
 import 'splits_util.dart';
 
@@ -476,18 +477,18 @@ WhyTree whyCardDues(List<CreditCard> cards) {
           subtitle: [
             k.statementBalance != null
                 ? 'From the last statement'
-                : 'Spent so far, no statement yet',
+                : 'Spent so far, bill not in yet',
             if (k.hasDueDate) 'due ${d(k.dueDate)}',
           ].join(' · '),
         ),
   ]..sort((a, b) => b.amount.compareTo(a.amount));
   return WhyTree(
-    title: 'Total due',
+    title: cardDuesLabel(cards),
     total: cards.fold(0.0, (a, k) => a + k.totalDue),
     sections: [WhySection('By card', rows)],
     note:
         'What you owe on each card: the statement amount when one has '
-        'arrived, otherwise what you have spent on it so far.',
+        'arrived. While a bill is not in yet, what you have spent on it so far.',
   );
 }
 

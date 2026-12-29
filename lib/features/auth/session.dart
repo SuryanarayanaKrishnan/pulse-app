@@ -247,8 +247,10 @@ class SessionController extends ChangeNotifier {
   }
 
   /// Opens the sign-in screen from inside the app (a feature that needs a
-  /// Pulse account). Keeps the connect step done, so signing in returns home.
-  void requestSignIn() {
+  /// Pulse account). Keeps the connect step done, so signing in returns home,
+  /// or to [next], the screen that asked.
+  void requestSignIn({String? next}) {
+    if (next != null) _next = next;
     signedIn = false;
     _signInRequested = true;
     notifyListeners();
