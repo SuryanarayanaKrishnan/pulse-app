@@ -11,9 +11,10 @@ import '../../data/local/budget_plan_store.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../core/utils/money.dart';
-import '../goals/goal_widgets.dart' show aedMinor;
+import '../goals/goal_widgets.dart' show homeMinor;
 import 'move_money_sheet.dart';
 import 'month_switcher.dart';
+import '../../data/home_currency_providers.dart';
 
 SpendCategory _cat(List<SpendCategory> cats, String id) =>
     cats.firstWhere((c) => c.id == id, orElse: () => SpendCategory(id, id));
@@ -69,6 +70,7 @@ class _FlexState extends ConsumerState<FlexBudgetSection> {
 
   @override
   Widget build(BuildContext context) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final month = ref.watch(budgetMonthProvider);
     final plan = ref.watch(budgetPlanProvider).value;
     final cats = ref.watch(categoriesProvider).value ?? SpendCategory.defaults;
@@ -153,7 +155,7 @@ class _FlexState extends ConsumerState<FlexBudgetSection> {
                   dense: true,
                   title:
                       '${_cat(cats, m.fromId).label} to ${_cat(cats, m.toId).label}',
-                  subtitle: aedMinor(m.amountMinor),
+                  subtitle: homeMinor(m.amountMinor, ccy),
                   trailing: TextAction(
                     'Undo',
                     color: c.accent,
@@ -171,7 +173,7 @@ class _FlexState extends ConsumerState<FlexBudgetSection> {
   }
 }
 
-class _FlexHero extends StatelessWidget {
+class _FlexHero extends ConsumerWidget {
   const _FlexHero(this.plan, {this.autoShare});
   final BudgetPlanView plan;
 
@@ -179,7 +181,8 @@ class _FlexHero extends StatelessWidget {
   final double? autoShare;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final f = plan.flex;
     // Nothing set aside yet: spending is not "over" anything.
@@ -191,10 +194,11 @@ class _FlexHero extends StatelessWidget {
           ? 'Spent flexibly'
           : (over ? 'Flexible overspent' : 'Flexible left'),
       value: noBudget ? f.spentMinor / 100 : f.remainingMinor.abs() / 100,
+      currency: ccy,
       color: over ? c.negative : null,
       caption: noBudget
           ? 'No amounts set yet. Set one on a category to see how much is left.'
-          : '${aedMinor(f.spentMinor)} spent of ${aedMinor(f.availableMinor)} across ${f.categories} categories',
+          : '${homeMinor(f.spentMinor, ccy)} spent of ${homeMinor(f.availableMinor, ccy)} across ${f.categories} categories',
       footer: noBudget
           ? null
           : Column(
@@ -242,13 +246,14 @@ class _GroupBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final rows = plan.inGroup(group).toList();
     final String note = switch (group) {
       BudgetGroup.fixed =>
         rows.isEmpty
             ? 'Rent, loans and bills at their set amounts.'
-            : '${plan.fixed.paidCount} of ${plan.fixed.bills.length} paid · ${aedMinor(plan.fixed.dueMinor)} still to come',
+            : '${plan.fixed.paidCount} of ${plan.fixed.bills.length} paid · ${homeMinor(plan.fixed.dueMinor, ccy)} still to come',
       BudgetGroup.flexible =>
         rows.isEmpty
             ? 'Groceries, dining and the rest share one pool.'
@@ -256,7 +261,7 @@ class _GroupBody extends ConsumerWidget {
       BudgetGroup.nonMonthly =>
         rows.isEmpty
             ? 'Annual fees, insurance, school terms and trips, saved for a little each month.'
-            : '${aedMinor(plan.nonMonthly.contributionMinor)} set aside this month · ${aedMinor(plan.nonMonthly.balanceMinor)} saved so far',
+            : '${homeMinor(plan.nonMonthly.contributionMinor, ccy)} set aside this month · ${homeMinor(plan.nonMonthly.balanceMinor, ccy)} saved so far',
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -311,7 +316,7 @@ class PlanRowTile extends ConsumerWidget {
   final List<SpendCategory> cats;
   final DateTime month;
 
-  String _subtitle() {
+  String _subtitle(String ccy) {
     final f = row.fund;
     if (f != null) {
       final cycle = f.cycleMonths == 12
@@ -319,7 +324,7 @@ class PlanRowTile extends ConsumerWidget {
           : (f.cycleMonths == 1 ? 'a month' : 'per ${f.cycleMonths} mo');
       return f.costMinor > 0
           ? '${Money.number(f.costMinor / 100)} $cycle · ${Money.number(f.contributionMinor / 100)}/mo'
-          : 'Saving ${aedMinor(f.contributionMinor)} a month';
+          : 'Saving ${homeMinor(f.contributionMinor, ccy)} a month';
     }
     if (row.group == BudgetGroup.fixed) {
       return switch (FixedBill(
@@ -327,22 +332,23 @@ class PlanRowTile extends ConsumerWidget {
         row.plannedMinor,
         row.spentMinor,
       ).status) {
-        BillStatus.paid => 'Paid · ${aedMinor(row.spentMinor)}',
+        BillStatus.paid => 'Paid · ${homeMinor(row.spentMinor, ccy)}',
         BillStatus.partial =>
-          'Paid ${aedMinor(row.spentMinor)} of ${aedMinor(row.plannedMinor)}',
+          'Paid ${homeMinor(row.spentMinor, ccy)} of ${homeMinor(row.plannedMinor, ccy)}',
         BillStatus.over =>
-          '${aedMinor(row.spentMinor)} paid, ${aedMinor(row.plannedMinor)} set',
-        BillStatus.upcoming => 'Due · ${aedMinor(row.plannedMinor)}',
+          '${homeMinor(row.spentMinor, ccy)} paid, ${homeMinor(row.plannedMinor, ccy)} set',
+        BillStatus.upcoming => 'Due · ${homeMinor(row.plannedMinor, ccy)}',
       };
     }
     final moved = row.movedMinor == 0
         ? ''
         : ' · ${row.movedMinor > 0 ? '+' : '-'}${Money.number(row.movedMinor.abs() / 100)} moved';
-    return '${aedMinor(row.spentMinor)} of ${aedMinor(row.plannedMinor)}$moved';
+    return '${homeMinor(row.spentMinor, ccy)} of ${homeMinor(row.plannedMinor, ccy)}$moved';
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final rem = row.remainingMinor;
     final over = rem < 0;
@@ -361,7 +367,7 @@ class PlanRowTile extends ConsumerWidget {
           const SizedBox(width: 4),
         ],
         Text(
-          over ? '${aedMinor(-rem)} over' : '${aedMinor(rem)} left',
+          over ? '${homeMinor(-rem, ccy)} over' : '${homeMinor(rem, ccy)} left',
           style: PulseTheme.amount(over ? c.negative : c.textPrimary, size: 15),
         ),
       ],
@@ -370,7 +376,7 @@ class PlanRowTile extends ConsumerWidget {
       key: Key('plan_${row.id}'),
       leading: CategoryIcon.well(cat),
       title: cat.label,
-      subtitle: _subtitle(),
+      subtitle: _subtitle(ccy),
       onTap: () => showPulseSheet<void>(
         context,
         builder: (_) => CategoryPlanSheet(row: row, cat: cat, month: month),
@@ -395,7 +401,7 @@ class PlanRowTile extends ConsumerWidget {
               : remaining,
           if (rolls && carry != null && carry != 0)
             Text(
-              '${carry > 0 ? '+' : '-'}${aedMinor(carry.abs())} carried',
+              '${carry > 0 ? '+' : '-'}${homeMinor(carry.abs(), ccy)} carried',
               key: Key('carry_${row.id}'),
               style: context.tt.bodySmall!.copyWith(
                 color: carry < 0 ? c.negative : c.textTertiary,
@@ -476,6 +482,7 @@ class _PlanSheetState extends ConsumerState<CategoryPlanSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final nm = _group == BudgetGroup.nonMonthly;
     final perMonth = nm && _minor(_cost) > 0
@@ -501,9 +508,9 @@ class _PlanSheetState extends ConsumerState<CategoryPlanSheet> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Total cost',
-                prefixIcon: CurrencyPrefix('AED'),
+                prefixIcon: CurrencyPrefix(Money.symbolFor(ccy)),
                 prefixIconConstraints: kCurrencyPrefixConstraints,
               ),
               onChanged: (_) => setState(() {}),
@@ -525,7 +532,7 @@ class _PlanSheetState extends ConsumerState<CategoryPlanSheet> {
             if (perMonth != null) ...[
               const SizedBox(height: Space.md),
               Text(
-                'Pulse sets aside ${aedMinor(perMonth)} a month, and what you do not spend rolls forward.',
+                'Pulse sets aside ${homeMinor(perMonth, ccy)} a month, and what you do not spend rolls forward.',
                 style: context.tt.bodySmall,
               ),
             ],
@@ -536,9 +543,9 @@ class _PlanSheetState extends ConsumerState<CategoryPlanSheet> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Amount per month',
-                prefixIcon: CurrencyPrefix('AED'),
+                prefixIcon: CurrencyPrefix(Money.symbolFor(ccy)),
                 prefixIconConstraints: kCurrencyPrefixConstraints,
               ),
             ),

@@ -6,7 +6,10 @@
 library;
 
 import '../../data/models.dart';
+import '../currency/home_currency.dart';
 import 'answer_card.dart';
+import 'ask_currency.dart';
+import '../engine/receipts/mail_renewals.dart' show MailRenewal;
 import 'assistant_mail.dart';
 import 'assistant_tools.dart';
 
@@ -23,6 +26,10 @@ String _money(double v) {
 }
 
 String _m(int minor) => _money(minor / 100);
+
+// Card statements and card balances above are in AED, the cards' billing
+// currency, whatever the home currency. Email receipts and renewals below
+// are payments: totals in the home currency, each one in its own (#584).
 
 /// Short form for a row's detail: "AED 250" for whole dirhams.
 String _short(int minor) =>
@@ -78,6 +85,7 @@ Future<AssistantTurn?> mailAsk(
   required RecentPayments recent,
   required void Function(String) step,
   required DateTime now,
+  HomeMoney? money,
 }) async {
   if (!book.known) return null;
   if (_connectAsk.hasMatch(t)) {
@@ -101,7 +109,7 @@ Future<AssistantTurn?> mailAsk(
   }
   if (_receiptAsk.hasMatch(t) && !_mailChange.hasMatch(t)) {
     step('Checking your email receipts');
-    return receiptsAnswer(book, recent: recent, now: now);
+    return receiptsAnswer(book, recent: recent, now: now, money: money);
   }
   return null;
 }
@@ -231,11 +239,37 @@ Future<AssistantTurn> statementAnswer(
 /// "What did my emails show?": payments matched to email receipts in the
 /// last 30 days, receipts still waiting for their charge, and renewals the
 /// emails announced.
+///
+/// Totals are in the home currency of the answer ([askCurrency]); [money]
+/// converts a renewal billed in another currency. Without [money] (AED
+/// home, tests) every figure is exactly what it always was.
 Future<AssistantTurn> receiptsAnswer(
   MailBook book, {
   required RecentPayments recent,
   required DateTime now,
+  HomeMoney? money,
 }) async {
+  final home = askCurrency;
+  final aedHome = home == 'AED';
+  // A payment's amount in the home currency: as before for AED.
+  double? inHome(Transaction x) => aedHome ? x.amount : x.homeAmount;
+  // A renewal's amount in the home currency, in minor units.
+  int? renewalMinor(MailRenewal r) {
+    if (aedHome) return r.aedMinor;
+    final a = r.amountMinor;
+    if (a == null) return null;
+    return money?.minorFrom(a, r.currency ?? 'AED') ??
+        ((r.currency ?? 'AED').toUpperCase() == home ? a : null);
+  }
+
+  // A renewal in its own currency for the sentence (AED as before).
+  String renewalText(MailRenewal r) {
+    if (aedHome) return r.aedMinor == null ? '' : ' (${_m(r.aedMinor!)})';
+    final a = r.amountMinor;
+    if (a == null) return '';
+    return ' (${askMinor(a, currency: r.currency ?? 'AED')})';
+  }
+
   final since = now.subtract(const Duration(days: 30));
   final matched =
       (await recent(since))
@@ -258,31 +292,34 @@ Future<AssistantTurn> receiptsAnswer(
       [],
     );
   }
-  final total = matched.fold<double>(0, (a, x) => a + x.amount);
+  final total = matched.fold<double>(0, (a, x) => a + (inHome(x) ?? 0));
   final say = [
     if (matched.isNotEmpty)
       'In the last 30 days ${matched.length} payment'
           '${matched.length == 1 ? ' was' : 's were'} matched to email '
-          'receipts, ${_money(total)} in all.',
+          'receipts, ${aedHome ? _money(total) : askMoney(total)} in all.',
     if (book.receiptsWaiting > 0)
       '${book.receiptsWaiting} receipt'
           '${book.receiptsWaiting == 1 ? ' is' : 's are'} waiting for '
           'the card charge.',
     if (renewals.isNotEmpty)
-      'Renewal emails: ${renewals.take(3).map((r) => '${r.merchant} on ${_date(r.dueOn)}${r.aedMinor == null ? '' : ' (${_m(r.aedMinor!)})'}').join(', ')}.',
+      'Renewal emails: ${renewals.take(3).map((r) => '${r.merchant} on ${_date(r.dueOn)}${renewalText(r)}').join(', ')}.',
   ].join(' ');
   final AnswerCard card;
   if (matched.isNotEmpty) {
     card = AnswerCard(
+      currency: home,
       eyebrow: 'FROM YOUR EMAIL · LAST 30 DAYS',
       headline:
           '${matched.length} payment${matched.length == 1 ? '' : 's'} with '
           'a receipt',
       rows: [
-        for (final x in matched.take(40))
+        // A payment with no rate to the home currency is counted in the
+        // sentence but not added into the table's total.
+        for (final x in matched.where((x) => inHome(x) != null).take(40))
           AnswerRow(
             name: x.merchant,
-            amountMinor: (x.amount * 100).round(),
+            amountMinor: (inHome(x)! * 100).round(),
             date: x.date,
             categoryId: x.category.id,
             detail: 'Email receipt',
@@ -299,6 +336,7 @@ Future<AssistantTurn> receiptsAnswer(
     );
   } else {
     card = AnswerCard(
+      currency: home,
       eyebrow: 'RENEWALS · FROM YOUR EMAIL',
       headline:
           '${renewals.length} renewal${renewals.length == 1 ? '' : 's'} '
@@ -307,16 +345,16 @@ Future<AssistantTurn> receiptsAnswer(
         for (final r in renewals)
           AnswerRow(
             name: r.merchant,
-            amountMinor: r.aedMinor ?? 0,
+            amountMinor: renewalMinor(r) ?? 0,
             date: r.dueOn,
             detail: 'Renewal email',
-            trailingLabel: r.aedMinor == null ? 'renews' : null,
+            trailingLabel: renewalMinor(r) == null ? 'renews' : null,
           ),
       ],
       provenance: provenanceLine(['renewal emails']),
       asOf: now,
       rowNoun: 'renewal',
-      showTotal: renewals.any((r) => r.aedMinor != null),
+      showTotal: renewals.any((r) => renewalMinor(r) != null),
       totalLabel: 'Coming up',
     );
   }

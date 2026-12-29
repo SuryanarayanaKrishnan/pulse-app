@@ -7,6 +7,7 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/models.dart';
 import 'budget_chart_pager.dart';
 import 'flex_budget_section.dart';
@@ -131,7 +132,12 @@ class _WhereItWentState extends ConsumerState<WhereItWent> {
                   title: r.$1,
                   subtitle: r.$2,
                   trailing: Text(
-                    Money.aed(r.$3, decimals: false),
+                    // In the home currency (#579); exactly Money.aed for AED.
+                    Money.fmt(
+                      r.$3,
+                      ref.watch(homeCurrencyProvider).code,
+                      decimals: false,
+                    ),
                     style: PulseTheme.amount(c.textPrimary),
                   ),
                 ),

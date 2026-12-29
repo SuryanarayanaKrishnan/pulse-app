@@ -1,0 +1,20 @@
+NSDL Consolidated Account Statement
+For the period 01-Nov-2026 to 30-Nov-2026
+DEMO INVESTOR C
+
+NSDL Demat Account
+DP Name : SAMPLE BANK LTD  DP ID : IN304584  Client ID : 10407794
+
+Sovereign Gold Bonds
+ISIN  Security Name  Coupon Rate (%)  Maturity Date  No. of Units  Market Price (Rs.)  Value (Rs.)
+IN0020210111  SGB 2021-22 SERIES V  2.50  17-Aug-2029  24  7,120.50  1,70,892.00
+
+Corporate Bonds
+ISIN  Bond Name  Coupon Rate (%)  Maturity Date  Face Value (Rs.)  No. of Bonds  Market Price (Rs.)  Value (Rs.)
+INE630E07V03  NORTHERN STATE BANK 7.55% PERPETUAL BOND  7.55  Perpetual  10,000.00  3  10,025.00  30,075.00
+
+Government Securities
+ISIN  Security Name  Coupon Rate (%)  Maturity Date  Face Value (Rs.)  Quantity  Market Price (Rs.)  Value (Rs.)
+IN0020240043  7.10% GS 2034  7.10  08-Apr-2034  100.00  500  100.88  50,440.00
+
+Total value as on 30-Nov-2026 : 2,51,407.00

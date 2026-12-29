@@ -15,6 +15,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/card_util.dart' show rankCardsFor;
+import '../../data/home_currency_providers.dart' show homeMoneyProvider;
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/repository.dart' show cashAccountKey;
@@ -23,6 +24,8 @@ import '../assistant/assistant_sheet.dart' show openAppRoute, showAssistant;
 import '../cards/mark_paid_sheet.dart' show showMarkPaid;
 import '../categories/category_picker.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
+import '../transactions/payment_currency.dart'
+    show convertPaid, isTypedCurrency;
 import '../onboarding/setup_steps.dart'
     show markVoiceUsed, setupProgressProvider;
 import '../splits/auto_settle.dart' show autoSettleServiceProvider;
@@ -181,7 +184,7 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
     session: _session,
     context: _ctx,
     cards: _cards,
-    homePerAed: _world.homePerAed,
+    bookRate: _world.bookRate,
   );
 
   @override
@@ -756,6 +759,7 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
         categories: custom,
         accountId: accountId,
         cardLabel: card == null ? null : cardLabel(card),
+        bookRate: _world.bookRate,
       );
       // "Undo that" and "make it 60" mean this sentence from now on.
       _session.logged([for (final b in _batch) b.txId, saved.txId]);
@@ -933,15 +937,24 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
   Future<void> _typeIt() async {
     _stopHearing();
     final d = _draft;
+    // AED and INR fill the form as said, on the switch (#633). Another
+    // currency ("20 dollars"), or a split said in the other of the two
+    // (splits are kept in the home currency), is kept in the note for a
+    // look, and the amount is typed in the home currency.
+    final asSaid =
+        d != null &&
+        isTypedCurrency(d.currency) &&
+        !(d.isSplit && d.currency != d.homeCurrency);
     await _leave(
       (root) => showPulseSheet<void>(
         root,
         builder: (_) => AddManualTxSheet(
-          initialAmount: d?.currency == d?.homeCurrency ? d?.amount : null,
+          initialAmount: asSaid ? d.amount : null,
+          initialCurrency: asSaid ? d.currency : null,
           initialMerchant: d?.merchant,
           initialCategory: SpendCategory.byId(d?.categoryId),
           initialNote: [
-            if (d != null && d.currency != d.homeCurrency && d.amount != null)
+            if (d != null && !asSaid && d.amount != null)
               '${d.currency} ${Money.number(d.amount!, decimals: true)}',
             if (d?.note != null) d!.note!,
           ].join(' · '),
@@ -988,6 +1001,13 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       ),
       _Stage.askCard => VoiceAskCardView(
         draft: _draft!,
+        // Cards bill in AED: cashback is on the AED charge (#633).
+        aedAmount: convertPaid(
+          _draft!.amount ?? 0,
+          _draft!.currency,
+          'AED',
+          ref.watch(homeMoneyProvider).book,
+        ),
         cards: _orderedCards(_draft!),
         onPick: (id) => unawaited(_save(_draft!, accountId: id)),
       ),

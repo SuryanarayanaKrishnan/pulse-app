@@ -1,0 +1,14 @@
+NSDL e-CAS
+Consolidated Account Statement as on 31/01/2027
+
+Debt Securities
+ISIN          Description                         Coupon   Maturity     FV          Units   Market Value
+INEGTRG078W6  TRIAL RURAL ELECTRIFICATION CORP LTD        7.55%    15/09/2035   1,000.00    250     2,52,375.00
+              SERIES 2025 TAXABLE BONDS
+IN0020111707  SOVEREIGN GOLD BOND 2.50% SR II 2026-27    2.50%    10/11/2034   -           20      1,62,400.00
+
+Equity
+ISIN          Company                Qty     Value
+INE10XL01EE1  SAMPLE AUTO LTD        15      44,250.00
+
+Total  4,59,025.00

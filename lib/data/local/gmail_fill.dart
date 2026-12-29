@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../core/engine/bank_email.dart';
+import '../../core/entitlement/mail_access.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/types.dart';
 import '../../core/utils/app_clock.dart';
@@ -105,6 +106,7 @@ class GmailFillProgress {
     this.truncated = false,
     this.lookbackDay,
     this.lookbackDone = false,
+    this.fullHistory = true,
   });
 
   final GmailFillPhase phase;
@@ -134,6 +136,10 @@ class GmailFillProgress {
   final CalDate? lookbackDay;
   final bool lookbackDone;
 
+  /// False on the free plan (#576): the first scan read the last
+  /// [freeMailFirstScanDays] days and older months wait for Plus.
+  final bool fullHistory;
+
   bool get running =>
       phase == GmailFillPhase.connecting ||
       phase == GmailFillPhase.searching ||
@@ -154,6 +160,7 @@ class GmailFillProgress {
     bool? truncated,
     CalDate? lookbackDay,
     bool? lookbackDone,
+    bool? fullHistory,
   }) => GmailFillProgress(
     phase: phase ?? this.phase,
     found: found ?? this.found,
@@ -167,6 +174,7 @@ class GmailFillProgress {
     truncated: truncated ?? this.truncated,
     lookbackDay: lookbackDay ?? this.lookbackDay,
     lookbackDone: lookbackDone ?? this.lookbackDone,
+    fullHistory: fullHistory ?? this.fullHistory,
   );
 }
 
@@ -222,17 +230,24 @@ class GmailFillService {
     return v == null ? null : DateTime.tryParse(v);
   }
 
-  Stream<GmailFillProgress> run(EmailConnection conn) {
+  /// Reads [conn]'s bank and card alerts. [access] is the person's plan
+  /// (#576); without one, the plan [MailGate] holds. Free: the first scan
+  /// reads [freeMailFirstScanDays] days and no older months; it marks how
+  /// far back it read, so an upgrade later reads the rest of the year once.
+  Stream<GmailFillProgress> run(EmailConnection conn, {MailAccess? access}) {
     final out = StreamController<GmailFillProgress>();
-    unawaited(_run(conn, out.add).whenComplete(out.close));
+    unawaited(
+      _run(conn, out.add, access ?? MailGate.current).whenComplete(out.close),
+    );
     return out.stream;
   }
 
   Future<void> _run(
     EmailConnection conn,
     void Function(GmailFillProgress) emit,
+    MailAccess plan,
   ) async {
-    var p = const GmailFillProgress();
+    var p = GmailFillProgress(fullHistory: plan.fullHistory);
     emit(p);
     final started = AppClock.now();
     GmailAccess? current;
@@ -264,23 +279,35 @@ class GmailFillService {
     }
     final reader = _readerFor(token);
     final last = await lastFilled(conn.email);
+    final firstDays = plan.fullHistory
+        ? gmailFirstFillDays
+        : freeMailFirstScanDays;
     final after = last != null
         ? last.subtract(const Duration(days: gmailOverlapDays))
-        : started.subtract(const Duration(days: gmailFirstFillDays));
+        : started.subtract(Duration(days: firstDays));
     final historic =
         last == null || started.difference(last) > const Duration(days: 1);
     final lookback = GmailLookback(db);
-    final older = await lookback.window(
-      conn.email,
-      started: started,
-      last: last,
-    );
+    // Older months (and the back-fill after an upgrade) are Plus (#576).
+    final older = plan.fullHistory
+        ? await lookback.window(conn.email, started: started, last: last)
+        : null;
+    // A free first scan marks the oldest day it reads, so the look-back
+    // starts right below it once the person upgrades: nothing skipped,
+    // nothing read twice.
+    CalDate? freeMark;
+    if (!plan.fullHistory &&
+        last == null &&
+        await lookback.reached(conn.email) == null) {
+      freeMark = toDubaiDate(after);
+    }
 
     // 1. Which emails: newest first (Gmail's order).
     p = p.copyWith(
       phase: GmailFillPhase.searching,
-      lookbackDay: older?.until ?? await lookback.reached(conn.email),
-      lookbackDone: older == null,
+      lookbackDay:
+          older?.until ?? freeMark ?? await lookback.reached(conn.email),
+      lookbackDone: older == null && plan.fullHistory,
     );
     emit(p);
     final ids = <String>[];
@@ -416,6 +443,9 @@ class GmailFillService {
         syncedKey(conn.email),
         started.toUtc().toIso8601String(),
       );
+    }
+    if (failures == 0 && freeMark != null && !p.truncated) {
+      await lookback.mark(conn.email, freeMark);
     }
     if (failures == 0 && older != null && !p.truncated) {
       final mark = await lookback.record(

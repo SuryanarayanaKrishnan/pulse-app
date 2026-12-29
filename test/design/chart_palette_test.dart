@@ -89,7 +89,23 @@ void main() {
   test('asset kinds in one chart are distinct and match their icons', () {
     final kinds = AssetKind.values.where((k) => k != AssetKind.liability);
     final m = assetKindColors(kinds, dark: false);
-    expect(m.values.toSet(), hasLength(kinds.length));
+    // The palette has eight series colours plus the neutral "Other" wears.
+    // With eleven kinds (#542) the nine biggest are distinct and the rest
+    // share the neutral, as distinctColors documents. The Wealth allocation
+    // groups kinds so it never shows more than nine (#549).
+    final first = kinds.take(9).map((k) => m[k]).toSet();
+    expect(first, hasLength(9));
+    final original = [
+      AssetKind.cash,
+      AssetKind.fixedDeposit,
+      AssetKind.stocks,
+      AssetKind.funds,
+      AssetKind.gold,
+      AssetKind.realEstate,
+      AssetKind.other,
+    ];
+    final o = assetKindColors(original, dark: false);
+    expect(o.values.toSet(), hasLength(original.length));
     expect(
       m[AssetKind.gold],
       WealthKind.forAsset(AssetKind.gold).tint(dark: false),

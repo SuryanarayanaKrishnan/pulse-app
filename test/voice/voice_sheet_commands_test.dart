@@ -9,9 +9,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/capture/providers.dart' show kvStoreProvider;
 import 'package:pulse/core/ai/assistant_providers.dart';
+import 'package:pulse/core/currency/home_currency.dart';
 import 'package:pulse/core/engine/voice_command.dart';
 import 'package:pulse/core/engine/voice_entry.dart';
 import 'package:pulse/core/utils/app_clock.dart';
+import 'package:pulse/data/home_currency_providers.dart';
 import 'package:pulse/data/models.dart';
 import 'package:pulse/data/providers.dart';
 import 'package:pulse/features/assistant/assistant_sheet.dart';
@@ -76,6 +78,7 @@ void main() {
     AssistantAccess access = AssistantAccess.needsModel,
     bool small = false,
     bool dark = false,
+    HomeCurrency home = HomeCurrency.aed,
     List<Override> overrides = const [],
   }) async {
     final prev = AppClock.source;
@@ -84,6 +87,7 @@ void main() {
     mic = FakeVoiceRecognizer();
     fake = _Fake(commands, answers);
     final kv = MemoryKvStore();
+    await kv.write(HomeCurrencyController.storageKey, home.code);
     return launchApp(
       tester,
       data: QaData.empty,
@@ -631,6 +635,33 @@ void main() {
         },
       );
     });
+  });
+
+  testWidgets('INR at home: amounts read in rupees', (t) async {
+    await scenario(
+      t,
+      () => open(
+        t,
+        home: HomeCurrency.inr,
+        commands: {
+          'split that': cmd(VoiceIntent.splitLast, people: ['KP']),
+          'kp paid me': cmd(VoiceIntent.settle, person: 'KP'),
+        },
+      ),
+      (app) async {
+        await say(app, 'spent 500 on lunch');
+        expect(find.textContaining('₹500.00'), findsWidgets);
+        await tap(app, 'voice_again');
+        mic.say('split that');
+        await app.settle(10);
+        expect(find.textContaining('KP owes you ₹250.00'), findsOneWidget);
+        await tap(app, 'voice_again');
+        mic.say('kp paid me');
+        await app.settle(10);
+        expect(find.text('₹250.00 from KP'), findsOneWidget);
+        expect(find.text('You and KP are square'), findsOneWidget);
+      },
+    );
   });
 
   testWidgets('examples take turns; with reduced motion they stand still', (

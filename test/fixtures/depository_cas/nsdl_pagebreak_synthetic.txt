@@ -1,0 +1,20 @@
+SYNTHETIC TEST DATA: every name, number and value below is made up.
+NSDL Consolidated Account Statement
+Statement for the period from 01-Dec-2026 to 31-Dec-2026
+NSDL Demat Account
+EXAMPLE SECURITIES LIMITED
+DP ID:IN300000 Client ID:10000002
+Corporate Bonds (C)
+ISIN Company Name Coupon Rate Maturity Date Face Value(₹) No. of Bonds Market Price/ Face Value(₹) Value in ₹
+INE000B07AB1 EXAMPLE FINANCE LIMITED SR I 9.25 NCD 9.25 15-03-2027 1,000.00 10 1,010.00 10,100.00
+Page 1 of 2
+NSDL Consolidated Account Statement
+ISIN Company Name Coupon Rate Maturity Date Face Value(₹) No. of Bonds Market Price/ Face Value(₹) Value in ₹
+INE444F07IJ5 EXAMPLE NBFC LIMITED ZERO COUPON BOND - - 1,00,000.00 2 88,500.00 1,77,000.00
+INE555G07KL6 SAMPLE INFRA LIMITED NCD 8.75 05-10-2029 1,000.00 100 998.50 99,850.00
+Sub Total 2,86,950.00
+Sovereign Gold Bonds (SGB)
+ISIN Security Name Coupon Rate Maturity Date Face Value(₹) Quantity Market Price(₹) Value in ₹
+IN0020220110 SGB 2.50% SR III 2022-23 2.50 10-01-2031 5,611.00 4 9,120.00 36,480.00
+Sub Total 36,480.00
+Page 2 of 2

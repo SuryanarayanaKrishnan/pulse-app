@@ -43,8 +43,10 @@ FoundEntry foundEntryOf(Transaction tx) => FoundEntry(
   merchant: tx.merchant,
   categoryId: tx.category.id,
   categoryLabel: tx.category.label,
+  // In the home currency (#583), money in and out alike; a payment with no
+  // rate counts as nothing. For AED: the amount as loaded.
   amountMinor: tx.isIncome
-      ? (tx.amount * 100).round()
+      ? ((tx.homeAmount ?? 0) * 100).round()
       : (tx.spendAmount * 100).round(),
   date: toDubaiDate(tx.date),
   sources: foundSourcesOf(tx),

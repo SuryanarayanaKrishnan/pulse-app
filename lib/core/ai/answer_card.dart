@@ -180,9 +180,15 @@ class AnswerCard {
     this.sumRows = true,
     this.showTotal = true,
     this.showHero = true,
+    this.currency = 'AED',
   });
 
   final AnswerKind kind;
+
+  /// The currency every amount on the card is in (#584): the home currency
+  /// for spending, budgets and what is due; AED for card balances, cashback
+  /// and benefits, which cards bill in.
+  final String currency;
 
   /// One sentence with the key facts in bold. Empty: [headline] is used.
   final List<LeadPart> lead;

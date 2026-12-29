@@ -14,6 +14,7 @@ import '../../data/insights.dart' show SafeToSpend;
 import '../../data/models.dart';
 import '../engine/benefits_wallet.dart';
 import 'answer_card.dart';
+import 'ask_currency.dart';
 import 'assistant_services.dart' show SubLine;
 
 /// A payment that comes off on a date: a card due or a subscription.
@@ -37,7 +38,10 @@ const _mon = [
 int _minor(double aed) => (aed * 100).round();
 
 /// "AED 1,240" for whole dirhams, "AED 230.50" with fils. Exact, never
-/// rounded away.
+/// rounded away. Always AED: card answers (balances, cashback, best card,
+/// benefits) use it, because cards bill in AED. Answers about the ledger
+/// (spending, budgets, safe to spend, what is due) use [askMinor], in the
+/// person's home currency (#584).
 String aedMinor(int minor) {
   final neg = minor < 0;
   final abs = minor.abs();
@@ -119,6 +123,7 @@ AnswerCard? dueSoonCard(
       reservedMinor >= total &&
       soon.every((i) => _day(i.on).isBefore(_day(reservedUntil)));
   return AnswerCard(
+    currency: askCurrency,
     kind: AnswerKind.due,
     eyebrow: 'DUE · ${dateRange(today, end).toUpperCase()}',
     headline: soon.length == 1
@@ -156,9 +161,9 @@ AnswerCard? dueSoonCard(
         'Read ${_plural(cardsRead, 'card')} with a balance and a due date',
       if (subsRead != null) 'Read ${_plural(subsRead, 'subscription')}',
       'Kept the ${_plural(soon.length, 'payment')} due ${dateRange(today, end)}',
-      'Added them up: ${aedMinor(total)}',
+      'Added them up: ${askMinor(total)}',
       if (set)
-        'Checked your plan holds ${aedMinor(reservedMinor)} for bills and '
+        'Checked your plan holds ${askMinor(reservedMinor)} for bills and '
             'card dues before ${shortDate(reservedUntil)}',
     ],
     filters: days > 7
@@ -210,6 +215,7 @@ AnswerCard? subscriptionsCard(
   final mixed = subs.any((s) => s.cadence != 'monthly');
   final total = subs.fold<int>(0, (a, s) => a + subMonthlyMinor(s));
   return AnswerCard(
+    currency: askCurrency,
     kind: AnswerKind.subscriptions,
     eyebrow: 'SUBSCRIPTIONS · PER MONTH',
     headline:
@@ -217,7 +223,7 @@ AnswerCard? subscriptionsCard(
         '${flagged > 0 ? ', $flagged to look at' : ''}',
     lead: leadOf(
       '**${_plural(subs.length, 'subscription')}**, '
-      '${mixed ? 'about ' : ''}**${aedMinor(total)} a month**.'
+      '${mixed ? 'about ' : ''}**${askMinor(total)} a month**.'
       '${flagged > 0 ? ' **$flagged to look at**.' : ''}',
     ),
     listTitle: 'Your subscriptions',
@@ -229,7 +235,7 @@ AnswerCard? subscriptionsCard(
           date: DateTime.tryParse(s.nextOn),
           flagged: s.flags.isNotEmpty,
           detail:
-              '${aedMinor(s.amountMinor)} ${s.cadence.replaceAll('_', ' ')}'
+              '${askMinor(s.amountMinor)} ${s.cadence.replaceAll('_', ' ')}'
               '${s.flags.isEmpty ? '' : ' · ${s.flags.map(_flagWords).join(', ')}'}'
               '${fromMail.contains(s.key) ? ' · renewal email' : ''}',
         ),
@@ -241,7 +247,7 @@ AnswerCard? subscriptionsCard(
     workings: [
       'Read ${_plural(subs.length, 'subscription')} found in your payments',
       if (mixed) 'Turned weekly, quarterly and yearly prices into a month',
-      'Added them up: ${aedMinor(total)} a month',
+      'Added them up: ${askMinor(total)} a month',
       if (flagged > 0)
         'Flagged $flagged for a price rise, a trial ending or no use lately',
     ],
@@ -282,18 +288,19 @@ AnswerCard? spendByCategoryCard(
   final plannedMinor = planned == null ? 0 : _minor(planned);
   final today = _day(now);
   return AnswerCard(
+    currency: askCurrency,
     kind: AnswerKind.spend,
     eyebrow: from == null
         ? 'SPENT · THIS MONTH'
         : 'SPENT · ${dateRange(from, today).toUpperCase()}',
     headline: 'Most went to ${shown.first.category.label}',
     lead: leadOf(
-      'You spent **${aedMinor(total)}** this month. Most went to '
+      'You spent **${askMinor(total)}** this month. Most went to '
       '**${shown.first.category.label}**.'
       '${over > 0 ? ' **${_plural(over, 'category')}** over budget.' : ''}',
     ),
     heroContext: plannedMinor > 0
-        ? '${aedMinor(total)} of ${aedMinor(plannedMinor)} planned'
+        ? '${askMinor(total)} of ${askMinor(plannedMinor)} planned'
               '${daysLeft == null ? '' : ' · ${_plural(daysLeft, 'day')} left'}'
         : null,
     listTitle: 'By category',
@@ -308,8 +315,8 @@ AnswerCard? spendByCategoryCard(
           detail: l.planned <= 0
               ? 'no budget set'
               : l.spent > l.planned
-              ? 'over its ${aedMinor(_minor(l.planned))} budget'
-              : 'of ${aedMinor(_minor(l.planned))} budget',
+              ? 'over its ${askMinor(_minor(l.planned))} budget'
+              : 'of ${askMinor(_minor(l.planned))} budget',
         ),
       if (rest.isNotEmpty)
         AnswerRow(
@@ -329,7 +336,7 @@ AnswerCard? spendByCategoryCard(
     workings: [
       'Read this month’s budget: ${_plural(lines.length, 'category')}',
       'Kept the ${_plural(spent.length, 'category')} with spending',
-      'Added them up: ${aedMinor(total)}',
+      'Added them up: ${askMinor(total)}',
       if (over > 0) 'Compared each with its budget: $over over',
     ],
     filters: over > 0
@@ -370,6 +377,7 @@ AnswerCard? paymentsCard(
   final end = to ?? _day(now);
   final n = _plural(sorted.length, 'payment');
   return AnswerCard(
+    currency: askCurrency,
     kind: AnswerKind.payments,
     eyebrow: recent
         ? 'LATEST PAYMENTS'
@@ -381,7 +389,7 @@ AnswerCard? paymentsCard(
             '**${sorted.first.merchant}** on **${shortDate(sorted.first.date)}**.',
           )
         : leadOf(
-            'You spent **${aedMinor(total)}**'
+            'You spent **${askMinor(total)}**'
             '${what == null ? '' : ' $what'} $periodLabel, '
             '${sorted.length == 1 ? 'in' : 'over'} **$n**.',
           ),
@@ -416,7 +424,7 @@ AnswerCard? paymentsCard(
       'Left out income, your own transfers, card holds and anything you '
           'excluded',
       if (what != null) 'Kept the ${_plural(sorted.length, 'payment')} $what',
-      if (!recent) 'Added them up: ${aedMinor(total)}',
+      if (!recent) 'Added them up: ${askMinor(total)}',
     ],
     filters: !recent && now.difference(from).inDays > 7
         ? const [AnswerFilter('All', null), AnswerFilter.past('Last 7 days', 7)]
@@ -439,11 +447,12 @@ AnswerCard? transactionCard(List<Transaction> atShop, DateTime now) {
   final shown = sorted.take(5).toList();
   final shop = last.merchant;
   return AnswerCard(
+    currency: askCurrency,
     kind: AnswerKind.transaction,
     eyebrow: 'LAST PAYMENT · ${shortDate(last.date).toUpperCase()}',
     headline: 'Last paid ${shortDate(last.date)}',
     lead: leadOf(
-      'Your last payment at **$shop** was **${aedMinor(_minor(last.spendAmount))}** '
+      'Your last payment at **$shop** was **${askMinor(_minor(last.spendAmount))}** '
       'on **${shortDate(last.date)}**.'
       '${sorted.length > 1 ? ' You paid there **${_plural(sorted.length, 'time')}** in the last year.' : ''}',
     ),
@@ -503,16 +512,17 @@ AnswerCard monthCompareCard({
     head = '**About the same** as by this day last month.';
   } else {
     head =
-        '**${aedMinor(diff.abs())} ${diff > 0 ? 'more' : 'less'}** than by '
+        '**${askMinor(diff.abs())} ${diff > 0 ? 'more' : 'less'}** than by '
         'this day last month.';
   }
   return AnswerCard(
+    currency: askCurrency,
     kind: AnswerKind.compare,
     eyebrow: 'SPENT · ${dateRange(start, today).toUpperCase()}',
     headline: 'This month against last',
     lead: leadOf(head),
     heroAmountMinor: a,
-    heroContext: 'Last month came to ${aedMinor(whole)} in all',
+    heroContext: 'Last month came to ${askMinor(whole)} in all',
     listTitle: 'Month against month',
     rows: const [],
     facts: [
@@ -538,10 +548,10 @@ AnswerCard monthCompareCard({
     to: today,
     asOf: now,
     workings: [
-      'Added up your payments ${dateRange(start, today)}: ${aedMinor(a)}',
+      'Added up your payments ${dateRange(start, today)}: ${askMinor(a)}',
       'Added up ${dateRange(lastStart, lastSameDay)}, the same days last '
-          'month: ${aedMinor(b)}',
-      'Added up all of last month: ${aedMinor(whole)}',
+          'month: ${askMinor(b)}',
+      'Added up all of last month: ${askMinor(whole)}',
       'Compared to the same day, so a month just started is not called low',
     ],
     followUps: const [
@@ -574,21 +584,22 @@ AnswerCard affordCard({
   final String head;
   if (s.today > 0 && ask <= _minor(s.today)) {
     v = AnswerVerdict.yes;
-    head = 'It fits in today’s **${aedMinor(today)}**.';
+    head = 'It fits in today’s **${askMinor(today)}**.';
   } else if (s.available > 0 && ask <= _minor(s.available)) {
     v = AnswerVerdict.almost;
     head =
-        'It is more than today’s **${aedMinor(today)}**, but '
-        'fits in the **${aedMinor(free)}** free until $until.';
+        'It is more than today’s **${askMinor(today)}**, but '
+        'fits in the **${askMinor(free)}** free until $until.';
   } else {
     v = AnswerVerdict.notYet;
     head =
-        'It is more than the **${aedMinor(free)}** free until '
+        'It is more than the **${askMinor(free)}** free until '
         '$until, after bills and card dues.';
   }
   final after = free - ask;
   final endDay = s.nextPayday ?? _day(now).add(Duration(days: s.daysLeft));
   return AnswerCard(
+    currency: askCurrency,
     kind: AnswerKind.afford,
     eyebrow: where == null
         ? 'YOU ASKED ABOUT'
@@ -613,7 +624,7 @@ AnswerCard affordCard({
           detail: 'Pay with this card',
           trailingLabel: cardBack == null
               ? '${card.ratePct.toStringAsFixed(1)}% back'
-              : 'about ${aedMinor(_minor(cardBack))} back',
+              : 'about ${askMinor(_minor(cardBack), currency: 'AED')} back',
         ),
     ],
     facts: [
@@ -639,10 +650,10 @@ AnswerCard affordCard({
     to: endDay,
     asOf: now,
     workings: [
-      'Read what is free today: ${aedMinor(today)}',
+      'Read what is free today: ${askMinor(today)}',
       'Read what is free until $until, after bills, card dues and goals: '
-          '${aedMinor(free)}',
-      'Compared it with ${aedMinor(ask)}',
+          '${askMinor(free)}',
+      'Compared it with ${askMinor(ask)}',
       if (card != null) 'Compared your cards for this spend',
     ],
     followUps: const ['When is payday?', 'What is due this week?'],
@@ -658,12 +669,13 @@ AnswerCard? safeToSpendCard(SafeToSpend s, DateTime now) {
   final free = _minor(s.available);
   final endDay = s.nextPayday ?? _day(now).add(Duration(days: s.daysLeft));
   return AnswerCard(
+    currency: askCurrency,
     kind: AnswerKind.safeToSpend,
     eyebrow: 'FREE TODAY · ${shortDate(now).toUpperCase()}',
-    headline: 'About ${aedMinor(today)} today',
+    headline: 'About ${askMinor(today)} today',
     lead: leadOf(
-      'You can spend about **${aedMinor(today)}** today. '
-      '**${aedMinor(free)}** is free until $until, '
+      'You can spend about **${askMinor(today)}** today. '
+      '**${askMinor(free)}** is free until $until, '
       '**${_plural(s.daysLeft, 'day')}** away.',
     ),
     heroAmountMinor: today,
@@ -687,7 +699,7 @@ AnswerCard? safeToSpendCard(SafeToSpend s, DateTime now) {
     workings: [
       'Read what your budget and cash have left',
       'Took off bills, card dues and goals before $until',
-      'Shared ${aedMinor(free)} over ${_plural(s.daysLeft, 'day')}',
+      'Shared ${askMinor(free)} over ${_plural(s.daysLeft, 'day')}',
     ],
     followUps: const ['What is due this week?', 'When is payday?'],
     showTotal: false,

@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../../core/splitshare/split_share.dart';
 import '../../core/utils/app_clock.dart';
 import 'database.dart';
+import 'splits_store.dart' show splitCurrencies;
 
 /// Where this phone keeps which split groups it shares, in `app_settings`
 /// (inside the encrypted database, so an encrypted backup restores them).
@@ -89,6 +90,8 @@ class DriftSplitShareSource implements SplitShareSource {
         'name': g.name,
         'emoji': g.emoji,
         'kind': g.kind,
+        // The group's currency (#632). Older phones ignore it and show AED.
+        'currency': g.currency,
         if (closing) 'closed': true,
       },
     };
@@ -109,6 +112,11 @@ class DriftSplitShareSource implements SplitShareSource {
           'participants': e.participants,
           'shares': e.shares,
           'date_ms': e.date.millisecondsSinceEpoch,
+          // Paid in another currency than the group's (#632).
+          if (e.originalAmountMinor != null && e.originalCurrency != null) ...{
+            'orig_minor': e.originalAmountMinor,
+            'orig_currency': e.originalCurrency,
+          },
         },
     };
     out[STable.settlements] = {
@@ -134,6 +142,13 @@ class DriftSplitShareSource implements SplitShareSource {
       v == 'direct' || v == 'group' ? v as String : null;
   static int? _int(Object? v) => v is int ? v : (v is num ? v.toInt() : null);
 
+  /// A group currency this build keeps (AED or INR); null for anything else,
+  /// so a missing or unknown value never changes the group's own.
+  static String? _ccy(Object? v) =>
+      v is String && splitCurrencies.contains(v.toUpperCase())
+      ? v.toUpperCase()
+      : null;
+
   @override
   Future<void> apply(String table, String id, Map<String, Object?>? v) async {
     changed = true;
@@ -154,9 +169,13 @@ class DriftSplitShareSource implements SplitShareSource {
                 name: _str(v['name']) ?? 'Group',
                 emoji: Value(_str(v['emoji']) ?? '👥'),
                 kind: Value(_kind(v['kind']) ?? 'group'),
+                currency: Value(_ccy(v['currency']) ?? 'AED'),
               ),
               onConflict: DoUpdate(
                 (_) => SplitGroupsCompanion(
+                  currency: _ccy(v['currency']) == null
+                      ? const Value.absent()
+                      : Value(_ccy(v['currency'])!),
                   kind: _kind(v['kind']) == null
                       ? const Value.absent()
                       : Value(_kind(v['kind'])!),
@@ -218,6 +237,12 @@ class DriftSplitShareSource implements SplitShareSource {
           participants: _str(v['participants']) ?? '[]',
           shares: Value(_str(v['shares'])),
           date: _date(v['date_ms']) ?? AppClock.now().toUtc(),
+          originalAmountMinor: Value(
+            _ccy(v['orig_currency']) == null ? null : _int(v['orig_minor']),
+          ),
+          originalCurrency: Value(
+            _int(v['orig_minor']) == null ? null : _ccy(v['orig_currency']),
+          ),
         );
         await db
             .into(db.splitExpenses)
@@ -232,6 +257,8 @@ class DriftSplitShareSource implements SplitShareSource {
                   participants: row.participants,
                   shares: row.shares,
                   date: row.date,
+                  originalAmountMinor: row.originalAmountMinor,
+                  originalCurrency: row.originalCurrency,
                 ),
               ),
             );

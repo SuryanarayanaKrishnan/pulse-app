@@ -24,6 +24,18 @@ class PriceQuote {
   final DateTime fetchedAt;
 }
 
+/// How long a saved quote counts as current. A rate the phone got longer
+/// ago than this (days offline, say) converts amounts as "about" (#606).
+const quoteFreshFor = Duration(hours: 24);
+
+/// True when [q] is a live quote that the phone got no more than
+/// [quoteFreshFor] before [now]. A stale, bundled or missing quote, or one
+/// saved days ago, is approximate.
+bool isFreshQuote(PriceQuote? q, DateTime now) =>
+    q != null &&
+    q.status == 'live' &&
+    now.toUtc().difference(q.fetchedAt.toUtc()) <= quoteFreshFor;
+
 /// Where a [PriceBook] came from, for the "updated X ago" line.
 enum PriceOrigin { fetched, cached, bundled }
 
@@ -79,6 +91,17 @@ class PriceBook {
     if (q != null) return q;
     if (c == 'USD') return usdPeg;
     return null;
+  }
+
+  /// Units of [to] per 1 unit of [from], crossed through AED
+  /// (`fx(from) / fx(to)`). The same currency is always 1; null when either
+  /// side has no rate.
+  double? fxTo(String from, String to) {
+    final f = from.toUpperCase(), t = to.toUpperCase();
+    if (f == t) return 1.0;
+    final a = fx(f), b = fx(t);
+    if (a == null || b == null || b == 0) return null;
+    return a / b;
   }
 
   static const usdPeg = 3.6725;

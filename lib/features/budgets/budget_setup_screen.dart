@@ -12,6 +12,7 @@ import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../data/home_currency_providers.dart';
 
 /// "Build my budget": a few answers in, a full monthly budget out, to tweak.
 /// Rules only; nothing leaves the phone.
@@ -134,6 +135,7 @@ class _BudgetSetupScreenState extends ConsumerState<BudgetSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final custom =
         ref.watch(categoriesProvider).value ?? const <SpendCategory>[];
@@ -171,8 +173,8 @@ class _BudgetSetupScreenState extends ConsumerState<BudgetSetupScreen> {
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]')),
             ],
-            decoration: const InputDecoration(
-              prefixIcon: CurrencyPrefix('AED'),
+            decoration: InputDecoration(
+              prefixIcon: CurrencyPrefix(Money.symbolFor(ccy)),
               prefixIconConstraints: kCurrencyPrefixConstraints,
               hintText: 'After tax and deductions',
             ),
@@ -286,18 +288,23 @@ class _BudgetSetupScreenState extends ConsumerState<BudgetSetupScreen> {
 /// Dynamic Type or very big amounts it becomes stacked label/value rows so no
 /// figure is clipped or shrunk. A negative left-over is shown in the negative
 /// colour and labelled "Over by", never silently as a small minus sign.
-class _SummaryStrip extends StatelessWidget {
+class _SummaryStrip extends ConsumerWidget {
   const _SummaryStrip({required this.plan});
   final SuggestedBudget plan;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final over = plan.isOverBudget;
-    final left = Money.aed(plan.leftoverMinor.abs() / 100, decimals: false);
+    final left = Money.fmt(
+      plan.leftoverMinor.abs() / 100,
+      ccy,
+      decimals: false,
+    );
     final figures = [
-      ('Planned', Money.aed(plan.spendMinor / 100, decimals: false), null),
-      ('Saved', Money.aed(plan.savingsMinor / 100, decimals: false), null),
+      ('Planned', Money.fmt(plan.spendMinor / 100, ccy, decimals: false), null),
+      ('Saved', Money.fmt(plan.savingsMinor / 100, ccy, decimals: false), null),
       (over ? 'Over by' : 'Left over', left, over ? c.negative : null),
     ];
     return SurfaceCard(

@@ -58,6 +58,7 @@ const _exempt = <String, String>{
 const _exemptSections = <String, String>{
   'other': 'the catch-all for assets of no other kind',
   'goals': 'the same Goals the Goals entry opens',
+  'insuranceValue': 'the same policies the Insurance entry opens',
 };
 
 /// Section ids `/wealth-section/<id>` understands (WealthSectionScreen).

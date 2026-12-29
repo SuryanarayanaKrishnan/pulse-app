@@ -69,7 +69,8 @@ class VoiceDraft {
   /// Null when no amount was heard: nothing is saved then.
   final double? amount;
 
-  /// ISO code. Only the home currency saves straight away; another
+  /// ISO code. The home currency, and AED or INR said out loud ("500
+  /// rupees", #633), save straight away in that currency; any other
   /// currency opens the form so the amount can be checked.
   final String currency;
 
@@ -130,8 +131,15 @@ class VoiceDraft {
   /// ("split 70 30 with kp", "kp owes me 30"). Empty for an equal split.
   final Map<String, double> shares;
 
-  /// Saved straight away, no form: an amount in the home currency was heard.
-  bool get ready => amount != null && amount! > 0 && currency == homeCurrency;
+  /// Saved straight away, no form: an amount in the home currency was heard,
+  /// or one said in AED or INR (#633), kept in that currency. A split said
+  /// in another currency than the home one still gets a look first: splits
+  /// are kept in the home currency.
+  bool get ready =>
+      amount != null &&
+      amount! > 0 &&
+      (currency == homeCurrency ||
+          (voiceSavedCurrencies.contains(currency) && !isSplit));
 
   /// My part of [amount].
   double? get myShare => amount == null
@@ -432,6 +440,10 @@ String _wordsToDigits(String s) {
 }
 
 // ---- currency -----------------------------------------------------------------------
+
+/// Currencies a spoken payment is saved in as said (#633), not only the
+/// home one: the two a typed payment can switch between.
+const voiceSavedCurrencies = {'AED', 'INR'};
 
 /// Spoken currency words, normalised to a code token the rest reads.
 final _currencyWords = <RegExp, String>{

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/activity_kind.dart';
@@ -7,11 +9,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/theme/tokens.dart';
-import '../../core/utils/money.dart';
 import '../../core/engine/dates.dart' show toDubaiDate;
 import '../../core/utils/app_clock.dart';
+import '../../core/utils/text_scale.dart' show kToolbarMaxTextScale;
 import '../../data/daily_recap.dart' show spendByDay;
 import '../../core/widgets/widgets.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../categories/category_picker.dart';
@@ -253,11 +256,18 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         ),
         actions: [
           if (!_calendar && !knownEmpty)
-            TextButton(
-              key: const Key('activity_pick_toggle'),
-              onPressed: () =>
-                  setState(() => _picked = _picked == null ? <String>{} : null),
-              child: Text(_picked == null ? 'Select' : 'Cancel'),
+            // In step with the title and List/Calendar at large text, not
+            // twice their size against the edge (#695): the label and the
+            // button's padding both follow the toolbar's cap.
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: kToolbarMaxTextScale,
+              child: TextButton(
+                key: const Key('activity_pick_toggle'),
+                onPressed: () => setState(
+                  () => _picked = _picked == null ? <String>{} : null,
+                ),
+                child: Text(_picked == null ? 'Select' : 'Cancel'),
+              ),
             ),
         ],
       ),
@@ -491,64 +501,98 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   }
 }
 
+/// How wide [text] is drawn on one line in [style] at the person's text
+/// size.
+double _width(BuildContext context, String text, TextStyle style) {
+  final tp = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  final w = tp.width;
+  tp.dispose();
+  return w;
+}
+
 /// One Activity day: the date on the left, the day's net on the right,
 /// the way Monzo/Revolut/Copilot head each day. The total follows the
 /// active search/filter, so filtering to Groceries answers "what did
 /// groceries cost that day" without mental arithmetic. A day whose
 /// lines are all excluded/moved/held shows no total rather than a
-/// misleading AED 0.
-class _DayHeader extends StatelessWidget {
+/// misleading AED 0. At large text the date wraps and the total moves
+/// under it rather than cutting the date short (#695).
+class _DayHeader extends ConsumerWidget {
   const _DayHeader(this.label, this.txs);
   final String label;
   final List<Transaction> txs;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hm = ref.watch(homeMoneyProvider);
     final c = context.pc;
     final net = activityNet(txs);
     final show = net.abs() >= 0.005;
     return Semantics(
       header: true,
       label: show
-          ? '$label, ${Money.aed(net.abs())} ${net > 0 ? 'in' : 'out'}'
+          ? '$label, ${hm.fmt(net.abs())} ${net > 0 ? 'in' : 'out'}'
           : label,
       child: ExcludeSemantics(
-        child: Row(
-          children: [
-            // Date gives way before the money does: at large text on a
-            // narrow phone the label ellipsises instead of overflowing.
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.tt.bodySmall,
-              ),
-            ),
-            if (show) const SizedBox(width: 12),
-            if (show)
-              // An extreme day net scales down to its share of the row
-              // instead of overflowing it; ordinary totals are untouched.
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: MediaQuery.sizeOf(context).width * 0.62,
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    Money.aed(net, sign: true),
-                    maxLines: 1,
-                    key: Key('activity_day_total_$label'),
-                    style: context.tt.bodySmall!.copyWith(
-                      color: net > 0 ? c.positive : c.textSecondary,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final labelStyle = context.tt.bodySmall!;
+            final totalText = hm.fmt(net, sign: true);
+            final totalStyle = labelStyle.copyWith(
+              color: net > 0 ? c.positive : c.textSecondary,
+              fontWeight: FontWeight.w600,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            );
+            final maxTotal = MediaQuery.sizeOf(context).width * 0.62;
+            // An extreme day net scales down to its share of the row
+            // instead of overflowing it; ordinary totals are untouched.
+            final total = ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxTotal),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  totalText,
+                  maxLines: 1,
+                  key: Key('activity_day_total_$label'),
+                  style: totalStyle,
                 ),
               ),
-          ],
+            );
+            // The date is what the header says, so it is never cut to
+            // "Monday 21 D..." (#695). It sits beside the money when it fits
+            // there on one line; otherwise the money goes on the line under
+            // it, so the date reads in full and no word is split.
+            final beside =
+                !show ||
+                _width(context, label, labelStyle) +
+                        12 +
+                        math.min(
+                          _width(context, totalText, totalStyle),
+                          maxTotal,
+                        ) <=
+                    box.maxWidth;
+            final date = Text(label, style: labelStyle);
+            if (!beside) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  date,
+                  Align(alignment: Alignment.centerRight, child: total),
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: date),
+                if (show) ...[const SizedBox(width: 12), total],
+              ],
+            );
+          },
         ),
       ),
     );
@@ -583,6 +627,7 @@ class _ActivityTopMerchants extends ConsumerWidget {
       onTap: onTap,
       keyPrefix: 'activity_top_merchant_',
       sectionKey: const Key('activity_top_merchants'),
+      currency: ref.watch(homeCurrencyProvider).code,
     );
   }
 }
@@ -631,11 +676,18 @@ class _ActivityHero extends ConsumerWidget {
                       size: 34,
                       color: c.textPrimary,
                       currencyColor: c.accent,
+                      // The budget's total, in the home currency (#583).
+                      currencyCode: ref.watch(homeCurrencyProvider).code,
                     ),
                   ),
                   const SizedBox(height: Space.md),
                 ],
-                SpendBars(days: days, today: today, pace: 0),
+                SpendBars(
+                  days: days,
+                  today: today,
+                  pace: 0,
+                  currency: ref.watch(homeCurrencyProvider).code,
+                ),
               ],
             );
           },

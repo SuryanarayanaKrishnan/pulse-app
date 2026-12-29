@@ -16,6 +16,7 @@ import 'recurring_calendar.dart';
 import 'recurring_detail_sheet.dart';
 import 'subscription_edit_sheet.dart';
 import 'subscriptions_list.dart';
+import '../../data/home_currency_providers.dart';
 
 enum _View { list, subs, calendar }
 
@@ -172,6 +173,7 @@ class _Body extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final progress = m.committedMinor == 0
         ? 0.0
@@ -184,9 +186,10 @@ class _Body extends ConsumerWidget {
           HeroNumber(
             label: 'Committed this month',
             value: m.committedMinor / 100,
+            currency: ccy,
             caption:
-                '${Money.aed(m.paidMinor / 100, decimals: false)} paid · '
-                '${Money.aed(m.leftMinor / 100, decimals: false)} still to come',
+                '${Money.fmt(m.paidMinor / 100, ccy, decimals: false)} paid · '
+                '${Money.fmt(m.leftMinor / 100, ccy, decimals: false)} still to come',
             footer: Padding(
               padding: const EdgeInsets.only(top: Space.sm),
               child: Meter(
@@ -257,12 +260,13 @@ class _Body extends ConsumerWidget {
   }
 }
 
-class _Hints extends StatelessWidget {
+class _Hints extends ConsumerWidget {
   const _Hints(this.m);
   final RecurringMonth m;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -295,7 +299,7 @@ class _Hints extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           '${Money.number(h.change.fromMinor / 100)} to ${Money.number(h.change.toMinor / 100)}, '
-                          'about ${Money.aed(h.yearlyExtraMinor / 100, decimals: false)} more a year.',
+                          'about ${Money.fmt(h.yearlyExtraMinor / 100, ccy, decimals: false)} more a year.',
                           style: context.tt.bodySmall,
                         ),
                       ],
@@ -360,7 +364,7 @@ Widget seriesMark(Series s, {double size = 32}) => MerchantMark(
   size: size,
 );
 
-class RecRow extends StatelessWidget {
+class RecRow extends ConsumerWidget {
   const RecRow(this.item, {super.key, this.tint});
   final RecItem item;
   final Color? tint;
@@ -381,7 +385,8 @@ class RecRow extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final s = item.series;
     return ListRow(
@@ -399,7 +404,7 @@ class RecRow extends StatelessWidget {
           ],
           Text(
             '${s != null && s.amountKind == 'variable' && item.state != RecState.paid ? '~' : ''}'
-            '${Money.aed(item.amountMinor / 100, decimals: false)}',
+            '${Money.fmt(item.amountMinor / 100, ccy, decimals: false)}',
             style: PulseTheme.amount(
               item.state == RecState.paid ? c.textSecondary : c.textPrimary,
             ),

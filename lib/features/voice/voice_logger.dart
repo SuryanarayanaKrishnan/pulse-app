@@ -1,7 +1,9 @@
 import '../../core/engine/dates.dart';
+import '../../core/engine/prices.dart' show bundledPriceBook;
 import '../../core/engine/voice_entry.dart';
 import '../../core/utils/app_clock.dart';
 import '../../core/utils/money.dart';
+import '../../data/api/api_exception.dart';
 import '../../data/local/splits_store.dart' show NewGroupMember;
 import '../../data/models.dart';
 import '../../data/repository.dart';
@@ -29,10 +31,9 @@ class VoiceSaved {
     this.currency = 'AED',
   });
 
-  /// What [amount] is in: the home currency it was said in.
+  /// The currency [amount] and [myShare] are in (#633): what was said, else
+  /// the home currency.
   final String currency;
-
-  String _money(double v) => Money.fmt(v, currency);
 
   /// The words kept as the note ("her birthday"), or null.
   final String? note;
@@ -82,26 +83,56 @@ class VoiceSaved {
     currency: currency,
   );
 
-  /// "AED 50 · Carrefour · Groceries".
-  String get headline => '${income ? '+' : ''}${_money(amount)} · $merchant';
+  String _m(double v) => Money.fmt(v, currency);
+
+  /// "AED 50 · Carrefour", "₹500.00 · Chai Point".
+  String get headline => '${income ? '+' : ''}${_m(amount)} · $merchant';
 
   /// "Your share AED 50 · KP owes you AED 50", or null when not split.
   String? get splitLine {
     if (splitWith.isEmpty) return null;
     if (paidBy != null) {
-      return 'Your share ${_money(myShare)} · you owe $paidBy';
+      return 'Your share ${_m(myShare)} · you owe $paidBy';
     }
     final others = amount - myShare;
     if (owed.length > 1 && owed.values.toSet().length > 1) {
-      final parts = [for (final n in splitWith) '$n ${_money(owed[n] ?? 0)}'];
-      return 'Your share ${_money(myShare)} · owed to you: ${parts.join(', ')}';
+      final parts = [for (final n in splitWith) '$n ${_m(owed[n] ?? 0)}'];
+      return 'Your share ${_m(myShare)} · owed to you: ${parts.join(', ')}';
     }
     if (splitWith.length == 1) {
       return shareLine(amount, myShare, splitWith.first, currency: currency);
     }
     final each = others / splitWith.length;
-    return 'Your share ${_money(myShare)} · ${splitWith.join(', ')} owe you ${_money(each)} each';
+    return 'Your share ${_m(myShare)} · ${splitWith.join(', ')} owe you ${_m(each)} each';
   }
+}
+
+/// Units of [to] for one of [from], or null when there is no rate.
+typedef BookRate = double? Function(String from, String to);
+
+/// [e], said in [from], as split group [groupId] keeps it (#632): each group
+/// has a currency of its own, so what is said in another one is converted, at
+/// [tx]'s own rate when it carries one, else at [bookRate].
+Future<SplitExpense> voiceSplitIn(
+  PulseRepository repo,
+  String groupId,
+  SplitExpense e, {
+  required String from,
+  Transaction? tx,
+  BookRate? bookRate,
+}) async {
+  final group = (await repo.splitGroups())
+      .where((g) => g.id == groupId)
+      .firstOrNull;
+  final to = group?.currency ?? from;
+  final rate = paymentRate(tx, from, to, bookRate ?? bundledPriceBook().fxTo);
+  if (rate == null || rate <= 0) {
+    throw ApiException(
+      message: 'There is no $from to $to rate yet, so that can’t be split.',
+      code: 'no_rate',
+    );
+  }
+  return inGroupCurrency(e, from: from, to: to, rate: rate);
 }
 
 /// Saves [d] the way Add a payment and Split do: one ledger row, and a split
@@ -114,6 +145,7 @@ Future<VoiceSaved> saveVoiceDraft(
   /// The card said or tapped; null saves as cash, as before.
   String? accountId,
   String? cardLabel,
+  BookRate? bookRate,
 }) async {
   final amount = d.amount!;
   final category = _category(d, categories);
@@ -128,6 +160,9 @@ Future<VoiceSaved> saveVoiceDraft(
       date: date,
       note: _said(d),
       accountId: d.income ? null : accountId,
+      // As said: "500 rupees" is kept in rupees (#633). Null is the home
+      // currency.
+      currency: d.currency == d.homeCurrency ? null : d.currency,
     );
     return VoiceSaved(
       txId: tx.id,
@@ -139,7 +174,7 @@ Future<VoiceSaved> saveVoiceDraft(
       cardId: d.income ? null : accountId,
       cardLabel: d.income ? null : cardLabel,
       note: d.note,
-      currency: d.homeCurrency,
+      currency: d.currency,
     );
   }
 
@@ -172,20 +207,35 @@ Future<VoiceSaved> saveVoiceDraft(
       date: date,
       note: _said(d),
       accountId: accountId,
+      currency: d.currency == d.homeCurrency ? null : d.currency,
     );
-    final saved = await repo.addSplitExpense(
-      groupId,
-      SplitExpense(
-        id: 'new${tx.id}',
-        title: tx.merchant,
-        paidBy: 'me',
-        amount: amount,
-        participants: participants,
-        date: tx.date,
-        transactionId: tx.id,
-        shares: shares,
-      ),
-    );
+    final SplitExpense saved;
+    try {
+      saved = await repo.addSplitExpense(
+        groupId,
+        await voiceSplitIn(
+          repo,
+          groupId,
+          SplitExpense(
+            id: 'new${tx.id}',
+            title: tx.merchant,
+            paidBy: 'me',
+            amount: amount,
+            participants: participants,
+            date: tx.date,
+            transactionId: tx.id,
+            shares: shares,
+          ),
+          from: d.currency,
+          tx: tx,
+          bookRate: bookRate,
+        ),
+      );
+    } on Object {
+      // Not half done: the payment goes back too.
+      if (typedOrSpoken(tx)) await repo.deleteTransaction(tx.id);
+      rethrow;
+    }
     return VoiceSaved(
       txId: tx.id,
       amount: amount,
@@ -200,8 +250,8 @@ Future<VoiceSaved> saveVoiceDraft(
       cardId: accountId,
       cardLabel: cardLabel,
       note: d.note,
-      currency: d.homeCurrency,
       newPeople: newPeople,
+      currency: d.currency,
     );
   }
 
@@ -210,14 +260,20 @@ Future<VoiceSaved> saveVoiceDraft(
   final payerId = memberIds[d.paidBy!.toLowerCase()]!;
   final saved = await repo.addSplitExpense(
     groupId,
-    SplitExpense(
-      id: 'voice${AppClock.now().microsecondsSinceEpoch}',
-      title: merchant,
-      paidBy: payerId,
-      amount: amount,
-      participants: participants,
-      date: date ?? AppClock.now(),
-      shares: shares,
+    await voiceSplitIn(
+      repo,
+      groupId,
+      SplitExpense(
+        id: 'voice${AppClock.now().microsecondsSinceEpoch}',
+        title: merchant,
+        paidBy: payerId,
+        amount: amount,
+        participants: participants,
+        date: date ?? AppClock.now(),
+        shares: shares,
+      ),
+      from: d.currency,
+      bookRate: bookRate,
     ),
   );
   await repo.splitGroups();
@@ -242,8 +298,8 @@ Future<VoiceSaved> saveVoiceDraft(
     paidBy: d.paidBy,
     owed: d.shares,
     note: d.note,
-    currency: d.homeCurrency,
     newPeople: newPeople,
+    currency: d.currency,
   );
 }
 

@@ -165,6 +165,14 @@ Future<Set<String>> _objects(PulseDatabase db, String type) async => {
     r.read<String>('name'),
 };
 
+/// Columns added since v17, with what an old row must read as: splits from
+/// before the rupee ones (#632) are dirhams.
+const _newColumns = <String, Map<String, Object?>>{
+  'split_groups': {'currency': 'AED'},
+  'split_expenses': {'original_amount_minor': null, 'original_currency': null},
+  'net_worth_snapshots': {'currency': 'AED'},
+};
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   late DateTime Function() prevClock;
@@ -202,11 +210,15 @@ void main() {
       expect(now.length, old.length, reason: '$t keeps every row');
       for (var i = 0; i < old.length; i++) {
         final cols = old[i].keys.toSet();
+        final fresh = now[i].keys.toSet().difference(cols);
         expect(
-          now[i].keys.toSet().difference(cols),
-          isEmpty,
-          reason: 'no new column on $t',
+          fresh,
+          _newColumns[t]?.keys.toSet() ?? isEmpty,
+          reason: 'the only new columns on $t',
         );
+        for (final c in fresh) {
+          expect(now[i][c], _newColumns[t]![c], reason: '$t.$c on an old row');
+        }
         expect(
           {for (final k in cols) k: now[i][k]},
           old[i],

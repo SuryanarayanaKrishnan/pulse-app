@@ -5,6 +5,7 @@ import 'package:pulse/core/engine/voice_command.dart';
 import 'package:pulse/core/engine/voice_entry.dart';
 import 'package:pulse/core/engine/types.dart' show TxnSource;
 import 'package:pulse/data/local/ingest_pipeline.dart' show IngestInput;
+import 'package:pulse/data/local/splits_store.dart' show NewGroupMember;
 import 'package:pulse/data/models.dart';
 import 'package:pulse/data/providers.dart';
 import 'package:pulse/data/repository.dart';
@@ -50,7 +51,7 @@ void main() {
       session: session(),
       context: w.context,
       cards: w.cards,
-      homePerAed: w.homePerAed,
+      bookRate: w.bookRate,
     ).carryOut(cmd, target: target, asked: asked);
     f.refresh();
     return out;
@@ -333,6 +334,90 @@ void main() {
       final need = await run(settle(null, 50)) as VoiceNeeds;
       expect(need.command.ask, VoiceAsk.person);
       expect(need.command.options, ['KP']);
+    });
+  });
+
+  group('rupees and dirhams apart (#632)', () {
+    Future<SplitGroup> kpGroup(String currency) => f.repo.createSplitGroup(
+      name: 'KP',
+      emoji: '🙂',
+      members: const [NewGroupMember(name: 'KP')],
+      currency: currency,
+    );
+    Future<SplitGroup> only() async => (await f.repo.splitGroups()).single;
+
+    test('a dirham split in a rupee group is kept in rupees', () async {
+      await kpGroup('INR');
+      await say('spent 100 on lunch split with KP');
+      var g = await only();
+      final e = g.expenses.single;
+      expect(e.originalCurrency, 'AED');
+      expect(e.originalAmount, 100);
+      final rate = (await loadVoiceWorld(f.c)).bookRate!('AED', 'INR')!;
+      expect(e.amount, closeTo(100 * rate, 0.01));
+
+      // "Make it 60" moves the rupee figure by the same rate.
+      await did(
+        const VoiceCommand(
+          intent: VoiceIntent.correctLast,
+          transcript: 'make it 60',
+          correction: VoiceCorrection(amount: 60),
+        ),
+      );
+      g = await only();
+      expect(g.expenses.single.amount, closeTo(60 * rate, 0.01));
+      expect(g.expenses.single.originalAmount, 60);
+
+      // Their half, said in dirhams, squares the rupee group.
+      final done = await did(
+        const VoiceCommand(
+          intent: VoiceIntent.settle,
+          transcript: 'KP paid me back',
+          person: 'KP',
+        ),
+      );
+      expect(done.headline, 'AED 30.00 from KP');
+      g = await only();
+      expect(g.settlements.single.amount, closeTo(30 * rate, 0.02));
+      expect(myTotals([g]).$1, lessThan(0.01));
+      await done.undo!();
+      expect((await only()).settlements, isEmpty);
+    });
+
+    test('part of it, over a dirham and a rupee group', () async {
+      await kpGroup('INR');
+      await say('spent 100 on lunch split with KP');
+      final aed = await f.repo.createSplitGroup(
+        name: 'Trip',
+        emoji: '🙂',
+        members: const [NewGroupMember(name: 'KP')],
+        currency: 'AED',
+      );
+      await f.repo.addSplitExpense(
+        aed.id,
+        SplitExpense(
+          id: 'x',
+          title: 'Taxi',
+          paidBy: 'me',
+          amount: 40,
+          participants: [for (final m in aed.members) m.id],
+          date: dubai(2026, 12, 4, 9),
+        ),
+      );
+      f.refresh();
+      final done = await did(
+        const VoiceCommand(
+          intent: VoiceIntent.settle,
+          transcript: 'KP paid me 60',
+          person: 'KP',
+          amount: 60,
+        ),
+      );
+      expect(done.lines.single, 'KP owes you AED 10.00');
+      for (final g in await f.repo.splitGroups()) {
+        final left = myTotals([g]).$1;
+        expect(left, g.currency == 'INR' ? lessThan(0.02) : closeTo(10, 0.01));
+      }
     });
   });
 

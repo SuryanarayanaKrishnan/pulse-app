@@ -11,6 +11,7 @@ import '../../capture/shortcut_links.dart';
 import '../../core/engine/sms_parser.dart';
 import '../../core/engine/types.dart' show Direction;
 import '../../core/env/env.dart';
+import '../../data/home_currency_providers.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
@@ -72,7 +73,11 @@ class _AppleIngestScreenState extends ConsumerState<AppleIngestScreen> {
       }
       _parsedText = _readText(_text!, _sender);
     } else {
-      _tx = ShortcutTransaction.tryParse(_link());
+      _tx = ShortcutTransaction.tryParse(
+        _link(),
+        // No currency in the link: the home currency (#580).
+        fallbackCurrency: ref.read(homeCurrencyProvider).code,
+      );
       if (_tx == null) {
         _stage = _Stage.failed;
         return;
@@ -144,7 +149,13 @@ class _AppleIngestScreenState extends ConsumerState<AppleIngestScreen> {
     if (ts == null || ts.trim().isEmpty) {
       final at = await LinkReplayGuard(ref.read(kvStoreProvider))
           .timeFor(_params, tx.timestamp);
-      toSave = ShortcutTransaction.tryParse(_link(), now: at) ?? tx;
+      toSave =
+          ShortcutTransaction.tryParse(
+            _link(),
+            now: at,
+            fallbackCurrency: tx.currency,
+          ) ??
+          tx;
     }
     final queue = ref.read(ingestQueueProvider);
     await queue.enqueue(toSave.toPending(DateTime.now()));

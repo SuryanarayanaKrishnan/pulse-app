@@ -1,0 +1,38 @@
+NSDL
+National Securities Depository Limited
+CONSOLIDATED ACCOUNT STATEMENT
+CAS ID : CD19094420
+Statement for the period from 01-Nov-2026 to 30-Nov-2026
+
+NIKHIL KRISHNAN
+FLAT NO 1015, LODHA PALAVA
+BENGALURU 560102
+PAN : XXXXX6794X   Mobile : +91 XXXXXX1668   Email : x****@example.com
+
+This statement is sent to you as you hold demat account(s) with NSDL / CDSL depository participants and / or mutual fund folios.
+In case of any discrepancy, please contact your Depository Participant within 30 days.
+
+NSDL Demat Account
+DP ID : IN309115   Client ID : 08261273
+
+Equities (E)
+ISIN | Company Name | Face Value | No. of Shares | Market Price | Value
+INE041A01750 | VINDHYA POWER LTD | 2.00 | 555 | 84.05 | 46,647.75
+INE905C01273 | MALABAR LOGISTICS LTD | 1.00 | 295 | 2,787.00 | 8,22,165.00
+INE117E01A71 | NORTHSTAR PHARMA LIMITED | 10.00 | 114 | 541.00 | 61,674.00
+INE232E01542 | TRIVENI CABLES LIMITED | 2.00 | 288 | 3,744.25 | 10,78,344.00
+
+Corporate Bonds (CB)
+No holdings
+
+Government Securities (GS)
+No holdings
+
+Mutual Fund Units held in demat (MF)
+ISIN | Scheme Name | Units | NAV | Value
+INF624C016E1 | PRUDENT BANKING & PSU DEBT FUND - REGULAR GROWTH | 629.459 | 58.23 | 36,653.40
+INF602A010B8 | SURAKSHA SHORT DURATION DEBT FUND - DIRECT | 6223.919 | 281.96 | 17,54,896.20
+INF277N01GL2 | BHARATI BOND ETF - APRIL 2031 | 6790.626 | 36.90 | 2,50,574.10
+
+Debt instruments: Nil.
+Page 2 of 2

@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdfrx/pdfrx.dart' show pdfrxInitialize;
+import 'package:pulse/core/entitlement/mail_access.dart';
 import 'package:pulse/data/local/database.dart';
 import 'package:pulse/data/local/emailed_statements.dart';
 import 'package:pulse/data/local/ingest_pipeline.dart';
@@ -79,8 +80,13 @@ void main() {
     files = _Files({'s1': csv});
   });
 
-  Future<int> run(List<Statement> remote) =>
-      pullEmailedStatements(db: db, service: svc, files: files, remote: remote);
+  Future<int> run(List<Statement> remote) => pullEmailedStatements(
+    db: db,
+    service: svc,
+    files: files,
+    remote: remote,
+    plan: MailAccess.plus,
+  );
 
   Future<int> txCount() async => (await (db.select(
     db.transactions,

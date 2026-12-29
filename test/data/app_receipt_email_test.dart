@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/core/entitlement/mail_access.dart';
 import 'package:pulse/core/analytics/analytics.dart';
 import 'package:pulse/core/engine/receipts/receipt_models.dart';
 import 'package:pulse/core/engine/receipts/receipt_parsers.dart';
@@ -47,7 +48,12 @@ class _FakeReader implements GmailReader {
   Future<Map<String, Object?>> message(String id) async => messages[id]!;
 }
 
-Map<String, Object?> _gmail(String id, String from, String subject, String body) {
+Map<String, Object?> _gmail(
+  String id,
+  String from,
+  String subject,
+  String body,
+) {
   String b64(String s) => base64Url.encode(utf8.encode(s));
   return {
     'id': id,
@@ -142,6 +148,7 @@ void main() {
       ),
     });
     final src = GmailBackedReceiptSource(
+      plan: () => MailAccess.plus,
       connections: () async => const [
         EmailConnection(id: 'c1', email: 'a@example.com', status: 'active'),
         EmailConnection(
@@ -163,8 +170,7 @@ void main() {
     expect(reader.lastQuery, contains('from:anthropic.com'));
   });
 
-  test('same receipt in two inboxes counts once, charge enriched once',
-      () async {
+  test('same receipt in two inboxes counts once, charge enriched once', () async {
     final db = PulseDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     await db.customStatement(

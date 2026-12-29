@@ -19,7 +19,11 @@ class AmountText extends StatelessWidget {
     this.compact = false,
     this.animate = true,
     this.weight = FontWeight.w600,
+    this.currency = 'AED',
   });
+
+  /// The currency [value] is in (the home currency, #579); AED by default.
+  final String currency;
 
   final double value;
   final double size;
@@ -37,9 +41,17 @@ class AmountText extends StatelessWidget {
       size: size,
       weight: weight,
     );
-    String fmt(double v) => compact
-        ? Money.aedCompact(v)
-        : Money.aed(v, decimals: decimals, sign: signed);
+    String fmt(double v) => currency == 'AED'
+        ? (compact
+              ? Money.aedCompact(v)
+              : Money.aed(v, decimals: decimals, sign: signed))
+        : Money.fmt(
+            v,
+            currency,
+            compact: compact,
+            decimals: decimals,
+            sign: signed,
+          );
     // Shrinks to fit when the space is tight (an enormous amount must never run
     // off the screen); unchanged when there is room.
     Widget fit(Widget t) => FittedBox(
@@ -74,9 +86,13 @@ class HeroNumber extends StatelessWidget {
     this.color,
     this.footer,
     this.onTap,
+    this.currency = 'AED',
   });
   final String label;
   final double value;
+
+  /// The currency [value] is in (the home currency, #579); AED by default.
+  final String currency;
   final String? caption;
   final Color? captionColor;
   final Color? color;
@@ -118,11 +134,13 @@ class HeroNumber extends StatelessWidget {
                             ? context.pc.negative
                             : context.pc.textPrimary),
                     currencyColor: context.pc.accent,
+                    currencyCode: currency,
                   )
                 : AmountText(
                     value,
                     size: 40,
                     weight: FontWeight.w700,
+                    currency: currency,
                     color:
                         color ??
                         (value < 0 ? context.pc.negative : context.tabInk()),

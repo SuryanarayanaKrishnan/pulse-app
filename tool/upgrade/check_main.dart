@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:pulse/capture/kv_store.dart';
+import 'package:pulse/core/engine/wealth_readers.dart';
 import 'package:pulse/core/env/env.dart';
 import 'package:pulse/core/privacy/secure_session_storage.dart';
 import 'package:pulse/core/privacy/secure_storage.dart';
@@ -120,6 +121,7 @@ Future<void> main() async {
     await app.main();
     await Future<void>.delayed(const Duration(seconds: 20));
 
+    _check('wealth mail readers are off in this build', !kWealthReadersOn);
     final keys = SecureStorageKeyStore();
     final db = await openEncryptedDatabase(background: false);
     await _records(db);

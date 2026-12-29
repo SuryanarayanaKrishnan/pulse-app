@@ -13,6 +13,7 @@ import '../../data/providers.dart';
 import '../../data/repository.dart' show cashAccountKey;
 import '../../data/splits_util.dart';
 import 'voice_actions.dart';
+import 'voice_logger.dart' show BookRate;
 
 /// [VoiceContext] with the records behind it.
 class VoiceWorld {
@@ -20,11 +21,11 @@ class VoiceWorld {
     this.context = const VoiceContext(),
     this.cards = const [],
     this.accounts = const [],
-    this.homePerAed = 1,
+    this.bookRate,
   });
 
-  /// The home currency for one dirham; null with no rate.
-  final double? homePerAed;
+  /// Today's cached rate between two currencies; the bundled rates when null.
+  final BookRate? bookRate;
   final VoiceContext context;
   final List<CreditCard> cards;
   final List<BankAccount> accounts;
@@ -73,7 +74,7 @@ Future<VoiceWorld> loadVoiceWorld(ProviderContainer container) async {
   return VoiceWorld(
     cards: cards,
     accounts: accounts,
-    homePerAed: 1,
+    bookRate: money.book.fxTo,
     context: VoiceContext(
       people: [for (final p in splitPeople(groups)) p.name],
       merchants: frequentMerchants([for (final t in txs) t.merchant]),

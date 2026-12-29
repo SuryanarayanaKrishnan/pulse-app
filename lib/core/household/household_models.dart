@@ -146,12 +146,20 @@ class HLine {
     this.currency = 'AED',
     required this.owner,
     this.isPrivate = false,
+    this.ownMinor,
+    this.ownCurrency,
   });
   final String id, name, currency, owner;
   final bool isLiability, isPrivate;
 
   /// Always positive.
   final int valueMinor;
+
+  /// What the line holds in its own currency when that is not the one
+  /// [valueMinor] is in: a bank account kept in rupees (#632), an INR
+  /// deposit. Both null otherwise. Always positive, like [valueMinor].
+  final int? ownMinor;
+  final String? ownCurrency;
 }
 
 class HGoal {

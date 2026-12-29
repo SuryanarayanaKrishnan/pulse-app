@@ -190,8 +190,12 @@ class VoiceAskCardView extends StatelessWidget {
     required this.draft,
     required this.cards,
     required this.onPick,
+    this.aedAmount,
   });
   final VoiceDraft draft;
+
+  /// [VoiceDraft.amount] in AED, for the cashback lines; null with no rate.
+  final double? aedAmount;
   final List<CreditCard> cards;
 
   /// Chosen account id; null is cash.
@@ -215,7 +219,8 @@ class VoiceAskCardView extends StatelessWidget {
         ),
         const SizedBox(height: Space.sm),
         Text(
-          '${Money.fmt(amt, draft.homeCurrency)} · ${draft.merchant ?? cat.label}',
+          // As said: "₹500.00", "AED 50.00" (#633).
+          '${Money.fmt(amt, draft.currency)} · ${draft.merchant ?? cat.label}',
           textAlign: TextAlign.center,
           style: context.tt.titleMedium,
         ),
@@ -234,7 +239,11 @@ class VoiceAskCardView extends StatelessWidget {
             key: Key('voice_card_${card.id}'),
             gradient: card.gradient,
             title: cardLabel(card),
-            subtitle: cashbackLine(card, cat, amt) ?? 'No cashback on this',
+            subtitle:
+                (aedAmount == null
+                    ? null
+                    : cashbackLine(card, cat, aedAmount!)) ??
+                'No cashback on this',
             best: i == 0,
             onTap: () => onPick(card.id),
           ),

@@ -114,7 +114,16 @@ HLine? lineFromRow(String id, Map<String, Object?> r) {
     valueMinor: value,
     currency: _str(r['currency']) ?? 'AED',
     owner: owner,
+    // Its own currency (#632), from phones that send it; both or neither.
+    ownMinor: _ownCcy(r) == null ? null : _int(r['own_minor']),
+    ownCurrency: _int(r['own_minor']) == null ? null : _ownCcy(r),
   );
+}
+
+/// A line's own currency code: three capital letters, else null.
+String? _ownCcy(Map<String, Object?> r) {
+  final c = _str(r['own_currency']);
+  return c != null && RegExp(r'^[A-Z]{3}$').hasMatch(c) ? c : null;
 }
 
 HGoal? goalFromRow(String id, Map<String, Object?> r) {

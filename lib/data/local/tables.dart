@@ -477,6 +477,10 @@ class NetWorthSnapshots extends Table {
   IntColumn get netWorthMinor => integer()();
   TextColumn get breakdown => text().withDefault(const Constant('{}'))();
 
+  /// The home currency the amounts were saved in (v19, #582). Rows from
+  /// before the home currency existed are AED.
+  TextColumn get currency => text().withDefault(const Constant('AED'))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -979,6 +983,10 @@ class SplitGroups extends Table {
   DateTimeColumn get syncedAt => dateTime().nullable()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
 
+  /// The currency every amount in the group is kept in: balances, settle-up
+  /// and totals (v20, #632). AED or INR; groups from before v20 are AED.
+  TextColumn get currency => text().withDefault(const Constant('AED'))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -1046,6 +1054,13 @@ class SplitExpenses extends Table {
   /// The transaction this split was started from (you paid), if any.
   TextColumn get transactionId => text().nullable()();
 
+  /// What was paid when it was paid in another currency than the group's
+  /// (v20, #632): [amountMinor] is that converted to the group's currency at
+  /// the payment's own rate, and this is the original, shown next to it.
+  /// Null for an expense in the group's currency.
+  IntColumn get originalAmountMinor => integer().nullable()();
+  TextColumn get originalCurrency => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -1063,6 +1078,86 @@ class SplitSettlements extends Table {
   TextColumn get status => text().withDefault(const Constant('confirmed'))();
   TextColumn get method => text().withDefault(const Constant('aani'))();
   DateTimeColumn get syncedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+// ---- Insurance (schema v18) ---------------------------------------------------
+
+/// One insurance policy the user holds: health, life, motor, home, travel.
+/// Money is minor units in [currency]. The policy number is kept on the
+/// device for the user's own reference and shown masked; it never leaves the
+/// phone in analytics.
+@DataClassName('InsurancePolicyRow')
+class InsurancePolicies extends Table {
+  TextColumn get id => text()();
+
+  /// health | life_term | life_savings | motor | home | travel | other
+  TextColumn get kind => text()();
+  TextColumn get insurer => text()();
+  TextColumn get planName => text().withDefault(const Constant(''))();
+  TextColumn get policyNumber => text().withDefault(const Constant(''))();
+  TextColumn get holder => text().withDefault(const Constant(''))();
+
+  /// JSON list of the people covered, by name.
+  TextColumn get members => text().withDefault(const Constant('[]'))();
+  TextColumn get currency => text().withDefault(const Constant('AED'))();
+  IntColumn get sumInsuredMinor => integer().nullable()();
+  IntColumn get premiumMinor => integer().nullable()();
+
+  /// monthly | quarterly | half_yearly | yearly | single | none
+  TextColumn get premiumFrequency =>
+      text().withDefault(const Constant('yearly'))();
+  TextColumn get startOn => text().nullable()();
+  TextColumn get renewsOn => text().nullable()();
+  TextColumn get maturesOn => text().nullable()();
+
+  /// Surrender or cash value of a savings plan; counts in net worth. Term,
+  /// health, motor and the rest never carry one.
+  IntColumn get cashValueMinor => integer().nullable()();
+  BoolColumn get employerProvided =>
+      boolean().withDefault(const Constant(false))();
+  TextColumn get nominee => text().withDefault(const Constant(''))();
+
+  /// Type-specific details as JSON (health cover limits, motor insured value,
+  /// linked asset ids...). Versioned with a `v` key.
+  TextColumn get details => text().withDefault(const Constant('{}'))();
+
+  /// JSON list of attachment paths (app-private, device local).
+  TextColumn get filePaths => text().withDefault(const Constant('[]'))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  IntColumn get notificationId => integer().nullable()();
+  TextColumn get owner => text().withDefault(const Constant('me'))();
+  BoolColumn get isPrivate => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// A claim made on a policy (mostly health), followed until it is paid back.
+@DataClassName('InsuranceClaimRow')
+class InsuranceClaims extends Table {
+  TextColumn get id => text()();
+  TextColumn get policyId => text().references(InsurancePolicies, #id)();
+  TextColumn get member => text().withDefault(const Constant(''))();
+  TextColumn get claimedOn => text()();
+  TextColumn get currency => text().withDefault(const Constant('AED'))();
+  IntColumn get amountClaimedMinor => integer()();
+  IntColumn get amountApprovedMinor => integer().nullable()();
+  IntColumn get amountPaidMinor => integer().nullable()();
+
+  /// submitted | info_requested | approved | paid | rejected
+  TextColumn get status => text().withDefault(const Constant('submitted'))();
+
+  /// The ledger payment the reimbursement arrived as, once the user links it.
+  TextColumn get paidTxId => text().nullable()();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

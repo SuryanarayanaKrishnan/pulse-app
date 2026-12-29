@@ -14,8 +14,12 @@ class ForestCard extends StatelessWidget {
     required this.child,
     this.radius = 24,
     this.padding = const EdgeInsets.symmetric(vertical: Space.gutter),
-    this.margin = const EdgeInsets.symmetric(horizontal: 16),
+    this.margin = const EdgeInsets.symmetric(horizontal: sideMargin),
   });
+
+  /// The card's default distance from each side of the screen. A card that
+  /// sits right above or below it uses the same, so the edges line up.
+  static const double sideMargin = 16;
 
   final Widget child;
   final double radius;
@@ -132,18 +136,27 @@ class SplitAmount extends StatelessWidget {
     required this.color,
     this.currencyColor,
     this.size = 56,
+    this.currencyCode = 'AED',
   });
   final double value;
   final Color color;
   final Color? currencyColor;
   final double size;
 
+  /// The currency [value] is in (the home currency, #579). AED reads exactly
+  /// as it always did; INR shows a small ₹ before the figure.
+  final String currencyCode;
+
   @override
   Widget build(BuildContext context) {
-    final text = Money.aed(value, decimals: false);
-    final cut = text.indexOf(' ');
+    final text = Money.fmt(value, currencyCode, decimals: false);
+    final symbol = Money.symbolFor(currencyCode);
+    final glued = currencyCode.toUpperCase() == 'INR';
+    final cut = glued
+        ? text.indexOf(symbol) + symbol.length
+        : text.indexOf(' ');
     final currency = cut < 0 ? '' : text.substring(0, cut);
-    final figure = cut < 0 ? text : text.substring(cut + 1);
+    final figure = cut < 0 ? text : text.substring(glued ? cut : cut + 1);
     final big = PulseTheme.amount(color, size: size, weight: FontWeight.w600)
         .copyWith(
           letterSpacing: size >= 48 ? -1.5 : -1,
@@ -157,7 +170,8 @@ class SplitAmount extends StatelessWidget {
     return Text.rich(
       TextSpan(
         children: [
-          if (currency.isNotEmpty) TextSpan(text: '$currency ', style: small),
+          if (currency.isNotEmpty)
+            TextSpan(text: glued ? currency : '$currency ', style: small),
           TextSpan(text: figure, style: big),
         ],
       ),

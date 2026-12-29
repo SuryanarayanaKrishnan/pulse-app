@@ -79,6 +79,9 @@ class AnswerView extends StatelessWidget {
   }
 
   Widget _body(BuildContext context) {
+    // One payment and nothing before it: the hero already says it all; an
+    // empty list would only read "Nothing here." under it.
+    if (card.facts.isEmpty && card.rows.isEmpty) return const SizedBox.shrink();
     if (card.facts.isEmpty) return AnswerListCard(card: card);
     // Afford: the card to pay with sits under the numbers.
     final pick = card.rows

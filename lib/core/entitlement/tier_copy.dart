@@ -21,6 +21,7 @@ final String kPaidTierShortName = kPaidTierName.substring(
 const kAlwaysFree = [
   'Budget and your number for today',
   'Payments from bank texts, Wallet taps and statements',
+  'Bank and card alerts from Gmail, from the last 30 days on',
   'Cards, due dates and which card to use',
   'Everyday card combos and welcome bonuses',
   'Splits with friends',
@@ -33,6 +34,7 @@ const kAlwaysFree = [
 const kAlwaysFreeShort = [
   'Your budget',
   'Texts, taps and statements',
+  'Bank and card alerts',
   'Cards and due dates',
   'Everyday card advice',
   'Splits with friends',

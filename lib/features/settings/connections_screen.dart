@@ -6,6 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../capture/providers.dart';
+import '../../core/entitlement/entitlement.dart';
+import '../../core/entitlement/mail_access.dart';
+import '../../core/entitlement/plus_gate.dart';
 import '../../core/network/cloud_access.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
@@ -30,6 +33,11 @@ class ConnectionsScreen extends ConsumerWidget {
     final ready = ref.watch(cloudAccessProvider).isReady;
     final gmail = ref.watch(emailConnectionsProvider).value ?? const [];
     final signIn = ref.watch(signedInEmailProvider);
+    // What the plan reads from Gmail (#576). Free: bank and card alerts
+    // from the first mailbox; each Plus part shows one quiet row here.
+    final plan = MailAccess.of(ref.watch(entitlementProvider));
+    final working = gmail.any((g) => g.active);
+    final firstWorking = gmail.where((g) => g.active).firstOrNull;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Connections'),
@@ -74,17 +82,52 @@ class ConnectionsScreen extends ConsumerWidget {
                 )
               else ...[
                 for (var i = 0; i < gmail.length; i++)
-                  _MailboxRow(gmail[i], first: i == 0),
-                ListRow(
-                  key: const Key('connection_gmail_other'),
-                  leading: const IconWell(Icons.alternate_email_rounded),
-                  title: 'Use a different email',
-                  subtitle:
-                      'Pick another Gmail, the one your bank emails. '
-                      'Your sign-in stays the same.',
-                  chevron: true,
-                  onTap: () => connectGmail(context, ref),
-                ),
+                  _MailboxRow(
+                    gmail[i],
+                    first: i == 0,
+                    plan: plan,
+                    // Free reads one mailbox: the first that works.
+                    paused:
+                        !plan.secondMailbox &&
+                        gmail[i].active &&
+                        gmail[i] != firstWorking,
+                  ),
+                if (!plan.fullHistory && working)
+                  ListRow(
+                    key: const Key('connection_gmail_plus_history'),
+                    leading: const IconWell(Icons.history_rounded),
+                    title: 'Full history and statements',
+                    subtitle:
+                        'Emails older than 30 days, and statement PDFs '
+                        'opened with your saved passwords.',
+                    subtitleMaxLines: null,
+                    stackTrailingOnLargeText: true,
+                    trailing: const PlusBadge(),
+                    onTap: () =>
+                        showPaywall(context, PlusFeature.mailFullHistory),
+                  ),
+                if (!plan.secondMailbox && working)
+                  ListRow(
+                    key: const Key('connection_gmail_other'),
+                    leading: const IconWell(Icons.alternate_email_rounded),
+                    title: 'Add a second Gmail',
+                    subtitle: 'Read the other Gmail your bank emails too.',
+                    stackTrailingOnLargeText: true,
+                    trailing: const PlusBadge(),
+                    onTap: () =>
+                        showPaywall(context, PlusFeature.secondMailbox),
+                  )
+                else
+                  ListRow(
+                    key: const Key('connection_gmail_other'),
+                    leading: const IconWell(Icons.alternate_email_rounded),
+                    title: 'Use a different email',
+                    subtitle:
+                        'Pick another Gmail, the one your bank emails. '
+                        'Your sign-in stays the same.',
+                    chevron: true,
+                    onTap: () => connectGmail(context, ref),
+                  ),
               ],
               if (_android)
                 ListRow(
@@ -117,24 +160,38 @@ class ConnectionsScreen extends ConsumerWidget {
                   chevron: true,
                   onTap: () => context.push(Routes.applePaySetup),
                 ),
-              ListRow(
-                key: const Key('settings_email_receipts'),
-                leading: const IconWell(Icons.receipt_long_outlined),
-                title: 'Email receipts',
-                subtitle: gmail.any((g) => g.active)
-                    ? 'On with Gmail. Receipts matched to charges, '
-                          'never counted twice.'
-                    : 'Off until Gmail is connected above. Then receipts '
-                          'are matched to charges, never counted twice.',
-                // The subtitle is the explanation: show it whole.
-                subtitleMaxLines: null,
-                trailing: Switch(
-                  key: const Key('settings_email_receipts_switch'),
-                  value: gmail.any((g) => g.active),
-                  // Follows the Gmail connection above; disconnect Gmail to stop.
-                  onChanged: null,
+              if (!plan.anySender && working)
+                ListRow(
+                  key: const Key('settings_email_receipts'),
+                  leading: const IconWell(Icons.receipt_long_outlined),
+                  title: 'Email receipts',
+                  subtitle:
+                      'Receipts from any shop, renewals and policies. '
+                      'Bank and card alerts are read now.',
+                  subtitleMaxLines: null,
+                  stackTrailingOnLargeText: true,
+                  trailing: const PlusBadge(),
+                  onTap: () => showPaywall(context, PlusFeature.mailAnySender),
+                )
+              else
+                ListRow(
+                  key: const Key('settings_email_receipts'),
+                  leading: const IconWell(Icons.receipt_long_outlined),
+                  title: 'Email receipts',
+                  subtitle: working
+                      ? 'On with Gmail. Receipts matched to charges, '
+                            'never counted twice.'
+                      : 'Off until Gmail is connected above. Then receipts '
+                            'are matched to charges, never counted twice.',
+                  // The subtitle is the explanation: show it whole.
+                  subtitleMaxLines: null,
+                  trailing: Switch(
+                    key: const Key('settings_email_receipts_switch'),
+                    value: working,
+                    // Follows the Gmail connection above; disconnect Gmail to stop.
+                    onChanged: null,
+                  ),
                 ),
-              ),
             ],
           ),
           if (ready && gmail.isNotEmpty)
@@ -148,9 +205,14 @@ class ConnectionsScreen extends ConsumerWidget {
               child: Text(
                 [
                   if (signIn != null) 'You sign in to Pulse as $signIn.',
-                  'Pulse reads statements and alerts from every Gmail above. '
-                      'Switch one off and nothing it already brought in is '
-                      'deleted; a payment emailed to two of them counts once.',
+                  if (plan.secondMailbox)
+                    'Pulse reads statements and alerts from every Gmail above. '
+                        'Switch one off and nothing it already brought in is '
+                        'deleted; a payment emailed to two of them counts once.'
+                  else
+                    'Pulse reads bank and card alerts from your first Gmail, '
+                        'from the last 30 days on. Switch it off and nothing '
+                        'it already brought in is deleted.',
                 ].join(' '),
                 key: const Key('connection_gmail_note'),
                 style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
@@ -170,9 +232,19 @@ class ConnectionsScreen extends ConsumerWidget {
 String mailboxTitle(String email) => email.replaceFirst('@', '@\u200B');
 
 class _MailboxRow extends ConsumerWidget {
-  const _MailboxRow(this.conn, {required this.first});
+  const _MailboxRow(
+    this.conn, {
+    required this.first,
+    required this.plan,
+    this.paused = false,
+  });
   final EmailConnection conn;
   final bool first;
+  final MailAccess plan;
+
+  /// Connected, but not read on the free plan: a second Gmail kept after
+  /// Plus ended. What it brought in stays.
+  final bool paused;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -186,7 +258,11 @@ class _MailboxRow extends ConsumerWidget {
       title: conn.email.isEmpty ? 'Gmail' : mailboxTitle(conn.email),
       subtitle: needsAgain
           ? 'Gmail. Sign in again to keep reading.'
-          : 'Gmail. Reading statement and alert emails.',
+          : paused
+          ? 'Gmail. Paused, a second Gmail is read with Plus.'
+          : plan.statements
+          ? 'Gmail. Reading statement and alert emails.'
+          : 'Gmail. Reading bank and card alerts.',
       subtitleColor: needsAgain ? c.warning : null,
       trailing: Switch(
         key: first
@@ -201,7 +277,11 @@ class _MailboxRow extends ConsumerWidget {
           }
         },
       ),
-      onTap: needsAgain ? () => connectGmail(context, ref) : null,
+      onTap: needsAgain
+          ? () => connectGmail(context, ref)
+          : paused
+          ? () => showPaywall(context, PlusFeature.secondMailbox)
+          : null,
     );
   }
 }

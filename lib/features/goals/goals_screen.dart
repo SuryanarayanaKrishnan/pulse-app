@@ -11,6 +11,7 @@ import '../../data/providers.dart';
 import 'goal_sheet.dart';
 import 'goal_widgets.dart';
 import 'round_ups.dart';
+import '../../data/home_currency_providers.dart';
 
 Future<void> newGoal(BuildContext context, {GoalKind kind = GoalKind.save}) =>
     showPulseSheet<void>(
@@ -25,6 +26,7 @@ class GoalsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final goals = ref.watch(goalsProvider);
     final c = context.pc;
     return Scaffold(
@@ -90,7 +92,7 @@ class GoalsScreen extends ConsumerWidget {
                       horizontal: Space.gutter,
                     ),
                     child: Text(
-                      '${aedMinor(reserved)} set aside for goals this month',
+                      '${homeMinor(reserved, ccy)} set aside for goals this month',
                       key: const Key('goals_set_aside'),
                       style: context.tt.bodyMedium!.copyWith(
                         color: c.textSecondary,

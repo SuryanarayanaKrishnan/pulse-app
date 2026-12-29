@@ -233,7 +233,7 @@ final nudgeSignalsProvider = Provider<NudgeSignals>((ref) {
     if (age.inDays <= 30 &&
         cardIds.contains(t.cardId) &&
         !t.isIncome &&
-        t.currency == 'AED' &&
+        t.inHome &&
         !t.excluded &&
         !t.isOwnTransfer) {
       cardPays++;

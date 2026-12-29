@@ -36,6 +36,11 @@ class _PlusPaywallScreenState extends ConsumerState<PlusPaywallScreen> {
       'Ask Pulse',
       'Ask anything about your money, or have it do the steps for you. It always asks before changing anything.',
     ),
+    (
+      Icons.mail_outline_rounded,
+      'All of your email',
+      'Your full history, receipts from any shop, statements opened with your saved passwords, a second Gmail, and renewal and policy reminders.',
+    ),
   ];
 
   @override
@@ -62,7 +67,7 @@ class _PlusPaywallScreenState extends ConsumerState<PlusPaywallScreen> {
           ),
           children: [
             Text(
-              'PULSE PLUS',
+              kPaidTierName.toUpperCase(),
               style: context.tt.labelMedium!.copyWith(
                 color: c.accent,
                 fontWeight: FontWeight.w600,

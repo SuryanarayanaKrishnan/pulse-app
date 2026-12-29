@@ -14,6 +14,7 @@ enum FeatureAction {
   homeWidget,
   exportExcel,
   exportCsv,
+  insuranceClaims,
 }
 
 /// The catalog's own release numbers, for [PulseFeature.addedIn] and the
@@ -27,7 +28,7 @@ const testerBuildRelease = 1;
 /// adds a feature raises this by one; that feature, and any other added
 /// before the next build ships, gets this number as its `addedIn`. Search
 /// then marks it New for people who update, never on a fresh install.
-const currentFeatureRelease = testerBuildRelease;
+const currentFeatureRelease = 2;
 
 /// The five tabs. Always on screen, so not catalog entries of their own; a
 /// catalog route on one is switched to, not pushed.
@@ -348,6 +349,87 @@ const pulseFeatures = <PulseFeature>[
     group: 'Cards',
     addedIn: testerBuildRelease,
     keywords: ['rank', 'ranking', 'versus', 'which is better'],
+  ),
+  // Wealth: the kinds added for the UAE and India release (#556). Each opens
+  // its own list, which has its own Add.
+  PulseFeature(
+    id: 'cars',
+    title: 'Cars and vehicles',
+    subtitle: 'What it is worth today as it ages, with its loan and insurance',
+    icon: Icons.directions_car_outlined,
+    route: '${Routes.wealthSection}/vehicle',
+    group: 'Wealth',
+    addedIn: currentFeatureRelease,
+    keywords: ['car', 'vehicle', 'depreciation', 'motor', 'auto', 'bike'],
+  ),
+  PulseFeature(
+    id: 'deposits',
+    title: 'Fixed deposits',
+    subtitle: 'Interest so far, and a reminder before it matures',
+    icon: Icons.savings_outlined,
+    route: '${Routes.wealthSection}/fixedDeposit',
+    group: 'Wealth',
+    addedIn: currentFeatureRelease,
+    keywords: ['fd', 'fixed deposit', 'term deposit', 'interest', 'maturity'],
+  ),
+  PulseFeature(
+    id: 'bonds',
+    title: 'Bonds and sukuk',
+    subtitle: 'Corporate, government and gold bonds, with coupons and maturity',
+    icon: Icons.receipt_long_outlined,
+    route: '${Routes.wealthSection}/bonds',
+    group: 'Wealth',
+    addedIn: currentFeatureRelease,
+    keywords: [
+      'bond',
+      'sukuk',
+      'ncd',
+      'debenture',
+      'coupon',
+      'gold bond',
+      'sgb',
+    ],
+  ),
+  PulseFeature(
+    id: 'retirement',
+    title: 'Retirement accounts',
+    subtitle: 'PPF, EPF, NPS and Sukanya Samriddhi, growing to maturity',
+    icon: Icons.elderly_outlined,
+    route: '${Routes.wealthSection}/retirement',
+    group: 'Wealth',
+    addedIn: currentFeatureRelease,
+    keywords: ['ppf', 'epf', 'nps', 'pension', 'provident fund', 'ssy'],
+  ),
+  PulseFeature(
+    id: 'gratuity',
+    title: 'End of service gratuity',
+    subtitle: 'An estimate from your basic pay and years at work',
+    icon: Icons.work_outline_rounded,
+    route: '${Routes.wealthSection}/retirement',
+    group: 'Wealth',
+    addedIn: currentFeatureRelease,
+    keywords: ['gratuity', 'end of service', 'eosb', 'severance', 'leaving'],
+  ),
+  PulseFeature(
+    id: 'insurance',
+    title: 'Insurance',
+    subtitle: 'Health, life, car and home policies, with renewal reminders',
+    icon: Icons.health_and_safety_outlined,
+    route: Routes.insurance,
+    group: 'Wealth',
+    addedIn: currentFeatureRelease,
+    keywords: ['policy', 'policies', 'health', 'life', 'premium', 'cover'],
+  ),
+  PulseFeature(
+    id: 'claims',
+    title: 'Insurance claims',
+    subtitle: 'What you claimed, what was approved and what is paid back',
+    icon: Icons.request_quote_outlined,
+    route: Routes.insurance,
+    group: 'Wealth',
+    addedIn: currentFeatureRelease,
+    action: FeatureAction.insuranceClaims,
+    keywords: ['claim', 'claims', 'reimbursement', 'paid back', 'hospital'],
   ),
   PulseFeature(
     id: 'vault',

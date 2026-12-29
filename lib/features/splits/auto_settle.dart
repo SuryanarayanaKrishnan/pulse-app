@@ -73,17 +73,30 @@ class AutoSettleService {
   ];
 
   /// Handle one payment. Safe to call for every capture; most do nothing.
-  Future<void> handle(Counterparty c, int amountMinor, {String? txId}) async {
+  ///
+  /// [amountMinor] is in [currency], what the transfer moved. Only groups
+  /// kept in that currency can be settled by it (#632): a rupee transfer
+  /// never settles a dirham balance, or the other way round.
+  Future<void> handle(
+    Counterparty c,
+    int amountMinor, {
+    String? txId,
+    String currency = 'AED',
+  }) async {
     final List<SplitGroup> groups;
     try {
       groups = await repo.splitGroups();
     } catch (_) {
       return;
     }
+    final ccy = currency.toUpperCase();
     final decision = decideSettlement(
       counterparty: c,
       amountMinor: amountMinor,
-      contacts: contactsOf(groups),
+      contacts: contactsOf([
+        for (final g in groups)
+          if (g.currency == ccy) g,
+      ]),
       remembered: await _answers(),
     );
     switch (decision) {
@@ -230,10 +243,12 @@ class AutoSettleHost extends ConsumerWidget {
       final svc = ref.read(autoSettleServiceProvider);
       try {
         final tx = (await repo.transactions()).firstWhere((t) => t.id == id);
+        // What the transfer moved, in its own currency (#632).
         await svc.handle(
           counterpartyOf(tx),
-          (tx.amount * 100).round(),
+          (tx.chargedAmount * 100).round(),
           txId: tx.id,
+          currency: tx.chargedCurrency,
         );
       } catch (_) {}
     });
