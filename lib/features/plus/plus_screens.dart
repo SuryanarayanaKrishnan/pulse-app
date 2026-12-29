@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/entitlement/entitlement.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/utils/text_scale.dart';
 import '../../core/widgets/widgets.dart';
 import '../coach/coach.dart';
 
@@ -192,6 +193,19 @@ class _OfferTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
+    final monthly = plusOffers.where((o) => o.period == 'month').firstOrNull;
+    final saving = offer.period == 'year' && monthly != null
+        ? yearlySavingAed(offer, monthly)
+        : null;
+    final note = saving == null
+        ? offer.note
+        : 'Saves AED $saving a ${offer.period}';
+    // Beside the name at normal sizes, under it when the text is large.
+    final stacked = context.largeText;
+    final price = Text(
+      'AED ${offer.priceAed} / ${offer.period}',
+      style: context.tt.bodyMedium,
+    );
     return Semantics(
       button: true,
       selected: selected,
@@ -224,18 +238,16 @@ class _OfferTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(offer.title, style: context.tt.titleMedium),
-                    if (offer.note != null)
+                    if (note != null)
                       Text(
-                        offer.note!,
+                        note,
                         style: context.tt.bodySmall!.copyWith(color: c.accent),
                       ),
+                    if (stacked) price,
                   ],
                 ),
               ),
-              Text(
-                'AED ${offer.priceAed} / ${offer.period}',
-                style: context.tt.bodyMedium,
-              ),
+              if (!stacked) price,
             ],
           ),
         ),

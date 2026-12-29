@@ -33,8 +33,16 @@ class PlusOffer {
 /// Placeholder pricing for the friends-and-family beta. Nobody is charged.
 const plusOffers = [
   PlusOffer('plus-monthly', 'Monthly', 19, 'month'),
-  PlusOffer('plus-yearly', 'Yearly', 149, 'year', note: 'Two months free'),
+  PlusOffer('plus-yearly', 'Yearly', 149, 'year'),
 ];
+
+/// What a year of [yearly] saves over twelve months of [monthly], in whole
+/// dirhams. Always worked out from the prices, never typed in: "Two months
+/// free" was wrong (#730). Null when there is no saving.
+int? yearlySavingAed(PlusOffer yearly, PlusOffer monthly) {
+  final saving = 12 * monthly.priceAed - yearly.priceAed;
+  return saving > 0 ? saving : null;
+}
 
 class Entitlement {
   const Entitlement(this.plan, {this.offerId, this.since, this.mock = true});
