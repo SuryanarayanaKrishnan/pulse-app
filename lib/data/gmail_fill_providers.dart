@@ -124,7 +124,11 @@ class GmailFillController extends Notifier<GmailFillProgress?> {
           final wealth = ref.read(mailWealthReaderProvider)
             ..changed = false
             ..scanPlan = plan;
-          receipts?.wealthMail = wealth.read;
+          // Off in a release built without the wealth readers: such mail
+          // still stays out of spending, but nothing is suggested.
+          receipts?.wealthMail = ref.read(wealthReadersOnProvider)
+              ? wealth.read
+              : null;
           await receipts?.scan();
           if (wealth.changed) refreshAfterMailScan(ref.invalidate);
         }
