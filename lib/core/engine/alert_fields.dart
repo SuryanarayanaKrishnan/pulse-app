@@ -139,11 +139,18 @@ final _wentOut = RegExp(
 /// where the message also names what it came from.
 final _surelyIn = RegExp(
   r'^\s*credit (?:alert|notification|advice)\b|^\s*credit\s*:\s*[a-z]{3} ?\d|\ba credit of [a-z]{3} ?[\d,.]+ (?:was|has|is)\b'
+  r'|\bpayment of (?:[a-z]{3}|rs\.?) ?[\d,.]+ (?:was |has been )?received (?:for|towards|on|against)\b[^.]{0,30}?\bcard\b'
   r'|(?:^|[:.] ?)credit of [a-z]{3} ?[\d,.]+ (?:on|to|in|into) (?:your )?(?:a/c|account)\b'
   r'|\bmoney in(?:to your\b|\s*:)|\bincoming transfer\b|\bcredited account\s*:'
   r'|\bis (?:now )?in your (?:[\w&]+ ){0,4}(?:account|a/c)\b|\byour\b[^.]{0,40}?\b(?:account|a/c)\b[^.]{0,24}? received [a-z]{3} ?\d'
   r'|\bwe(?:[\x27’]ve| have) credited\b|\bcredited back to your\b|\b(?:was|has been) returned to your (?:account|a/c)\b'
   r'|\bthank you for (?:your|the) payment of (?:[a-z]{3}|rs\.?) ?[\d,.]+ (?:to|towards|for)\b(?![^.]*\bfrom\b)[^.]{0,40}?\bcard\b',
+  caseSensitive: false,
+);
+
+/// HSBC writes the sign after the figure: "AED 581.50-. Your available balance".
+final _signAfter = RegExp(
+  r'^from hsbc\b(?:(?!balance)[\s\S])*?\b[a-z]{3} ?[\d,]+\.\d\d([+\-])(?=[\s.]|$)',
   caseSensitive: false,
 );
 
@@ -160,6 +167,8 @@ Direction? statedDirection(String text) {
     return f[1]!.toLowerCase() == 'credit' ? Direction.credit : Direction.debit;
   }
   if (_surelyIn.hasMatch(text)) return Direction.credit;
+  final s = _signAfter.firstMatch(text);
+  if (s != null) return s[1] == '+' ? Direction.credit : Direction.debit;
   // "Your transfer of AED 500 to RAVI has been credited": it left.
   if (_mySend.hasMatch(text)) return null;
   final i = _cameIn.hasMatch(text), o = _wentOut.hasMatch(text);

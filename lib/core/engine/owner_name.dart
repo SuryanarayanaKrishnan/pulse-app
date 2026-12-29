@@ -6,7 +6,7 @@
 library;
 
 final _greeting = RegExp(
-  r'\b(?:dear|hello|hi)\s+(?:(?:mr|mrs|ms|miss|dr)\b\.?\s*)?(?<n>[A-Za-z][A-Za-z .\x27\-]{4,60}?)\s*(?:[,:!]|\b(?:we|your|you|thank)\b|\b[A-Z]{3} ?\d)',
+  r'\b(?:dear|hello|hi|hey|assalamu alaikum)\s+(?:(?:mr|mrs|ms|miss|dr)\b\.?\s*)?(?<n>[A-Za-z][A-Za-z .\x27\-]{4,60}?)\s*(?:[,:!]|\b(?:we|your|you|thank)\b|\b[A-Z]{3} ?\d)',
   caseSensitive: false,
 );
 const _nobody = {
@@ -24,7 +24,10 @@ List<String> _words(String s) => [
 /// anybody, is no name.
 String? greetedName(String text) {
   final flat = text.replaceAll(RegExp(r'\s+'), ' ');
-  final m = _yourself.firstMatch(flat) ?? _greeting.firstMatch(flat);
+  final m =
+      _yourself.firstMatch(flat) ??
+      _greeting.firstMatch(flat) ??
+      _nameFirst.firstMatch(flat);
   if (m == null) return null;
   final w = _words(m.namedGroup('n')!);
   if (w.length < 2 || w.length > 5 || w.any(_nobody.contains)) return null;
@@ -38,10 +41,15 @@ final _yourself = RegExp(
   caseSensitive: false,
 );
 
+/// "Joseph Demo, you've received INR 1,000.00 in your Account".
+final _nameFirst = RegExp(
+  r"^(?<n>[A-Z][a-z]+(?: [A-Z][a-z.]*){1,3}), (?:you.ve received|(?:INR|AED|Rs\.?) ?[\d,.]+ was sent from your)\b",
+);
+
 /// What stands before the name at the other end: "transfer to", "NEFT Cr-SBIN-",
 /// "INWARD UAEFTS".
 final _otherEnd = RegExp(
-  r'(?:\b(?:to|from|by|via|beneficiary|beneficiary name|payee|sender|remitter|recipient|info|trf|transfer|remittance|rem|uaefts|ipp|aani|swift|neft|rtgs|imps|upi|inward|outward|desc|description|details|narration|remarks)\b|/|-\d*)[^.!?]{0,45}$',
+  r'(?:\b(?:to|from|by|via|beneficiary|beneficiary name|payee|sender|remitter|recipient|ordering customer|info|trf|transfer|remittance|rem|uaefts|ipp|aani|swift|neft|rtgs|imps|upi|inward|outward|desc|description|details|narration|remarks)\b|/|-\d*)[^.!?]{0,45}$',
   caseSensitive: false,
 );
 final _justAName = RegExp(

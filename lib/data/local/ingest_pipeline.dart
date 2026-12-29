@@ -224,13 +224,13 @@ final _atAShop = RegExp(
 );
 
 final _refundWords = RegExp(
-  r'\b(refund(?:ed)?|reversal|reversed|returned to your card)\b',
+  r'\b(refund(?:ed)?|rfnd|reversal|reversed|returned to your card)\b',
   caseSensitive: false,
 );
 
 /// Firms that send money abroad greet the person by name too.
 final _moneyFirm = RegExp(
-  r'@(?:[\w\-]+\.)*(?:wise|remitly|westernunion|[a-z]*ansari[a-z]*|lulu[a-z]*|[a-z]*exchange)\.',
+  r'@(?:[\w\-]+\.)*(?:wise|remitly|westernunion|[a-z]*ansari[a-z]*|lulu[a-z]*|[a-z]*exchange)\.|^(?:[a-z]{2}-)?(?:al ?ansari|lulu|wise|remitly|western ?union)[\w ]*$',
   caseSensitive: false,
 );
 

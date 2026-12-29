@@ -1774,7 +1774,7 @@ bool _sameRows(List<BalancedRow> a, List<StatementLine> b) {
 /// no label gave them ("Account ending 2931", "Savings Account - XXXX9473").
 String? _headingDigits(String text) {
   final re = RegExp(
-    r'\b(?:account|a/c|acct|card)\b[^\n]{0,40}?(?:\bending(?: with| in)?\s*:?\s+|[xX*•]{2,}[xX*• \-]*)(\d{4})(?!\d)',
+    r'\b(?:account|a/c|acct|card)\b[^\n]{0,40}?(?:\bending(?: with| in)?\s*:?\s+|[xX*•#]{2,}[xX*•# \-]*)(\d{4})(?!\d)',
     caseSensitive: false,
   );
   // A masked number on a line of its own, or the first thing under its label.
@@ -1794,6 +1794,7 @@ String? _headingDigits(String text) {
     r'\b(?:account|a/c)(?: (?:no\.?|number))?\s*:?\s*(?:[A-Z]{2}\d{2} )?(\d(?:[ \-]?\d){7,21})(?![\d,./\-]|\s*(?:to|-)\s*\d)',
     caseSensitive: false,
   );
+  final dashed = RegExp(r'\b\d{4}(?:[- ][xX*#]{4}){2}[- ](\d{4})(?!\d)');
   final amex = RegExp(r'\b[xX*]{4}-[xX*]{6}-\d(\d{4})\b');
   final person = RegExp(
     r'\b(?:customer|cust\.?|cif|pan|mobile|phone|crn|user) ?(?:id|no\.?|number)?\s*:',
@@ -1801,13 +1802,14 @@ String? _headingDigits(String text) {
   );
   String? alone;
   for (final l in text.split('\n').take(25)) {
-    if (RegExp('^\\s*(?:$lineDate)\\s', caseSensitive: false).hasMatch(l)) {
+    if (_datedRow.hasMatch(l) && RegExp(r'\d\.\d{2}\b').hasMatch(l)) {
       break;
     }
     final m =
         re.firstMatch(l) ??
         masked.firstMatch(l) ??
         whole.firstMatch(l) ??
+        dashed.firstMatch(l) ??
         amex.firstMatch(l);
     if (m != null) return m[1];
     final p = person.hasMatch(l) ? null : plain.firstMatch(l)?[1];

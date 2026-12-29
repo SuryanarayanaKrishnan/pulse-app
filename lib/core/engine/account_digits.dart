@@ -211,7 +211,7 @@ final _amount = RegExp(
   caseSensitive: false,
 );
 final _done = RegExp(
-  r'\b(?:(?:has been|was|is|have been)\s+(?:successfully\s+)?(?:transferred|completed|processed|credited|successful|done|complete)|moved|transferred|transfer done|completed|successful(?:ly)?)\b',
+  r'\b(?:(?:has been|was|is|have been)\s+(?:successfully\s+)?(?:transferred|completed|processed|credited|successful|done|complete)|moved|transferred|transfer done|transfer receipt|completed|successful(?:ly)?)\b',
   caseSensitive: false,
 );
 final _notDone = RegExp(
@@ -325,19 +325,19 @@ OwnTransferNotice? _labelledEnds(String t) {
 }
 
 final _fromField = RegExp(
-  r'\b(?:debited )?from(?: account)?\s*:\s*(?:(?:your )?(?:a/c|account|acct)\b\.?(?: ?no\b\.?)?(?: ending)?\s*)?[\dXx*•\-]*?(\d{4})(?![\dXx*])',
+  r'\b(?:(?:debited )?from(?: account)?|debit(?:ed)? (?:a/c|account))\s*:\s*(?:(?:your |current |savings )?(?:a/c|account|acct)\b\.?(?: ?no\b\.?)?(?: ending)?\s*)?[\dXx*•·\- ]*?(\d{4})(?![\dXx*])',
   caseSensitive: false,
 );
 final _toField = RegExp(
-  r'\b(?:credited )?to(?: account)?\s*:[^:]{0,90}?(\d{4})(?![\dXx*])',
+  r'\b(?:(?:credited )?to(?: account)?|credit(?:ed)? (?:a/c|account))\s*:[^:]{0,90}?(\d{4})(?![\dXx*])',
   caseSensitive: false,
 );
 final _leftField = RegExp(
-  r'\b(?:amount debited|debit(?:ed)? amount)\s*:\s*([A-Z]{3}) ?(\d[\d,]*\.\d\d)',
+  r'\b(?:sent|amount debited|debit(?:ed)? amount)\s*:\s*([A-Z]{3}) ?(\d[\d,]*\.\d\d)',
   caseSensitive: false,
 );
 final _cameField = RegExp(
-  r'\b(?:amount credited|credit(?:ed)? amount)\s*:\s*([A-Z]{3}) ?(\d[\d,]*\.\d\d)',
+  r'\b(?:amount credited|(?:beneficiary|recipient) (?:receives|gets)|receive amount|credit(?:ed)? amount)\s*:\s*([A-Z]{3}) ?(\d[\d,]*\.\d\d)',
   caseSensitive: false,
 );
 final _movedField = RegExp(

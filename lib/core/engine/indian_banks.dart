@@ -450,7 +450,7 @@ final _in = RegExp(
 /// Credit Card for INR 7,150.00 is Approved".
 final _cardUsed = RegExp(
   r'\b(?:transaction|txn|charge)\b.{0,160}?\b(?:approved|successful|done|card)\b|\b(?:transfer|remittance)\b.{0,80}?\b(?:complete|completed|successful|done|executed)\b'
-  r'|\b(?:standing instructions?|payment)\b.{0,120}?\b(?:executed|successful)\b|\bprocessed your (?:imps|neft|rtgs|upi)\b',
+  r'|\b(?:standing instructions?|payment)\b.{0,120}?\b(?:executed|successful)\b|\b(?:neft|rtgs|imps) of (?:rs|inr)\b.{0,20}? from a\/c\b.{0,80}? accepted\b|\bprocessed your (?:imps|neft|rtgs|upi)\b',
   caseSensitive: false,
 );
 

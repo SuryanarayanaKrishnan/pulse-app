@@ -365,7 +365,7 @@ List<CardRow>? cardRowsByCells(String text) {
 }
 
 final _moneyBack = RegExp(
-  r'\b(?:payments?|paid|refund|revers(?:al|ed)|cash ?back|credit|thank)\b',
+  r'\b(?:payments?|paid|settlement|received|refund|revers(?:al|ed)|cash ?back|credit|thank)\b',
   caseSensitive: false,
 );
 

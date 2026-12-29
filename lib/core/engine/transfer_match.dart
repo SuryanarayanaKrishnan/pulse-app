@@ -328,11 +328,11 @@ const _notNames = {
 };
 
 final _outName = RegExp(
-  r"\b(?:to|in favou?r of|beneficiary:?|payee:?|benef:?)\s+(?!your\b|a/?c\b|acc)([A-Za-z][A-Za-z.' ]{2,40})",
+  r"\b(?:to|in favou?r of|beneficiary(?: name)?:?|payee:?|benef:?|(?:outward|outgoing) (?:funds? )?(?:transfer|remittance)(?: -)?)\s+(?!to\b|your\b|a/?c\b|acc)([A-Za-z][A-Za-z.' ]{2,40})",
   caseSensitive: false,
 );
 final _inName = RegExp(
-  r"\b(?:from|by|sender:?|remitter:?)\s+(?!your\b|a/?c\b|acc)([A-Za-z][A-Za-z.' ]{2,40})",
+  r"\b(?:from|by|sender:?|remitter:?|ordering customer:?|fcy remit|(?:inward|incoming) (?:funds? )?(?:transfer|remittance)(?: -)?)\s+(?!from\b|of\b|your\b|a/?c\b|acc)([A-Za-z][A-Za-z.' ]{2,40})",
   caseSensitive: false,
 );
 
@@ -357,9 +357,14 @@ final _refName = RegExp(
 );
 
 /// The words of the person or firm a line names, or empty.
-Set<String> nameWordsIn(String text, Direction direction) {
+Set<String> nameWordsIn(String text, Direction direction) => {
+  for (final n in _namesIn(text, direction)) ...n,
+};
+
+/// Each name on its own, as a set of words.
+List<Set<String>> _namesIn(String text, Direction direction) {
   final re = direction == Direction.debit ? _outName : _inName;
-  final out = <String>{};
+  final out = <Set<String>>[];
   final hits = [
     ...re.allMatches(text).map((m) => m[1]!),
     ..._slashName.allMatches(text).map((m) => m[1]!),
@@ -373,14 +378,15 @@ Set<String> nameWordsIn(String text, Direction direction) {
     final cut = h
         .split(
           RegExp(
-            r'\b(?:on|ref|via|for|has|was|is|a/?c|acc(?:oun)?t|bank|with|using|at|dated?|and|in|of)\b',
+            r'(?<=[A-Za-z]{3})\.\s|\b(?:on|ref|via|for|has|was|is|a/?c|acc(?:oun)?t|bank|with|using|at|dated?|and|in|of)\b',
             caseSensitive: false,
           ),
         )
         .first;
-    for (final w in cut.toUpperCase().split(RegExp(r'[^A-Z]+'))) {
-      if (w.length >= 3 && !_notNames.contains(w)) out.add(w);
-    }
+    out.add({
+      for (final w in cut.toUpperCase().split(RegExp(r'[^A-Z]+')))
+        if (w.length >= 3 && !_notNames.contains(w)) w,
+    });
   }
   return out;
 }
@@ -614,6 +620,21 @@ TransferMatch matchMove(
       'The message names your other account',
     );
   }
+  // The same full name was paid at one of the person's banks and pays in at
+  // another, for the same money. It is the person; and were it a friend who
+  // sent it straight back, nothing was spent or earned either.
+  final paid = _namesIn(dt, Direction.debit);
+  final came = _namesIn(ct, Direction.credit);
+  if (close &&
+      paid.any(
+        (a) =>
+            a.length >= 2 &&
+            came.any((b) => a.length == b.length && a.containsAll(b)),
+      ) &&
+      // Not even a stand-in rate is needed to the penny: two banks, one name.
+      (cross || fee == null && gap.abs() <= const Duration(hours: 24) + day)) {
+    return as(TransferFit.sure, 2, 'The same name at both of your banks');
+  }
   // The same person was paid and paid, and each bank names the other one.
   if (close &&
       names.$1.intersection(names.$2).length >= 2 &&
@@ -630,6 +651,10 @@ TransferMatch matchMove(
 
   final moveOut = _moveWords.hasMatch(dt) || _provider.hasMatch(dt) || own;
   final moveIn = _moveWords.hasMatch(ct) || own;
+  // Put into an exchange house, and in from there under the person's own name.
+  if (cross && close && inOwn && _provider.hasMatch(dt)) {
+    return as(TransferFit.sure, 1, 'Sent through an exchange to yourself');
+  }
   if (own && close && (!cross || (rate?.live ?? false))) {
     // "Own account" on one side, a person's name on the other: that other
     // line may be someone else's money that happens to match.
