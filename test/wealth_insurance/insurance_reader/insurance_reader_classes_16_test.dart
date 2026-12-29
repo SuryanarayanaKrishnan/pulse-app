@@ -80,6 +80,27 @@ void main() {
       },
     );
 
+    test('Murabaha deposit renewed, in Arabic', () {
+      final r = _read(
+        'SAMPLEIB',
+        '',
+        'تم تجديد وديعة المرابحة رقم 5544332211 بمبلغ 100,000 درهم بربح '
+            'متوقع 4.1%',
+      );
+      expect(r, isNull);
+    });
+
+    test('Wakala deposit text with a takaful advert after it', () {
+      final r = _read(
+        'SAMPLEIB',
+        '',
+        'Your Wakala Deposit 7788990011 for AED 120,000.00 has been renewed '
+            'for 12 months at an expected profit rate of 4.0%. Protect your '
+            'family with our Takaful plans - call 600 000000.',
+      );
+      expect(r, isNull);
+    });
+
     test('guard: a takaful plan on the Wakala model is still read', () {
       final r = _read(
         'Takaful Emarat <service@takafulemarat.ae>',
@@ -136,6 +157,45 @@ void main() {
       expect(r?.kind, InsuranceMailKind.policyEnded);
       expect(r?.insurer, 'HDFC Life');
       expect(r?.endReason, PolicyEndReason.lapsed);
+    });
+
+    test('accident cover reminder: the due date in a sentence', () {
+      final r = _read(
+        'Sample Bank <alerts@hdfcbank.net>',
+        'Policy renewal reminder',
+        'Dear Customer, the premium of Rs. 8,450.00 for your Personal '
+            'Accident Cover, policy number 4433221100, is due on '
+            '05-Jan-2027. The insurance partner for this policy is HDFC '
+            'ERGO. Pay before the due date to stay covered.',
+      );
+      expect(r?.kind, InsuranceMailKind.renewalDue);
+      expect(r?.insurer, 'HDFC ERGO');
+      expect(_iso(r?.renewsOn), '2027-01-05');
+      expect(r?.premiumMinor, 845000);
+    });
+
+    test('text message: the insurer between the policy and "has lapsed"', () {
+      final r = _read(
+        'AXISBK',
+        '',
+        'Dear Customer, your life insurance policy 7788112233 with ICICI '
+            'Prudential Life has lapsed as the premium was not paid within '
+            'the grace period. -Sample Bank',
+      );
+      expect(r?.kind, InsuranceMailKind.policyEnded);
+      expect(r?.endReason, PolicyEndReason.lapsed);
+      expect(r?.policyRefLast4, '2233');
+    });
+
+    test('guard: "will lapse" in a reminder stays renewal due', () {
+      final r = _read(
+        'AXISBK',
+        '',
+        'Dear Customer, your life insurance policy 7788112233 with ICICI '
+            'Prudential Life will lapse if the premium of Rs. 9,000.00 due '
+            'on 05-Jan-2027 is not paid. -Sample Bank',
+      );
+      expect(r?.kind, InsuranceMailKind.renewalDue);
     });
 
     test('guard: the bank\'s offer naming an insurer, with no policy', () {
@@ -319,6 +379,20 @@ void main() {
       expect(r?.kind, InsuranceMailKind.policyIssued);
     });
 
+    test('welcome mail: product name before the number, cross sell after', () {
+      final r = _read(
+        'Tata AIA <noreply@tataaia.com>',
+        'Welcome to Tata AIA',
+        'Dear Priya,\n\nWelcome! Your policy Sampoorna Raksha Supreme, '
+            'number U998877665, has been issued.\nPolicy start date: '
+            '15/12/2026\nAnnual premium: Rs. 22,400.00\n\nWhy not renew '
+            'your health cover with us too? Renew your health policy today.',
+      );
+      expect(r?.kind, InsuranceMailKind.policyIssued);
+      expect(r?.policyRefLast4, '7665');
+      expect(r?.policyKind, PolicyKind.lifeTerm);
+    });
+
     test('guard: an expiry notice with a renew button stays renewal due', () {
       final r = _read(
         'Sukoon <noreply@sukoon.com>',
@@ -352,6 +426,38 @@ void main() {
         expect(r?.claimStatus, want, reason: status);
       });
     }
+
+    test('digest line: figure then "claimed", "Status: Pending"', () {
+      final r = _read(
+        'Notifications <digest@sampleapp.ae>',
+        'Your updates',
+        '• Claim CLM99887766 (Policy HLT/26/778899): AED 1,250.00 claimed. '
+            'Status: Pending\n\nDaman',
+      );
+      expect(r?.kind, InsuranceMailKind.claimUpdate);
+      expect(r?.claimAmountMinor, 125000);
+      expect(r?.claimStatus, ClaimStatus.submitted);
+    });
+
+    test('digest line with bars: "Status Awaiting documents"', () {
+      final r = _read(
+        'Notifications <digest@sampleapp.ae>',
+        'Your updates',
+        '• Claim CLM99887766 | Policy HLT/26/778899 | Claimed AED 1,250.00 '
+            '| Status Awaiting documents\n\nDaman',
+      );
+      expect(r?.claimStatus, ClaimStatus.infoRequested);
+    });
+
+    test('guard: a policy status line is no claim', () {
+      final r = _read(
+        'Notifications <digest@sampleapp.ae>',
+        'Your updates',
+        '• Policy HLT/26/778899 | Premium AED 1,250.00 paid on 01/12/2026 '
+            '| Status Active\n\nDaman',
+      );
+      expect(r?.kind, isNot(InsuranceMailKind.claimUpdate));
+    });
 
     test('guard: "Under review" stays submitted', () {
       final r = _read(

@@ -190,6 +190,7 @@ class InsuranceMailResult {
 
 /// Reads one email. Returns null unless it clearly concerns one of the
 /// user's own policies or claims.
+
 InsuranceMailResult? detectInsuranceMail({
   required String from,
   required String subject,
@@ -2984,6 +2985,9 @@ final _claimCueRe = RegExp(
   // "Your claim on policy 2311..." over "Status: approved and settled"
   // (#749): a status line of its own under the claim.
   r'(?<![^\n])\s*(claim )?status\s*(:-|[:=\-])\s*((?!not\b)[a-z]+ ){0,2}(approved|settled|paid|rejected|repudiated|declined|registered|sanctioned|under review|on hold)\b|'
+  // An app digest's claim line (#752): "Claim CLM1 | Policy P-1 |
+  // Status Awaiting documents", "...; Status: Pending".
+  r'(?:(?<![^\n])|[;|•]|\.\s)\s*(claim )?status\s*(:-|[:=\-])?\s*((?!not\b)[a-z]+ ){0,2}(approved|authori[sz]ed|settled|paid|rejected|repudiated|declined|registered|sanctioned|under (review|process)|on hold|pending|awaited|awaiting|requested|raised|received|in progress|submitted)\b|'
   r'update on your claim|credited (to your account )?via (neft|imps|rtgs|bank transfer)|net amount (transferred|paid|credited|payable)|'
   // "We have settled your claim CLM123", "your claim CLM/9 under policy
   // P-1 for AED 500 has been rejected": the claim's own news, with its
@@ -3447,7 +3451,10 @@ final _endedNotPolicyRe = RegExp(
 /// The words in between must not put the verb on a mandate, a payment, a
 /// request or a claim.
 final _endedLooseRe = RegExp(
-  r'\b(policy|plan|contract|certificate)\b([^.\n]{1,60}?)\b(has been|is|was|stands|now stands) (now )?(cancel+ed|terminated|surrendered|discontinued)\b',
+  r'\b(policy|plan|contract|certificate)\b([^.\n]{1,60}?)\b(?:(has been|is|was|stands|now stands) (now )?(cancel+ed|terminated|surrendered|discontinued)|'
+  // "your life insurance policy 77881 with ICICI Prudential Life has
+  // lapsed" (#752).
+  r'(has|had) (now )?lapsed)\b',
 );
 
 /// The words before "policy ... has been cancelled" put the verb on
@@ -3903,7 +3910,11 @@ final _promoCues = <RegExp>[
     r'protect (your|what)|secure your (family|future|loved)|why wait|don\x27t miss|hurry',
   ),
   RegExp(
-    r'add (a |an )?(home|travel|health|motor|life|term)[a-z ]* (cover|plan|policy|insurance)|also (cover|protect)|top-?up plan|upgrade your (cover|plan)',
+    r'add (a |an )?(home|travel|health|motor|life|term)[a-z ]* (cover|plan|policy|insurance)|also (cover|protect)|top-?up plan|upgrade your (cover|plan)|'
+    // A cross sell for another cover's renewal (#752): "Why not renew
+    // your health cover with us too?", "Renew your car insurance with us
+    // and save 15%".
+    r'\bwhy not (renew|buy|insure|switch|move)\b|\b(renew|switch|move) your [a-z ]{0,20}(cover|policy|insurance) (with us|to us)\b',
   ),
 ];
 
@@ -4763,6 +4774,13 @@ final _medicalCoverRe = RegExp(
         !RegExp(r'to be|will be|payable').hasMatch(m.label)) {
       s = 3;
     }
+    // "Claim CLM1 (Policy P-1): AED 1,250.00 claimed." (#752): the word
+    // after the figure names it.
+    if (s == 0 &&
+        RegExp(r'^(was |has been |is )?(claimed|billed|requested)\b')
+            .hasMatch(m.after)) {
+      s = 1;
+    }
     // "Status: settled" over "Amount: ₹ 40,075.00" in a claim update
     // (#749): a bare "Amount" is the claim's, when nothing else names one.
     if (s == 0 &&
@@ -5007,7 +5025,9 @@ List<_Date> _dates(List<String> lines, [CalDate? ref]) {
 final _notRenewalRe = RegExp(
   r'issue|issued|start|commence|inception|risk (start|from)|from date|effective|'
   r'payment date|paid on|receipt|transaction|date of (payment|receipt|birth)|\bdob\b|birth|'
-  r'(?<!medi)claim|admission|admitted|discharge|loss|accident|statement|grace|generated|printed|'
+  // "Date of accident", never "your Personal Accident Cover ... is due
+  // on" (#752).
+  r'(?<!medi)claim|admission|admitted|discharge|loss|(?<!personal )accident(?! (cover|policy|plan|insurance|takaful|care|guard|shield))|statement|grace|generated|printed|'
   r'sent on|dated|request date|proposal|enrol|joining|registration date|letter date|'
   r'last (paid|payment)|previous|bill date|invoice date|from\s*[:\-]?\s*$|'
   r'(card|account|a/c|number|mobile)\s+ending|ending (with|in)\b|ending \d',
@@ -5312,12 +5332,14 @@ PolicyKind _policyKindOf(
   ];
   // "Your Travel Plus Worldwide policy is now active": the product named
   // in a sentence, worth less than a label.
+  // A cross sell's sentence names another cover, not this one (#752).
   final named = [
     for (final l in lines)
-      for (final m in _productInProseRe.allMatches(l.toLowerCase()))
-        // With its noun: "your home insurance claim" names home cover
-        // (#741), which "home" alone does not say.
-        m.group(1) != null ? '${m.group(1)} ${m.group(2)}' : m.group(3)!,
+      if (!_promoCues.any((r) => r.hasMatch(l.toLowerCase())))
+        for (final m in _productInProseRe.allMatches(l.toLowerCase()))
+          // With its noun: "your home insurance claim" names home cover
+          // (#741), which "home" alone does not say.
+          m.group(1) != null ? '${m.group(1)} ${m.group(2)}' : m.group(3)!,
   ];
   // The insurer's own name ("Star Health Insurance" signing a home
   // claim, #741) says no more than its default kind, which is counted
@@ -5878,8 +5900,15 @@ final _proseRefRe = RegExp(
   caseSensitive: false,
 );
 
+/// "Your policy Sampoorna Raksha Supreme, number U998877665, has been
+/// issued" (#752): the product's name between the policy and its number.
+final _proseNamedRefRe = RegExp(
+  r'(?<![a-z])(?:your|the) (?:policy|plan|cover|takaful)\b[^,.\n]{1,50},\s*(?:policy\s+)?(?:no\.?|number|#)\s*[:\-]?\s*([A-Z]{0,5}[\-/]?\d[A-Z0-9/\-]{5,30})(?![A-Za-z0-9])',
+  caseSensitive: false,
+);
+
 String? _proseRef(List<String> lines) {
-  final r = _findRef(lines, _proseRefRe);
+  final r = _findRef(lines, _proseRefRe) ?? _findRef(lines, _proseNamedRefRe);
   if (r == null || RegExp(r'\d').allMatches(r).length < 6) return null;
   // "plan 2026-2027": years, not a reference.
   if (RegExp(r'^(19|20)\d{2}[\-/](19|20)?\d{2}$').hasMatch(r)) return null;
