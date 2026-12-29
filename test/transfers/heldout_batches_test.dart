@@ -12,7 +12,9 @@ import 'package:pulse/core/engine/statement_parser.dart';
 /// run results are in #706. Each has been fixed against since, so this only
 /// guards against going back. It is not a measure of accuracy.
 void main() {
-  for (var batch = 1; batch <= 22; batch++) {
+  // 25 and 28 are stories of several messages: story_batches_test.dart.
+  for (var batch = 1; batch <= 27; batch++) {
+    if (batch == 25) continue;
     group(
       'batch $batch',
       () => _batch('test/fixtures/transfers_heldout_$batch'),

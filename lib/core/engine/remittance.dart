@@ -57,7 +57,7 @@ const remitProviders = <RemitProvider>[
     'lulu',
     'Lulu Exchange',
     'exchange',
-    r'LULU (?:EXCHANGE|MONEY|FINANCIAL)|LULUEXCHANGE',
+    r'LULU (?:(?:INTL?|INTERNATIONAL)\.? )?(?:EXCHANGE|MONEY|FINANCIAL)|LULUEXCHANGE',
   ),
   RemitProvider('uae_exchange', 'UAE Exchange', 'exchange', r'UAE EXCHANGE'),
   RemitProvider('western_union', 'Western Union', 'exchange', r'WESTERN UNION'),

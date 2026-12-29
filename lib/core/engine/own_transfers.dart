@@ -181,6 +181,7 @@ final _toCard = RegExp(
   // BillPay", "Thank you for paying your Emirates NBD Credit Card. Paid from".
   // "to 5213********2571": only a card prints its first six digits.
   r'|\bto\s+\d{4,6}[*xX]{4,}\d{4}\b|\bto\s+(?:cc\.|creditcard|credit\.card|sbicard|cardbill|cardpayment|ccpay|cred\.)[\w.]*@|\bfor\s+sbi\s+card\b'
+  r'|\bbil[*/][^.]{0,25}?\bcredit\s?card\b'
   r'|\btowards\s+(?:cc|(?:[a-z]+\s+){0,3}?card)\b(?=.*\bbill\s?pay)|\bpaying\s+your\s+(?:[a-z&]+\s+){0,4}?(?:credit|covered)\s*card\b',
   caseSensitive: false,
 );
@@ -204,7 +205,8 @@ final _paymentReceived = RegExp(
 /// A payment that says it went to a card: "payment of AED 610 received
 /// towards your Credit Card", "your payment for the ADCB card".
 final _cardBillReceipt = RegExp(
-  r'\bPAYMENT\b(?:[^.]|\.(?=\d)){0,60}?\b(?:TOWARDS|FOR|TO|INTO|ON)\s+(?:YOUR\s+|THE\s+)?(?:[A-Z]+\s+){0,3}?(?:CREDIT\s+|COVERED\s+)?CARD\b',
+  r'\bRECEIVED\s+(?:AED|INR|RS\.?|DHS?)\s?[\d,.]+\s+(?:TOWARDS|FOR|TO)\s+YOUR\s+(?:[A-Z]+\s+){0,4}?CARD\b'
+  r'|\bPAYMENT\b(?:[^.]|\.(?=\d)){0,60}?\b(?:TOWARDS|FOR|TO|INTO|ON)\s+(?:YOUR\s+|THE\s+)?(?:[A-Z]+\s+){0,3}?(?:CREDIT\s+|COVERED\s+)?CARD\b',
   caseSensitive: false,
 );
 

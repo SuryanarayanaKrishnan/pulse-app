@@ -157,7 +157,7 @@ final _ownWords = RegExp(
 /// Digits that follow a word for an account or a mask, never a year, an
 /// amount or a reference.
 final _accountDigits = RegExp(
-  r'(?:\b(?:a\s?/\s?c|acct?|account|iban|ending|ends|card)\b\.?(?:\s*(?:no|number|with|in)\b\.?)?\s*:?\s*(?:[A-Z]{2}\d{2})?[xX*•#\d]*?|[xX*•#]{1,}\d*?)(\d{4})(?!\d|[,.]\d)',
+  r'(?:\b(?:a\s?/\s?c|acct?|account|iban|ending|ends|card)\b\.?(?:\s*(?:no|number|with|in)\b\.?)?\s*:?\s*\(?(?:[A-Z]{2}\d{2})?[xX*•#\d]*?|[xX*•#]{1,}\d*?)(\d{4})(?!\d|[,.]\d)',
   caseSensitive: false,
 );
 
@@ -177,8 +177,16 @@ Set<String> moveReferences(String text) => {
     if (_isReference(m[0]!) &&
         !_phoneBefore.hasMatch(
           text.substring(m.start < 40 ? 0 : m.start - 40, m.start),
-        ))
+        )) ...{
       m[0]!.toUpperCase(),
+      // "P60418825" at the bank is "60418825" at the firm.
+      if (RegExp(
+            r'^[A-Z]{1,3}(\d{8,})$',
+            caseSensitive: false,
+          ).firstMatch(m[0]!)
+          case final n?)
+        n[1]!,
+    },
 };
 
 /// "Not you? Call 600540000 or SMS BLOCK to 9000000000".
@@ -491,7 +499,7 @@ TransferMatch matchMove(
   // What the words rule out. A reference both banks print outranks them.
   // Salary and shops are never one side, whatever both texts share.
   if (credit.isPay ||
-      credit.isShop ||
+      (credit.isShop && !_provider.hasMatch(ct)) ||
       (debit.isShop && !_provider.hasMatch(dt))) {
     return TransferMatch.none;
   }
@@ -500,7 +508,8 @@ TransferMatch matchMove(
     if (_neverOut.hasMatch(dt) && !_provider.hasMatch(dt)) {
       return TransferMatch.none;
     }
-    if ((debit.isShop && !_provider.hasMatch(dt)) || credit.isShop) {
+    if ((debit.isShop && !_provider.hasMatch(dt)) ||
+        (credit.isShop && !_provider.hasMatch(ct))) {
       return TransferMatch.none;
     }
   }

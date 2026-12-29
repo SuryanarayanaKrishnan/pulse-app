@@ -69,6 +69,18 @@ String? ownAccountDigits(
           accounts.firstOrNull,
     );
   }
+  // "returned by RAKBANK account 5096. AED 2,300 has been credited back to your
+  // CBD account 2741".
+  final credited = RegExp(
+    r'\bcredited(?: back)? (?:to|in|into) (?:your )?(?:(?!by\b|from\b)[A-Za-z&]+ ){0,3}$',
+    caseSensitive: false,
+  );
+  final into = accounts.where(
+    (a) => credited.hasMatch(
+      t.substring(a.start < 60 ? 0 : a.start - 60, a.start),
+    ),
+  );
+  if (into.isNotEmpty) return _digits(t, into.first);
   if (explicitOnly) return null;
   return _digits(
     t,
@@ -168,7 +180,7 @@ final _done = RegExp(
   caseSensitive: false,
 );
 final _notDone = RegExp(
-  r'\b(?:will be|scheduled|failed|declined|unsuccessful|not (?:been )?(?:processed|completed|successful)|cancell?ed|rejected|could not|insufficient|request(?:ed)? to)\b',
+  r'\b(?:will be|scheduled|failed|declined|unsuccessful|not (?:been )?(?:processed|completed|successful)|cancell?ed|rejected|could not|insufficient|returned|credited back|request(?:ed)? to)\b',
   caseSensitive: false,
 );
 

@@ -39,6 +39,7 @@ import 'database.dart';
 import 'ids.dart';
 import 'own_transfers_store.dart';
 import 'remittance_store.dart';
+import 'returned_moves.dart';
 import 'transfer_links.dart' show relinkTransfers;
 import '../../core/utils/app_clock.dart';
 
@@ -533,6 +534,7 @@ class IngestPipeline {
       if (o.isNew && !input.historic) _results.add(o);
       first ??= o;
     }
+    if (first?.transactionId case final id?) await dropAssumedSide(db, id);
     return first;
   }
 
@@ -1798,6 +1800,13 @@ class IngestPipeline {
         ),
       );
       await _markRaw(rawId, 'parsed', txId: dupe.id);
+      // The second message can name the other account where the first did not.
+      final told = await (db.select(
+        db.transactions,
+      )..where((t) => t.id.equals(dupe.id))).getSingleOrNull();
+      if (told != null && !told.reviewed) {
+        await detectOwnTransfer(db, dupe.id, text: text);
+      }
       return IngestOutcome(IngestStatus.merged, transactionId: dupe.id);
     }
 
@@ -1842,12 +1851,14 @@ class IngestPipeline {
         }
       }
     }
+    final cameBack = direction == Direction.credit && saysCameBack(text);
     final tagList = [
       ...enrichment.tags,
       ...extraTags,
       ?notice?.tag,
       if (asHold) holdTag,
       if (direction == Direction.credit && looksLikeRefund(text)) refundTag,
+      if (cameBack) returnedTag,
     ];
     // A payment in another currency: when the alert also says what the bank
     // billed in AED, keep that (exact); otherwise the app converts at the
@@ -1948,9 +1959,10 @@ class IngestPipeline {
     if (!asHold && notice == MoveNotice.request && sendsAbroad(text)) {
       await _tagRemittance(txId, text);
     }
-    final transfer = asHold
+    final transfer = asHold || cameBack
         ? null
         : await detectOwnTransfer(db, txId, text: text);
+    if (!asHold) await settleReturned(db, txId);
     // Money sent abroad is tagged for the remittance tracker.
     if (!asHold && transfer == null) await _tagRemittance(txId, text);
     final paysCardBill =

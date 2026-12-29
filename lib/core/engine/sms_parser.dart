@@ -908,11 +908,11 @@ final _genLabelThenLabel = RegExp(
   caseSensitive: false,
 );
 final _genDebit = RegExp(
-  r'\b(purchase|purchased|spent|direct debit|debited|deducted|withdrawn|withdrawal|paid|payments?|charged|charges?|fees?|transferred|[a-z]*transfers?|sent|moved|left your|went out|gone to|card usage|gone to|card usage|collected|recharged|recovered|topped up|standing order|taken|applied|remittance|outward|standing (?:order|instruction)|executed|cleared)\b',
+  r'\b(purchase|purchased|spent|out of your|direct debit|debited|deducted|withdrawn|withdrawal|paid|payments?|charged|charges?|fees?|transferred|[a-z]*transfers?|sent|moved|left your|went out|gone to|card usage|gone to|card usage|collected|recharged|recovered|topped up|standing order|taken|applied|remittance|outward|standing (?:order|instruction)|executed|cleared)\b',
   caseSensitive: false,
 );
 final _genCredit = RegExp(
-  r'\b(credit (?:has been )?posted|earned(?= [a-z]{3} ?[\d,.]+ in (?:interest|profit))|credited|received|deposit(?:ed)?|refund(?:ed)?|salary|reversal|reversed|inward|incoming|returned|landed in|arrived in)\b',
+  r'\b(credit (?:has been )?posted|is (?:now )?in your|earned(?= [a-z]{3} ?[\d,.]+ in (?:interest|profit))|credited|received|deposit(?:ed)?|refund(?:ed)?|salary|reversal|reversed|inward|incoming|returned|landed in|arrived in)\b',
   caseSensitive: false,
 );
 
@@ -1356,6 +1356,13 @@ class ParserRegistry {
       if (parsed.last4 == null) {
         final own = ownAccountDigits(text, parsed.direction);
         if (own != null) parsed = parsed.copyWith(last4: own);
+      } else if (parsed.direction == Direction.credit) {
+        final own = ownAccountDigits(
+          text,
+          Direction.credit,
+          explicitOnly: true,
+        );
+        if (own != null) parsed = parsed.copyWith(last4: own);
       } else if (parsed.direction == Direction.debit &&
           accountBehindDebitCard(text) == null) {
         final own = ownAccountDigits(text, Direction.debit, explicitOnly: true);
@@ -1453,7 +1460,7 @@ final _longMask = RegExp(r'\b\d{4}[ \-](?:[xX*•]{4}[ \-]){2}(\d{4})\b');
 
 /// Words of a movement that took place, as a bank says it.
 final _happened = RegExp(
-  r'\b(?:debited|credited|deducted|withdrawn|withdrew|withdrawal|spent|purchased?|charged|refund(?:ed)?|revers(?:ed|al)|received|deposited|collected|settled|posted|added|loaded|topped up|recharged|returned|landed|arrived|recovered|taken|cleared|executed|completed?|is done|reached|has left|paid out|went through|deposit of|(?:cash|cheque) deposit|transfer(?: (?:to|from)|(?= [a-z]{3} ?\d))|receipt of|payment of|transfer of(?= [a-z]{3} ?[\d,.]+\d was made)|(?:payment|transfer) (?:has been|was) made|made the payment|successful(?:ly)?|processed|confirmed|approved|authori[sz]ed|used|swiped|tapped|sent|paid|moved|transferred|remitted|left your|went out|gone to|card usage|card purchase|came in|billed|telegraphic|thank you for using|transaction|txn|trxn?|pos|atm|direct debit|salary|cashback|remittance|debit|credit)\b',
+  r'\b(?:debited|credited|deducted|withdrawn|withdrew|withdrawal|spent|purchased?|charged|refund(?:ed)?|revers(?:ed|al)|received|deposited|collected|settled|posted|added|loaded|topped up|recharged|returned|landed|arrived|recovered|taken|cleared|executed|completed?|is done|reached|has left|paid out|went through|deposit of|(?:cash|cheque) deposit|transfer(?: (?:to|from)|(?= [a-z]{3} ?\d))|receipt of|payment of|transfer of(?= [a-z]{3} ?[\d,.]+\d was made)|(?:payment|transfer) (?:has been|was) made|made the payment|successful(?:ly)?|processed|confirmed|approved|authori[sz]ed|used|swiped|tapped|sent|paid|moved|exchanged|is (?:now )?in your|transferred|remitted|left your|went out|gone to|card usage|card purchase|came in|billed|telegraphic|thank you for using|transaction|txn|trxn?|pos|atm|direct debit|salary|cashback|remittance|debit|credit)\b',
   caseSensitive: false,
 );
 

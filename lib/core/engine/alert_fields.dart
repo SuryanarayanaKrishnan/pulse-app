@@ -135,6 +135,16 @@ final _wentOut = RegExp(
   caseSensitive: false,
 );
 
+/// Said about the person's own account or card, so it settles the matter even
+/// where the message also names what it came from.
+final _surelyIn = RegExp(
+  r'^\s*credit (?:alert|notification|advice)\b|^\s*credit\s*:\s*[a-z]{3} ?\d|\ba credit of [a-z]{3} ?[\d,.]+ (?:was|has|is)\b'
+  r'|\bis (?:now )?in your (?:[\w&]+ ){0,4}(?:account|a/c)\b|\byour\b[^.]{0,40}?\b(?:account|a/c)\b[^.]{0,24}? received [a-z]{3} ?\d'
+  r'|\bwe(?:[\x27’]ve| have) credited\b|\bcredited back to your\b'
+  r'|\bthank you for your payment of (?:[a-z]{3}|rs\.?) ?[\d,.]+ (?:to|towards|for)\b(?![^.]*\bfrom\b)[^.]{0,40}?\bcard\b',
+  caseSensitive: false,
+);
+
 final _mySend = RegExp(
   r'\byour (?:funds? )?(?:transfer|payment|remittance)\b(?:[^.]|\.(?=\d)){0,60}? to (?!your\b)',
   caseSensitive: false,
@@ -147,6 +157,7 @@ Direction? statedDirection(String text) {
   if (f != null) {
     return f[1]!.toLowerCase() == 'credit' ? Direction.credit : Direction.debit;
   }
+  if (_surelyIn.hasMatch(text)) return Direction.credit;
   // "Your transfer of AED 500 to RAVI has been credited": it left.
   if (_mySend.hasMatch(text)) return null;
   final i = _cameIn.hasMatch(text), o = _wentOut.hasMatch(text);

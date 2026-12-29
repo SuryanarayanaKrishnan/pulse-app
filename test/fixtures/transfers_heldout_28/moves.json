@@ -200,6 +200,12 @@
       "direction": "debit",
       "amount_minor": 135000,
       "currency": "AED"
+     },
+     {
+      "account": "enbd",
+      "direction": "credit",
+      "amount_minor": 135000,
+      "currency": "AED"
      }
     ],
     "spending": [],
