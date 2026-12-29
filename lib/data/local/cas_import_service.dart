@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import '../../core/engine/amfi.dart';
 import '../../core/engine/cas_parser.dart';
+import '../../core/ai/depository_ai.dart';
+import '../../core/ai/local_model.dart';
 import '../../core/engine/depository_cas.dart';
 import '../wealth_models.dart';
 import '../wealth_service.dart';
@@ -119,7 +121,13 @@ class CasImportService {
     required this.amfi,
     required this.wealth,
     this.depositoryOn = true,
+    this.depositoryAi,
   });
+
+  /// The on-device AI as a second reader for debt rows of an NSDL or CDSL
+  /// statement the rules could not read in full (#762). Null: rules only.
+  /// What it reads is shown in the preview for the person to confirm.
+  final LocalModel? depositoryAi;
   final PdfTextExtractor extractor;
 
   /// Reads bonds, NCDs and gold bonds from an NSDL or CDSL statement.
@@ -150,7 +158,15 @@ class CasImportService {
         if (st.isEmpty) {
           // An NSDL or CDSL statement: its bonds, NCDs and gold bonds
           // (#555). Shares and fund units on it are left out.
-          final dep = depositoryOn ? parseDepositoryCas(r.text) : null;
+          var dep = depositoryOn ? parseDepositoryCas(r.text) : null;
+          final ai = depositoryAi;
+          if (dep != null && ai != null) {
+            try {
+              dep = await fillDepositoryGaps(ai, r.text, dep);
+            } on Object {
+              // The AI never stops the rules' reading.
+            }
+          }
           if (dep != null && !dep.isEmpty) {
             return CasReadOutcome(CasReadStatus.demat, depository: dep);
           }

@@ -13,11 +13,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/ai/wealth_ai.dart';
+import '../../core/ai/wealth_ai_providers.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/deposit_mail.dart';
 import '../../core/engine/holdings/holding_meta.dart';
 import '../../core/engine/insurance_mail.dart';
 import '../../core/engine/mail_wealth.dart';
+import '../../core/engine/premium_match.dart'
+    show insurerSimilarity, premiumMinNameScore;
 import '../../core/engine/receipts/receipt_models.dart';
 import '../../core/entitlement/entitlement.dart' show entitlementProvider;
 import '../../core/entitlement/mail_access.dart';
@@ -52,10 +56,19 @@ class MailWealthReader {
     required this.deposits,
     required this.premiums,
     required this.store,
+    this.ai,
     MailAccess Function()? plan,
     DateTime Function()? clock,
   }) : _plan = plan ?? (() => MailGate.current),
        _clock = clock ?? AppClock.now;
+
+  /// The on-device AI as a second reader for mail the rules flag as a
+  /// policy or deposit but cannot read in full (#762). Null: rules only.
+  /// What it reads is always offered, never saved by itself.
+  final WealthMailAi? ai;
+
+  /// What the AI made of the last mail, for tests and diagnostics.
+  WealthAiReading? lastAi;
 
   final InsuranceService insurance;
   final DepositService deposits;
@@ -73,29 +86,57 @@ class MailWealthReader {
   MailAccess? scanPlan;
 
   Future<bool> read(ReceiptMessage m) async {
-    final ins = detectInsuranceMail(
+    var ins = detectInsuranceMail(
       from: m.from,
       subject: m.subject,
       body: m.detectorBody,
       receivedAt: m.receivedAt,
     );
-    final dep = ins == null
+    var dep = ins == null
         ? detectDepositAdvice(
             from: m.from,
             subject: m.subject,
             body: m.detectorBody,
           )
         : null;
+    lastAi = null;
+    final plus = (scanPlan ?? _plan()).reminders;
+    // The rules run first. The AI sees only mail they flag as a policy or
+    // deposit but cannot read in full, and only on Plus, where mail is read
+    // for reminders at all.
+    var assisted = false;
+    var missing = const <String>[];
+    final helper = ai;
+    if (plus && helper != null) {
+      try {
+        final r = await helper.assist(
+          from: m.from,
+          subject: m.subject,
+          body: m.detectorBody,
+          insurance: ins,
+          deposit: dep,
+        );
+        lastAi = r;
+        if (r.aiAssisted) {
+          ins = r.insurance;
+          dep = ins == null ? r.deposit : null;
+          assisted = true;
+          missing = r.missing;
+        }
+      } on Object {
+        // The AI never stops the rules' reading.
+      }
+    }
     if (ins == null && dep == null) return false;
     // Reading reminders from mail is Plus; on any other plan the mail is
     // still kept out of spending.
-    if (!(scanPlan ?? _plan()).reminders) return true;
+    if (!plus) return true;
     final received = toDubaiDate(m.receivedAt);
     try {
       if (ins != null) {
-        await _insurance(ins, received);
+        await _insurance(ins, received, ai: assisted, missing: missing);
       } else {
-        await _deposit(dep!, received);
+        await _deposit(dep!, received, ai: assisted, missing: missing);
       }
     } on Object {
       // One mail that cannot be applied never stops the scan.
@@ -105,12 +146,15 @@ class MailWealthReader {
 
   CalDate get _today => toDubaiDate(_clock());
 
-  Future<void> _insurance(InsuranceMailResult r, CalDate received) async {
-    final action = planInsuranceMail(
-      r,
-      await insurance.policies(),
-      received: received,
-    );
+  Future<void> _insurance(
+    InsuranceMailResult r,
+    CalDate received, {
+    bool ai = false,
+    List<String> missing = const [],
+  }) async {
+    final policies = await insurance.policies();
+    final action = planInsuranceMail(r, policies, received: received);
+    if (ai) return _insuranceFromAi(r, action, policies, received, missing);
     switch (action) {
       // Before NoInsuranceAction, which it extends.
       case PolicyEndOffer(:final policy, :final reason):
@@ -202,7 +246,12 @@ class MailWealthReader {
     );
   }
 
-  Future<void> _deposit(DepositAdvice a, CalDate received) async {
+  Future<void> _deposit(
+    DepositAdvice a,
+    CalDate received, {
+    bool ai = false,
+    List<String> missing = const [],
+  }) async {
     final views = await deposits.deposits();
     final action = planDepositAdvice(
       a,
@@ -210,6 +259,10 @@ class MailWealthReader {
       await store.depositKeys(),
       received: received,
     );
+    if (ai) {
+      final routed = await _depositFromAi(action, received, missing);
+      if (routed) return;
+    }
     switch (action) {
       case NoDepositAction():
         return;
@@ -236,11 +289,13 @@ class MailWealthReader {
             detail: action.askRenewal
                 ? '$money. $depositNewOrRenewalQuestion'
                 : complete
-                ? '${meta.bank}, $money at ${_rate(meta.rateBps)}, matures ${formatDate(meta.maturesOn)}. Found in your mail.'
-                : '${meta.bank}, $money. Found in your mail; add the rate and dates.',
+                ? '${meta.bank}, $money at ${_rate(meta.rateBps)}, matures ${formatDate(meta.maturesOn)}. ${ai ? aiReadNote : 'Found in your mail.'}'
+                : '${meta.bank}, $money. Found in your mail; add the rate and dates.${ai ? ' $aiReadNote' : ''}',
             date: action.askRenewal ? received : meta.maturesOn,
             seenOn: _today,
             data: {
+              if (ai) 'ai': true,
+              if (ai && missing.isNotEmpty) 'missing': missing,
               'meta': meta.toJson(),
               'currency': currency,
               'matchKey': ?matchKey,
@@ -296,6 +351,183 @@ class MailWealthReader {
         );
     }
   }
+  // ---- read with the AI's help (#762) -----------------------------------------
+
+  /// An AI-assisted policy reading is only ever offered: a renewal date is
+  /// asked about, not moved; a premium receipt is left to the premium card;
+  /// a new policy with a field still missing is offered with the sheet
+  /// asking for it.
+  Future<void> _insuranceFromAi(
+    InsuranceMailResult r,
+    InsuranceMailAction action,
+    List<InsurancePolicy> policies,
+    CalDate received,
+    List<String> missing,
+  ) async {
+    switch (action) {
+      case PolicyEndOffer(:final policy, :final reason):
+        changed |= await store.add(
+          MailSuggestion(
+            id: action.key,
+            kind: MailSuggestionKind.endPolicy,
+            title: action.title,
+            detail: action.detail,
+            date: received,
+            seenOn: _today,
+            refId: policy.id,
+            data: {'reason': reason.name, 'on': received.toIso(), 'ai': true},
+          ),
+        );
+      case PolicyRenewalUpdate(:final policy, :final from, :final to):
+        changed |= await store.add(
+          MailSuggestion(
+            id: 'check-renewal|${policy.id}|${to.toIso()}',
+            kind: MailSuggestionKind.checkMail,
+            title: 'Update ${policyTitle(policy)} renewal date?',
+            detail: from == null
+                ? 'Your mail says it renews ${formatDate(to)}. $aiReadNote'
+                : 'Your mail says ${formatDate(to)}, not ${formatDate(from)}. $aiReadNote',
+            date: to,
+            seenOn: _today,
+            refId: policy.id,
+            data: {'target': 'policy', 'renewsOn': to.toIso(), 'ai': true},
+          ),
+        );
+      case PolicySuggestion(:final key, :final prefill):
+        changed |= await store.add(_askPolicy(key, prefill, received, missing));
+      case PremiumReceipt():
+        // Tying a payment is a change: the premium card offers it instead.
+        return;
+      case NoInsuranceAction():
+        // No policy number or insurer to tie it to: still offered, with the
+        // sheet asking for what is missing, unless it is a saved policy's
+        // news, an ended policy or a claim.
+        final open =
+            r.kind == InsuranceMailKind.renewalDue ||
+            r.kind == InsuranceMailKind.policyIssued ||
+            r.kind == InsuranceMailKind.premiumPaid;
+        final unread =
+            missing.contains('policy_number') || missing.contains('insurer');
+        if (!open || !unread || r.insurer.trim().isEmpty) return;
+        if (matchPolicyForMail(r, policies) != null) return;
+        if (policies.any(
+          (p) => insurerSimilarity(p.insurer, r.insurer) >= premiumMinNameScore,
+        )) {
+          // Maybe one already saved: never a second copy offered blind.
+          return;
+        }
+        final renews = r.renewsOn;
+        final prefill = InsurancePolicy(
+          id: '',
+          kind: r.policyKind,
+          insurer: r.insurer,
+          currency: r.currency ?? r.sumInsuredCurrency ?? 'AED',
+          premiumMinor: r.premiumMinor,
+          sumInsuredMinor:
+              r.sumInsuredCurrency == null ||
+                  r.sumInsuredCurrency == (r.currency ?? r.sumInsuredCurrency)
+              ? r.sumInsuredMinor
+              : null,
+          startOn: r.startOn,
+          renewsOn: renews != null && renews > received ? renews : null,
+          details: const {},
+        );
+        changed |= await store.add(
+          _askPolicy(
+            'policy-ai|${r.insurer.toLowerCase()}|${r.kind.wire}|${received.toIso()}',
+            prefill,
+            received,
+            missing,
+          ),
+        );
+    }
+  }
+
+  MailSuggestion _askPolicy(
+    String key,
+    InsurancePolicy prefill,
+    CalDate received,
+    List<String> missing,
+  ) {
+    final word = policyKindWord(prefill.kind);
+    final renews = prefill.renewsOn;
+    final gaps = missingWords(missing);
+    return MailSuggestion(
+      id: key,
+      kind: MailSuggestionKind.addPolicy,
+      title:
+          'Add your ${word.isEmpty ? '' : '$word '}policy from ${prefill.insurer}?',
+      detail: gaps.isNotEmpty
+          ? 'Found in your mail, without $gaps. Add it when you check the rest.'
+          : renews == null
+          ? 'Found in your mail. $aiReadNote'
+          : 'Renews ${formatDate(renews)}. $aiReadNote',
+      date: renews ?? received,
+      seenOn: _today,
+      data: {
+        ..._policyJson(prefill),
+        'ai': true,
+        if (missing.isNotEmpty) 'missing': missing,
+      },
+    );
+  }
+
+  /// An AI-assisted deposit reading that would roll a saved deposit into a
+  /// new term asks instead. Returns false for every other action, which
+  /// already only offers (a new deposit, a payout to confirm).
+  Future<bool> _depositFromAi(
+    DepositMailAction action,
+    CalDate received,
+    List<String> missing,
+  ) async {
+    if (action is! DepositRenewalUpdate) return false;
+    final h = action.holding;
+    final meta = action.meta;
+    final bank = meta.bank.isEmpty ? h.name : meta.bank;
+    changed |= await store.add(
+      MailSuggestion(
+        id: 'check-fd|${h.id}|${meta.maturesOn.toIso()}',
+        kind: MailSuggestionKind.checkMail,
+        title: 'Update your $bank fixed deposit to its new term?',
+        detail:
+            'Your mail says it renewed to ${formatDate(meta.maturesOn)} at ${_rate(meta.rateBps)}. $aiReadNote',
+        date: meta.maturesOn,
+        seenOn: _today,
+        refId: h.id,
+        data: {
+          'target': 'deposit',
+          'meta': meta.toJson(),
+          'currency': h.currency,
+          'ai': true,
+        },
+      ),
+    );
+    return true;
+  }
+}
+
+/// Said under every suggestion the on-device AI helped read (#762).
+const aiReadNote = 'Read with on-device AI, so check it.';
+
+/// The missing fields in plain words ("the policy number and renewal
+/// date"); empty when none that the person can add.
+String missingWords(List<String> missing) {
+  const words = {
+    'insurer': 'the insurer',
+    'renews_on': 'the renewal date',
+    'policy_number': 'the policy number',
+    'premium': 'the premium',
+    'currency': 'the currency',
+    'bank': 'the bank',
+    'principal': 'the amount',
+    'rate': 'the rate',
+    'matures_on': 'the maturity date',
+    'deposit_number': 'the deposit number',
+  };
+  final w = [for (final f in missing) ?words[f]];
+  if (w.isEmpty) return '';
+  if (w.length == 1) return w.single;
+  return '${w.sublist(0, w.length - 1).join(', ')} and ${w.last}';
 }
 
 Map<String, Object?> _policyJson(InsurancePolicy p) => {
@@ -402,6 +634,7 @@ final mailWealthReaderProvider = Provider<MailWealthReader>(
       );
     },
     store: ref.watch(mailSuggestionStoreProvider),
+    ai: ref.watch(wealthMailAiProvider),
   ),
 );
 
@@ -440,6 +673,7 @@ IconData _icon(MailSuggestionKind k) => switch (k) {
   MailSuggestionKind.depositRenewed ||
   MailSuggestionKind.closeDeposit => Icons.savings_outlined,
   MailSuggestionKind.endPolicy => Icons.do_not_disturb_on_outlined,
+  MailSuggestionKind.checkMail => Icons.fact_check_outlined,
 };
 
 /// The mail rows at the top of Upcoming: suggestions to accept and notes on
@@ -559,6 +793,8 @@ class MailSuggestionRows extends ConsumerWidget {
           on: _date(s.data['on']),
         );
         if (done) await _resolve(ref, s);
+      case MailSuggestionKind.checkMail:
+        await _check(context, ref, s);
       case MailSuggestionKind.policyRenewed:
       case MailSuggestionKind.premiumLinked:
         await openPolicy(context, s.refId);
@@ -569,6 +805,52 @@ class MailSuggestionRows extends ConsumerWidget {
           ),
         );
     }
+  }
+
+  /// A change the on-device AI read (#762): the saved policy or deposit's
+  /// sheet opens with the new figures filled in, and nothing changes until
+  /// the person saves it.
+  Future<void> _check(
+    BuildContext context,
+    WidgetRef ref,
+    MailSuggestion s,
+  ) async {
+    if (s.data['target'] == 'policy') {
+      final list = await ref.read(policiesProvider.future);
+      final p = list.where((x) => x.id == s.refId).firstOrNull;
+      if (p == null || p.isEnded) return _resolve(ref, s);
+      if (!context.mounted) return;
+      final id = await showPulseSheet<String>(
+        context,
+        full: true,
+        builder: (_) => PolicySheet(
+          initial: p.copyWith(
+            renewsOn: _date(s.data['renewsOn']) ?? p.renewsOn,
+          ),
+        ),
+      );
+      if (id != null) await _resolve(ref, s);
+      return;
+    }
+    final list = await ref.read(depositsProvider.future);
+    final v = list.where((x) => x.id == s.refId).firstOrNull;
+    final d = depositFromSuggestion(s);
+    if (v == null || d == null) return _resolve(ref, s);
+    if (!context.mounted) return;
+    ManualHolding? saved;
+    await showPulseSheet<void>(
+      context,
+      full: true,
+      builder: (_) => AddDepositSheet(
+        initial: DepositView(
+          holding: v.holding,
+          meta: d.$1,
+          today: ref.read(depositServiceProvider).today,
+        ),
+        onSaved: (h) => saved = h,
+      ),
+    );
+    if (saved != null) await _resolve(ref, s);
   }
 
   @override
