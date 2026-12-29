@@ -1992,7 +1992,12 @@ const _insurers = <_Insurer>[
     ['axis max life', 'max life'],
     ['axismaxlife', 'maxlifeinsurance', 'maxlife'],
   ),
-  _Insurer('Bajaj Allianz Life', ['bajaj allianz life'], ['bajajallianzlife']),
+  // Bajaj Allianz Life now trades as Bajaj Life (#749).
+  _Insurer(
+    'Bajaj Allianz Life',
+    ['bajaj allianz life', 'bajaj life'],
+    ['bajajallianzlife', 'bajajlife'],
+  ),
   _Insurer(
     'Bajaj Allianz',
     ['bajaj allianz general', 'bajaj allianz', 'bajaj general'],
@@ -2021,7 +2026,8 @@ const _insurers = <_Insurer>[
   ),
   _Insurer(
     'Aditya Birla Sun Life Insurance',
-    ['aditya birla sun life'],
+    // "ABSLI", its own short name (#749).
+    ['aditya birla sun life', 'absli'],
     ['adityabirlasunlife', 'abslife'],
   ),
   _Insurer('New India Assurance', ['new india assurance'], ['newindia']),
@@ -5009,6 +5015,8 @@ final _kindWords = <PolicyKind, RegExp>{
     // moped or motorcycle is a two wheeler's motor cover, and an Indian
     // number plate names the vehicle.
     r'\b(scooter|scooty|moped|motorcycle|motor ?bike|motor ?cycle|two ?wheeler|2[- ]?wheeler)\b|'
+    // "four wheeler insurance", "4-wheeler policy" (#749): a car.
+    r'\b(four|4)[- ]?wheelers?\b|'
     r'\bfor [a-z]{2}[- ]?\d{1,2}[- ]?[a-z]{1,3}[- ]?\d{4}\b',
   ),
   PolicyKind.health: RegExp(
