@@ -65,6 +65,20 @@ void main() {
     });
   });
 
+  test('the card a payment went to is never the account it left', () {
+    final p = read(
+      'Your credit card payment has been initiated. Your credit card payment '
+      'to the following beneficiary has been initiated successfully.\u200b '
+      'Reference number : MP01 Amount : AED 1,310.25 Beneficiary nickname : '
+      'Blue card Card number : ****6627 Bank name : RIVER BANK You can check '
+      'your payment status in the app.',
+    )!;
+    expect(
+      (p.amountMinor, p.direction, p.last4, p.merchantRaw),
+      (131025, Direction.debit, null, 'RIVER BANK'),
+    );
+  });
+
   test('a debit printed with a minus sign', () {
     final p = read(
       'Your AC No:XXXXXXXX4410 is debited with AED -715.00 for Instant '

@@ -55,6 +55,7 @@ class ParsedTransaction {
     String? institution,
     bool clearInstitution = false,
     bool clearMerchant = false,
+    bool clearLast4 = false,
     double? confidence,
     String? last4,
     int? amountMinor,
@@ -69,7 +70,7 @@ class ParsedTransaction {
     currency: currency ?? this.currency,
     direction: direction ?? this.direction,
     merchantRaw: clearMerchant ? null : (merchantRaw ?? this.merchantRaw),
-    last4: last4 ?? this.last4,
+    last4: clearLast4 ? null : (last4 ?? this.last4),
     postedAt: postedAt ?? this.postedAt,
     institution: clearInstitution ? null : (institution ?? this.institution),
     confidence: confidence ?? this.confidence,
@@ -1297,6 +1298,15 @@ class ParserRegistry {
         if (own != null) parsed = parsed.copyWith(last4: own);
       }
     }
+    if (parsed != null &&
+        parsed.direction == Direction.debit &&
+        parsed.last4 != null &&
+        paidCardDigits(text) == parsed.last4) {
+      parsed = parsed.copyWith(
+        clearLast4: true,
+        merchantRaw: parsed.merchantRaw ?? 'Card payment',
+      );
+    }
     // A landed bank cashback credit with no shop named is still named, like
     // wallet cashback (#365): Activity should not show a blank merchant.
     if (parsed != null &&
@@ -1645,7 +1655,7 @@ final SmsParser mashreqParser = SmsParser(
     // not the paying account, so it is not read as last4: the other bank's
     // card gets its own credit, and the two pair as one card bill.
     tpl(
-      r"credit card payment has been initiated.{0,240}?amount ?: ?{AMT}.{0,160}?card number ?: ?[x*•]+\d{4}.{0,60}?bank name ?: ?(?<merchant>[A-Za-z&' ]{3,40}?)(?=\s*$|\s*[.,;]|\s+(?:date|status|thank|dear|transaction|reference)\b)",
+      r"credit card payment has been initiated.{0,240}?amount ?: ?{AMT}.{0,160}?card number ?: ?[x*•]+\d{4}.{0,60}?bank name ?: ?(?<merchant>[A-Za-z&' ]{3,40}?)(?=\s*$|\s*[.,;]|\s+(?:date|status|thank|dear|transaction|reference|you|if|this|please|to)\b)",
     ),
   ],
   nameHints: const ['Mashreq'],

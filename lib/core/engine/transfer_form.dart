@@ -65,6 +65,26 @@ final _undone = RegExp(
   caseSensitive: false,
 );
 
+final _cardPayment = RegExp(
+  r'\bcredit card payment (?:was|is|has been|request)\b',
+  caseSensitive: false,
+);
+final _paidCard = RegExp(
+  r'\bcard (?:number|no\.?)\s*:?\s*'
+  '$_mask'
+  r'\d{0,4}?(?<d>\d{4})(?!\d)',
+  caseSensitive: false,
+);
+
+/// The card a payment went to, when the message is about paying it and names
+/// no paying account: "Your credit card payment has been initiated ... Card
+/// number: ****5108". Those digits are never the account the money left.
+String? paidCardDigits(String text) {
+  final t = text.replaceAll(RegExp(r'\s+'), ' ');
+  if (!_cardPayment.hasMatch(t) || _from.hasMatch(t)) return null;
+  return _paidCard.firstMatch(t)?.namedGroup('d');
+}
+
 /// Null unless the text names both ends by their digits, a labelled amount and
 /// a result that is not a failure. [homeCurrency] is used when the form prints
 /// a bare figure.
@@ -89,6 +109,8 @@ TransferForm? parseTransferForm(String text, {String homeCurrency = 'AED'}) {
     toName: name.length < 2 || !RegExp('[A-Za-z]{2}').hasMatch(name)
         ? null
         : name,
-    toCard: RegExp(r'\bcard\b', caseSensitive: false).hasMatch(said),
+    toCard:
+        RegExp(r'\bcard\b', caseSensitive: false).hasMatch(said) ||
+        _cardPayment.hasMatch(t),
   );
 }
