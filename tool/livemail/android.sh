@@ -25,17 +25,31 @@ adb shell am start -W -n "$PKG/.MainActivity" >/dev/null
 wait_count READY 1 90 || { bad "the app started"; log | tail -40; exit 1; }
 adb shell input keyevent KEYCODE_HOME; sleep 3
 
-post one
-wait_count "DONE ok=true" 1 60 && ok "an alert with Pulse in the background" || bad "no read after an alert in the background"
-adb shell am kill "$PKG"; sleep 3
-post two
-wait_count "DONE ok=true" 2 60 && ok "an alert after the phone closed Pulse" || bad "no read after Pulse was closed"
-sleep 8
-for i in a b c d; do post "burst$i"; done
-sleep 25
-N=$(count "DONE ok=true"); [ "$N" -ge 3 ] && [ "$N" -le 5 ] && ok "four alerts at once: $((N-2)) checks" || bad "burst made $((N-2)) checks"
+paid() { # AED amount, seconds: is that email a payment yet?
+  wait_count "DONE ok=true amounts=.*$1" 1 "$2"
+}
+SENT=0
+mail() { SENT=$((SENT+1)); adb shell setprop debug.livemail.n $SENT; }
+
+mail; post one
+paid 101 60 && ok "an alert with Pulse in the background" || bad "no read after an alert in the background"
+sleep 20 # Lets that alert's own second looks finish.
+OLD=$(adb shell pidof "$PKG" | tr -d '\r')
+adb shell run-as "$PKG" kill -9 $OLD
+sleep 5
+NOW=$(adb shell pidof "$PKG" | tr -d '\r')
+[ -n "$OLD" ] && [ "$NOW" != "$OLD" ] && ok "Pulse was closed (process $OLD gone, now '${NOW:-none}')" || bad "Pulse was not closed"
+[ "$(count "amounts=.*102")" = 0 ] || bad "102 arrived before it was sent"
+mail; post two
+paid 102 60 && ok "an alert after the phone closed Pulse" || bad "no read after Pulse was closed"
+sleep 20
+BEFORE=$(count "DONE ok=true")
+for i in a b c d; do mail; post "burst$i"; done
+paid 106 60 || bad "an email of the burst is missing"
+sleep 20
+N=$(( $(count "DONE ok=true") - BEFORE )); [ "$N" -ge 1 ] && [ "$N" -le 4 ] && ok "four alerts at once: $N checks" || bad "burst made $N checks"
 LAST=$(log | grep "DONE" | tail -1); echo "$LAST"
-echo "$LAST" | grep -q "amounts=\[101, 102, 103" && ok "each new email is one payment" || bad "payments"
+echo "$LAST" | grep -q "amounts=\[101, 102, 103, 104, 105, 106\]" && ok "each new email is one payment" || bad "payments"
 log | grep -q "alertTextKept=true" && bad "alert text was kept" || ok "nothing the alert said was kept"
 log > "$OUT/log.txt"
 python3 - "$OUT/log.txt" <<'PY'
@@ -47,10 +61,12 @@ for l in open(sys.argv[1]):
     t = float(m[1])
     p = re.search(r'POSTED (\w+)', l)
     if p: posted[p[1]] = t
-    if 'DONE ok=true' in l: done.append(t)
-for i, name in enumerate(['one', 'two']):
-    if name in posted and i < len(done):
-        print(f'DELAY {name}: {done[i]-posted[name]:.1f} s from alert to payment (debug build, emulator)')
+    d = re.search(r'DONE ok=true amounts=\[(.*?)\]', l)
+    if d: done.append((t, d[1].split(', ')))
+for name, aed in [('one', '101'), ('two', '102'), ('burstd', '106')]:
+    at = [t for t, a in done if aed in a]
+    if name in posted and at:
+        print(f'DELAY {name}: {at[0]-posted[name]:.1f} s from alert to payment (debug build, emulator)')
 PY
 [ $FAIL = 0 ] || log | tail -80
 exit $FAIL

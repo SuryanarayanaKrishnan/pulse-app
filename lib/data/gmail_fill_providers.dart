@@ -380,10 +380,9 @@ class GmailFillController extends Notifier<GmailFillProgress?> {
         }
         if (wealth.changed) refreshAfterMailScan(ref.invalidate);
       }
-      if (newIds == null || result.changed) {
-        ref.invalidate(receiptsWaitingProvider);
-        ref.invalidate(heldReceiptsDueProvider);
-      }
+      // Always: a receipt can also become due just by waiting.
+      ref.invalidate(receiptsWaitingProvider);
+      ref.invalidate(heldReceiptsDueProvider);
     } on Object {
       // Receipts retry on the next fill; bank mail already landed.
       return const ReceiptScanResult(complete: false);
