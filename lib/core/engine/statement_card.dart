@@ -31,7 +31,7 @@ final _dayHeading = RegExp(
   caseSensitive: false,
 );
 final _figure = RegExp(
-  r'(?<![\w.,/])(?<s>[+\-−]?)\s?(?:(?:AED|INR|Rs\.?|₹)\s?)?(?<n>\d[\d,]*\.\d{2})(?![\d.])(?:\s*(?<m>cr|dr|c|d)(?![\w.]))?',
+  r'(?<![\w.,/])(?<s>[+\-−]?)\s{0,2}(?:(?:AED|INR|Rs\.?|₹|C(?= ?\d))\s?)?(?<n>\d[\d,]*\.\d{2})(?![\d.])(?:(?<m>-)(?=\s|$)|\s*(?<m2>cr|dr|c|d)(?![\w.])(?! ?\d))?',
   caseSensitive: false,
 );
 final _notARow = RegExp(
@@ -87,7 +87,9 @@ List<_Fig> _figures(String line) => [
         m.start + m[0]!.indexOf(m.namedGroup('n')!) + m.namedGroup('n')!.length,
         m.end,
         m.namedGroup('s') == '−' ? '-' : m.namedGroup('s')!,
-        (m.namedGroup('m') ?? '').toLowerCase().replaceAll('r', ''),
+        (m.namedGroup('m') == '-' ? 'c' : m.namedGroup('m2') ?? '')
+            .toLowerCase()
+            .replaceAll('r', ''),
       ),
 ];
 
@@ -98,7 +100,7 @@ List<CardRow>? cardRowsByTotals(String text) {
   final spent = <int>{}, paid = <int>{}, before = <int>{}, after = <int>{};
   CalDate? day;
   var labels = '';
-  for (final line in text.split('\n')) {
+  for (final line in text.replaceAll('|', ' ').split('\n')) {
     if (line.trim().isEmpty) continue;
     final heading = _dayHeading.firstMatch(line);
     if (heading != null) {
@@ -113,6 +115,9 @@ List<CardRow>? cardRowsByTotals(String text) {
     if (d != null &&
         figs.isNotEmpty &&
         first!.start < 40 &&
+        // A row says what it was for.
+        RegExp('[A-Za-z]{2}')
+            .hasMatch(line.substring(first.end).replaceAll(_figure, ' ')) &&
         figs.last.end > first.end &&
         !_notARow.hasMatch(
           line.substring(
@@ -161,6 +166,8 @@ List<CardRow>? cardRowsByTotals(String text) {
     }
   }
   if (rows.length < 3) return null;
+  final pair = _byTwoColumns(rows, spent, paid, before, after);
+  if (pair != null) return pair;
   // Tables under the payments have dates too: the payments come first.
   for (var n = rows.length; n >= 3 && n >= rows.length - 12; n--) {
     final some = rows.sublist(0, n);
@@ -174,11 +181,63 @@ List<CardRow>? cardRowsByTotals(String text) {
               ? out += r.amountMinor
               : back += r.amountMinor;
         }
-        final both = spent.contains(out) && (back == 0 || paid.contains(back));
+        // Rows left out that have an amount in the same column belong to the
+        // payments, unless every total says otherwise.
+        final whole = rows
+            .skip(n)
+            .every((r) => !r.figures.any((f) => f.endsAt(column)));
+        final both =
+            spent.contains(out) &&
+            (paid.contains(back) || (back == 0 && whole));
         final balances = before.any((b) => after.contains(b + out - back));
         final oneTotal =
-            n >= 5 && spent.contains(out) && out % 100000 != 0 && out > 0;
+            n >= 5 &&
+            whole &&
+            spent.contains(out) &&
+            out % 100000 != 0 &&
+            out > 0;
         if (both || (balances && read.length >= 3) || oneTotal) return read;
+      }
+    }
+  }
+  return null;
+}
+
+/// A debit and a credit column, whichever comes first: every row has a figure
+/// in one of them, and the totals say which is which.
+List<CardRow>? _byTwoColumns(
+  List<_Row> rows,
+  Set<int> spent,
+  Set<int> paid,
+  Set<int> before,
+  Set<int> after,
+) {
+  final ends = <int>{for (final r in rows) ...r.figures.map((f) => f.end)};
+  _Fig? at(_Row r, int e) =>
+      r.figures.where((f) => (f.end - e).abs() <= 2 && f.value > 0).firstOrNull;
+  for (final a in ends) {
+    for (final b in ends) {
+      if ((a - b).abs() < 6) continue;
+      if (!rows.every((r) => (at(r, a) == null) != (at(r, b) == null))) {
+        continue;
+      }
+      var out = 0, back = 0;
+      for (final r in rows) {
+        out += at(r, a)?.value ?? 0;
+        back += at(r, b)?.value ?? 0;
+      }
+      if (out == 0 || back == 0) continue;
+      if ((spent.contains(out) && paid.contains(back)) ||
+          before.any((x) => after.contains(x + out - back))) {
+        return [
+          for (final r in rows)
+            CardRow(
+              r.date,
+              r.words,
+              (at(r, a) ?? at(r, b))!.value,
+              at(r, a) != null ? Direction.debit : Direction.credit,
+            ),
+        ];
       }
     }
   }

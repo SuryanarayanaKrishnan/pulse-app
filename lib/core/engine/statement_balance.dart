@@ -48,6 +48,7 @@ final _open = RegExp(
   r'\b(?:opening balance|balance (?:brought forward|b/?f|as on|on(?= \d)|forward)|brought forward|b/f)\b',
   caseSensitive: false,
 );
+final _onADay = RegExp(r'\bon$', caseSensitive: false);
 final _close = RegExp(
   r'\b(?:closing balance|carried forward|c/f|grand total|total)\b',
   caseSensitive: false,
@@ -79,17 +80,21 @@ class _Raw {
 List<BalancedRow>? rowsByRunningBalance(String text) =>
     // A figure on an undated line is part of a narration (a rate) far more
     // often than a row of its own.
-    _read(text, undatedRows: false) ?? _read(text, undatedRows: true);
+    _read(text, undatedRows: false) ??
+    _read(text, undatedRows: true) ??
+    _read(text, undatedRows: true, headings: true);
 
 /// Whether the rows carry a running balance that adds up, even where the
 /// first row could be money in or out.
 bool carriesRunningBalance(String text) =>
     _read(text, undatedRows: false, any: true) != null ||
-    _read(text, undatedRows: true, any: true) != null;
+    _read(text, undatedRows: true, any: true) != null ||
+    _read(text, undatedRows: true, headings: true, any: true) != null;
 
 List<BalancedRow>? _read(
   String text, {
   required bool undatedRows,
+  bool headings = false,
   bool any = false,
 }) {
   final clean = text
@@ -100,6 +105,9 @@ List<BalancedRow>? _read(
       );
   final second = _valueFirst.hasMatch(clean);
   int? opening;
+  // "Balance on 31/05/2026" can be the last one as well as the first.
+  var maybeClosing = false;
+  CalDate? day;
   var openingNext = false;
   int? rowIndent;
   var summaryNext = false;
@@ -126,6 +134,21 @@ List<BalancedRow>? _read(
       }
       rowIndent ??= indent;
     }
+    // "31 August 2026" alone, over all of that day's rows.
+    if (headings) {
+      if (m != null && m.namedGroup('rest')!.trim().isEmpty) {
+        day = parseDate(m.namedGroup('d1')!);
+        continue;
+      }
+      if (m != null && values.isEmpty) continue;
+      if (m == null &&
+          day != null &&
+          values.length > 1 &&
+          RegExp(r'^[A-Za-z]{2}').hasMatch(t)) {
+        raws.add(_Raw(day, _words(t), values, ends));
+        continue;
+      }
+    }
     if (openingNext) {
       // "Opening Balance   Total Debit   ..." with the figures under it.
       openingNext = false;
@@ -145,6 +168,7 @@ List<BalancedRow>? _read(
     if (o != null && (m == null || figures.length == 1)) {
       final after = figures.where((f) => f.start >= o.end).firstOrNull;
       if (after != null) {
+        if (opening == null) maybeClosing = _onADay.hasMatch(o[0]!);
         opening ??= _signed(after);
       } else if (figures.isEmpty && m == null && raws.isEmpty) {
         openingNext = o.start < 4;
@@ -179,7 +203,11 @@ List<BalancedRow>? _read(
             !(ends.isNotEmpty &&
                 raws.first.ends.isNotEmpty &&
                 ends.last + 20 <
-                    raws.map((r) => r.ends.lastOrNull ?? 0).reduce(math.max)) &&
+                    raws.map((r) => r.ends.lastOrNull ?? 0).reduce(math.max) &&
+                // Unless it stands in a column of amounts.
+                !raws.any(
+                  (r) => r.ends.any((e) => (e - ends.last).abs() < 2),
+                )) &&
             RegExp(r'[A-Za-z]{2}').hasMatch(t) &&
             line.startsWith(RegExp(r'\s'))) {
           // The date is printed once for all of a day's rows.
@@ -203,6 +231,13 @@ List<BalancedRow>? _read(
   }
   if (raws.isNotEmpty && raws.last.figures.isEmpty) raws.removeLast();
   if (raws.length < 2) return null;
+  if (maybeClosing) {
+    final r =
+        _solve(raws, opening, any: any) ??
+        _solve(raws.reversed.toList(), opening, any: any);
+    if (r != null) return r;
+    opening = null;
+  }
   return _solve(raws, opening, any: any) ??
       _solve(raws.reversed.toList(), opening, any: any);
 }
@@ -247,6 +282,20 @@ List<BalancedRow>? _solve(List<_Raw> rows, int? opening, {bool any = false}) {
       .where((a) => a.first.direction == Direction.debit)
       .firstOrNull;
   if (asIn == null || asOut == null) return asIn ?? asOut;
+  // "147.50 DR" in a single column, as every other row has it.
+  int? signOf(_Raw r, int amount) =>
+      r.figures.where((f) => f.abs() == amount).firstOrNull;
+  var signed = true, minus = false;
+  for (var k = 1; k < rows.length; k++) {
+    final f = signOf(rows[k], asIn[k].amountMinor);
+    if (f == null || (f < 0) != (asIn[k].direction == Direction.debit)) {
+      signed = false;
+    }
+    if (f != null && f < 0) minus = true;
+  }
+  if (signed && minus) {
+    return signOf(rows.first, asIn.first.amountMinor)! < 0 ? asOut : asIn;
+  }
   double? column(Direction d) {
     var n = 0, sum = 0;
     for (var k = 1; k < rows.length; k++) {

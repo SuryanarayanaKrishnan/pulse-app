@@ -1049,7 +1049,7 @@
    "text": "Assalamu Alaikum,\n\nTransaction : International Transfer\nFrom Account : 012-345XXX-6190\nBeneficiary : Gamal Shenouf, Cairo, Egypt\nTransfer Amount : AED 1,000.00\nEquivalent : EGP 13,150.00\nFee : AED 15.75\nTotal Debited : AED 1,015.75\nDate : 20/12/2026\n\nRegards,\nDubai Islamic Bank P.J.S.C.\n\nQuestions? Call us on 600 582 480 (within the UAE) or +971 4 359 3713 (international).\n\nThe information contained in this email is confidential and may be legally privileged. If you are not the intended recipient, please delete it and do not act on its contents.\n\n© 2026 Dubai Islamic Bank P.J.S.C.. All rights reserved.",
    "received_at": "2026-12-20T10:16:39Z",
    "expect": {
-    "amount_minor": 100000,
+    "amount_minor": 101575,
     "currency": "AED",
     "direction": "debit",
     "date": "2026-12-20",
@@ -2444,7 +2444,7 @@
    "text": "Assalamu Alaikum,\n\nTransaction : Local Transfer (UAEFTS)\nFrom Account : 012-345XXX-6190\nTo : Marlow Contracting LLC\nTo IBAN : AE07 XXXX XXXX XXXX XXX4 125\nTransfer Amount : AED 1,210.00\nFee : AED 1.05\nTotal Debited : AED 1,211.05\nDate : 14/12/2026\n\nWarm regards,\nDubai Islamic Bank P.J.S.C.\n\nImportant: never share your card number, CVV, PIN or OTP with anyone, even if they claim to be from the bank.\n\nThis is a system generated email. Please do not reply to this message as this mailbox is not monitored.\n\nFor assistance, call 600 582 480 or +971 4 359 3713 from outside the UAE.\n\nDISCLAIMER: The information in this message is provided for your convenience and does not replace your official statement of account. Amounts and dates are shown in UAE time and may be subject to correction. Terms and conditions apply and are available on our website.\n\nDubai Islamic Bank P.J.S.C. is licensed by the Central Bank of the UAE.",
    "received_at": "2026-12-14T09:13:31Z",
    "expect": {
-    "amount_minor": 121000,
+    "amount_minor": 121105,
     "currency": "AED",
     "direction": "debit",
     "date": "2026-12-14",

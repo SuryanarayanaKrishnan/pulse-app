@@ -119,7 +119,7 @@ final _cardNum = RegExp(
   caseSensitive: false,
 );
 final _acctNum = RegExp(
-  r'(?:account\s*(?:no\.?|number|#)|a/c\s*(?:no\.?)?)[:\s]*([\dXx*\-]{6,30})',
+  r'(?:account\s*(?:no\.?|number|#)|a/c\s*(?:no\.?)?)[:\s]*([\dXx*\-]*[Xx*]{2,}\d{4}(?![\dXx*\-])|(?:[\dXx*\-]{6,30}|[\dXx*\-]{3,12})(?: [\dXx*\-]{3,12}(?![\w,.])){0,4})',
   caseSensitive: false,
 );
 final _otherAccount = RegExp(
@@ -127,7 +127,7 @@ final _otherAccount = RegExp(
   caseSensitive: false,
 );
 final _iban = RegExp(
-  r'\bIBAN[:\s]*(AE\d{2}(?:\s?[\dXx*]{4}){4}\s?[\dXx*]{3})',
+  r'\bIBAN[:\s]*(AE\d{2}(?: ?[\dXx*]){16,18}[\dXx*]{2})(?![\dXx*])',
   caseSensitive: false,
 );
 final _ccyLabel = RegExp(
@@ -1420,7 +1420,7 @@ List<ParsedStatement> parseStatements(
   StatementKind? kind,
 }) {
   if (_isSchedule(text)) return const [];
-  text = _plainDates(text);
+  text = _purchaseDayOnly(_plainDates(text));
   text = _withYears(withoutSideTables(text));
   if (kind != StatementKind.creditCard && isHsbcAccountText(text)) {
     final h = parseHsbcAccount(text);
@@ -1492,8 +1492,33 @@ ParsedStatement? parseStatement(
   return all.isEmpty ? null : all.first;
 }
 
-/// Rows dated "Nov 30, 2026", "15 Jan '26" or "03Mar26" as "30 Nov 2026".
+/// Rows dated "Nov 30, 2026", "15 Jan '26" or "03Mar26" as "30 Nov 2026", and
+/// "MAY19", "04MAY" or "October 1" as "19 MAY".
 String _plainDates(String text) => text
+    .replaceAllMapped(
+      RegExp(
+        '(?<=\\S[ \\t]*)\\b($_month) (\\d{1,2}), (\\d{4})\\b',
+        caseSensitive: false,
+      ),
+      (m) => '${m[2]!.padLeft(2, '0')} ${m[1]} ${m[3]} ',
+    )
+    .replaceAllMapped(
+      RegExp(
+        '^([ \\t]*)($_month) ?(\\d{1,2})(?:([ \\t]+)($_month) ?(\\d{1,2}))?(?=[ \\t]{2,}\\S)',
+        caseSensitive: false,
+        multiLine: true,
+      ),
+      (m) =>
+          '${m[1]}${m[3]!.padLeft(2, '0')} ${m[2]}${m[5] == null ? '' : '${m[4]}${m[6]!.padLeft(2, '0')} ${m[5]}'}',
+    )
+    .replaceAllMapped(
+      RegExp(
+        '^([ \\t]*)(\\d{2})($_month)(?=[ \\t]{2,}\\S)',
+        caseSensitive: false,
+        multiLine: true,
+      ),
+      (m) => '${m[1]}${m[2]} ${m[3]}',
+    )
     .replaceAllMapped(
       RegExp(
         '^(\\s*)($_month) (\\d{1,2}),? (\\d{4})(?=\\s)(?!\\s*(?:-|–|to\\b|till\\b))',
@@ -1515,9 +1540,59 @@ String _plainDates(String text) => text
       (m) => '${m[1]}${m[2]} ${m[3]} 20${m[4]}',
     );
 
+/// "Posting Date  Transaction Date": the first of two dates is when the bank
+/// booked it. Only the day of the payment itself is kept.
+String _purchaseDayOnly(String text) {
+  final lines = text.split('\n');
+  final booked = RegExp(
+    r'\b(?:post(?:ing|ed)?|value|val\.?|book(?:ing|ed)?)\b',
+    caseSensitive: false,
+  );
+  final made = RegExp(
+    r'\b(?:trans(?:action)?|tran|trx|txn|sale|purchase)\b',
+    caseSensitive: false,
+  );
+  final day = RegExp(r'\bdate\b', caseSensitive: false);
+  var swap = false;
+  for (var i = 0; i < lines.length && !swap; i++) {
+    final b = booked.firstMatch(lines[i]);
+    final t = b == null ? null : made.allMatches(lines[i], b.end).firstOrNull;
+    if (b == null || t == null || t.start - b.end > 16) continue;
+    // "Date  Value Date  Transaction details" is the other way round.
+    if (day.hasMatch(lines[i].substring(0, b.start))) return text;
+    final next = i + 1 < lines.length ? lines[i + 1] : '';
+    if (day.allMatches('${lines[i]} $next').length < 2) continue;
+    swap = true;
+  }
+  if (!swap) return text;
+  final two = RegExp(
+    '^(\\s*(?:\\d{1,4}\\s+)?)($lineDate)(\\s+)($lineDate)(?=\\s)',
+    caseSensitive: false,
+  );
+  return [
+    for (final l in lines)
+      l.replaceFirstMapped(
+        two,
+        (m) => '${m[1]}${m[4]}${m[3]}${' ' * m[2]!.length}',
+      ),
+  ].join('\n').replaceAll(_bookedFirst, 'Date');
+}
+
+final _bookedFirst = RegExp(
+  r'\b(?:value|posting) +date(?= {1,12}(?:transaction|tran|txn|posting) +date)',
+  caseSensitive: false,
+);
+
+/// A hotel's folio, a fund's units: lists of dated amounts on no bank account.
+final _notABank = RegExp(
+  r'\b(?:guest folio|folio no\b|registration no\b[^\n]*\bguest\b|tax invoice|unit balance|nav on|proforma|quotation)\b',
+  caseSensitive: false,
+);
+
 /// A loan's repayment table: instalments with their principal and interest,
 /// none of them paid. Not a statement, whatever the page is called.
 bool _isSchedule(String text) =>
+    _notABank.hasMatch(text.split('\n').take(18).join('\n')) ||
     // "Premium due date   Base premium   GST   Total premium".
     RegExp(
       r'^\s*(?:premium|instal?l?ment|emi|rent|fee) due (?:date|on)\b[^\n]*\b(?:premium|instal?l?ment|emi|rent|fee|amount)\b',
@@ -1629,21 +1704,35 @@ String? _headingDigits(String text) {
   final last = RegExp(
     r'(?:^|[\s\-]|\b\d{4,6})[xX*•]{4,}(\d{4})(?:-\d{2,3})?\s*$',
   );
+  // "Savings Account - 09910100001884" in full.
+  final whole = RegExp(
+    r'\b(?:savings?|current|salary|nre|nro) (?:account|a/c)(?: (?:no\.?|number))?\s*[:\-]?\s*\d{5,14}(\d{4})(?!\d)',
+    caseSensitive: false,
+  );
+  final amex = RegExp(r'\b[xX*]{4}-[xX*]{6}-\d(\d{4})\b');
+  final person = RegExp(
+    r'\b(?:customer|cust\.?|cif|pan|mobile|phone|crn|user) ?(?:id|no\.?|number)?\s*:',
+    caseSensitive: false,
+  );
   String? alone;
   for (final l in text.split('\n').take(25)) {
     if (RegExp('^\\s*(?:$lineDate)\\s', caseSensitive: false).hasMatch(l)) {
       break;
     }
-    final m = re.firstMatch(l) ?? masked.firstMatch(l);
+    final m =
+        re.firstMatch(l) ??
+        masked.firstMatch(l) ??
+        whole.firstMatch(l) ??
+        amex.firstMatch(l);
     if (m != null) return m[1];
     // "Transactions List - A NAME (INR) - XXXXXXXX7053", "021-XXXX4320".
-    alone ??= last.firstMatch(l)?[1];
+    if (!person.hasMatch(l)) alone ??= last.firstMatch(l)?[1];
   }
   return alone;
 }
 
 final _dayMonthRow = RegExp(
-  '^(\\s*)(\\d{1,2}[ \\-]$_month)(?:\\s+(\\d{1,2}[ \\-]$_month))?(?=\\s+[^\\d\\s,]|\\s*\\|)',
+  '^(\\s*)(\\d{1,2}[ \\-]$_month)(?:\\s+(\\d{1,2}[ \\-]$_month))?(?=\\s+[^\\d\\s,]|\\s*\\||\\s+\\d{6,}\\s)',
   caseSensitive: false,
 );
 
@@ -1709,9 +1798,17 @@ final _endsInAmount = RegExp(
 /// amount on the next ("OMR 82.500 @ 9.6242 794.00"): one row again.
 String _joinSplitRows(String text) {
   final lines = text.split('\n');
+  // American Express prints the "CR" of a payment on the line under it.
+  final mark = RegExp(r'^\s{20,}CR\s*$');
   final foreign = RegExp(r'^\s*[A-Z]{3}\s+[\d,]+(?:\.\d+)?\s*(?:@|x|rate)');
   final out = <String>[];
   for (final l in lines) {
+    if (out.isNotEmpty &&
+        mark.hasMatch(l) &&
+        _endsInAmount.hasMatch(out.last)) {
+      out.last = '${out.last.trimRight()} CR';
+      continue;
+    }
     if (out.isNotEmpty &&
         foreign.hasMatch(l) &&
         _endsInAmount.hasMatch(l) &&
@@ -1779,7 +1876,7 @@ ParsedStatement? _parseOne(
   final byTotals =
       k == StatementKind.creditCard ||
           (_aCard.hasMatch(text) && !carriesRunningBalance(text))
-      ? cardRowsByTotals(text)
+      ? cardRowsByTotals(_joinSplitRows(text))
       : null;
   if (byTotals != null) k = StatementKind.creditCard;
   if (k == StatementKind.creditCard) {
@@ -1892,7 +1989,9 @@ ParsedStatement? _parseOne(
       .any((m) => _knownCcy.contains(m[1]!.toUpperCase()));
   if (institution == null && !labelled) {
     // "Amount (Rs.)" over the rows, and dirhams nowhere.
-    if (_rupeeColumn.hasMatch(text) && !RegExp(r'\bAED\b').hasMatch(text)) {
+    if (!RegExp(r'\bAED\b').hasMatch(text) &&
+        (_rupeeColumn.hasMatch(text) ||
+            RegExp(r'(?<![A-Za-z])(?:Rs\b|₹)').allMatches(text).length > 1)) {
       stmt.currency = 'INR';
     }
     final h = indianStatementHeading(text);
