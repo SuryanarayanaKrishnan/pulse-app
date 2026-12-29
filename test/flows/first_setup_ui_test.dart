@@ -95,6 +95,9 @@ void main() {
         await tester.pump();
         expect(find.text('Add 2 cards'), findsOneWidget);
         await tapKey(app, 'setup-cards-next', settle: 10);
+        // The due day of each is asked once, and can be skipped (#727).
+        expect(find.text('When are the bills due?'), findsOneWidget);
+        await tapKey(app, 'due_days_skip', settle: 8);
         // Cards have due dates: a plain question first, never a bare OS prompt.
         expect(
           find.text('Remind you before card bills are due?'),

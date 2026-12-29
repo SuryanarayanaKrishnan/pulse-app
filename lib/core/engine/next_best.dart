@@ -336,6 +336,15 @@ class HeldPick {
   final int valueMinor;
 }
 
+/// A held card short of its minimum monthly spend.
+class HeldPush {
+  const HeldPush(this.card, this.leftMinor);
+  final RankableCard card;
+
+  /// Still to spend on it this month before it earns anything.
+  final int leftMinor;
+}
+
 class NextBestPlan {
   const NextBestPlan({
     required this.forecast,
@@ -345,6 +354,8 @@ class NextBestPlan {
     required this.getCards,
     required this.reason,
     this.skippedForMinSpend,
+    this.pushes = const [],
+    this.outOfReach = const [],
   });
 
   final SpendForecast forecast;
@@ -354,6 +365,13 @@ class NextBestPlan {
   final Map<String, HeldPick> heldByCategory;
   final HeldPick? held;
   final int heldValueMinor;
+
+  /// Held cards worth taking over their minimum spend this month: the split in
+  /// [heldByCategory] gets them there.
+  final List<HeldPush> pushes;
+
+  /// Held cards short of their minimum that the split leaves out.
+  final List<HeldPush> outOfReach;
 
   /// Cards to get, best first (at most [NextBestPolicy.maxGetCards]).
   final List<GetCardOption> getCards;
@@ -391,62 +409,162 @@ String _aed0(int minor) {
   return 'AED $b';
 }
 
-/// What the held cards earn on [spend] (category -> fils): each chunk goes to
-/// the card that earns most from it given the caps already used. A card whose
-/// minimum monthly spend ends up unmet earns nothing.
-({Map<String, HeldPick> byCategory, int total, HeldPick? top}) _simulateHeld(
-  List<RankableCard> held,
+/// One way to put [spend] on the held cards.
+class _HeldRun {
+  _HeldRun(this.byCategory, this.routed, this.total, this.score);
+  final Map<String, HeldPick> byCategory;
+
+  /// Forecast spend per card id.
+  final Map<String, int> routed;
+  final int total;
+
+  /// [total] plus the rewards this cycle's earlier spend releases on cards
+  /// whose minimum the plan reaches: what the plans are compared on.
+  final int score;
+}
+
+/// Puts each category on the card in [use] that earns most from it given the
+/// caps already used, biggest category first. Cards in [must] then take over
+/// more categories, the ones that lose least, until their minimum monthly
+/// spend is reached. Null when that cannot be done.
+_HeldRun? _route(
+  List<RankableCard> use,
+  List<RankableCard> must,
   Map<String, int> spend,
 ) {
-  if (held.isEmpty) return (byCategory: const {}, total: 0, top: null);
-  final states = {for (final c in held) c.id: _clone(c.state)};
-  final earnedUnitsByCard = {for (final c in held) c.id: 0.0};
-  final routed = {for (final c in held) c.id: 0};
-  final valueByCat = <String, int>{};
-  final cardByCat = <String, RankableCard>{};
   final cats = spend.keys.toList()
     ..sort((a, b) => spend[b]!.compareTo(spend[a]!));
+  final cardOf = <String, RankableCard>{};
+  final states = {for (final c in use) c.id: _clone(c.state)};
   for (final cat in cats) {
-    final amt = spend[cat]!;
     RankableCard? best;
     var bestV = -1;
-    for (final c in held) {
-      final v = quote(c.spec, states[c.id]!, Spend(amt, cat)).valueMinor;
-      if (v > bestV ||
-          (v == bestV && best != null && c.createdOrder < best.createdOrder)) {
+    for (final c in use) {
+      final v = quote(
+        c.spec,
+        states[c.id]!,
+        Spend(spend[cat]!, cat),
+      ).valueMinor;
+      if (v > bestV || (v == bestV && c.createdOrder < best!.createdOrder)) {
         best = c;
         bestV = v;
       }
     }
-    final b = best!;
-    final (units, _) = earn(b.spec, Spend(amt, cat), states[b.id]!.usage);
-    earnedUnitsByCard[b.id] = earnedUnitsByCard[b.id]! + units;
-    routed[b.id] = routed[b.id]! + amt;
-    states[b.id]!.spendMinor += amt;
-    valueByCat[cat] = b.spec.valueMinor(units);
-    cardByCat[cat] = b;
+    earn(best!.spec, Spend(spend[cat]!, cat), states[best.id]!.usage);
+    cardOf[cat] = best;
   }
-  // Minimum monthly spend: earnings only count when the card's month total
-  // (what it already carried plus the forecast routed to it) reaches it.
-  final dead = <String>{
-    for (final c in held)
-      if (c.spec.minMonthlySpendMinor > 0 &&
-          c.state.spendMinor + routed[c.id]! < c.spec.minMonthlySpendMinor)
-        c.id,
-  };
-  var total = 0;
+  int onCard(RankableCard c) =>
+      cats.where((x) => cardOf[x]!.id == c.id).fold(0, (a, x) => a + spend[x]!);
+  int gap(RankableCard c) =>
+      c.spec.minMonthlySpendMinor - c.state.spendMinor - onCard(c);
+  int worth(RankableCard c, String cat) =>
+      quote(c.spec, c.state, Spend(spend[cat]!, cat)).valueMinor;
+  for (final m in must) {
+    final movable =
+        [
+          for (final x in cats)
+            if (cardOf[x]!.id != m.id) x,
+        ]..sort((a, b) {
+          double loss(String x) =>
+              (worth(cardOf[x]!, x) - worth(m, x)) / math.max(1, spend[x]!);
+          return loss(a).compareTo(loss(b));
+        });
+    for (final x in movable) {
+      if (gap(m) <= 0) break;
+      cardOf[x] = m;
+    }
+  }
+  if (must.any((m) => gap(m) > 0)) return null;
+
+  final replay = {for (final c in use) c.id: _clone(c.state)};
   final by = <String, HeldPick>{};
+  final routed = <String, int>{};
+  var total = 0;
   for (final cat in cats) {
-    final c = cardByCat[cat]!;
-    final v = dead.contains(c.id) ? 0 : valueByCat[cat]!;
+    final c = cardOf[cat]!;
+    final (units, _) = earn(
+      c.spec,
+      Spend(spend[cat]!, cat),
+      replay[c.id]!.usage,
+    );
+    final v = c.spec.valueMinor(units);
     by[cat] = HeldPick(c, v);
+    routed[c.id] = (routed[c.id] ?? 0) + spend[cat]!;
     total += v;
   }
+  final released = must.fold(
+    0,
+    (a, m) => a + m.spec.valueMinor(m.state.earnedUnits),
+  );
+  return _HeldRun(by, routed, total, total + released);
+}
+
+/// More cards short of a minimum than this are never held by one person; the
+/// rest are treated as out of reach so the search stays small.
+const _maxGatedCards = 5;
+
+/// What the held cards earn on [spend] (category -> fils) when it is split the
+/// best way. A card short of its minimum monthly spend earns nothing, so it is
+/// either left out or given enough of the spend to reach it (a push),
+/// whichever earns more in all.
+({
+  Map<String, HeldPick> byCategory,
+  int total,
+  HeldPick? top,
+  List<HeldPush> pushes,
+  List<HeldPush> outOfReach,
+})
+_simulateHeld(List<RankableCard> held, Map<String, int> spend) {
+  int left(RankableCard c) => minSpendOf(c.spec, c.state).leftMinor;
+  final gated = [
+    for (final c in held)
+      if (left(c) > 0) c,
+  ];
+  final tried = gated.take(_maxGatedCards).toList();
+  _HeldRun? best;
+  var pushed = const <RankableCard>[];
+  if (held.isNotEmpty) {
+    // Fewer pushes first, so a tie never asks for one.
+    for (var mask = 0; mask < 1 << tried.length; mask++) {
+      final must = [
+        for (final (i, c) in tried.indexed)
+          if (mask & (1 << i) != 0) c,
+      ];
+      final use = [
+        for (final c in held)
+          if (left(c) == 0 || must.contains(c)) c,
+      ];
+      if (use.isEmpty) continue;
+      final run = _route(use, must, spend);
+      if (run != null && (best == null || run.score > best.score)) {
+        best = run;
+        pushed = must;
+      }
+    }
+  }
+  // Every card is short of its minimum: the spend still goes somewhere, and
+  // earns nothing.
+  final by =
+      best?.byCategory ??
+      {
+        if (held.isNotEmpty)
+          for (final x in spend.keys) x: HeldPick(held.first, 0),
+      };
   HeldPick? top;
   for (final p in by.values) {
     if (top == null || p.valueMinor > top.valueMinor) top = p;
   }
-  return (byCategory: by, total: total, top: top);
+  HeldPush push(RankableCard c) => HeldPush(c, left(c));
+  return (
+    byCategory: by,
+    total: best?.total ?? 0,
+    top: top,
+    pushes: [for (final c in pushed) push(c)],
+    outOfReach: [
+      for (final c in gated)
+        if (!pushed.contains(c)) push(c),
+    ],
+  );
 }
 
 Map<String, Object?> _asMap(Object? o) =>
@@ -648,5 +766,7 @@ NextBestPlan rankNextBest({
     getCards: picks,
     reason: reason,
     skippedForMinSpend: skippedShown,
+    pushes: sim.pushes,
+    outOfReach: sim.outOfReach,
   );
 }

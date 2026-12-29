@@ -9,7 +9,7 @@ import 'package:pulse/data/models.dart';
 import '../../qa/harness.dart';
 import '../../qa/seed.dart';
 
-CreditCard _card({double total = 1250, double min = 0}) => CreditCard(
+CreditCard _card({double total = 1250, double min = 0, bool bill = true}) => CreditCard(
   id: 'k1',
   issuer: 'Mashreq',
   name: 'Cashback',
@@ -20,6 +20,7 @@ CreditCard _card({double total = 1250, double min = 0}) => CreditCard(
   balance: total,
   dueDate: DateTime(2027, 1, 5),
   minDue: min,
+  statementBalance: bill ? total : null,
   rewardsLabel: 'Cashback this cycle',
   rewardPoints: 0,
   rewardValueAed: 0,
@@ -32,6 +33,7 @@ void main() {
       expect(dueInfo(_card()).minKnown, isFalse);
       expect(dueInfo(_card(min: 63)).minKnown, isTrue);
       expect(dueInfo(_card(total: 0)).minKnown, isTrue);
+      expect(dueInfo(_card(total: 0, bill: false)).minKnown, isFalse);
     });
 
     Future<void> show(WidgetTester tester, CreditCard card) async {
@@ -87,7 +89,8 @@ void main() {
         expect(note, findsOneWidget);
         expect(
           tester.widget<Text>(note).data,
-          'Card bills of AED 15,250 fall on 5 Jan, after this period.',
+          'Card bills fall on 5 Jan, after this period. AED 15,250 on them '
+          'so far, not all bills are in yet.',
         );
         // Nothing comes off this period, so one sentence replaces three
         // grey "AED 0" figures.

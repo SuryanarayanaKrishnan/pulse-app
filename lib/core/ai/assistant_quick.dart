@@ -529,7 +529,7 @@ Future<AssistantTurn?> quickAnswer(
       if (cat != null) {
         final picks = await env.repo.bestCard(cat, amount);
         final p = picks.firstOrNull;
-        if (p != null && p.ratePct > 0) {
+        if (p != null && p.ratePct > 0 && p.earnsNow) {
           final back = p.estimate > 0 ? p.estimate : amount * p.ratePct / 100;
           card = ' Pay with ${p.name}: about ${_money(back)} back.';
           pick = p;
@@ -607,7 +607,13 @@ Future<AssistantTurn?> quickAnswer(
     ];
     final items = <DueItem>[
       for (final c in owing)
-        (what: '${c.name} ••${c.last4}', amount: c.totalDue, on: c.dueDate),
+        (
+          what:
+              '${c.name} ••${c.last4}'
+              '${c.billKnown ? '' : ' (spent so far, bill not in yet)'}',
+          amount: c.totalDue,
+          on: c.dueDate,
+        ),
       for (final sub in subs)
         if (DateTime.tryParse(sub.nextOn) case final on?)
           (what: sub.merchant, amount: sub.amountMinor / 100, on: on),
@@ -844,8 +850,9 @@ Future<AssistantTurn?> quickAnswer(
     final p = picks.first;
     return AssistantTurn(
       'Use ${p.name} for ${cat.label.toLowerCase()}: about '
-      '${p.ratePct.toStringAsFixed(1)}% back${p.hitsCap ? ' (it is near its monthly cap)' : ''}.'
-      '${picks.length > 1 ? ' Next best: ${picks[1].name}, ${picks[1].ratePct.toStringAsFixed(1)}%.' : ''}',
+      '${p.ratePct.toStringAsFixed(1)}% back${p.hitsCap ? ' (it is near its monthly cap)' : ''}'
+      '${p.earnsNow ? '' : ', but it ${p.minNote}'}.'
+      '${picks.length > 1 ? ' Next best: ${picks[1].name}, ${picks[1].ratePct.toStringAsFixed(1)}%${picks[1].earnsNow ? '' : ', but it ${picks[1].minNote}'}.' : ''}',
       const [],
       card: bestCardCard(picks, cat.label, q.now),
     );
@@ -897,15 +904,11 @@ Future<AssistantTurn?> quickAnswer(
     final cards = await env.repo.myCards();
     if (cards.isEmpty)
       return const AssistantTurn('You have not added any cards yet.', []);
-    final lines = [
-      for (final c in cards)
-        '${c.name} ••${c.last4}: owes ${_money(c.balance)}'
-            '${c.hasDueDate ? ', due ${_date(c.dueDate)}' : ''}',
-    ];
+    final lines = [for (final c in cards) cardOweLine(c)];
     final owed = cards.fold<double>(0, (a, c) => a + c.balance);
     return AssistantTurn(
       [
-        if (cards.length > 1)
+        if (cards.length > 1 && cards.every((c) => c.billKnown))
           'You owe ${_money(owed)} across ${cards.length} cards.',
         ...lines,
       ].join('\n'),

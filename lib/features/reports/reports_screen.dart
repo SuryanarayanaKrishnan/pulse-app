@@ -433,6 +433,17 @@ class _MonthReviewCardState extends ConsumerState<_MonthReviewCard> {
       }
     }
 
+    // The biggest misses, and the rest as "Other", so the lines add up to the
+    // total above them (#733).
+    final missedShown = review.missed.take(5).toList();
+    final missedRest =
+        review.missedMinor -
+        missedShown.fold<int>(0, (a, m) => a + m.missedMinor);
+    final missedLines = Money.wholeLines([
+      for (final m in missedShown) m.missedMinor / 100,
+      if (missedRest > 0) missedRest / 100,
+    ]);
+
     final planned = plan?.plannedMinor ?? 0;
     final rows = <Widget>[
       if (review.hasCards)
@@ -470,7 +481,7 @@ class _MonthReviewCardState extends ConsumerState<_MonthReviewCard> {
           ),
         ),
       if (_showMissed)
-        for (final m in review.missed.take(5))
+        for (final (i, m) in missedShown.indexed)
           ListRow(
             key: Key('review_missed_${m.date.toIso()}_${m.spendMinor}'),
             dense: true,
@@ -481,10 +492,23 @@ class _MonthReviewCardState extends ConsumerState<_MonthReviewCard> {
             title: m.merchant.isEmpty ? 'Payment' : m.merchant,
             subtitle: 'Use ${m.bestTitle} instead of ${m.paidTitle}',
             trailing: Text(
-              Money.aed(m.missedMinor / 100, decimals: false),
+              Money.aed(missedLines[i], decimals: false),
               style: PulseTheme.amount(c.textSecondary, size: 14),
             ),
           ),
+      if (_showMissed && missedRest > 0)
+        ListRow(
+          key: const Key('review_missed_rest'),
+          dense: true,
+          title: 'Other',
+          subtitle:
+              '${review.missed.length - missedShown.length} more payment'
+              '${review.missed.length - missedShown.length == 1 ? '' : 's'}',
+          trailing: Text(
+            Money.aed(missedLines.last, decimals: false),
+            style: PulseTheme.amount(c.textSecondary, size: 14),
+          ),
+        ),
       if (plan != null && planned > 0)
         ListRow(
           key: const Key('review_budget'),

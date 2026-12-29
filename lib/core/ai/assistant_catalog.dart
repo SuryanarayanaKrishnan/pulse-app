@@ -358,7 +358,8 @@ final List<AssistantTool> assistantTools = [
             .take(3)
             .map(
               (p) =>
-                  '${p.name} ${p.ratePct.toStringAsFixed(1)}% (about ${_aed(p.estimate)})${p.hitsCap ? ', hits its cap' : ''}',
+                  '${p.name} ${p.ratePct.toStringAsFixed(1)}% (about ${_aed(p.estimate)})${p.hitsCap ? ', hits its cap' : ''}'
+                  '${p.earnsNow ? '' : ', ${p.minNote}'}',
             )
             .join('; '),
       );

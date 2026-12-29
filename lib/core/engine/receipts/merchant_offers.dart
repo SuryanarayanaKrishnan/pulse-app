@@ -138,6 +138,7 @@ OfferHint? merchantCardHint({
             .fold(c.spec, _withOffer),
         state: c.state,
         createdOrder: c.createdOrder,
+        projectedSpendMinor: c.projectedSpendMinor,
       ),
   ];
   final check = checkCard(

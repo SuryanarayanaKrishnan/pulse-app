@@ -45,6 +45,20 @@ const _mon = [
 String _date(DateTime d) => '${d.day} ${_mon[d.month - 1]}';
 String _up(DateTime d) => '${d.day} ${_mon[d.month - 1].toUpperCase()}';
 
+/// One card in "what do I owe": the balance and due date, or that its bill is
+/// not in yet with what was spent so far. Never "owes AED 0" for an unknown
+/// bill (#727).
+String cardOweLine(CreditCard c) {
+  final name = '${c.name} ••${c.last4}';
+  if (!c.billKnown) {
+    return '$name: bill not in yet'
+        '${c.hasDueDate ? ', due ${_date(c.dueDate)}' : ''}'
+        '${c.balance > 0 ? ', ${_money(c.balance)} spent so far' : ''}';
+  }
+  return '$name: owes ${_money(c.balance)}'
+      '${c.hasDueDate ? ', due ${_date(c.dueDate)}' : ''}';
+}
+
 /// The line under a mail answer when nothing can be checked yet.
 const addEmailLine =
     'Add your email and I will check your statements as they arrive.';
@@ -345,6 +359,8 @@ AssistantTurn cardsOweAnswer(
   final lines = <String>[];
   final rows = <AnswerRow>[];
   var fromStatements = 0;
+  // With a bill not in yet the sum mixes bills and spending: no "you owe".
+  var waiting = 0;
   for (final c in cards) {
     final st = book.latestFor(c);
     final name = '${c.name} ••${c.last4}';
@@ -371,9 +387,9 @@ AssistantTurn cardsOweAnswer(
         ),
       );
     } else {
+      if (!c.billKnown) waiting++;
       lines.add(
-        '$name: owes ${_money(c.balance)}'
-        '${c.hasDueDate ? ', due ${_date(c.dueDate)}' : ''}'
+        '${cardOweLine(c)}'
         '${st?.asOf == null ? '' : ' (last statement ${_date(st!.asOf!)})'}.',
       );
       rows.add(
@@ -383,14 +399,15 @@ AssistantTurn cardsOweAnswer(
           kind: AnswerRowKind.bank,
           amountMinor: (c.balance * 100).round(),
           date: c.hasDueDate ? c.dueDate : null,
-          detail: 'Balance in Pulse',
+          detail: c.billKnown ? 'Balance in Pulse' : 'Spent, bill not in yet',
         ),
       );
     }
   }
   final owed = rows.fold<int>(0, (a, r) => a + r.amountMinor);
   final say = [
-    if (cards.length > 1) 'You owe ${_m(owed)} across ${cards.length} cards.',
+    if (cards.length > 1 && waiting == 0)
+      'You owe ${_m(owed)} across ${cards.length} cards.',
     ...lines,
     if (book.offerConnect) addEmailLine,
   ].join('\n');
@@ -406,7 +423,7 @@ AssistantTurn cardsOweAnswer(
       rows: rows,
       provenance: provenanceLine(sources),
       asOf: now,
-      totalLabel: 'To pay',
+      totalLabel: waiting == 0 ? 'To pay' : 'So far',
       rowNoun: 'card',
       confidence: fromStatements == 0
           ? 'Exact from your records'

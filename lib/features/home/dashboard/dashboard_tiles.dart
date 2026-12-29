@@ -466,9 +466,16 @@ String? _laterDue(WidgetRef ref, int daysLeft) {
       if (k.totalDue > 0 && k.hasDueDate) dueInfo(k),
   ]..sort((a, b) => a.daysLeft.compareTo(b.daysLeft));
   if (later.isEmpty || later.first.daysLeft <= daysLeft) return null;
-  final total = later
+  final onDay = later
       .where((d) => d.card.dueDate == later.first.card.dueDate)
-      .fold<double>(0, (a, d) => a + d.totalDue);
+      .toList();
+  final total = onDay.fold<double>(0, (a, d) => a + d.totalDue);
+  if (onDay.any((d) => !d.billKnown)) {
+    return 'Card bills fall on '
+        '${DateFormat('d MMM').format(later.first.card.dueDate)}, after this '
+        'period. ${Money.aed(total, decimals: false)} on them so far, not all '
+        'bills are in yet.';
+  }
   return 'Card bills of ${Money.aed(total, decimals: false)} fall on '
       '${DateFormat('d MMM').format(later.first.card.dueDate)}, after this period.';
 }
@@ -723,7 +730,7 @@ class _UpcomingTile extends ConsumerWidget {
     if (cards == null) return const SizedBox.shrink();
     final dues = [
       for (final k in cards)
-        if (k.totalDue > 0 && k.hasDueDate) dueInfo(k),
+        if (k.billState != BillState.paid && k.hasDueDate) dueInfo(k),
     ]..sort((a, b) => a.daysLeft.compareTo(b.daysLeft));
     if (dues.isEmpty) return const SizedBox.shrink();
     if (compact) {
@@ -737,8 +744,8 @@ class _UpcomingTile extends ConsumerWidget {
         subtitle: '${d.card.name} · due $when',
         subtitleColor: d.urgent ? c.warning : null,
         trailing: Text(
-          Money.aed(d.totalDue, decimals: false),
-          style: _num(context),
+          d.billKnown ? Money.aed(d.totalDue, decimals: false) : 'Not in yet',
+          style: d.billKnown ? _num(context) : context.tt.bodySmall,
         ),
         onTap: () => context.go(Routes.cards),
       );
@@ -992,7 +999,8 @@ class _CashFlowTile extends ConsumerWidget {
                 k.name,
                 k.totalDue,
                 subtitle:
-                    'Card payment, due ${DateFormat('d MMM').format(k.dueDate)}',
+                    '${k.billKnown ? 'Card payment' : 'Spent so far, bill not in yet'}'
+                    ', due ${DateFormat('d MMM').format(k.dueDate)}',
               ),
         ],
         cashNow: f.balanceNow,

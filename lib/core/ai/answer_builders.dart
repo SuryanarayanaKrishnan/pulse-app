@@ -707,18 +707,27 @@ AnswerCard? balancesCard(List<CreditCard> cards, DateTime now) {
     });
   final total = cards.fold<int>(0, (a, c) => a + _minor(c.balance));
   final today = _day(now);
+  // Bills not in yet: what is on those cards is spending, not a bill, so
+  // nothing says "you owe" for them (#727).
+  final waiting = cards.where((c) => !c.billKnown).length;
+  final waitingText = '${_plural(waiting, 'bill')} not in yet';
   final next = sorted
       .where(
         (c) =>
-            c.hasDueDate && c.balance > 0 && !_day(c.dueDate).isBefore(today),
+            c.hasDueDate &&
+            (c.balance > 0 || !c.billKnown) &&
+            !_day(c.dueDate).isBefore(today),
       )
       .firstOrNull;
   return AnswerCard(
     kind: AnswerKind.balances,
-    eyebrow: 'YOU OWE · ${_plural(cards.length, 'card').toUpperCase()}',
-    headline: 'You owe ${aedMinor(total)}',
+    eyebrow:
+        '${waiting == 0 ? 'YOU OWE' : 'YOUR CARDS'} · ${_plural(cards.length, 'card').toUpperCase()}',
+    headline: waiting == 0
+        ? 'You owe ${aedMinor(total)}'
+        : waitingText[0].toUpperCase() + waitingText.substring(1),
     lead: leadOf(
-      'You owe **${aedMinor(total)}** across **${_plural(cards.length, 'card')}**.'
+      '${waiting == 0 ? 'You owe **${aedMinor(total)}** across **${_plural(cards.length, 'card')}**.' : '**$waitingText**, so the amount due is not known.${total > 0 ? ' **${aedMinor(total)}** on your cards so far.' : ''}'}'
       '${next == null ? '' : ' Next due: **${next.name}** on **${shortDate(next.dueDate)}**.'}',
     ),
     listTitle: 'Your cards',
@@ -731,6 +740,7 @@ AnswerCard? balancesCard(List<CreditCard> cards, DateTime now) {
           kind: AnswerRowKind.bank,
           issuer: c.issuer,
           detail: [
+            if (!c.billKnown) 'bill not in yet',
             if (c.hasDueDate) 'due ${shortDate(c.dueDate)}',
             if (c.limit > 0) '${(c.balance / c.limit * 100).round()}% of limit',
           ].join(' · '),
@@ -751,7 +761,7 @@ AnswerCard? balancesCard(List<CreditCard> cards, DateTime now) {
       'What is my credit utilisation?',
       "What's due in the next 14 days?",
     ],
-    totalLabel: 'Owed',
+    totalLabel: waiting == 0 ? 'Owed' : 'So far',
     rowNoun: 'card',
   );
 }
@@ -811,10 +821,15 @@ AnswerCard? bestCardCard(
   String categoryLabel,
   DateTime now,
 ) {
-  final ranked = [
-    for (final p in picks)
-      if (p.ratePct > 0) p,
-  ]..sort((a, b) => b.ratePct.compareTo(a.ratePct));
+  final ranked =
+      [
+        for (final p in picks)
+          if (p.ratePct > 0) p,
+      ]..sort((a, b) {
+        // A card short of its minimum spend earns nothing, so it goes last.
+        if (a.earnsNow != b.earnsNow) return a.earnsNow ? -1 : 1;
+        return b.ratePct.compareTo(a.ratePct);
+      });
   if (ranked.isEmpty) return null;
   final top = ranked.first;
   return AnswerCard(
@@ -823,7 +838,8 @@ AnswerCard? bestCardCard(
     headline: 'Use ${top.name}',
     lead: leadOf(
       'Use **${top.name}** for ${categoryLabel.toLowerCase()}: about '
-      '**${top.ratePct.toStringAsFixed(1)}% back**.'
+      '**${top.ratePct.toStringAsFixed(1)}% back**'
+      '${top.earnsNow ? '' : ', but it ${top.minNote}'}.'
       '${ranked.length > 1 ? ' Next best: **${ranked[1].name}**.' : ''}',
     ),
     heroContext: top.hitsCap ? 'It is near its monthly cap' : null,
@@ -839,6 +855,7 @@ AnswerCard? bestCardCard(
           detail:
               '${p.ratePct.toStringAsFixed(1)}% back'
               '${p.hitsCap ? ' · near its monthly cap' : ''}'
+              '${p.earnsNow ? '' : ' · ${p.minNote}'}'
               '${p.verified ? ' · rate verified' : ''}',
         ),
     ],

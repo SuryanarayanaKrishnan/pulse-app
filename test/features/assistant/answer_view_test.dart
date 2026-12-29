@@ -249,6 +249,7 @@ void main() {
       balance: 1200,
       dueDate: DateTime(2026, 12, 18),
       minDue: 0,
+      statementBalance: 1200,
       rewardsLabel: '',
       rewardPoints: 0,
       rewardValueAed: 0,
