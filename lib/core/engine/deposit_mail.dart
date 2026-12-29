@@ -310,6 +310,10 @@ String _domainOf(String from) =>
   // An Indian bank's registered SMS header ("JD-PNBSMS", #715).
   final header = depositBankForSmsHeader(from);
   if (header != null) return of(header);
+  // A UAE bank's alphanumeric SMS sender ID ("ADCBAlert", "EmiratesNBD",
+  // #745): the bank it names, never the raw ID.
+  final senderId = depositBankForSenderId(from);
+  if (senderId != null) return of(senderId);
   // The signature ("Regards,\nADCB", "... 09/12/2029. -PNB", "- Team HDFC
   // Bank") names the bank when the sender doesn't.
   for (final l in lines.reversed.take(6)) {
@@ -323,7 +327,7 @@ String _domainOf(String from) =>
     if (b != null) return of(b);
   }
   // An SMS header names no bank by itself: never its raw code (#715).
-  final display = isSmsHeader(from)
+  final display = isSmsHeader(from) || isSenderId(from)
       ? ''
       : from.split('<').first.replaceAll('"', '').trim();
   final byName = depositBankForName(
@@ -513,9 +517,12 @@ List<String> _mergeHeads(List<String> heads) {
 /// Plain-text column tables ("Deposit number   Principal   Maturity date"
 /// over a row of values, maybe with a rule line between) become tab rows,
 /// so they are read by column like an HTML table.
-List<String> _columnTables(List<String> raw) {
+List<String> _columnTables(List<String> raw, {bool plainOnly = false}) {
   final out = [...raw];
   for (var i = 0; i + 1 < out.length; i++) {
+    // In an HTML table mail only a plain-text table inside a cell (a PDF
+    // advice pasted as paragraphs, #745): never the HTML table's own rows.
+    if (plainOnly && out[i].contains('\t')) continue;
     var heads = _gapCells(out[i]);
     // Two headings make a table row only when the reader knows both
     // ("Maturity amount    Maturity instruction").
@@ -531,6 +538,7 @@ List<String> _columnTables(List<String> raw) {
       j++;
     }
     if (j >= out.length) continue;
+    if (plainOnly && out[j].contains('\t')) continue;
     var vals = _gapCells(out[j]);
     // A PDF that widened the space inside a heading ("Deposit  No",
     // "Value  Date"): its halves join into the heading.
@@ -858,6 +866,15 @@ List<String> _reflow(List<String> raw) {
           !_knownLabelLine(p) &&
           !_hdrRe.hasMatch(n) &&
           !RegExp(r'^[•·▪*\-–>]').hasMatch(n) &&
+          // An app digest's next event starts with its day ("3 Nov Your FD
+          // ••8738 matured", #745): a line of its own, unless the line
+          // before stops mid-sentence ("will mature on" over "3 Nov 2026").
+          !(!midSentence &&
+              RegExp(
+                r'^\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|'
+                r'nov|dec)[a-z]*\.?\s+\S',
+                caseSensitive: false,
+              ).hasMatch(n)) &&
           !RegExp(
             r'^(regards|thanks|thank you|sincerely|warm regards|yours)\b',
             caseSensitive: false,
@@ -937,8 +954,10 @@ List<String> _lines(String body) {
   } else {
     // An HTML table mail: a label broken over two paragraphs ("<p>Amount
     // </p><p>credited INR59,724.22</p>") still reads as one, a known label
-    // whose value fits only.
-    raw = _rejoinBroken(raw);
+    // whose value fits only. A plain-text column table pasted into a cell
+    // (a PDF advice's heading row over its value row, #745) is read by
+    // column too.
+    raw = _columnTables(_rejoinBroken(raw), plainOnly: true);
   }
   raw = [for (final l in raw) ..._smsSentences(l)];
   for (final l in raw) {
@@ -1410,6 +1429,28 @@ final _maturedPastRe = _ci(
 );
 
 /// "Maturity of deposit XXXX2946: ₹2,17,084.34 paid to your account".
+/// A notice that a deposit will mature and then be closed and paid out
+/// (#745): "will mature on 01-Dec-2026 ... the principal and interest will
+/// be credited to your linked account and the deposit will be closed". A
+/// maturity notice, never an opening: read as matured, though the day may
+/// be still to come. Only the bank's own word that the deposit will be
+/// closed or paid out (or not renewed) counts; a reminder that proceeds
+/// "will be credited" alone stays out (#696).
+final _willMatureRe = _ci(
+  r'\b(will|shall|is due to|is set to|is scheduled to) (mature|be maturing)\b|'
+  r'\bwill reach (its )?maturity\b',
+);
+final _closeOnMaturityRe = _ci(
+  r'\b(deposit|FD|TD|S?TDR|account|it)\s+(will|shall)\s+(then\s+)?be\s+'
+  r'(closed|paid out|liquidated|redeemed)\b|'
+  r'\b(will|shall) not be (renewed|rolled over)\b',
+);
+final _doneOpenRe = _ci(
+  r'\b(has|have) been (successfully )?(opened|booked|placed|created|renewed|'
+  r'rolled over)\b|\b(booked|opened|placed) successfully\b|'
+  r'\bis now (open|active|live)\b',
+);
+
 const _maturityPaidRe =
     r'\bmaturity (of|for) (your )?(fixed |term |time )?deposit\b[^\n]{0,60}'
     r'\b(paid|credited|transferred)\b(?! (on|in) (the )?(future|due course))';
@@ -1451,6 +1492,10 @@ final _openedRe = _ci(
   // "We confirm the opening of your Fixed Deposit".
   // "We confirm placement of Term Deposit No. ..." (#741): "the" left out.
   r'\bconfirm(ing)? (the )?(placement|opening|booking) of\b|'
+  // "Sub: Confirmation of Fixed Deposit booked through Internet Banking"
+  // (#745).
+  r'\bconfirmation of (your |the )?(new )?((fixed|term|time) deposit|FD|TD)'
+  r'\s+(booked|opened|placed)\b|'
   r'\b(placement|opening) (confirmation|advice)\b|'
   // A company deposit's acceptance letter (#741): "We have accepted your
   // deposit", a "Deposit acceptance letter" subject. Never a request or an
@@ -2726,7 +2771,12 @@ final _bareAmountLabelEndRe = _ci(
 /// "... has been credited", "... credited to a/c XXXX4371", "... paid out".
 final _creditedAfterRe = _ci(
   r'^\s*((has|have) been |is |are |was |were )?'
-  r'(credited|paid|transferred)\b',
+  r'(credited|paid|transferred)\b|'
+  // An app's words for a payout (#745): "AED 513,382.25 moved to your
+  // savings account", "₹ 21,022.52 will reach your bank account".
+  r'^\s*((has|have) been |was |were )?(moved|sent|returned) (to|into) your\b|'
+  r'^\s*(will|shall) (reach|be (credited|paid|transferred|moved|sent) to) '
+  r'your\b',
 );
 final _notPrincipalRe = _ci(
   r'(previous|old|earlier)\s+(deposit\s+)?(amount|principal)\s*:?\s*$|'
@@ -2846,6 +2896,14 @@ DepositAdvice? detectDepositAdvice({
   // An advance notice that the deposit will renew by itself: it is about
   // to mature, nothing has renewed yet, and it is no booking, closure or
   // payout.
+  // A notice that the deposit will mature and be closed (#745): a maturity
+  // notice, read as matured.
+  final payoutNotice =
+      _willMatureRe.hasMatch(decide) &&
+      _closeOnMaturityRe.hasMatch(decide) &&
+      !_doneOpenRe.hasMatch(decide) &&
+      !_selfRenewRe.hasMatch(decide) &&
+      !_closedEarlyRe.hasMatch(decide);
   final notice =
       ((_selfRenewRe.hasMatch(both) &&
               (_upcomingRe.hasMatch(both) ||
@@ -2863,13 +2921,16 @@ DepositAdvice? detectDepositAdvice({
       !_maturedPastRe.hasMatch(both) &&
       !_openedOrRenewedRe.hasMatch(both);
   if (_rejectBodyRe.hasMatch(
-    notice ? both.replaceAll(_maturingWordsRe, ' ') : both,
+    notice || payoutNotice ? both.replaceAll(_maturingWordsRe, ' ') : both,
   )) {
     return null;
   }
   final autoRenewNotice =
       _autoRenewRe.hasMatch(text) && _autoRenewNoticeRe.hasMatch(both);
-  if (_reminderSubjectRe.hasMatch(subj) && !autoRenewNotice && !notice) {
+  if (_reminderSubjectRe.hasMatch(subj) &&
+      !autoRenewNotice &&
+      !notice &&
+      !payoutNotice) {
     return null;
   }
 
@@ -2887,6 +2948,8 @@ DepositAdvice? detectDepositAdvice({
   );
   final kind = notice
       ? DepositAdviceKind.renewed
+      : payoutNotice
+      ? DepositAdviceKind.matured
       : uncertain
       ? DepositAdviceKind.opened
       : _closedEarlyRe.hasMatch(kindText) ||
@@ -2923,7 +2986,9 @@ DepositAdvice? detectDepositAdvice({
       !uncertain;
   // "Maturity proceeds will be credited on ..." is a reminder: a matured
   // advice says it has happened.
-  if (kind == DepositAdviceKind.matured && !_maturedPastRe.hasMatch(both)) {
+  if (kind == DepositAdviceKind.matured &&
+      !payoutNotice &&
+      !_maturedPastRe.hasMatch(both)) {
     return null;
   }
   final paidOut =
@@ -2941,9 +3006,39 @@ DepositAdvice? detectDepositAdvice({
   _Money? matAmount = p[_F.matAmount] == null
       ? null
       : _moneyIn(p[_F.matAmount]!);
+  // An app's booking card prints the amount on a short line of its own,
+  // with its rate or term right after it ("₹50,000 at 7.4% p.a.", "AED
+  // 25,000 for 6 months", #745): the amount placed.
+  if (principal == null && !paidOut) {
+    final cardRe = _ci(
+      r'^\s*(at|@)\s*\d{1,2}(\.\d{1,3})?\s*%|'
+      r'^\s*for\s+\d{1,3}\s*(years?|yrs?|months?|days?)\b',
+    );
+    for (var i = 0; i < lines.length && principal == null; i++) {
+      if (pr.used.contains(i) || lines[i].length > 40) continue;
+      final ms = _monies(lines[i]);
+      if (ms.length != 1 || lines[i].substring(0, ms[0].start).trim() != '') {
+        continue;
+      }
+      if (ms[0].currency == null) continue;
+      if (cardRe.hasMatch(lines[i].substring(ms[0].end))) principal = ms[0];
+    }
+  }
+  // An app's activity digest (#745): one dated line per event ("3 Nov
+  // Your FD ••8738 matured on 3 Nov 2026: AED 513,382.25 moved to your
+  // savings account" among "4 Nov UPI payment of AED 580.00"): only the
+  // lines about the deposit are read for its money.
+  final digestLineRe = _ci(
+    r'^\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)'
+    r'[a-z]*\.?\s+\S',
+  );
+  final digest = lines.where(digestLineRe.hasMatch).length >= 3;
+  bool offDigest(String l) =>
+      digest && digestLineRe.hasMatch(l) && !_fixedWordRe.hasMatch(l);
   final proseAt = [
     for (var i = 0; i < lines.length; i++)
-      if (!pr.used.contains(i) && lines[i].length > 30) i,
+      if (!pr.used.contains(i) && lines[i].length > 30 && !offDigest(lines[i]))
+        i,
   ];
   final prose = [for (final i in proseAt) lines[i]];
   for (final i in proseAt) {
@@ -3254,6 +3349,10 @@ DepositAdvice? detectDepositAdvice({
             ),
             '',
           );
+      // "TD A/c *0150 is rolled over" (#745): one mask mark before the
+      // last four digits, right after the deposit's own words.
+      final oneMark = RegExp(r'^[*xX•]\s?(\d{4})(?![\d,.%/])').firstMatch(rest);
+      if (oneMark != null) return oneMark[1];
       final n = RegExp(r'^\(?\s*(\d[\d\-/ ]{4,24}\d)').firstMatch(rest);
       if (n != null) {
         final got = _lastFourOfFull(n[1]!);
@@ -3304,11 +3403,24 @@ DepositAdvice? detectDepositAdvice({
   // An acknowledgement names a new deposit only with its term: a maturity
   // date or a tenure.
   if (acknowledgedOnly && maturity == null && tenure == null) return null;
+  // A fintech app's notice that "your Federal Bank FD of ₹20,000 has been
+  // withdrawn early" (#745) names no deposit number or date: the deposit
+  // the user holds there, closed, by its bank and amount.
+  final appClosure =
+      kind == DepositAdviceKind.closed &&
+      principal != null &&
+      bank.isNotEmpty &&
+      _ci(
+        r'\byour\b[^\n.]{0,50}\b(FD|fixed deposit|term deposit|deposit)\b'
+        r'(?:[^\n.]|\.(?=\d)){0,60}?\b(has been|was|is)\s+(successfully\s+)?'
+        r'(withdrawn|closed|broken|encashed|redeemed|liquidated)\b',
+      ).hasMatch(kindText);
   if (last4 == null &&
       start == null &&
       maturity == null &&
       closedOn == null &&
-      !uncertain) {
+      !uncertain &&
+      !appClosure) {
     return null;
   }
 
