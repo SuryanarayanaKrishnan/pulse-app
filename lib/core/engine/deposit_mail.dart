@@ -3291,6 +3291,12 @@ String _smsLabelLines(String t) {
 bool _smsShaped(String body) {
   final t = body.trim();
   if (t.isEmpty || t.length > 640) return false;
+  // An HTML mail on one line, or a column table (runs of spaces, tabs),
+  // is no text message: its layout is read as it stands.
+  if (_ci(r'<(html|body|div|table|p|br|td|span)\b').hasMatch(t) ||
+      RegExp(r'\S {3,}\S|\t').hasMatch(t)) {
+    return false;
+  }
   return t.split('\n').where((l) => l.trim().isNotEmpty).length <= 2;
 }
 
