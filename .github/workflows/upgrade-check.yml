@@ -108,6 +108,20 @@ jobs:
           flutter build apk $D -t tool/upgrade/check_main.dart --build-number 2
           mv build/app/outputs/flutter-apk/app-debug.apk new.apk
 
+      # Android only updates an app signed with the same key. The two debug
+      # builds here came out with different debug keys, so both get one
+      # throwaway key. Tester builds carry the beta key; ci.yml refuses to
+      # build them without it.
+      - name: Sign both with one throwaway key
+        run: |
+          SIGN=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          keytool -genkeypair -keystore upgrade.keystore -storepass throwaway -keypass throwaway -alias k -keyalg RSA -keysize 2048 -validity 30 -dname CN=upgrade-check
+          for f in old.apk new.apk; do
+            "$SIGN" verify --print-certs "$f" | grep "SHA-256 digest" | head -1
+            "$SIGN" sign --ks upgrade.keystore --ks-pass pass:throwaway --key-pass pass:throwaway "$f"
+          done
+          rm upgrade.keystore
+
       - name: Upgrade on the emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
