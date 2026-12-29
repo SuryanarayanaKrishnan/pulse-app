@@ -47,6 +47,20 @@
 // is not labelled was not printed in the mail and is not scored.
 // policy_kind_alt and kind_alt are accepted as right. sumInsuredCurrency is
 // not scored. Label rules are in the generator's docstring.
+//
+// Label audit after the first run (Dec 29 2026, 2714b97): every miss was
+// checked by hand against its mail or statement text. One label class was
+// wrong and was fixed in its own commit (a75843a): two terse FD SMS whose
+// wording does not support a label (fd17_050: "matured ... on <start>"
+// contradicts the printed maturity date, so start and maturity date are
+// unlabelled; fd17_072: a bare "Amt" with no principal or maturity date may
+// be the renewed amount, so maturity amount and currency are unlabelled).
+// No other label changed. Known generator quirks kept as they are (labels
+// still right): a few UAE mails carry an India-style line (NACH auto debit,
+// "TDS as applicable"); some insurance negatives are tagged html or sms
+// while their body is plain text; two FD opening advices print no deposit
+// amount (principal unlabelled); FD SMS print the payout as a bare "Amt"
+// after "Maturity dt".
 
 import 'dart:convert';
 import 'dart:io';
