@@ -228,8 +228,15 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
       _onProblem?.call(VoiceProblem.failed);
       return;
     }
-    // Only the shape of the result is logged, never the words themselves.
+    // Profile and release builds log only the shape of the result. The words
+    // are printed in debug builds alone, for tuning on a developer's phone.
     debugPrint(voiceReadSummary(_length / 16000, _anySound, text, others));
+    if (kDebugMode) {
+      debugPrint(
+        'Voice (debug build only): heard "$text"'
+        '${others.isEmpty ? '' : ', also read ${others.map((o) => '"$o"').join(', ')}'}',
+      );
+    }
     if (text.isEmpty && others.isEmpty) {
       _onProblem?.call(VoiceProblem.silence);
     } else if (text.isEmpty) {

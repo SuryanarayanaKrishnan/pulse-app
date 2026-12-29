@@ -8,6 +8,7 @@ import 'package:workmanager/workmanager.dart';
 import '../capture/kv_store.dart';
 import '../core/analytics/analytics.dart';
 import '../core/env/env.dart';
+import '../core/log/release_logging.dart';
 import '../core/privacy/secure_session_storage.dart';
 import '../core/privacy/secure_storage.dart';
 import '../data/local/db_key.dart';
@@ -31,6 +32,8 @@ bool get backgroundBackupSupported =>
 /// it, so the foreground triggers remain the dependable path there.
 @pragma('vm:entry-point')
 void backupCallbackDispatcher() {
+  // Own isolate: main() never ran here, so quiet release logging again.
+  quietConsoleInRelease();
   Workmanager().executeTask((task, input) async {
     try {
       // One dispatcher serves every OS task: the mail read has its own id.

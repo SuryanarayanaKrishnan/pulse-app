@@ -65,11 +65,35 @@ void main() {
       );
     });
 
-    test('the recogniser logs only the summary', () {
+    test('the recogniser prints the words in debug builds only', () {
       final src = File('lib/features/voice/offline_voice_recognizer.dart')
           .readAsStringSync();
-      expect(src, isNot(contains(r'heard "$text"')));
       expect(src, contains('debugPrint(voiceReadSummary('));
+      final words = src.indexOf(r'heard "$text"');
+      expect(words, greaterThan(0));
+      final guard = src.lastIndexOf('if (kDebugMode) {', words);
+      expect(guard, greaterThan(0));
+      expect(
+        src.substring(guard, words).contains('}'),
+        isFalse,
+        reason: 'the words line must sit inside if (kDebugMode)',
+      );
+    });
+
+    test('the background task isolate is quiet in release too', () {
+      final src = File('lib/backup/background.dart').readAsStringSync();
+      final body = src.substring(src.indexOf('void backupCallbackDispatcher'));
+      expect(
+        body.indexOf('quietConsoleInRelease();'),
+        lessThan(body.indexOf('Workmanager().executeTask(')),
+      );
+    });
+
+    test('statement samples draw their digits from a secure source', () {
+      expect(
+        File('lib/core/engine/statement_mask.dart').readAsStringSync(),
+        allOf(contains('Random.secure()'), isNot(contains('?? Random();'))),
+      );
     });
   });
 
