@@ -1,0 +1,28 @@
+NSDL CONSOLIDATED ACCOUNT STATEMENT
+For the month of October 2026 (01-Oct-2026 to 31-Oct-2026)
+
+SNEHA SALEH
+PAN: XXXXX4095X
+
+Summary  (as on 31-Oct-2026)
+NSDL Demat Account   No. of ISINs: 5   Value: Rs. 18,97,794.63
+Mutual Fund Folios   No. of Folios: 3   Value: Rs. 23,92,085.75
+
+DP Name: NILGIRI CAPITAL MARKETS LIMITED   DP ID: IN307984   Client ID: 54394248
+
+Equities (E)
+ISIN | Company Name | Face Value | No. of Shares | Market Price (Rs.) | Value (Rs.)
+INE114S01799 | DECCAN POLYMERS LIMITED | 10.00 | 90 | 2,834.88 | 2,55,139.20
+INE438Z01276 | ARAVALI CEMENT LTD | 10.00 | 66 | 3,787.04 | 2,49,944.64
+INE310M01465 | GODAVARI CHEMICALS LTD | 10.00 | 296 | 1,646.82 | 4,87,458.72
+INE335A01731 | KAVERI TEXTILES LIMITED | 10.00 | 320 | 2,225.65 | 7,12,208.00
+INE286A01280 | VINDHYA MOTORS LIMITED | 10.00 | 277 | 696.91 | 1,93,044.07
+
+Mutual Fund Folios (F)
+ISIN | Scheme | Folio | Units | NAV (Rs.) | Value (Rs.)
+INF445Z01M15 | Coastal Large & Mid Cap Fund - Direct Growth | 89219421/40 | 3405.521 | 299.32 | 10,19,340.55
+INF396U01M01 | Plateau Corporate Bond Fund - Direct Growth | 41328845/71 | 5558.843 | 161.10 | 8,95,529.61
+INF551C01L39 | Ghats Liquid Fund - Direct Growth | 24794414/05 | 4921.778 | 96.96 | 4,77,215.59
+
+You do not hold any debt securities in this account.
+

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../capture/providers.dart' show kvStoreProvider;
+import '../../core/utils/plural.dart';
 import '../../core/engine/everything_found.dart';
 import '../../core/logos/merchant_logos.dart';
 import '../../core/router/router.dart';
@@ -13,15 +14,18 @@ import '../../core/utils/money.dart';
 import '../../core/utils/text_scale.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/everything_found_providers.dart';
+import '../../data/last_month_offer.dart' show lastMonthSpendProvider;
 import '../../data/models.dart';
 import '../../data/providers.dart' show emailConnectionsProvider;
 import '../../data/recurring_providers.dart' show recurringTodayProvider;
 import '../auth/session.dart';
+import '../reports/last_month_card.dart';
 import '../statements/statement_actions.dart'
     show connectGmail, uploadStatement;
 import '../transactions/tx_detail_sheet.dart';
 import 'found_cards.dart';
 import 'found_missed_tile.dart';
+import '../../data/home_currency_providers.dart';
 
 /// "Everything found": the first look at what Pulse read from the history
 /// the person brought in (Gmail, a statement, a sheet). The last 30 days by
@@ -151,6 +155,8 @@ class _Body extends ConsumerWidget {
           // Delight before homework/consent: where money went and what
           // was missed first, questions and logo choice after.
           if (m.topMerchants.isNotEmpty) _TopMerchants(m.topMerchants),
+          if (ref.watch(lastMonthSpendProvider).value case final last?)
+            LastMonthCard(last),
           MissedCashbackTile(lookbackDays: view.lookbackDays),
           NeedsALookSection(view),
           const RenewalsCard(),
@@ -163,12 +169,13 @@ class _Body extends ConsumerWidget {
 }
 
 /// Count, spend, provenance and the reassurance line.
-class _Summary extends StatelessWidget {
+class _Summary extends ConsumerWidget {
   const _Summary(this.view);
   final FoundView view;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final m = view.model;
     final pct = (m.categorisedShare * 100).round();
@@ -187,7 +194,7 @@ class _Summary extends StatelessWidget {
           ),
           const SizedBox(height: Space.xs),
           Text(
-            '${Money.aed(m.spendMinor / 100, decimals: false)} spent · '
+            '${Money.fmt(m.spendMinor / 100, ccy, decimals: false)} spent · '
             '$pct% sorted into categories',
             style: context.tt.bodyMedium!.copyWith(color: c.textSecondary),
           ),
@@ -283,12 +290,13 @@ class SourceChip extends StatelessWidget {
 }
 
 /// "Where you spent most": the top three merchants.
-class _TopMerchants extends StatelessWidget {
+class _TopMerchants extends ConsumerWidget {
   const _TopMerchants(this.top);
   final List<TopMerchant> top;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     return Column(
       key: const Key('found-top'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -320,7 +328,11 @@ class _TopMerchants extends StatelessWidget {
                         subtitle: _share(top[i]),
                         stackTrailingOnLargeText: true,
                         trailing: Text(
-                          Money.aed(top[i].totalMinor / 100, decimals: false),
+                          Money.fmt(
+                            top[i].totalMinor / 100,
+                            ccy,
+                            decimals: false,
+                          ),
                           style: PulseTheme.amount(context.pc.textPrimary),
                         ),
                       ),
@@ -358,12 +370,13 @@ String _share(TopMerchant t) {
   return '$n · $pct% of spend';
 }
 
-class _TopTile extends StatelessWidget {
+class _TopTile extends ConsumerWidget {
   const _TopTile(this.t);
   final TopMerchant t;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     return SurfaceCard(
       key: Key('top-${t.merchant}'),
@@ -388,7 +401,7 @@ class _TopTile extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              Money.aed(t.totalMinor / 100, decimals: false),
+              Money.fmt(t.totalMinor / 100, ccy, decimals: false),
               style: PulseTheme.amount(c.textPrimary, size: 16),
             ),
           ),
@@ -406,13 +419,14 @@ class _TopTile extends StatelessWidget {
 }
 
 /// One week: label and total, category counts, then its payments.
-class _WeekSection extends StatelessWidget {
+class _WeekSection extends ConsumerWidget {
   const _WeekSection(this.week, this.view);
   final FoundWeek week;
   final FoundView view;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     return Column(
       key: Key('week-${week.weekStart.toIso()}'),
@@ -440,7 +454,7 @@ class _WeekSection extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    Money.aed(week.spendMinor / 100, decimals: false),
+                    Money.fmt(week.spendMinor / 100, ccy, decimals: false),
                     key: Key('week-total-${week.weekStart.toIso()}'),
                     style: PulseTheme.amount(c.textPrimary),
                   ),
@@ -664,7 +678,10 @@ class EverythingFoundLink extends ConsumerWidget {
                   const SizedBox(height: 2),
                   Text(
                     [
-                      n == 1 ? '1 payment' : '$n payments',
+                      // The figure is for a window that moves with the day,
+                      // so it says which one: old payments leave it.
+                      '${counted(n, 'payment')} in the last '
+                          '${view.lookbackDays} days',
                       if (look > 0) '$look to look at',
                     ].join(' · '),
                     style: context.tt.bodySmall!.copyWith(

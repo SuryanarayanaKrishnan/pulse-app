@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../../backup/backup_providers.dart';
+import '../../backup/backup_state.dart';
 import '../../core/analytics/privacy_controller.dart';
 import '../../core/entitlement/entitlement.dart';
 import '../../core/router/router.dart';
@@ -162,7 +164,7 @@ class SettingsScreen extends ConsumerWidget {
                   Icons.workspace_premium_outlined,
                   color: c.warning,
                 ),
-                title: 'Pulse Plus',
+                title: 'Pulse Pro',
                 subtitle: ref.watch(entitlementProvider).isPlus
                     ? 'On (test billing)'
                     : 'Niche card intel and Ask Pulse',
@@ -172,11 +174,20 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: Space.xxl),
+          if (ref.watch(sessionProvider).signedIn)
+            Center(
+              child: TextAction(
+                'Sign out',
+                key: const Key('sign_out'),
+                onTap: () => _confirmSignOut(context, ref),
+              ),
+            ),
           Center(
             child: TextAction(
-              'Sign out',
+              'Erase everything on this phone',
+              key: const Key('erase_phone'),
               color: c.negative,
-              onTap: () => _confirmSignOut(context, ref),
+              onTap: () => _confirmErase(context, ref),
             ),
           ),
         ],
@@ -185,24 +196,61 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// Signing out clears this phone completely, so ask once first.
+/// Signing out leaves everything on this phone; erasing is separate.
 Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
   final ok = await confirmAction(
     context,
-    title: 'Sign out and clear this phone?',
+    title: 'Sign out?',
     message:
-        'Everything stored on this phone is removed: your transactions, cards, '
-        'budgets and settings. If you have a backup you can restore it after '
-        'signing back in.',
+        'Your transactions, cards and settings stay on this phone, and you '
+        'can sign back in at any time. To remove them, use Erase everything '
+        'on this phone.',
     cancel: 'Cancel',
     confirm: 'Sign out',
+    destructive: false,
     cancelKey: const Key('sign_out_cancel'),
     confirmKey: const Key('sign_out_confirm'),
   );
   if (ok != true) return;
+  await ref.read(sessionProvider).signOut(keepSetup: true);
+}
+
+/// What erasing means for getting the data back, from the backup state.
+@visibleForTesting
+String eraseWarning(BackupState backup) {
+  const what =
+      'Everything Pulse keeps on this phone is removed: transactions, cards, '
+      'budgets, documents, saved statement passwords, settings and the keys '
+      'that open them.';
+  final last = backup.lastSuccess;
+  if (!backup.enabled || last == null) {
+    return '$what There is no backup of this phone, so this cannot be undone.';
+  }
+  final when = DateFormat.yMMMd().format(last.toLocal());
+  final where = backup.destination == BackupDestination.file
+      ? 'Your last backup file was made on $when; keep that file somewhere '
+            'other than Pulse.'
+      : 'Your last backup was on $when.';
+  return '$what $where To restore it you will need your recovery phrase or '
+      'passphrase: the copy kept on this phone is removed too.';
+}
+
+/// Erasing removes everything, keys included, so it says what that means for
+/// the backup before asking.
+Future<void> _confirmErase(BuildContext context, WidgetRef ref) async {
+  final ok = await confirmAction(
+    context,
+    title: 'Erase everything on this phone?',
+    message: eraseWarning(ref.read(backupStateProvider)),
+    cancel: 'Cancel',
+    confirm: 'Erase',
+    cancelKey: const Key('erase_cancel'),
+    confirmKey: const Key('erase_confirm'),
+  );
+  if (ok != true) return;
   final holder = ref.read(databaseHolderProvider.notifier);
   holder.useOwn();
-  await resetEverything(
+  await eraseEverything(
     session: ref.read(sessionProvider),
     db: ref.read(databaseHolderProvider),
   );

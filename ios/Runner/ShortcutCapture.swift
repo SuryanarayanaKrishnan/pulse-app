@@ -54,8 +54,13 @@ enum ShortcutInbox {
     lock.lock()
     defer { lock.unlock() }
     do {
-      let dir = directory
+      var dir = directory
       try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+      // Items wait here only until Pulse opens; they are kept out of iCloud
+      // and computer backups (the app also marks the folder on start).
+      var noBackup = URLResourceValues()
+      noBackup.isExcludedFromBackup = true
+      try? dir.setResourceValues(noBackup)
       let data = try JSONSerialization.data(withJSONObject: item)
       // Not .atomic: an atomic write first creates a temporary file
       // elsewhere and moves it in, one more file to create while the phone

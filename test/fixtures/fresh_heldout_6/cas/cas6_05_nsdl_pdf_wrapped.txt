@@ -1,0 +1,50 @@
+                         NSDL Consolidated Account Statement
+                                CAS ID : NC26673466
+            Statement for the period from 01-Nov-2026 to 30-Nov-2026
+
+KARTHIK RAMAN
+FLAT 239, LAKE VISTA
+WHITEFIELD
+DUBAI
+PAN : XXXXX9346F
+
+Mobile: +91 XXXXXX1218   Email: karthik****@gmail.com
+
+NSDL Demat Account
+KOTAK SECURITIES LIMITED DP ID:IN303116 Client ID:28596471
+
+Equities (E)
+ISIN Stock Symbol Company Name Face Value No. of Shares Market Price in ` Value in `
+INE309E01AE1 KESTRELMOT KESTREL MOTORS LIMITED 10.00 302 1,346.12 4,06,528.24
+INE402G010E1 TAPTICHEMI TAPTI CHEMICALS LIMITED 10.00 371 3,739.92 13,87,510.32
+
+Corporate Bonds (C)
+ISIN Company Name Coupon Rate Maturity Date Face Value per
+bond in ` No. of Bonds Market Price per bond in ` Value in `
+INE320Y07086 VARUNA BANK LIMITED 8.10% BASEL III
+COMPLIANT AT1 PERPETUAL BONDS SERIES I
+8.10 Perpetual 1,00,00,000.00 1 1,00,45,600.00 1,00,45,600.00
+
+Page 2 of 4
+
+NSDL Consolidated Account Statement
+Corporate Bonds (C) (contd.)
+INE236U07EF8 TUNGABHADRA INFRA FINANCE LTD 7.65%
+NCD
+7.65 22-Dec-2027 1,000.00 120 990.10 1,18,812.00
+Sub Total 1,01,64,412.00
+
+Government Securities (G)
+ISIN Security Name Coupon Rate Maturity Date Face Value No. of Units Market Price Value in `
+IN3120240004 8.05% KARNATAKA SDL 2030 8.05 - 100.00 200 102.40 20,480.00
+
+Page 3 of 4
+
+Notes:
+1. The statement is based on information received from NSDL, CDSL and the Mutual Fund RTAs (CAMS, KFintech).
+2. Market value of securities is based on the closing price on the last trading day of the period.
+3. In case of any discrepancy please contact your Depository Participant within 30 days.
+NSDL Database Management Limited | 4th Floor, Trade World, Kamala Mills Compound, Lower Parel, Mumbai 400 013
+Toll free: 1800 1020 990 | CIN U72900MH2005PLC801372
+
+Page 4 of 4

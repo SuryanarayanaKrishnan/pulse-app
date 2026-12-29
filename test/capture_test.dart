@@ -10,6 +10,7 @@ import 'package:pulse/capture/capture_service.dart';
 import 'package:pulse/capture/captured_event.dart';
 import 'package:pulse/capture/ingest_queue.dart';
 import 'package:pulse/capture/kv_store.dart';
+import 'package:pulse/capture/last_month_mark.dart';
 import 'package:pulse/core/analytics/analytics.dart';
 import 'package:pulse/data/api/ingest_api.dart';
 
@@ -167,6 +168,8 @@ void main() {
       expect(platform.backfills, 1);
       expect(platform.backfillDays, 90);
       expect(uploaded, ['old']);
+      // Past payments came in: "Where last month went" is offered.
+      expect(await kv.read(lastMonthOfferKey), isNotNull);
       // Second request and restart do not backfill again.
       await service.requestSmsPermissions();
       await service.backfillIfNeeded();

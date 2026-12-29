@@ -178,6 +178,9 @@ void main() {
 
     // Intro -> Start fresh -> the setup list, every step skipped -> home. No sign-in without a backend.
     await tapText('Start fresh with Pulse');
+    // The country comes first (#725); the clock's suggestion is picked.
+    expect(find.text('Where is your main bank?'), findsOneWidget);
+    await tapText('Continue');
     expect(find.text('Set up Pulse'), findsOneWidget);
     while (find.text('Skip this step').evaluate().isNotEmpty) {
       await tapText('Skip this step');
@@ -201,6 +204,9 @@ void main() {
       await settle();
     }
     await tapText('Add 2 cards');
+    await settle();
+    // The due days are asked once for both cards, and can be skipped.
+    await tapText('Skip for now');
     await settle();
     // First cards: the bill-reminder question, once.
     await tapText('Not now');

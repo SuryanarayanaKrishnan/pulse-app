@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+
 import '../theme/tokens.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -45,6 +47,7 @@ import '../../features/goals/goal_detail_screen.dart';
 import '../../features/goals/goals_screen.dart';
 import '../../features/salary/salary_sorter_screen.dart';
 import '../../features/household/household_screen.dart';
+import '../../features/insurance/insurance_screen.dart';
 import '../../features/vault/vault_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/net_worth/wealth_screen.dart';
@@ -65,11 +68,12 @@ import '../../features/splits/splits_screen.dart';
 import '../../features/wealth/document_screens.dart';
 import '../../features/wealth/fund_screens.dart';
 import '../../features/wealth/jewellery_screens.dart';
-import '../../features/tour/tour_screen.dart';
+import '../../features/film/film_routes.dart';
 import '../../features/transactions/activity_screen.dart';
 import '../analytics/analytics.dart';
 import '../env/env.dart';
 import 'app_shell.dart';
+import '../privacy/secure_screen.dart';
 
 abstract class Routes {
   static const onboarding = '/onboarding';
@@ -95,6 +99,9 @@ abstract class Routes {
   static const connections = '/settings/connections';
   static const ai = '/settings/ai';
   static String settingsSection(String s) => '/settings/$s';
+
+  /// Settings > Tips and walkthroughs (#667).
+  static const settingsTips = '/settings/tips';
   static const applePaySetup = '/apple-pay-setup';
   static const captureGuide = '/capture-guide';
   static const appleIngest = '/apple-ingest';
@@ -130,8 +137,16 @@ abstract class Routes {
   static const household = '/household';
   static const restore = '/restore';
 
-  /// Replay of the first-launch tour (Settings).
+  /// Replay of the first-launch tour (Settings). Plays the intro film.
   static const tour = '/tour';
+
+  /// The intro film, full screen (#676). `?from=<FilmSource>` says where it
+  /// was opened, for the end button and opt-in analytics.
+  static const filmIntro = '/film/intro';
+
+  /// The Pulse Plus film, full screen (#675, #676). `?from=paywall` ends on
+  /// "Back to Plus".
+  static const filmPlus = '/film/plus';
 
   /// In the demo: the step that makes the app the person's own.
   /// `?for=<DemoAction key>` names the feature that was tapped.
@@ -147,15 +162,32 @@ abstract class Routes {
   static const jewellery = '/jewellery';
   static const document = '/document';
   static const fund = '/fund';
+
+  /// Every insurance policy, grouped by type (#550).
+  static const insurance = '/insurance';
 }
 
 final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+
+/// `pulse://` hosts Android opens, exactly the ones its manifest lists
+/// (`android/app/src/main/AndroidManifest.xml`; a test keeps the two the
+/// same). Capture on Android reads notifications and texts itself, so it
+/// has no `ingest`, `voice` or `setup-test` links.
+const androidLinkHosts = {'which-card', 'review', 'login-callback', 'gmail'};
+
+/// Whether a `pulse://` link may be acted on, on [platform]. iPhone takes
+/// every host the router knows; Android only the hosts on its list, however
+/// the link reached the app.
+bool linkHostAllowed(Uri u, TargetPlatform platform) =>
+    platform != TargetPlatform.android ||
+    androidLinkHosts.contains(u.host.toLowerCase());
 
 GoRouter buildRouter({
   required SessionController session,
   required Analytics analytics,
   String? initialLocation,
   NavigatorObserver? modalObserver,
+  TargetPlatform? linkPlatform,
 }) {
   CustomTransitionPage<void> fade(GoRouterState s, Widget child) =>
       CustomTransitionPage<void>(
@@ -182,9 +214,21 @@ GoRouter buildRouter({
     refreshListenable: session,
     observers: [observer, ?modalObserver],
     redirect: (context, state) {
+      // A link in any other scheme (the app opens none) goes Home.
+      if (state.uri.hasScheme && state.uri.scheme != Env.urlScheme) {
+        return Routes.home;
+      }
       // Custom-scheme deep link: pulse://ingest?amount=..&merchant=..&card=..
       if (state.uri.scheme == Env.urlScheme) {
+        // A link opened the app: the Welcome page leaves the film to the
+        // person instead of starting it (#676).
+        session.noteOpenedByLink();
         final u = state.uri;
+        // Android opens only the hosts on its list; anything else goes
+        // Home and does nothing.
+        if (!linkHostAllowed(u, linkPlatform ?? defaultTargetPlatform)) {
+          return Routes.home;
+        }
         if (u.host == 'which-card' || u.path == '/which-card') {
           // pulse://which-card?merchant=Carrefour&amount=120&channel=card
           return Uri(
@@ -202,9 +246,11 @@ GoRouter buildRouter({
           return session.signedIn ? Routes.home : Routes.signIn;
         }
         if (u.host == 'voice' || u.path == '/voice') {
-          // pulse://voice: Shortcuts, the Action button, Back Tap, the app
-          // icon's "Log by voice". Opens over Home and starts listening.
-          VoiceLaunch.request();
+          // pulse://voice (a Shortcut, Back Tap, any link): opens the voice
+          // sheet over Home, ready, and the microphone starts on the
+          // person's tap. The app icon's menu and the iPhone "Log by voice"
+          // action start listening at once (see VoiceLaunch).
+          VoiceLaunch.request(listen: false);
           return Routes.home;
         }
         // Shortcuts coming back from the capture guide's test run.
@@ -237,7 +283,10 @@ GoRouter buildRouter({
       if (session.demo) {
         // A new install meets the welcome page first, then the demo.
         if (!session.welcomed) {
-          return loc == Routes.welcome ? null : Routes.welcome;
+          // The films open from the Welcome page and come back to it.
+          return loc == Routes.welcome || isFilmRoute(loc)
+              ? null
+              : Routes.welcome;
         }
         if ({
           Routes.welcome,
@@ -300,10 +349,12 @@ GoRouter buildRouter({
         path: Routes.restore,
         pageBuilder: (c, s) => fade(
           s,
-          RestoreScreen(
-            startAt: s.uri.queryParameters['step'] == 'secret'
-                ? 'secret'
-                : null,
+          SecureScreen(
+            child: RestoreScreen(
+              startAt: s.uri.queryParameters['step'] == 'secret'
+                  ? 'secret'
+                  : null,
+            ),
           ),
         ),
       ),
@@ -331,7 +382,11 @@ GoRouter buildRouter({
         path: Routes.backupSetup,
         pageBuilder: (c, s) => fade(
           s,
-          BackupSetupScreen(change: s.uri.queryParameters['change'] == '1'),
+          SecureScreen(
+            child: BackupSetupScreen(
+              change: s.uri.queryParameters['change'] == '1',
+            ),
+          ),
         ),
       ),
       GoRoute(
@@ -400,7 +455,16 @@ GoRouter buildRouter({
       GoRoute(
         path: Routes.appleIngest,
         name: 'apple_ingest',
-        builder: (c, s) => AppleIngestScreen(params: s.uri.queryParameters),
+        // Keyed by the whole link, so a second link while this screen is up
+        // starts afresh instead of showing the first one's payment. A short
+        // fade, so "Don't add" right away lands cleanly back Home.
+        pageBuilder: (c, s) => fade(
+          s,
+          AppleIngestScreen(
+            key: ValueKey(s.uri.toString()),
+            params: s.uri.queryParameters,
+          ),
+        ),
       ),
       GoRoute(
         path: Routes.gmailFill,
@@ -488,7 +552,33 @@ GoRouter buildRouter({
       GoRoute(
         path: Routes.tour,
         name: 'tour',
-        builder: (c, s) => TourScreen(onFinished: (_) => c.pop()),
+        // The tour is the intro film now (#676); the old address still works.
+        pageBuilder: (c, s) => fade(
+          s,
+          const FilmRouteScreen(film: FilmKind.intro, source: FilmSource.tour),
+        ),
+      ),
+      GoRoute(
+        path: Routes.filmIntro,
+        name: 'film-intro',
+        pageBuilder: (c, s) => fade(
+          s,
+          FilmRouteScreen(
+            film: FilmKind.intro,
+            source: FilmSource.parse(s.uri.queryParameters['from']),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: Routes.filmPlus,
+        name: 'film-plus',
+        pageBuilder: (c, s) => fade(
+          s,
+          FilmRouteScreen(
+            film: FilmKind.plus,
+            source: FilmSource.parse(s.uri.queryParameters['from']),
+          ),
+        ),
       ),
       GoRoute(
         path: Routes.budgetSetup,
@@ -545,7 +635,7 @@ GoRouter buildRouter({
       GoRoute(
         path: Routes.legacy,
         name: 'legacy',
-        builder: (c, s) => const VaultScreen(),
+        builder: (c, s) => const SecureScreen(child: VaultScreen()),
       ),
       GoRoute(
         path: Routes.statements,
@@ -566,12 +656,19 @@ GoRouter buildRouter({
       GoRoute(
         path: '${Routes.document}/:id',
         name: 'document',
-        builder: (c, s) => DocumentDetailScreen(docId: s.pathParameters['id']!),
+        builder: (c, s) => SecureScreen(
+          child: DocumentDetailScreen(docId: s.pathParameters['id']!),
+        ),
       ),
       GoRoute(
         path: '${Routes.fund}/:id',
         name: 'fund',
         builder: (c, s) => FundDetailScreen(fundId: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: Routes.insurance,
+        name: 'insurance',
+        builder: (c, s) => const InsuranceScreen(),
       ),
       GoRoute(
         path: '${Routes.group}/:id',
@@ -613,9 +710,9 @@ GoRouter buildRouter({
               GoRoute(
                 path: Routes.cards,
                 name: 'cards',
-                builder: (c, s) => const TabBackdrop(
+                builder: (c, s) => TabBackdrop(
                   tab: PulseTab.cards,
-                  child: CardsScreen(),
+                  child: CardsScreen(pane: s.uri.queryParameters['pane']),
                 ),
               ),
             ],

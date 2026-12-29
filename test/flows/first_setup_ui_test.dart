@@ -95,6 +95,9 @@ void main() {
         await tester.pump();
         expect(find.text('Add 2 cards'), findsOneWidget);
         await tapKey(app, 'setup-cards-next', settle: 10);
+        // The due day of each is asked once, and can be skipped (#727).
+        expect(find.text('When are the bills due?'), findsOneWidget);
+        await tapKey(app, 'due_days_skip', settle: 8);
         // Cards have due dates: a plain question first, never a bare OS prompt.
         expect(
           find.text('Remind you before card bills are due?'),
@@ -180,7 +183,10 @@ void main() {
         );
         app.container.invalidate(setupProgressProvider);
         await app.settle(6);
-        expect(count(), '4 of 7 done');
+        // Set up is not the same as a text read (#725): it waits, it is not
+        // counted as done, and it is not asked for again.
+        expect(count(), '3 of 7 done');
+        expect(find.textContaining('No bank text read yet'), findsOneWidget);
 
         // 7. Voice, last: try it for real, it is saved, the step is done.
         expect(find.text('Start: Log a payment by voice'), findsOneWidget);
@@ -225,7 +231,7 @@ void main() {
           ['Carrefour|50.0'],
         );
         await tapKey(app, 'setup-voice-done');
-        expect(count(), '5 of 7 done');
+        expect(count(), '4 of 7 done');
 
         expect(find.byKey(const Key('setup-next')), findsNothing);
         expect(
@@ -239,7 +245,7 @@ void main() {
         expect(
           find.byKey(const Key('home-setup-card')),
           findsNothing,
-          reason: 'every step is done or skipped',
+          reason: 'every step is done, skipped or only waiting',
         );
         expect(find.text('Safe pace per day'), findsOneWidget);
         expect(

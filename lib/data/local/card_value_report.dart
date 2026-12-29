@@ -26,8 +26,13 @@ class CardExtras {
     this.feeSpends = const [],
     this.feeEvidence = const [],
     this.firstSeen,
+    this.currency = 'AED',
   });
   final String accountId;
+
+  /// The card's billing currency: the fee, the waiver and welcome rings, the
+  /// spend lists and the card's value in the ranking are all in it.
+  final String currency;
 
   /// Issuer and product name, for the fee overview and notifications.
   final String title;
@@ -35,7 +40,8 @@ class CardExtras {
   /// The annual fee and its waiver terms; null when the card has no fee.
   final FeeRule? feeRule;
 
-  /// AED spend on this card over the last 12 months, for the fee year.
+  /// Spend on this card over the last 12 months, in [currency], for the fee
+  /// year.
   final List<FeeSpendItem> feeSpends;
 
   /// Debits on this card that might be a past annual fee, and the date of the
@@ -99,7 +105,9 @@ Future<CardValueReport> buildCardValueReport(
                 (t) => OrderingTerm.asc(t.id),
               ]))
             .get();
-    final rows = rowsInAed(rawRows, fx, onlyAed: true);
+    // The card's own billing currency: a purchase abroad counts at what the
+    // bank billed (or the rate, approximate), never in the home currency.
+    final rows = rowsInCurrency(rawRows, c.currency, fx, onlyTarget: true);
     final allDated = [
       for (final t in rows)
         DatedSpend(
@@ -116,7 +124,7 @@ Future<CardValueReport> buildCardValueReport(
         if (d.date >= yearStart) d,
     ];
     final (evidence, firstSeen) = c.catalog.annualFeeMinor > 0
-        ? await _feeEvidence(db, c.account.id)
+        ? await _feeEvidence(db, c.account.id, c.currency)
         : (const <FeeEvidence>[], null);
     final rankStart = cycleBounds(
       today.addDays(-(rankWindowDays - 1)),
@@ -166,7 +174,9 @@ Future<CardValueReport> buildCardValueReport(
         annualFeeMinor: fee,
         perks: perks,
         specWaiverSpendMinor: c.spec.feeWaiverSpendMinor,
+        currency: c.currency,
       ),
+      currency: c.currency,
       feeEvidence: evidence,
       firstSeen: firstSeen,
       feeSpends: [
@@ -185,6 +195,7 @@ Future<CardValueReport> buildCardValueReport(
 Future<(List<FeeEvidence>, CalDate?)> _feeEvidence(
   PulseDatabase db,
   String accountId,
+  String currency,
 ) async {
   final hits =
       await (db.select(db.transactions)..where(
@@ -206,12 +217,14 @@ Future<(List<FeeEvidence>, CalDate?)> _feeEvidence(
           .getSingleOrNull();
   return (
     [
+      // The bank charges the fee in the card's currency.
       for (final t in hits)
-        FeeEvidence(
-          toDubaiDate(t.postedAt),
-          t.amountMinor,
-          '${t.merchantRaw ?? ''} ${t.merchantNormalized ?? ''} ${t.notes ?? ''}',
-        ),
+        if (t.currency.toUpperCase() == currency)
+          FeeEvidence(
+            toDubaiDate(t.postedAt),
+            t.amountMinor,
+            '${t.merchantRaw ?? ''} ${t.merchantNormalized ?? ''} ${t.notes ?? ''}',
+          ),
     ],
     first == null ? null : toDubaiDate(first.postedAt),
   );

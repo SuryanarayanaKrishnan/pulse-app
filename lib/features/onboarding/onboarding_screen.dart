@@ -10,7 +10,6 @@ import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../auth/session.dart';
-import '../privacy/consent_prompt.dart';
 import '../tour/tour_progress.dart';
 import 'start_choice.dart';
 import '../tour/tour_screen.dart';
@@ -59,10 +58,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       return TourScreen(
         onFinished: (_) {
           ref.read(tourProgressProvider.notifier).markTourSeen();
-          // After the tour, ask once about anonymous usage (default stays off).
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) askForUsageSharingOnce(context, ref);
-          });
         },
       );
     }

@@ -9,6 +9,7 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/app_clock.dart';
 import '../../core/utils/money.dart' show Money;
+import '../../data/home_currency_providers.dart' show homeCurrencyProvider;
 import '../../data/models.dart' show CreditCard, Transaction;
 import '../../data/providers.dart'
     show
@@ -43,7 +44,11 @@ class AskStartFacts {
     this.subscriptions = 0,
     this.goals = 0,
     this.hasPay = false,
+    this.currency = 'AED',
   });
+
+  /// The home currency (#584): amounts on the start screen are in it.
+  final String currency;
 
   final DateTime now;
   final String? firstName;
@@ -97,6 +102,10 @@ String askHelloLine(AskStartFacts f) {
       : '${sources.take(sources.length - 1).join(', ')} and ${sources.last}';
   return "$hi I've read your $list.";
 }
+
+/// The example spend on the start screen, in the home currency (#584).
+String askSpendExample(String currency) =>
+    currency.toUpperCase() == 'INR' ? '₹450 lunch' : 'AED 45 lunch';
 
 /// One "Try asking" row. Tapping it sends [text] as the question.
 class AskPrompt {
@@ -169,7 +178,7 @@ List<AskPrompt> askTryPrompts(AskStartFacts f) {
         'Where did my money go this month?',
         hint:
             'Biggest so far: ${big.merchant}, '
-            '${Money.aed(big.spendAmount, decimals: false)}',
+            '${Money.fmt(big.spendAmount, f.currency, decimals: false)}',
       ),
     );
   }
@@ -294,6 +303,7 @@ class AskStartView extends ConsumerWidget {
           ref.watch(manualSalaryProvider).value != null ||
           pay?.source == PayCycleSource.detected ||
           pay?.source == PayCycleSource.salary,
+      currency: ref.watch(homeCurrencyProvider).code,
     );
     final prompts = askTryPrompts(facts);
     final last = chat.history.isEmpty ? null : chat.history.first;
@@ -360,8 +370,8 @@ class AskStartView extends ConsumerWidget {
           index: i++,
           child: Text(
             'Answers come from your own numbers, on this phone. Pulse asks '
-            'before changing anything. Type a spend, like "AED 45 lunch", '
-            'to add it.',
+            'before changing anything. Type a spend, like '
+            '"${askSpendExample(facts.currency)}", to add it.',
             style: tt.bodySmall?.copyWith(color: c.textSecondary, height: 1.45),
           ),
         ),

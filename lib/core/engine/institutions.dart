@@ -16,6 +16,7 @@ class Institution {
     this.smsSenders = const [],
     this.textMarkers = const [],
     this.emailDomains = const [],
+    this.country = 'AE',
   });
 
   /// Canonical key stored on transactions and used as the parser id.
@@ -28,6 +29,10 @@ class Institution {
   /// Domains the bank's alert and statement emails come from (`from:` in the
   /// Gmail search). Subdomains count ("alerts.emiratesnbd.com").
   final List<String> emailDomains;
+
+  /// Where the bank is (ISO code). Every bank on the list is a UAE one today;
+  /// one from elsewhere must say so, because setup counts banks per country.
+  final String country;
 
   List<String> get allNames => [key, name, ...aliases];
 }

@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../capture/kv_store.dart';
 import '../core/analytics/analytics.dart';
 import '../core/env/env.dart';
+import '../core/privacy/protected_kv_store.dart';
 import '../data/local/catalog_service.dart';
 import '../data/local/db_key.dart';
 import '../data/local/open.dart';
@@ -59,6 +60,7 @@ final backupControllerProvider = Provider<BackupController>((ref) {
     exportDir: () async =>
         Directory('${(await getTemporaryDirectory()).path}/pulse-export'),
     phraseStore: ref.watch(recoverySecretStoreProvider),
+    readAttachment: ref.watch(vaultAttachmentStorageProvider).read,
   );
   unawaited(svc.load());
   ref.onDispose(svc.dispose);
@@ -121,6 +123,14 @@ final reopenDatabaseProvider = Provider<Future<void> Function()>((ref) {
       await restoreKvFromDb(ref.read(backupKvProvider), db);
     } on Object catch (e) {
       debugPrint('Preference restore skipped: $e');
+    }
+    // A backup made by an earlier version carries what Ask Pulse remembers
+    // in its preference copy: take it into the database now, as a cold
+    // start would, before anything reads it.
+    try {
+      await migrateProtectedKv(plain: ref.read(backupKvProvider), db: db);
+    } on Object catch (e) {
+      debugPrint('Moving personal values into the database skipped: $e');
     }
     ref.read(databaseHolderProvider.notifier).replace(db);
   };

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -48,13 +50,19 @@ import 'benefits_wallet_section.dart';
 import '../tour/tab_tip.dart';
 import '../tour/tour_progress.dart';
 import '../coach/coach.dart';
+import '../tour/intro/intro_marks.dart';
 
 /// Cards as a wallet: what is due first, then the stack. Tap a card to open
 /// it; swipe between cards inside. One menu only (Wallet, Combos, Offers,
 /// Credit). Bank accounts sit under your cards on Wallet; Wealth's "Bank and
 /// cash" tile opens the same list.
 class CardsScreen extends ConsumerWidget {
-  const CardsScreen({super.key});
+  const CardsScreen({super.key, this.pane});
+
+  /// `?pane=` from the route: `combos`, `offers` or `credit` opens on that
+  /// switch position (Search's "Credit", "Welcome offers"). Null keeps the
+  /// one the person is on.
+  final String? pane;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -90,7 +98,7 @@ class CardsScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const _CardsView(),
+                _CardsView(pane: pane),
               ],
             ),
           ),
@@ -103,7 +111,8 @@ class CardsScreen extends ConsumerWidget {
 enum _CardsPane { wallet, combos, offers, credit }
 
 class _CardsView extends ConsumerStatefulWidget {
-  const _CardsView();
+  const _CardsView({this.pane});
+  final String? pane;
   @override
   ConsumerState<_CardsView> createState() => _CardsViewState();
 }
@@ -111,7 +120,44 @@ class _CardsView extends ConsumerStatefulWidget {
 /// Cards opens on the wallet. Best combos and the credit picture are one tap
 /// away on the switch under the total, not stacked below it.
 class _CardsViewState extends ConsumerState<_CardsView> {
-  _CardsPane _pane = _CardsPane.wallet;
+  late _CardsPane _pane = _paneNamed(widget.pane) ?? _CardsPane.wallet;
+
+  /// Opening a pane tells the intros its feature was seen (#662).
+  static const _paneFacts = {
+    _CardsPane.combos: IntroFact.openedCombos,
+    _CardsPane.offers: IntroFact.openedOffers,
+    _CardsPane.credit: IntroFact.openedCredit,
+  };
+
+  static _CardsPane? _paneNamed(String? name) =>
+      _CardsPane.values.where((p) => p.name == name).firstOrNull;
+
+  /// After the frame: a link opens a pane while the tree builds, and
+  /// providers must not change then.
+  void _noteSeen(_CardsPane p) {
+    final fact = _paneFacts[p];
+    if (fact == null) return;
+    Future.microtask(() {
+      if (mounted) unawaited(ref.read(introMarksProvider.notifier).mark(fact));
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _noteSeen(_pane);
+  }
+
+  @override
+  void didUpdateWidget(_CardsView old) {
+    super.didUpdateWidget(old);
+    // The tab stays alive: a link to a pane while Cards is open switches it.
+    final asked = _paneNamed(widget.pane);
+    if (widget.pane != old.pane && asked != null) {
+      _pane = asked;
+      _noteSeen(asked);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -160,12 +206,15 @@ class _CardsViewState extends ConsumerState<_CardsView> {
         // (the digit question sits above the totals, see below)
         final due = list.fold<double>(0, (a, k) => a + k.totalDue);
         final minDue = list.fold<double>(0, (a, k) => a + k.minDue);
-        // A card with a balance but no statement yet has no known minimum.
+        // A card with no bill in yet has no known minimum either.
         final owing = [
           for (final k in list)
-            if (k.totalDue > 0) k,
+            if (k.billState != BillState.paid) k,
         ];
-        final minKnown = owing.where((k) => k.minDue > 0).length;
+        final notIn = owing.where((k) => !k.billKnown).length;
+        final minKnown = owing
+            .where((k) => k.billKnown && (k.minDue > 0 || k.minCovered))
+            .length;
         final limit = list.fold<double>(0, (a, k) => a + k.limit);
         final used = list.fold<double>(0, (a, k) => a + k.balance);
         final u = limit == 0 ? 0.0 : used / limit;
@@ -188,7 +237,7 @@ class _CardsViewState extends ConsumerState<_CardsView> {
               padding: const EdgeInsets.fromLTRB(0, Space.sm + 2, 0, 0),
               child: Builder(
                 builder: (context) => HeroNumber(
-                  label: 'Total due',
+                  label: cardDuesLabel(list),
                   value: due,
                   onTap: () => showWhyTreeSheet(
                     context,
@@ -201,7 +250,9 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                       ? 'Overdue: ${next.card.issuer} ${next.card.name}, '
                             'due ${DateFormat('d MMM').format(next.card.dueDate)}'
                       : (bill == null
-                            ? 'Nothing owed on your cards'
+                            ? notIn > 0
+                                  ? '$notIn ${notIn == 1 ? 'bill' : 'bills'} not in yet'
+                                  : 'Nothing owed on your cards'
                             : 'Next: $bill'),
                   captionColor: next != null && next.urgent
                       ? context.pc.warning
@@ -241,6 +292,7 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                   },
                   onChanged: (v) {
                     setState(() => _pane = v);
+                    _noteSeen(v);
                     // Opening Combos counts as seeing what is new there.
                     if (v == _CardsPane.combos && fresh.isNotEmpty) {
                       ref.read(seenCombosProvider.notifier).markSeen(fresh);

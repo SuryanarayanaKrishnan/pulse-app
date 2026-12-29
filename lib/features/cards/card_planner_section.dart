@@ -3,12 +3,19 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/engine/card_planner.dart';
 import '../../core/engine/dbr.dart';
+import '../../core/engine/next_best.dart' show ForecastBasis;
+import '../../core/engine/rewards.dart' show RankableCard, wholeAed;
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/cap_providers.dart';
 import '../../data/card_planner_providers.dart';
+import '../../data/models.dart';
+import '../../data/providers.dart';
+import 'card_widgets.dart' show cardName;
 import 'welcome_offers_section.dart' show evidenceLabel;
 
 final _d = DateFormat('d MMM yyyy');
@@ -19,11 +26,115 @@ String _stepWhen(ChurnOption s, DateTime today) {
   return days <= 0 ? 'Apply now' : 'Apply from ${_d.format(s.applyOn)}';
 }
 
+/// The cards you hold, split over the month, then which one to get next.
+class CardPlannerSection extends StatelessWidget {
+  const CardPlannerSection({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [MonthSplitSection(), _NextCardSection()],
+  );
+}
+
+/// "Your cards this month" (#733): which card to use for what until the month
+/// ends, which one to push over its minimum spend, and which to leave out.
+/// From the person's own forecast only; nothing when there is none, or with
+/// one card (nothing to split).
+class MonthSplitSection extends ConsumerWidget {
+  const MonthSplitSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final plan = ref.watch(nextBestProvider).value;
+    final cards = ref.watch(myCardsProvider).value ?? const <CreditCard>[];
+    if (plan == null ||
+        cards.length < 2 ||
+        plan.forecast.isEmpty ||
+        plan.forecast.basis == ForecastBasis.typical) {
+      return const SizedBox.shrink();
+    }
+    final byCard = <String, List<String>>{};
+    final earned = <String, int>{};
+    for (final MapEntry(key: cat, value: p) in plan.heldByCategory.entries) {
+      if (p.valueMinor <= 0) continue;
+      (byCard[p.card.id] ??= []).add(cat);
+      earned[p.card.id] = (earned[p.card.id] ?? 0) + p.valueMinor;
+    }
+    if (byCard.isEmpty && plan.outOfReach.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final c = context.pc;
+    final pushes = {for (final p in plan.pushes) p.card.id: p};
+    String name(RankableCard k) {
+      final shown = cards.where((x) => x.id == k.id).firstOrNull;
+      return shown == null ? k.title : cardName(shown);
+    }
+
+    String label(String slug) =>
+        SpendCategory.byId(slug)?.label ?? SpendCategory.other.label;
+    final held = {
+      for (final p in plan.heldByCategory.values) p.card.id: p.card,
+    };
+    final order = byCard.keys.toList()
+      ..sort((a, b) => earned[b]!.compareTo(earned[a]!));
+    return Column(
+      key: const Key('month_split'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader('Your cards this month'),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.gutter,
+            0,
+            Space.gutter,
+            Space.sm,
+          ),
+          child: Text(
+            'How to split the rest of the month, about '
+            '${_aed(plan.forecast.totalMinor)}. ${plan.forecast.note}.',
+            style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
+          ),
+        ),
+        RowGroup(
+          children: [
+            for (final id in order)
+              ListRow(
+                key: Key('month_split_$id'),
+                title: name(held[id]!),
+                subtitle: [
+                  'Use for ${byCard[id]!.map(label).toSet().join(', ')}',
+                  if (pushes[id] case final p?)
+                    'Spend ${wholeAed(p.leftMinor)} more on it to reach its '
+                        '${wholeAed(p.card.spec.minMonthlySpendMinor)} minimum. '
+                        'Below that it earns nothing',
+                ].join('. '),
+                stackTrailingOnLargeText: true,
+                trailing: Text(
+                  '~${_aed(earned[id]!)}',
+                  style: context.tt.titleSmall,
+                ),
+              ),
+            for (final p in plan.outOfReach)
+              ListRow(
+                key: Key('month_split_skip_${p.card.id}'),
+                title: name(p.card),
+                subtitle:
+                    'Leave it out this month. It earns nothing until you spend '
+                    '${wholeAed(p.leftMinor)} more on it.',
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 /// "Which card next": welcome-bonus cards in the order to apply for them,
 /// from the person's own spend, salary and DBR. Every date is computed from
 /// the offer's published terms; what the bank does not publish is said so.
-class CardPlannerSection extends ConsumerWidget {
-  const CardPlannerSection({super.key});
+class _NextCardSection extends ConsumerWidget {
+  const _NextCardSection();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -233,7 +344,7 @@ class PlanStepSheet extends ConsumerWidget {
               'Spend',
               '${_aed(s.spendTargetMinor!)}'
                   '${s.spendDoneBy == null ? '' : ' by ${_d.format(s.spendDoneBy!)}'}'
-                  '${s.daysToQualify == null ? '' : ' (about ${s.daysToQualify} days of your spending)'}',
+                  '${s.daysToQualify == null ? '' : ' (about ${counted(s.daysToQualify!, 'day')} of your spending)'}',
             ),
           line(
             'Bonus lands',

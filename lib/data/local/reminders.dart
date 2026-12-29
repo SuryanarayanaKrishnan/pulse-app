@@ -3,6 +3,9 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../capture/kv_store.dart';
+import '../../core/privacy/screen_privacy.dart';
+
 /// Local reminders for document dates and SIPs. Scheduled on the phone; no
 /// push service and no server involved.
 abstract class Reminders {
@@ -10,6 +13,9 @@ abstract class Reminders {
 
   /// Asks the OS for permission; true when allowed (or not needed).
   Future<bool> requestPermission();
+
+  /// Whether the OS shows them, without asking. Null when it cannot be told.
+  Future<bool?> allowed();
   Future<void> schedule({
     required int id,
     required String title,
@@ -26,6 +32,8 @@ class NoopReminders implements Reminders {
   @override
   Future<bool> requestPermission() async => false;
   @override
+  Future<bool?> allowed() async => null;
+  @override
   Future<void> schedule({
     required int id,
     required String title,
@@ -36,10 +44,25 @@ class NoopReminders implements Reminders {
   Future<void> cancel(int id) async {}
 }
 
+/// Android channel names. The private one is created by `PrivacyChannel.kt`
+/// as hidden on the lock screen; the same names are used here so the plugin
+/// never renames it.
+const remindersChannelName = 'Reminders';
+const privateRemindersChannelName = 'Reminders, hidden when locked';
+
 class LocalNotificationReminders implements Reminders {
-  LocalNotificationReminders([FlutterLocalNotificationsPlugin? plugin])
-    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+  LocalNotificationReminders({
+    FlutterLocalNotificationsPlugin? plugin,
+    Future<bool> Function()? hideOnLockScreen,
+  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
+       _hideOnLockScreen =
+           hideOnLockScreen ??
+           (() => readHideOnLockScreen(SharedPrefsKvStore()));
   final FlutterLocalNotificationsPlugin _plugin;
+
+  /// Read when each reminder is scheduled, so it also holds for reminders
+  /// set up with no app open.
+  final Future<bool> Function() _hideOnLockScreen;
   bool _ready = false;
 
   @override
@@ -82,6 +105,22 @@ class LocalNotificationReminders implements Reminders {
   }
 
   @override
+  Future<bool?> allowed() async {
+    if (kIsWeb) return false;
+    await init();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android != null) return android.areNotificationsEnabled();
+    final ios = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    return (await ios?.checkPermissions())?.isEnabled;
+  }
+
+  @override
   Future<void> schedule({
     required int id,
     required String title,
@@ -93,19 +132,26 @@ class LocalNotificationReminders implements Reminders {
     // The instant is what matters, so schedule in UTC and avoid needing the
     // device's zone name.
     final when = tz.TZDateTime.from(at.toUtc(), tz.UTC);
+    final hide = await _hideOnLockScreen();
+    final text = reminderNoticeText(
+      NoticeText(title, body),
+      hide: hide,
+      platform: defaultTargetPlatform,
+    );
     await _plugin.zonedSchedule(
       id: id,
-      title: title,
-      body: body,
+      title: text.title,
+      body: text.body,
       scheduledDate: when,
-      notificationDetails: const NotificationDetails(
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
-          'pulse_reminders',
-          'Reminders',
+          hide ? privateRemindersChannelId : 'pulse_reminders',
+          hide ? privateRemindersChannelName : remindersChannelName,
           channelDescription: 'Document dates and fund SIPs',
           importance: Importance.defaultImportance,
+          visibility: hide ? NotificationVisibility.private : null,
         ),
-        iOS: DarwinNotificationDetails(),
+        iOS: const DarwinNotificationDetails(),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
     );
@@ -122,11 +168,13 @@ class LocalNotificationReminders implements Reminders {
 /// Test double that remembers what was scheduled.
 class RecordingReminders implements Reminders {
   final Map<int, (String, String, DateTime)> scheduled = {};
-  bool allowed = true;
+  bool permitted = true;
   @override
   Future<void> init() async {}
   @override
-  Future<bool> requestPermission() async => allowed;
+  Future<bool> requestPermission() async => permitted;
+  @override
+  Future<bool?> allowed() async => permitted;
   @override
   Future<void> schedule({
     required int id,

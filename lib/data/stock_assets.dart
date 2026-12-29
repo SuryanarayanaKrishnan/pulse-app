@@ -29,6 +29,7 @@ List<Asset> stockAssets(Iterable<StockHolding> holdings, PriceBook b) {
         name: h.title,
         kind: AssetKind.stocks,
         value: v.valueAedMinor! / 100,
+        addedAt: h.createdAt,
         note:
             '${_units(h.quantity)} × ${h.symbol}${h.approximate ? ' · approx' : ''}',
       ),

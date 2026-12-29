@@ -10,10 +10,14 @@ class DailyRecap {
     required this.spent,
     required this.count,
     this.topMerchant,
+    this.currency = 'AED',
   });
 
-  /// AED spent yesterday, refunds taken off.
+  /// Spent yesterday in [currency], refunds taken off.
   final double spent;
+
+  /// The home currency [spent] is in (#583).
+  final String currency;
 
   /// Payments that counted.
   final int count;
@@ -23,7 +27,7 @@ class DailyRecap {
 
   String get line {
     if (count == 0 || spent <= 0) return 'Nothing spent yesterday.';
-    final amount = Money.aed(spent, decimals: false);
+    final amount = Money.fmt(spent, currency, decimals: false);
     if (count == 1) {
       return topMerchant == null
           ? 'Yesterday you spent $amount.'
@@ -58,7 +62,13 @@ DailyRecap dailyRecap(List<Transaction> all, {required CalDate today}) {
       top = e.key;
     }
   }
-  return DailyRecap(spent: spent, count: count, topMerchant: top);
+  return DailyRecap(
+    spent: spent,
+    count: count,
+    topMerchant: top,
+    // Every payment carries the home currency its spendAmount is in.
+    currency: all.isEmpty ? 'AED' : all.first.homeCurrency,
+  );
 }
 
 /// What counted as spending on each of the [days] Dubai days ending [today],

@@ -8,6 +8,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import com.pulse.pulse.privacy.PrivacyPrefs
+import com.pulse.pulse.privacy.PrivateChannels
 import java.util.Locale
 
 /** What a bank text says, in the few words a notification has room for. */
@@ -82,6 +84,9 @@ data class CaptureSummary(
 /**
  * Posts "Logged AED 28.00 at BEAN & LEAF, tap to review" the moment a bank text arrives, even when
  * the app is closed. Tapping opens the review list. The text never leaves the phone.
+ *
+ * With "Hide amounts on the lock screen" on, the notice goes to a channel that is private on the
+ * lock screen, which shows only "Payment logged, tap to review" until the phone is unlocked.
  */
 object CaptureNotifier {
     private const val CHANNEL = "pulse_capture_live"
@@ -90,18 +95,19 @@ object CaptureNotifier {
         val app = context.applicationContext
         val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         if (!nm.areNotificationsEnabled()) return
-        ensureChannel(nm)
+        val hide = PrivacyPrefs.hideOnLockScreen(app)
+        if (hide) PrivateChannels.ensure(app) else ensureChannel(nm)
         for (item in items) {
             val summary = CaptureSummary.parse(item.body) ?: continue
             try {
-                nm.notify(item.id.hashCode() and 0x7fffffff, build(app, summary))
+                nm.notify(item.id.hashCode() and 0x7fffffff, build(app, summary, hide))
             } catch (_: Exception) {
                 // A notification is a convenience: never let it break capture.
             }
         }
     }
 
-    private fun build(context: Context, s: CaptureSummary): Notification {
+    private fun build(context: Context, s: CaptureSummary, hide: Boolean): Notification {
         val open = Intent(Intent.ACTION_VIEW, Uri.parse("pulse://review"))
             .setPackage(context.packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -111,21 +117,38 @@ object CaptureNotifier {
             open,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(context, CHANNEL)
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(context)
-        }
-        return builder
+        val channel = if (hide) PrivateChannels.CAPTURE_LIVE else CHANNEL
+        val builder = newBuilder(context, channel)
             .setSmallIcon(context.applicationInfo.icon)
             .setContentTitle(s.title)
             .setContentText(s.text)
             .setContentIntent(tap)
             .setAutoCancel(true)
             .setCategory(Notification.CATEGORY_STATUS)
-            .build()
+        if (hide) {
+            builder
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setPublicVersion(
+                    newBuilder(context, channel)
+                        .setSmallIcon(context.applicationInfo.icon)
+                        .setContentTitle(PrivateChannels.LOCKED_TITLE)
+                        .setContentText(PrivateChannels.LOCKED_TEXT)
+                        .setContentIntent(tap)
+                        .setAutoCancel(true)
+                        .setCategory(Notification.CATEGORY_STATUS)
+                        .build(),
+                )
+        }
+        return builder.build()
     }
+
+    private fun newBuilder(context: Context, channel: String): Notification.Builder =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(context, channel)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(context)
+        }
 
     private fun ensureChannel(nm: NotificationManager) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return

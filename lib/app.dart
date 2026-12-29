@@ -41,11 +41,14 @@ import 'data/providers.dart';
 import 'features/splits/auto_settle.dart';
 import 'features/auth/session.dart';
 import 'features/voice/voice_launch.dart';
+import 'core/session/visit_log.dart';
 import 'core/widgets/phone_width.dart';
 import 'features/demo/demo_bar.dart';
 import 'features/privacy/consent_prompt.dart';
 import 'features/tour/nudges.dart' show nudgeProvider;
+import 'features/discover/feature_news.dart' show featureNewsProvider;
 import 'data/local/ingest_pipeline.dart' show IngestPipeline;
+import 'features/wealth/holding_reminders.dart';
 
 class PulseApp extends ConsumerStatefulWidget {
   const PulseApp({super.key, this.initialLocation});
@@ -125,12 +128,15 @@ class _PulseAppState extends ConsumerState<PulseApp>
     coachOpen.addListener(_onCoach);
     _modals.open.addListener(_onModals);
     final session = ref.read(sessionProvider);
-    // Only a person who started on the demo is asked here; everyone else
-    // was asked after the tour.
     if (session.demo) {
       ref.read(analyticsProvider).track(AnalyticsEvent.demoStarted);
-      _session = session..addListener(_onSession);
     }
+    _session = session..addListener(_onSession);
+    unawaited(
+      _visits.start(setUp: session.connected && !session.demo).then((_) {
+        if (mounted) _onSession();
+      }),
+    );
   }
 
   /// A captured card payment may clear a bill; a Tabby due email may set one.
@@ -149,11 +155,17 @@ class _PulseAppState extends ConsumerState<PulseApp>
     _dueNoticeSub = pipeline?.cardDueChanges.listen((_) => _refreshCardDues());
   }
 
-  /// After the demo, once the person is set up: ask the one usage question
-  /// that the tour used to ask (it is asked once, ever).
+  /// Whether this is still the session in which Pulse was set up.
+  late final VisitLog _visits = ref.read(visitLogProvider);
+
+  /// Once the person is set up: ask the one usage question (it is asked
+  /// once, ever), on a later visit and never in the first session (#731).
   void _onSession() {
     final s = ref.read(sessionProvider);
-    if (_usageAsked || s.demo || !s.connected || s.mustSignIn) return;
+    if (s.demo || !s.connected) return;
+    unawaited(_visits.noteSetUp());
+    if (_usageAsked || s.mustSignIn || !_visits.laterVisit) return;
+    if (ref.read(privacyControllerProvider).asked) return;
     _usageAsked = true;
     _askUsageWhenCalm();
   }
@@ -240,13 +252,25 @@ class _PulseAppState extends ConsumerState<PulseApp>
   /// down" belongs to the page that was scrolled: carried over to a tab too
   /// short to scroll, the buttons never came back.
   void _onRoute() {
-    final path = _router.routeInformationProvider.value.uri.path;
+    final uri = _router.routeInformationProvider.value.uri;
+    // Path and query: a view inside a screen (`/activity?view=calendar`,
+    // `/cards?pane=combos`) is a feature of its own (#662).
+    final location = uri.toString();
+    if (location != _openedAt) {
+      _openedAt = location;
+      // A feature found by hand is not introduced again by a nudge.
+      unawaited(ref.read(nudgeProvider.notifier).noteOpened(location));
+      // Nor is it marked New in Search any more.
+      unawaited(ref.read(featureNewsProvider.notifier).noteOpened(location));
+    }
+    final path = uri.path;
     if (path == _fabPath) return;
     _fabPath = path;
-    // A feature found by hand is not introduced again by a nudge.
-    unawaited(ref.read(nudgeProvider.notifier).noteOpened(path));
     if (_fabHidden.value) _fabHidden.value = false;
   }
+
+  /// The last location [_onRoute] passed on as opened.
+  String? _openedAt;
 
   /// A walkthrough scrolls the page to show each part, which reads as
   /// "scrolled down" and slid Add, Ask and the mic away. When it ends they
@@ -261,8 +285,10 @@ class _PulseAppState extends ConsumerState<PulseApp>
     if (state == AppLifecycleState.paused) {
       // Nothing can run when the app is deleted: send waiting changes now.
       unawaited(ref.read(backupSchedulerProvider)?.onPaused());
+      _visits.paused();
     }
     if (state == AppLifecycleState.resumed) {
+      if (_visits.resumed()) _onSession();
       ref.read(captureServiceProvider).onResumed();
       unawaited(VoiceLaunch.checkPending());
       // A new day (or payday) since the app was last in front: move "this
@@ -359,6 +385,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
     try {
       final svc = ref.read(wealthServiceProvider);
       await svc.rescheduleReminders();
+      await rescheduleHoldingReminders(ref);
       final inv = ref.read(investingServiceProvider);
       await inv.rescheduleBuyReminders();
       try {
@@ -410,6 +437,8 @@ class _PulseAppState extends ConsumerState<PulseApp>
 
   @override
   Widget build(BuildContext context) {
+    // Budgets and the ledger follow a home currency switch (#599).
+    refreshLedgerOnHomeSwitch(ref);
     // Keeps the backup change-watcher alive for the life of the app.
     ref.watch(backupSchedulerProvider);
     // Same for sync: the service watches local writes while it is alive.
@@ -532,7 +561,7 @@ const usageAskDelay = Duration(milliseconds: 1500);
 const _fabReturnDelay = Duration(milliseconds: 450);
 
 /// Screens where the floating assistant button would be in the way: the
-/// first-run flow, sign-in and the tour.
+/// first-run flow, sign-in, the tour and the films.
 const _noAssistantOn = [
   Routes.welcome,
   Routes.onboarding,
@@ -540,6 +569,8 @@ const _noAssistantOn = [
   Routes.connect,
   Routes.setup,
   Routes.tour,
+  Routes.filmIntro,
+  Routes.filmPlus,
   Routes.restore,
   Routes.applePaySetup,
   Routes.captureGuide,

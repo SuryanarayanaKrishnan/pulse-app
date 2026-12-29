@@ -1,3 +1,5 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -6,28 +8,30 @@ import '../../core/engine/dates.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/goal_path.dart';
 import 'goal_widgets.dart';
+import '../../data/home_currency_providers.dart';
 
 /// The plan as a dashed line from the day the goal was set to its date, and
 /// what actually went in as a solid line up to today. The gap between them is
 /// the catch-up figure, drawn as a short bracket so the number has a place.
-class GoalPathChart extends StatelessWidget {
+class GoalPathChart extends ConsumerWidget {
   const GoalPathChart(this.path, {super.key, this.height = 150});
   final GoalPath path;
   final double height;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final behind = path.catchUpMinor > 0;
     final summary = behind
-        ? '${aedMinor(path.catchUpMinor)} behind the plan line'
+        ? '${homeMinor(path.catchUpMinor, ccy)} behind the plan line'
         : path.aheadMinor > 0
-        ? '${aedMinor(path.aheadMinor)} ahead of the plan line'
+        ? '${homeMinor(path.aheadMinor, ccy)} ahead of the plan line'
         : 'Right on the plan line';
     return Semantics(
       label:
-          'Goal path. ${aedMinor(path.actualMinor)} so far, the plan expects '
-          '${aedMinor(path.expectedMinor)} by today. $summary.',
+          'Goal path. ${homeMinor(path.actualMinor, ccy)} so far, the plan expects '
+          '${homeMinor(path.expectedMinor, ccy)} by today. $summary.',
       excludeSemantics: true,
       child: Column(
         key: const Key('goal_path'),

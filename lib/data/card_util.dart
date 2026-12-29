@@ -1,9 +1,17 @@
+import 'package:intl/intl.dart';
+
+import '../core/engine/rewards.dart' show wholeAed;
+import '../core/source/payment_source.dart' show cardSourceName;
 import 'models.dart';
+import '../core/engine/card_choice.dart';
 import '../core/utils/app_clock.dart';
 
-/// Advertised reward rate (percent) for [category].
+/// Advertised reward rate (percent) for [category]. Nothing for a category
+/// that is not a purchase (a transfer, savings, fees).
 double rateFor(CreditCard c, SpendCategory category) =>
-    c.categoryRates[category] ?? c.baseRate;
+    isCardPurchase(category: category.id)
+    ? c.categoryRates[category] ?? c.baseRate
+    : 0;
 
 /// The rate the next purchase actually earns: the base rate once the
 /// category's monthly cap is used up.
@@ -25,12 +33,13 @@ double rewardFor(CreditCard c, SpendCategory category, double amount) {
   return cap.remaining + (amount - cappedSpend) * c.baseRate / 100;
 }
 
-/// Cards ranked best-first for [category], cap-aware.
+/// Cards ranked best-first for [category], cap-aware. A card that will not
+/// reach its minimum spend this month earns nothing, so it goes last (#733).
 List<CreditCard> rankCardsFor(List<CreditCard> cards, SpendCategory category) =>
-    List.of(cards)..sort(
-      (a, b) =>
-          effectiveRate(b, category).compareTo(effectiveRate(a, category)),
-    );
+    List.of(cards)..sort((a, b) {
+      if (a.earnsNow != b.earnsNow) return a.earnsNow ? -1 : 1;
+      return effectiveRate(b, category).compareTo(effectiveRate(a, category));
+    });
 
 /// "5%", "4.5%", "1.25%", "0.15%": as the bank states it, with no trailing
 /// zeros (a stored 7.000001 reads "7%", not "7.0%").
@@ -65,7 +74,7 @@ CardAdvice? adviseCard(
   SpendCategory category, {
   double? amount,
 }) {
-  if (cards.isEmpty) return null;
+  if (cards.isEmpty || !isCardPurchase(category: category.id)) return null;
   final ranked = rankCardsFor(cards, category);
   final best = ranked.first;
   final rate = effectiveRate(best, category);
@@ -76,7 +85,11 @@ CardAdvice? adviseCard(
       if (c.caps[category]?.reached ?? false) c,
   ];
   String reason;
-  if (cappedOut.isNotEmpty && !cappedOut.contains(best)) {
+  if (!best.earnsNow) {
+    reason =
+        'Earns nothing this month until you spend '
+        '${wholeAed((best.minSpendLeft * 100).round())} more on it';
+  } else if (cappedOut.isNotEmpty && !cappedOut.contains(best)) {
     final c = cappedOut.first;
     reason =
         '${c.issuer} ${c.name} has used its ${category.label.toLowerCase()} cap this month';
@@ -144,10 +157,11 @@ RewardMoment rewardMoment({
       if (c.id != card.id) c,
   ];
   String? nudge;
-  if (others.isNotEmpty) {
+  if (others.isNotEmpty &&
+      isCardPurchase(category: category.id, merchant: merchant)) {
     final alt = rankCardsFor(others, category).first;
     final altRate = effectiveRate(alt, category);
-    if (altRate > nextRate) {
+    if (alt.earnsNow && altRate > nextRate) {
       final lead = (capAfter?.reached ?? false)
           ? 'Cap reached on this card. '
           : '';
@@ -188,14 +202,23 @@ class DueInfo {
   final double minDue;
   final double totalDue;
 
-  /// A minimum of zero on a balance means no statement has said it yet, not
-  /// that nothing is due: show it as unknown rather than "AED 0".
-  bool get minKnown => minDue > 0 || totalDue <= 0;
+  BillState get billState => card.billState;
+  bool get billKnown => card.billKnown;
+
+  /// A minimum of zero on a bill means no statement has said it yet, not
+  /// that nothing is due: show it as unknown rather than "AED 0". With no
+  /// bill in there is no minimum to know either.
+  bool get minKnown => billKnown && (minDue > 0 || totalDue <= 0 || minCovered);
+  bool get minCovered => card.minCovered;
 
   bool get urgent => daysLeft <= 5;
   bool get overdue => daysLeft < 0;
 
   String get nudge {
+    if (billState == BillState.paid) return 'Paid up';
+    if (!billKnown) {
+      return 'Bill not in yet. Add the statement to see what to pay';
+    }
     if (overdue) return 'Overdue. Pay at least the minimum today';
     if (daysLeft == 0)
       return 'Due today. Pay the full amount to avoid interest';
@@ -205,13 +228,38 @@ class DueInfo {
   }
 }
 
+/// "Bill not in yet, due 5 Jan", or without the date when no due day is set.
+/// The one wording for a bill no statement has named yet (#727).
+String billNotInYet(CreditCard c) => c.hasDueDate
+    ? 'Bill not in yet, due ${DateFormat('d MMM').format(c.dueDate)}'
+    : 'Bill not in yet';
+
+/// The card's name on a line that holds money back for it. With no bill in
+/// yet the amount is spending so far, and the line says so.
+String cardDueTitle(CreditCard c) => c.billKnown
+    ? cardSourceName(c)
+    : '${cardSourceName(c)}, spent so far (bill not in yet)';
+
+/// What the sum of [CreditCard.totalDue] over [cards] is, said honestly:
+/// bills, spending with no bill in yet, or both.
+String cardDuesLabel(List<CreditCard> cards) {
+  final counted = cards.where((c) => c.totalDue > 0);
+  if (counted.every((c) => c.billKnown)) return 'Total due';
+  return counted.any((c) => c.billKnown)
+      ? 'Bills and spending so far'
+      : 'Spent so far';
+}
+
 DateTime _today() {
   final n = AppClock.now();
   return DateTime(n.year, n.month, n.day);
 }
 
 DueInfo dueInfo(CreditCard c, {DateTime? today}) {
-  final t = today ?? _today();
+  // Whole days: a caller's clock time must not turn "tomorrow" into "today".
+  final t = today == null
+      ? _today()
+      : DateTime(today.year, today.month, today.day);
   final due = DateTime(c.dueDate.year, c.dueDate.month, c.dueDate.day);
   return DueInfo(
     card: c,

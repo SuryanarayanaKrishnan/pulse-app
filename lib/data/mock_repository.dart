@@ -12,10 +12,12 @@ import 'insights.dart';
 import 'models.dart';
 import 'phone.dart';
 import 'recategoriser.dart';
+import '../core/engine/card_choice.dart';
 import '../core/engine/dates.dart' show CalDate, toDubaiDate;
 import '../core/engine/nw_history.dart';
 import '../core/engine/goals.dart';
 import '../core/engine/merchants.dart' show normalizeMerchant;
+import '../core/engine/prices.dart' show bundledPriceBook;
 import '../core/engine/recategorise.dart';
 import 'repository.dart';
 import 'rules.dart';
@@ -428,18 +430,19 @@ class MockPulseRepository
   @override
   Future<List<BestCardPick>> bestCard(SpendCategory category, double amount) =>
       _d([
-        for (final c in rankCardsFor(_owned, category))
-          BestCardPick(
-            cardId: c.id,
-            name: '${c.issuer} ${c.name}',
-            ratePct: effectiveRate(c, category),
-            estimate: rewardFor(c, category, amount),
-            hitsCap:
-                c.caps[category] != null &&
-                rewardFor(c, category, amount) <
-                    amount * rateFor(c, category) / 100 - 0.005,
-            verified: c.rulesVerifiedOn != null,
-          ),
+        if (isCardPurchase(category: category.id))
+          for (final c in rankCardsFor(_owned, category))
+            BestCardPick(
+              cardId: c.id,
+              name: '${c.issuer} ${c.name}',
+              ratePct: effectiveRate(c, category),
+              estimate: rewardFor(c, category, amount),
+              hitsCap:
+                  c.caps[category] != null &&
+                  rewardFor(c, category, amount) <
+                      amount * rateFor(c, category) / 100 - 0.005,
+              verified: c.rulesVerifiedOn != null,
+            ),
       ]);
 
   // ---- Transactions ------------------------------------------------------
@@ -832,12 +835,24 @@ class MockPulseRepository
     DateTime? date,
     String? note,
     String? accountId,
+    String? currency,
   }) async {
+    // The demo ledger is in AED: a payment typed in another currency (#633)
+    // keeps what was paid beside its AED figure at the bundled rate, like a
+    // foreign payment in the on-device ledger.
+    final ccy = currency?.trim().toUpperCase();
+    final rate = ccy == null || ccy.isEmpty || ccy == 'AED'
+        ? null
+        : bundledPriceBook().fxTo(ccy, 'AED');
     final tx = applyRules(
       Transaction(
         id: 'manual${_manualSeq++}',
         merchant: merchant,
-        amount: amount,
+        amount: rate == null ? amount : amount * rate,
+        currency: rate == null && ccy != null && ccy.isNotEmpty ? ccy : 'AED',
+        foreign: rate == null
+            ? null
+            : ForeignAmount(ccy!, amount, approximate: true),
         category: category,
         date: date ?? DateTime.now(),
         source: TxSource.manual,
@@ -909,8 +924,22 @@ class MockPulseRepository
     String? merchant,
     double? amount,
     DateTime? date,
+    // The demo ledger is in AED: an amount in another currency (#633) is
+    // booked at its AED figure at the bundled rate.
+    String? currency,
   }) async {
     await _d(null);
+    final ccy = currency?.trim().toUpperCase();
+    if (amount != null && ccy != null && ccy.isNotEmpty && ccy != 'AED') {
+      final rate = bundledPriceBook().fxTo(ccy, 'AED');
+      if (rate == null) {
+        throw ApiException(
+          message: 'There is no $ccy rate on this phone yet.',
+          code: 'no_rate',
+        );
+      }
+      amount = amount * rate;
+    }
     final before = _tx.where((t) => t.id == txId).firstOrNull;
     if (before == null) {
       throw ApiException(
@@ -1591,11 +1620,13 @@ class MockPulseRepository
     required String name,
     String emoji = '👥',
     List<NewGroupMember> members = const [],
+    String? currency,
   }) {
     final g = SplitGroup(
       id: _id('newgroup'),
       name: name.trim(),
       emoji: emoji,
+      currency: currency ?? 'AED',
       members: [
         const Member('me', 'You', Color(0xFF5BC2A8), onPulse: true),
         for (final m in members)

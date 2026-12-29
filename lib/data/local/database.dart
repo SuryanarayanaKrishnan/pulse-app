@@ -51,6 +51,8 @@ part 'database.g.dart';
     SplitMembers,
     SplitExpenses,
     SplitSettlements,
+    InsurancePolicies,
+    InsuranceClaims,
     SplitPeople,
   ],
 )
@@ -59,7 +61,7 @@ class PulseDatabase extends _$PulseDatabase {
 
   /// Bump together with a new step in [migration] and a dump in
   /// `drift_schemas/` (`dart run drift_dev schema dump ...`).
-  static const currentSchemaVersion = 17;
+  static const currentSchemaVersion = 20;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -250,6 +252,35 @@ WHERE emoji = '🙂'
   AND (SELECT COUNT(*) FROM split_members WHERE group_id = split_groups.id) = 2
   AND name = (SELECT name FROM split_members
               WHERE group_id = split_groups.id AND id != 'me')""");
+      },
+      // v18: insurance policies and claims. Purely additive. Cars, deposits,
+      // bonds and retirement accounts use the existing `assets.meta` JSON.
+      from17To18: (m, schema) async {
+        await m.createTable(schema.insurancePolicies);
+        await m.createTable(schema.insuranceClaims);
+      },
+      // v19: the currency a net worth snapshot was saved in (#582), so
+      // history can be shown in the home currency. Additive; old rows are
+      // AED.
+      from18To19: (m, schema) async {
+        await m.addColumn(
+          schema.netWorthSnapshots,
+          schema.netWorthSnapshots.currency,
+        );
+      },
+      // v20: a currency per split group (#632), and the original amount of
+      // an expense paid in another currency than its group's. Additive:
+      // every existing group is AED, every existing expense has no original.
+      from19To20: (m, schema) async {
+        await m.addColumn(schema.splitGroups, schema.splitGroups.currency);
+        await m.addColumn(
+          schema.splitExpenses,
+          schema.splitExpenses.originalAmountMinor,
+        );
+        await m.addColumn(
+          schema.splitExpenses,
+          schema.splitExpenses.originalCurrency,
+        );
       },
     ),
     beforeOpen: (details) async {

@@ -7,12 +7,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../bugreport/launcher.dart';
+import '../../capture/providers.dart' show kvStoreProvider;
 import '../../core/analytics/analytics.dart';
+import '../../core/engine/dates.dart' show toDubaiDate;
+import '../../core/entitlement/entitlement.dart';
+import '../../core/entitlement/plus_gate.dart';
 import '../../core/engine/statement_import.dart';
 import '../../core/engine/statement_mask.dart';
 import '../../core/network/cloud_access.dart';
+import '../../core/utils/app_clock.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/api/api_exception.dart';
+import '../../data/last_month_offer.dart' show offerLastMonth;
 import '../../data/providers.dart';
 import '../../data/local/statement_service.dart' show StatementUpload;
 import '../../data/local/statement_txns.dart' show StatementTxnResult;
@@ -92,6 +98,13 @@ Future<bool> connectGmail(BuildContext context, WidgetRef ref) async {
     );
     return false;
   }
+  // A second Gmail is Plus (#576). Signing in again to a mailbox that
+  // needs it is not a second one, so only a working mailbox counts.
+  if (!ref.read(canUseProvider(PlusFeature.secondMailbox)) &&
+      await _hasWorkingMailbox(ref)) {
+    if (context.mounted) showPaywall(context, PlusFeature.secondMailbox);
+    return false;
+  }
   try {
     final uri = await ref.read(repositoryProvider).startGmailConnect();
     if (uri != null) {
@@ -118,6 +131,15 @@ Future<bool> connectGmail(BuildContext context, WidgetRef ref) async {
         context,
         'Could not reach Gmail right now. Try again in a moment.',
       );
+    return false;
+  }
+}
+
+Future<bool> _hasWorkingMailbox(WidgetRef ref) async {
+  try {
+    final conns = await ref.read(emailConnectionsProvider.future);
+    return conns.any((c) => c.active);
+  } on Object {
     return false;
   }
 }
@@ -210,6 +232,13 @@ Future<bool> importStatementBytes(
               .duplicate;
     }
     ref.read(analyticsProvider).track(AnalyticsEvent.statementUploaded);
+    // Payments came in: "Where last month went" is offered (#729).
+    if (!duplicate && (up?.lines?.created ?? 0) > 0) {
+      await offerLastMonth(
+        ref.read(kvStoreProvider),
+        toDubaiDate(AppClock.now()),
+      );
+    }
     ref.invalidate(statementsProvider);
     invalidateLedger(ref);
     Haptics.success();

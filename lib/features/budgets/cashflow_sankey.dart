@@ -13,10 +13,11 @@ import '../../core/icons/category_tint.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
-import '../goals/goal_widgets.dart' show aedMinor;
 import 'month_switcher.dart';
 
 /// One month of money in and out, as Sankey inputs plus the payments behind
@@ -39,12 +40,14 @@ class MonthFlows {
     String label(String id) =>
         cats.where((c) => c.id == id).firstOrNull?.label ?? id;
     for (final t in txs) {
+      // In the home currency (#579); a payment with no rate stays out.
+      final home = t.homeAmount;
       if (t.excluded ||
-          t.currency != 'AED' ||
+          home == null ||
           t.category.isTransfer ||
           cycleKeyFor(toDubaiDate(t.date), payday) != key)
         continue;
-      final minor = (t.amount * 100).round();
+      final minor = (home * 100).round();
       final id = t.category.id;
       (t.isIncome ? inc : out)[id] =
           ((t.isIncome ? inc : out)[id] ?? 0) + minor;
@@ -103,6 +106,7 @@ class _SankeySectionState extends ConsumerState<CashflowSankeySection> {
               payday: ref.watch(payCycleProvider).value?.payday ?? 1,
             ),
             month: month,
+            currency: ref.watch(homeCurrencyProvider).code,
             selected: _selected,
             onSelect: (id) =>
                 setState(() => _selected = id == _selected ? null : id),
@@ -119,9 +123,13 @@ class SankeyCard extends StatelessWidget {
     required this.month,
     required this.selected,
     required this.onSelect,
+    this.currency = 'AED',
   });
   final MonthFlows flows;
   final DateTime month;
+
+  /// The home currency every flow is in (#579).
+  final String currency;
   final String? selected;
   final ValueChanged<String?> onSelect;
 
@@ -195,6 +203,7 @@ class SankeyCard extends StatelessWidget {
           mutedColor: c.textSecondary,
           leftGutter: _leftGutter,
           style: context.tt.bodySmall!,
+          currency: currency,
         );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -208,7 +217,7 @@ class SankeyCard extends StatelessWidget {
               ),
               child: Semantics(
                 label:
-                    'Cash flow for ${DateFormat('MMMM').format(month)}: ${aedMinor(layout.totalMinor)} in, ${aedMinor(spent)} spent, ${aedMinor(saved)} saved. Tap a flow to see its payments.',
+                    'Cash flow for ${DateFormat('MMMM').format(month)}: ${_minor(layout.totalMinor, currency)} in, ${_minor(spent, currency)} spent, ${_minor(saved, currency)} saved. Tap a flow to see its payments.',
                 child: GestureDetector(
                   key: const Key('sankey_canvas'),
                   behavior: HitTestBehavior.opaque,
@@ -223,6 +232,7 @@ class SankeyCard extends StatelessWidget {
                 flows: flows,
                 selected: selected!,
                 colors: colors,
+                currency: currency,
               ),
           ],
         );
@@ -241,6 +251,7 @@ class _SankeyPainter extends CustomPainter {
     required this.mutedColor,
     required this.leftGutter,
     required this.style,
+    this.currency = 'AED',
   });
   final SankeyLayout layout;
   final Map<String, Color> colors;
@@ -249,6 +260,7 @@ class _SankeyPainter extends CustomPainter {
   final Color textColor, mutedColor;
   final double leftGutter;
   final TextStyle style;
+  final String currency;
 
   static const _top = 8.0;
 
@@ -356,7 +368,7 @@ class _SankeyPainter extends CustomPainter {
         )..layout(maxWidth: col == 0 ? leftGutter - 14 : 104 - 14);
         final amt = TextPainter(
           text: TextSpan(
-            text: aedMinor(n.valueMinor),
+            text: _minor(n.valueMinor, currency),
             style: style.copyWith(
               color: mutedColor.withValues(alpha: active ? 1 : 0.45),
               fontSize: 11,
@@ -380,7 +392,8 @@ class _SankeyPainter extends CustomPainter {
       o.layout != layout ||
       o.selected != selected ||
       o.dark != dark ||
-      o.textColor != textColor;
+      o.textColor != textColor ||
+      o.currency != currency;
 }
 
 /// What is behind a tapped flow: the payments of that category.
@@ -390,11 +403,13 @@ class _FlowDetail extends StatelessWidget {
     required this.flows,
     required this.selected,
     required this.colors,
+    this.currency = 'AED',
   });
   final SankeyLayout layout;
   final MonthFlows flows;
   final String selected;
   final Map<String, Color> colors;
+  final String currency;
 
   @override
   Widget build(BuildContext context) {
@@ -432,7 +447,7 @@ class _FlowDetail extends StatelessWidget {
                 const SizedBox(width: Space.sm),
                 Expanded(child: Text(title, style: context.tt.titleSmall)),
                 Text(
-                  aedMinor(amount),
+                  _minor(amount, currency),
                   style: PulseTheme.amount(c.textPrimary, size: 15),
                 ),
               ],
@@ -465,7 +480,10 @@ class _FlowDetail extends StatelessWidget {
                     title: t.merchant,
                     subtitle: DateFormat('d MMM').format(t.date),
                     trailing: Text(
-                      aedMinor((t.amount * 100).round()),
+                      _minor(
+                        ((t.homeAmount ?? t.amount) * 100).round(),
+                        currency,
+                      ),
                       style: PulseTheme.amount(c.textPrimary, size: 15),
                     ),
                   ),
@@ -485,3 +503,8 @@ class _FlowDetail extends StatelessWidget {
     );
   }
 }
+
+/// Whole units of the home currency from minor units (#579); for AED the
+/// same text `aedMinor` gave.
+String _minor(int minor, String currency) =>
+    Money.fmt(minor / 100, currency, decimals: false);

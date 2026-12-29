@@ -7,7 +7,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 NAME=sherpa-onnx-zipformer-gigaspeech-2023-12-12
-URL=https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/$NAME.tar.bz2
+# Original upstream archive (its encoder no longer matches the pin below):
+#   https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/$NAME.tar.bz2
+BASE=${VOICE_MODEL_BASE:-https://github.com/SuryanarayanaKrishnan/pulse-app/raw/assets/voice-model}
 CACHE=${1:-${RUNNER_TEMP:-/tmp}/voice-model-cache}
 OUT=assets/voice
 mkdir -p "$CACHE" "$OUT"
@@ -20,14 +22,16 @@ ok() { [ -f "$1" ] && [ "$(sum256 "$1")" = "$2" ]; }
 need=0
 while read -r f src sum; do ok "$CACHE/$f" "$sum" || need=1; done <<< "$FILES"
 if [ $need = 1 ]; then
-  echo "Downloading $NAME"
-  srcs=$(while read -r f src sum; do echo "$NAME/$src"; done <<< "$FILES")
-  for i in 1 2 3 4; do
-    # shellcheck disable=SC2086
-    if curl -fsSL "$URL" | tar xjf - -C "$CACHE" $srcs; then break; fi
-    echo "retry $i"; sleep $((i * 5))
-  done
-  while read -r f src sum; do mv -f "$CACHE/$NAME/$src" "$CACHE/$f"; done <<< "$FILES"
+  # The upstream archive replaced its encoder on 2026-12-23, so the tested
+  # files are served from this repo's assets/voice-model branch (Apache-2.0,
+  # see NOTICE.md there). The fingerprints below are unchanged.
+  echo "Downloading $NAME from $BASE"
+  while read -r f src sum; do
+    for i in 1 2 3 4; do
+      if curl -fsSL -o "$CACHE/$f.part" "$BASE/$f"; then mv -f "$CACHE/$f.part" "$CACHE/$f"; break; fi
+      echo "retry $i for $f"; sleep $((i * 5))
+    done
+  done <<< "$FILES"
 fi
 while read -r f src sum; do
   ok "$CACHE/$f" "$sum" || { echo "checksum failed: $f"; exit 1; }

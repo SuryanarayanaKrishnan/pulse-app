@@ -50,6 +50,31 @@ void main() {
     final dx = File('android/app/src/main/res/xml/data_extraction_rules.xml')
         .readAsStringSync();
     expect(dx, contains('disableIfNoEncryptionCapabilities="true"'));
+    // Phone-to-phone transfer is not encrypted end to end: it carries
+    // nothing, the recovery phrase included. An empty section would mean
+    // "everything", so each storage area is listed as left out.
+    final transfer = RegExp(
+      r'<device-transfer>(.*?)</device-transfer>',
+      dotAll: true,
+    ).firstMatch(dx)!.group(1)!;
+    expect(transfer, isNot(contains('<include')));
+    for (final domain in [
+      'root',
+      'file',
+      'database',
+      'sharedpref',
+      'external',
+      'device_root',
+      'device_file',
+      'device_database',
+      'device_sharedpref',
+    ]) {
+      expect(
+        transfer,
+        contains('<exclude domain="$domain" path="." />'),
+        reason: domain,
+      );
+    }
     final legacy = File('android/app/src/main/res/xml/backup_rules.xml')
         .readAsStringSync();
     expect(legacy, contains('requireFlags="clientSideEncryption"'));

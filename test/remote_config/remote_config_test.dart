@@ -102,10 +102,15 @@ void main() {
     );
   });
 
-  test('cached newer config wins over bundled on next start', () async {
+  test('cached newer config wins over bundled on next start (dev)', () async {
     final kv = MemoryKvStore();
     await kv.write('remote_config.cached', doc(9, kill: ['a']));
-    final s = svc(kv);
+    final s = RemoteConfigService(
+      kv: kv,
+      mode: SignedContentMode.development,
+      bundled: () async => doc(1),
+      randomId: () => 'phone-1',
+    );
     await s.load();
     expect(s.config.version, 9);
     expect(s.isOn('a'), isFalse);

@@ -44,6 +44,11 @@ List<AnalyticsEvent> everyEvent() => [
   AnalyticsEvent.tourStepViewed('right_card'),
   AnalyticsEvent.tourSkipped('net_worth'),
   AnalyticsEvent.tourCompleted,
+  AnalyticsEvent.filmStarted(film: 'intro', source: 'welcome'),
+  AnalyticsEvent.filmChapterViewed(film: 'plus', chapter: 'plus_ask'),
+  AnalyticsEvent.filmSkipped(film: 'intro', chapter: 'cards'),
+  AnalyticsEvent.filmCompleted('plus'),
+  AnalyticsEvent.filmPlusTapped('welcome'),
   AnalyticsEvent.demoStarted,
   AnalyticsEvent.demoExitTapped('budget'),
   AnalyticsEvent.signupCompleted,
@@ -68,6 +73,7 @@ List<AnalyticsEvent> everyEvent() => [
   AnalyticsEvent.permissionDenied('sms_receive'),
   AnalyticsEvent.splitExpenseAdded,
   AnalyticsEvent.voiceHeardBy('own'),
+  AnalyticsEvent.voiceHeardBy('own_hindi'),
   AnalyticsEvent.voiceHeardBy('backup'),
   AnalyticsEvent.voiceHeardBy('backup_after_load_failed'),
   AnalyticsEvent.splitGroupCreated(members: 'few'),
@@ -138,6 +144,22 @@ List<AnalyticsEvent> everyEvent() => [
   AnalyticsEvent.recurringConfirmed('yearly'),
   AnalyticsEvent.reportViewed('category'),
   AnalyticsEvent.reportViewed('member'),
+  AnalyticsEvent.introShown(
+    intro: 'walkthrough_budget',
+    kind: 'first_visit',
+    surface: 'walkthrough',
+  ),
+  AnalyticsEvent.introTapped(
+    intro: 'card_which_card',
+    kind: 'queue',
+    surface: 'home_card',
+  ),
+  AnalyticsEvent.introDismissed(
+    intro: 'tip_cards',
+    kind: 'reintro',
+    surface: 'tip',
+  ),
+  AnalyticsEvent.introUsed(intro: 'quick_button', surface: 'quick_tip'),
 ];
 
 void main() {

@@ -1,0 +1,31 @@
+NSDL e-CAS
+Consolidated Account Statement for the month of October 2026
+Statement Date: 31/10/2026
+
+Dear Naveen Hegde,
+Below are the holdings in your demat account(s) and mutual fund folio(s) as on 31/10/2026.
+
+Demat Account: NSDL | DP: KOTAK MAHINDRA BANK LTD | DP ID IN302308 | Client ID 67942029
+
+1. Equity Shares
+ISIN | Name | Qty | Rate (Rs.) | Value (Rs.)
+INE768A01832 | NESTLE INDIA LIMITED | 292 | 6,116.00 | 17,85,872.00
+INE620X01209 | INFOSYS LIMITED | 33 | 1,820.00 | 60,060.00
+INE963R01726 | PIDILITE INDUSTRIES LIMITED | 245 | 3,008.00 | 7,36,960.00
+
+2. Bonds and Debentures
+ISIN | Name | Coupon | Maturity | Face Value (Rs.) | Qty | Rate (Rs.) | Value (Rs.)
+INE908L07WX6 | MALABAR GOLD LOANS LTD 10.00% NCD (PARTLY REDEEMED) | 10.00% | 05/04/2030 | 750.00 | 59 | 754.00 | 44,486.00
+INE706D07DB7 | DECCAN HOUSING FINANCE LIMITED SERIES 7 NCD | 8.30% | 22/10/2027 | 1,000.00 | 280 | 999.50 | 2,79,860.00
+
+3. Government Securities
+ISIN | Name | Maturity | Face Value (Rs.) | Qty | Rate (Rs.) | Value (Rs.)
+IN0020230853 | GOI FLOATING RATE BOND 2031 | 2031 | 100.00 | 500 | 100.00 | 50,000.00
+IN0020237445 | SOVEREIGN GOLD BOND 2.50% | 04/06/2028 | - | 6 | 8,116.06 | 48,696.36
+
+4. Mutual Fund Units (demat)
+ISIN | Scheme | Units | NAV (Rs.) | Value (Rs.)
+INF146V01WM7 | AXIS BANKING & PSU DEBT FUND - DIRECT GROWTH | 52.512 | 2,524.34 | 1,32,558.14
+
+Face value of partly redeemed debentures is shown net of redemptions.
+This is a system generated statement.

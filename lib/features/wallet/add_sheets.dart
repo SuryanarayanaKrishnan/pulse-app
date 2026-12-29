@@ -10,13 +10,17 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/bank_mark.dart';
 import '../../data/local/attachments.dart' show PhotoSource;
 import '../../core/utils/money.dart';
+import '../../core/utils/money_format.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/api/api_exception.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/vault_service.dart' show vaultTypeForAsset;
 import '../vault/held_at.dart';
+import 'holding_currency.dart';
 import 'loan_terms.dart';
+import '../cards/due_days_sheet.dart' show confirmDueDays;
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 
 double? _parseAmount(String s) {
@@ -348,6 +352,9 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
         dueDay: _parseDay(_due.text),
       );
       invalidateWallet(ref);
+      if (mounted && _parseDay(_due.text) != null) {
+        await confirmDueDays(context, ref, {created.id});
+      }
       if (mounted) Navigator.of(context).pop(created.id);
     } on Object catch (e) {
       // Shown in the sheet: a snackbar would sit behind it and look like nothing happened.
@@ -573,6 +580,22 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
               _duplicateWarnedFor = null;
             }),
           ),
+          const SizedBox(height: Space.md),
+          TextField(
+            key: const Key('add_card_due_day'),
+            controller: _due,
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(2),
+            ],
+            decoration: const InputDecoration(
+              labelText: 'Due day',
+              hintText: '1 to 31',
+              helperText: 'Optional. Pulse reminds you before the bill is due.',
+              helperMaxLines: 4,
+            ),
+          ),
           if (_scanned && _alternatives.isNotEmpty) ...[
             const SizedBox(height: Space.md),
             _ScanAlternatives(
@@ -627,40 +650,18 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
               ),
             ),
             const SizedBox(height: Space.md),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('add_card_statement_day'),
-                    controller: _statement,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(2),
-                    ],
-                    decoration: const InputDecoration(
-                      labelText: 'Statement day',
-                      hintText: '1 to 31',
-                    ),
-                  ),
-                ),
-                const SizedBox(width: Space.md),
-                Expanded(
-                  child: TextField(
-                    key: const Key('add_card_due_day'),
-                    controller: _due,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(2),
-                    ],
-                    decoration: const InputDecoration(
-                      labelText: 'Due day',
-                      hintText: '1 to 31',
-                    ),
-                  ),
-                ),
+            TextField(
+              key: const Key('add_card_statement_day'),
+              controller: _statement,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(2),
               ],
+              decoration: const InputDecoration(
+                labelText: 'Statement day',
+                hintText: '1 to 31',
+              ),
             ),
           ] else
             Align(
@@ -668,7 +669,7 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
               child: TextButton(
                 key: const Key('add_card_manual'),
                 onPressed: () => setState(() => _manual = true),
-                child: const Text('Enter limit and dates myself'),
+                child: const Text('Enter limit and other details myself'),
               ),
             ),
           if (_error != null) ...[
@@ -776,6 +777,9 @@ class _AddAccountSheetState extends ConsumerState<AddAccountSheet> {
   final _name = TextEditingController();
   late final _last4 = TextEditingController(text: widget.last4 ?? '');
   final _balance = TextEditingController();
+
+  /// The account's own currency (#632): the home currency unless picked.
+  late String _currency = ref.read(homeCurrencyProvider).code;
   bool _busy = false;
 
   @override
@@ -802,6 +806,7 @@ class _AddAccountSheetState extends ConsumerState<AddAccountSheet> {
             last4: _last4.text.trim().isEmpty ? null : _last4.text.trim(),
             balance:
                 double.tryParse(_balance.text.trim().replaceAll(',', '')) ?? 0,
+            currency: _currency,
           );
       invalidateWallet(ref);
       if (mounted) Navigator.of(context).pop(created.id);
@@ -845,6 +850,7 @@ class _AddAccountSheetState extends ConsumerState<AddAccountSheet> {
           ),
           const SizedBox(height: Space.md),
           TextField(
+            key: const Key('add_account_bank'),
             controller: _bank,
             autofocus: true,
             textCapitalization: TextCapitalization.words,
@@ -868,19 +874,25 @@ class _AddAccountSheetState extends ConsumerState<AddAccountSheet> {
           const SizedBox(height: Space.md),
         ],
         TextField(
+          key: const Key('add_account_balance'),
           controller: _balance,
           keyboardType: const TextInputType.numberWithOptions(
             decimal: true,
             signed: true,
           ),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: 'Balance today',
-            prefixIcon: CurrencyPrefix('AED'),
+            prefixIcon: HoldingCurrencyPrefix(
+              key: const Key('account_currency'),
+              value: _currency,
+              onChanged: (c) => setState(() => _currency = c),
+            ),
             prefixIconConstraints: kCurrencyPrefixConstraints,
           ),
         ),
         const SizedBox(height: Space.xl),
         PrimaryButton(
+          key: const Key('add_account_save'),
           label: 'Add account',
           loading: _busy,
           onPressed: (_isCash || _bank.text.trim().isNotEmpty) ? _save : null,
@@ -905,6 +917,18 @@ class _AddAssetSheetState extends ConsumerState<AddAssetSheet> {
   bool _showTerms = false;
   bool _busy = false;
 
+  /// What the value is typed in (#543). Starts in the last one used; a loan
+  /// or debt is always AED.
+  String _currency = 'AED';
+
+  @override
+  void initState() {
+    super.initState();
+    lastHoldingCurrency(ref).then((c) {
+      if (mounted) setState(() => _currency = c);
+    });
+  }
+
   @override
   void dispose() {
     _name.dispose();
@@ -915,6 +939,8 @@ class _AddAssetSheetState extends ConsumerState<AddAssetSheet> {
   }
 
   bool get _withTerms => _kind == AssetKind.liability && _showTerms;
+
+  String get _valueCurrency => _kind == AssetKind.liability ? 'AED' : _currency;
 
   /// The name is optional: "Gold" or "Loan or debt" is enough to start.
   String get _kindName =>
@@ -931,11 +957,16 @@ class _AddAssetSheetState extends ConsumerState<AddAssetSheet> {
     setState(() => _busy = true);
     try {
       final repo = ref.read(repositoryProvider);
+      final currency = _valueCurrency;
       final a = await repo.addAsset(
         name: _name.text.trim().isEmpty ? _kindName : _name.text.trim(),
         kind: _kind,
         value: v,
+        currency: currency,
       );
+      if (_kind != AssetKind.liability) {
+        await rememberHoldingCurrency(ref, currency);
+      }
       if (_withTerms) await repo.saveLoanDetails(a.id, _terms.toDetails());
       final problem = await saveHeldAt(
         ref,
@@ -970,7 +1001,7 @@ class _AddAssetSheetState extends ConsumerState<AddAssetSheet> {
           spacing: Space.sm,
           runSpacing: Space.sm,
           children: [
-            for (final k in AssetKind.values.where((k) => k != AssetKind.funds))
+            for (final k in AssetKind.values.where(_plainAssetKind))
               ChoiceChip(
                 label: Text(
                   k == AssetKind.liability ? 'Loan or debt' : k.label,
@@ -999,7 +1030,12 @@ class _AddAssetSheetState extends ConsumerState<AddAssetSheet> {
             hintText: _kind == AssetKind.liability
                 ? 'Amount owed'
                 : 'Value today',
-            prefixIcon: CurrencyPrefix('AED'),
+            prefixIcon: _kind == AssetKind.liability
+                ? const CurrencyPrefix('AED')
+                : HoldingCurrencyPrefix(
+                    value: _currency,
+                    onChanged: (c) => setState(() => _currency = c),
+                  ),
             prefixIconConstraints: kCurrencyPrefixConstraints,
           ),
           onChanged: (_) => setState(() {}),
@@ -1038,7 +1074,10 @@ class _AddAssetSheetState extends ConsumerState<AddAssetSheet> {
         if (_parseAmount(_value.text) != null) ...[
           const SizedBox(height: Space.sm),
           Text(
-            Money.aed(_parseAmount(_value.text)!, decimals: false),
+            formatMoney(
+              (_parseAmount(_value.text)! * 100).round(),
+              _valueCurrency,
+            ),
             style: context.tt.bodySmall,
             textAlign: TextAlign.center,
           ),
@@ -1139,8 +1178,25 @@ class EditAssetSheet extends ConsumerStatefulWidget {
 
 class _EditAssetSheetState extends ConsumerState<EditAssetSheet> {
   late final _name = TextEditingController(text: widget.asset.name);
-  late final _value = TextEditingController(text: _plain(widget.asset.value));
+
+  /// A holding kept in INR edits in INR: its original amount, not the AED
+  /// it converts to (#543).
+  late String _currency = widget.asset.originalCurrency ?? 'AED';
+  late final _value = TextEditingController(
+    text: _plain(
+      widget.asset.originalMinor != null &&
+              widget.asset.originalCurrency != null
+          ? widget.asset.originalMinor! / 100
+          : widget.asset.value,
+    ),
+  );
   bool _busy = false;
+
+  /// A manual holding or an account balance (#632) can be in AED or INR; a
+  /// loan is in AED.
+  bool get _hasCurrency => !widget.asset.isLiability;
+
+  bool get _isAccount => widget.asset.id.startsWith('account:');
 
   /// A loan's terms, once read (null for anything else).
   LoanTermsDraft? _terms;
@@ -1188,7 +1244,12 @@ class _EditAssetSheetState extends ConsumerState<EditAssetSheet> {
         widget.asset.id,
         name: _name.text.trim(),
         value: _parseAmount(_value.text)!,
+        currency: _hasCurrency ? _currency : 'AED',
       );
+      if (_hasCurrency && !_isAccount) {
+        await rememberHoldingCurrency(ref, _currency);
+      }
+      if (_isAccount) invalidateWallet(ref);
       if (terms != null) {
         await repo.saveLoanDetails(widget.asset.id, terms.toDetails());
       }
@@ -1236,7 +1297,12 @@ class _EditAssetSheetState extends ConsumerState<EditAssetSheet> {
               hintText: owed
                   ? 'Amount owed'
                   : (isAccount ? 'Balance today' : 'Value today'),
-              prefixIcon: CurrencyPrefix('AED'),
+              prefixIcon: _hasCurrency
+                  ? HoldingCurrencyPrefix(
+                      value: _currency,
+                      onChanged: (c) => setState(() => _currency = c),
+                    )
+                  : const CurrencyPrefix('AED'),
               prefixIconConstraints: kCurrencyPrefixConstraints,
             ),
             onChanged: (_) => setState(() {}),
@@ -1391,6 +1457,10 @@ class _EditCardSheetState extends ConsumerState<EditCardSheet> {
         await repo.setCardNickname(widget.card.id, nick);
       }
       invalidateWallet(ref);
+      final day = _parseDay(_due.text);
+      if (mounted && day != null && day != widget.card.dueDay) {
+        await confirmDueDays(context, ref, {widget.card.id});
+      }
       if (mounted) Navigator.of(context).pop();
     } on Object catch (e) {
       if (mounted)
@@ -1540,6 +1610,10 @@ class _EditAccountSheetState extends ConsumerState<EditAccountSheet> {
         : widget.account.bank,
   );
   late final _last4 = TextEditingController(text: widget.account.last4 ?? '');
+
+  /// The account's currency (#632). Changing it fixes the label: the
+  /// balance keeps its number.
+  late String _currency = widget.account.currency;
   bool _busy = false;
   String? _error;
 
@@ -1570,8 +1644,11 @@ class _EditAccountSheetState extends ConsumerState<EditAccountSheet> {
             bank: _isCash ? '' : _bank.text.trim(),
             kind: _kind,
             last4: _isCash ? null : digits,
+            currency: _currency == widget.account.currency ? null : _currency,
           );
       invalidateWallet(ref);
+      ref.invalidate(assetsProvider);
+      ref.invalidate(netWorthProvider);
       if (mounted) Navigator.of(context).pop();
     } on Object catch (e) {
       if (mounted) {
@@ -1598,6 +1675,8 @@ class _EditAccountSheetState extends ConsumerState<EditAccountSheet> {
         kind: AssetKind.cash,
         value: a.balance,
         editable: true,
+        originalMinor: (a.balance * 100).round(),
+        originalCurrency: a.currency,
       ),
     );
     if (deleted) navigator.pop(editAccountRemoved);
@@ -1662,6 +1741,27 @@ class _EditAccountSheetState extends ConsumerState<EditAccountSheet> {
             onChanged: (_) => setState(() => _error = null),
           ),
         ],
+        const SizedBox(height: Space.lg),
+        Text('Currency', style: context.tt.bodySmall),
+        const SizedBox(height: Space.sm),
+        Segmented<String>(
+          key: const Key('edit_account_currency'),
+          segments: const {'AED': 'Dirhams (AED)', 'INR': 'Rupees (₹)'},
+          segmentKey: (c) => ValueKey('edit_account_currency_$c'),
+          value: _currency,
+          onChanged: (c) => setState(() => _currency = c),
+        ),
+        if (_currency != widget.account.currency) ...[
+          const SizedBox(height: Space.sm),
+          Text(
+            'Only the label changes: '
+            '${Money.fmt(widget.account.balance, widget.account.currency)} '
+            'reads ${Money.fmt(widget.account.balance, _currency)}. '
+            'Its payments keep their own currency.',
+            key: const Key('edit_account_currency_note'),
+            style: context.tt.bodySmall?.copyWith(color: context.pc.warning),
+          ),
+        ],
         if (_error != null) ...[
           const SizedBox(height: Space.md),
           Text(
@@ -1690,3 +1790,14 @@ class _EditAccountSheetState extends ConsumerState<EditAccountSheet> {
     ),
   );
 }
+
+/// Kinds the plain "add an asset" sheet offers. Funds have their own flow;
+/// cars, bonds, retirement accounts and policy values have their own sheets
+/// with details (#544, #546, #547, #550).
+bool _plainAssetKind(AssetKind k) => !const {
+  AssetKind.funds,
+  AssetKind.vehicle,
+  AssetKind.bonds,
+  AssetKind.retirement,
+  AssetKind.insuranceValue,
+}.contains(k);

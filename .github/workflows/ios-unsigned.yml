@@ -21,8 +21,10 @@ on:
     tags:
       - 'v*'
 
+# Read-only by default; only the publish job writes (the ios-latest release),
+# and the release QA job may push its proof branch.
 permissions:
-  contents: write
+  contents: read
   actions: read
 
 concurrency:
@@ -61,6 +63,8 @@ jobs:
     name: Release QA (every journey)
     needs: gate
     if: needs.gate.outputs.build == 'true'
+    permissions:
+      contents: write # its keep-proof job pushes branch audit/qa-journeys
     uses: ./.github/workflows/ios-journeys.yml
 
   build:
@@ -68,14 +72,12 @@ jobs:
     if: needs.gate.outputs.build == 'true' && needs.qa.result == 'success'
     runs-on: macos-15
     timeout-minutes: 30
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
           cache: true
@@ -129,6 +131,26 @@ jobs:
           path: Pulse-unsigned.ipa
           retention-days: 14
 
+  # Publishes the IPA the build job made. Only this job can write releases.
+  publish:
+    name: Publish to ios-latest
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: Pulse-unsigned-ipa
+
       - name: Publish rolling release
         run: |
           sha="$(git rev-parse HEAD)"
@@ -138,7 +160,7 @@ jobs:
           else
             log="$(git log --no-merges --format='- %s' -10)"
           fi
-          ipa_sha256="$(shasum -a 256 Pulse-unsigned.ipa | cut -d' ' -f1)"
+          ipa_sha256="$(sha256sum Pulse-unsigned.ipa | cut -d' ' -f1)"
           printf 'sha: %s\nPulse-unsigned.ipa SHA-256: %s\n\nWhat changed:\n%s\n\nInstall: download Pulse-unsigned.ipa and sideload with Sideloadly (Windows) using your Apple ID. Free Apple ID installs expire after 7 days: re-run Sideloadly (or use SideStore/AltStore auto-refresh, see docs/CD.md).\n' "$sha" "$ipa_sha256" "$log" > notes.md
           gh release delete ios-latest --cleanup-tag -y 2>/dev/null || true
           gh release create ios-latest Pulse-unsigned.ipa --target "$sha" --prerelease \

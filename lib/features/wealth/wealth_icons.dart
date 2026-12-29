@@ -24,6 +24,10 @@ enum WealthKind {
   property('property', 'orange', 'Property'),
   deposit('landmark', 'blue', 'Deposit'),
   cash('coins', 'sky', 'Cash'),
+  vehicle('car', 'cyan', 'Vehicle'),
+  bond('percent', 'teal', 'Bond'),
+  retirement('savings', 'lime', 'Retirement'),
+  insurance('umbrella', 'rose', 'Insurance'),
   loan('fees', 'rose', 'Loan'),
   other('wallet', 'stone', 'Other');
 
@@ -41,6 +45,10 @@ enum WealthKind {
     AssetKind.funds => WealthKind.fund,
     AssetKind.gold => WealthKind.gold,
     AssetKind.realEstate => WealthKind.property,
+    AssetKind.vehicle => WealthKind.vehicle,
+    AssetKind.bonds => WealthKind.bond,
+    AssetKind.retirement => WealthKind.retirement,
+    AssetKind.insuranceValue => WealthKind.insurance,
     AssetKind.liability => WealthKind.loan,
     AssetKind.other => WealthKind.other,
   };

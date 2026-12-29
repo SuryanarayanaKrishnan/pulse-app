@@ -36,7 +36,7 @@ class DisclosureSection extends StatefulWidget {
   /// When set, open or closed is remembered on this phone per section
   /// (`disclosure.<storageKey>` in shared preferences), so a section a
   /// person opened stays open next time. Wiped with every other preference
-  /// by "Sign out and clear this phone".
+  /// by "Erase everything on this phone".
   final String? storageKey;
 
   /// Insets for the header row only, so a section can sit at the page
@@ -48,7 +48,7 @@ class DisclosureSection extends StatefulWidget {
   /// it was on its first frame, with no jump while the stored value loads.
   static final Map<String, bool> _session = {};
 
-  /// Forgets every remembered section (with "Sign out and clear this
+  /// Forgets every remembered section (with "Erase everything on this
   /// phone", which also clears the stored copies).
   static void forgetAll() => _session.clear();
 

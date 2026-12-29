@@ -7,7 +7,8 @@ import '../../data/providers.dart';
 import '../../data/statements.dart';
 import '../tour/tour_progress.dart';
 import '../wallet/add_sheets.dart';
-import 'locked_prompt.dart' show canAutoAsk, ownLedger;
+import 'locked_prompt.dart'
+    show canAutoAsk, ownLedger, watchIntroLock, withPromptHold;
 import 'statement_actions.dart' show setStatementCard;
 
 const _askedKey = 'statements.found_asked';
@@ -46,14 +47,19 @@ String foundCardTitle(Statement s) {
 class _FoundCardPromptState extends ConsumerState<FoundCardPrompt> {
   bool _asking = false;
 
-  Future<void> _ask(List<Statement> group) async {
+  Future<void> _ask(List<Statement> group, {bool unprompted = false}) async {
     if (_asking) return;
     _asking = true;
     try {
       final s = group.first;
-      final answer = await showPulseSheet<FoundCardAnswer>(
-        context,
-        builder: (_) => FoundCardSheet(statement: s),
+      final answer = await withPromptHold(
+        ref,
+        'found_card',
+        () => showPulseSheet<FoundCardAnswer>(
+          context,
+          unprompted: unprompted,
+          builder: (_) => FoundCardSheet(statement: s),
+        ),
       );
       if (!mounted) return;
       switch (answer) {
@@ -111,7 +117,7 @@ class _FoundCardPromptState extends ConsumerState<FoundCardPrompt> {
     if (fresh == null || !mounted || !canAutoAsk(context, ref)) return;
     asked.add(key(fresh));
     await kv.write(_askedKey, asked.join(','));
-    if (mounted) await _ask(fresh);
+    if (mounted) await _ask(fresh, unprompted: true);
   }
 
   @override
@@ -119,6 +125,7 @@ class _FoundCardPromptState extends ConsumerState<FoundCardPrompt> {
     final all = ref.watch(statementsProvider).value ?? const <Statement>[];
     final groups = foundCardGroups(all);
     if (groups.isEmpty || !ownLedger(ref)) return const SizedBox.shrink();
+    watchIntroLock(ref);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _maybeAutoAsk(groups);
     });

@@ -1,0 +1,50 @@
+NSDL
+National Securities Depository Limited
+CONSOLIDATED ACCOUNT STATEMENT
+CAS ID : EF61829212
+Statement for the period from 01-Nov-2026 to 30-Nov-2026
+
+REVATHI KURIAN
+FLAT NO 1002, PRESTIGE SHANTINIKETAN
+KOCHI 682030
+PAN : XXXXX0743X   Mobile : +91 XXXXXX6464   Email : x****@example.com
+
+This statement is sent to you as you hold demat account(s) with NSDL / CDSL depository participants and / or mutual fund folios.
+In case of any discrepancy, please contact your Depository Participant within 30 days.
+
+NSDL Demat Account
+DP ID:IN302671 Client ID:21135727
+
+Equities (E)
+ISIN        Company Name                    Face     No. of     Market      Value
+                                            Value    Shares     Price       (₹)
+INE530E01861  TRIVENI CABLES LIMITED             2.00       291    2,431.50     7,07,566.50
+INE527E01B66  COROMANDEL SOFTWARE LTD            1.00        28    1,445.25       40,467.00
+
+Corporate Bonds (CB)
+ISIN        ISIN Description                       Coupon   Maturity     Face Value   No. of   Market       Value
+                                                   Rate     Date         per bond     Bonds    Price        (₹)
+INE959A08C28  8.60% UNITED COOPERATIVE BANK          8.60%    Perpetual    1,00,000.00      3   99,850.00  2,99,550.00
+            PERPETUAL BONDS
+
+Page 2 of 5
+
+NSDL Consolidated Account Statement - REVATHI KURIAN
+
+Corporate Bonds (CB) (continued)
+INE954D08D45  9.25% KAVERI FINCORP NCD               9.25%    09-Jan-2028  1,000.00       60   1,018.75    61,125.00
+            TRANCHE IV
+
+Government Securities (GS)
+ISIN        Security                                Coupon   Maturity     Face Value   Units    Market       Value
+IN1920172906  6.98% MAHARASHTRA SDL 2035              6.98%    12-Nov-2035  100.00         220   98.74       21,722.80
+
+Sovereign Gold Bonds (SGB)
+ISIN        Description                             Coupon   Maturity     Units(g)  Price/g      Value
+IN0020219237  SGB 2.50% 2021-22 SERIES VIII           2.50%    29-Nov-2029       5    7,655.00   38,275.00
+IN0020259852  SGB 2.50% 2022-23 SERIES III            2.50%    26-Sep-2030      10    7,655.00   76,550.00
+
+Mutual Fund Folios (F)
+No folios linked to this PAN.
+
+Page 3 of 5

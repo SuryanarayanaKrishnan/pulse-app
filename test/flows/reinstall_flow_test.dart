@@ -18,6 +18,7 @@ import 'package:pulse/backup/restore_service.dart';
 import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/core/analytics/analytics.dart';
 import 'package:pulse/core/engine/types.dart';
+import 'package:pulse/core/privacy/secure_storage.dart';
 import 'package:pulse/core/utils/app_clock.dart';
 import 'package:pulse/data/local/database.dart';
 import 'package:pulse/data/local/db_key.dart';
@@ -318,6 +319,33 @@ void main() {
     },
   );
 
+  test(
+    'a saved phrase that cannot be read just now is never replaced',
+    () async {
+      final k = _Keystore();
+      final kept = RecoveryPhrase.generate().join(' ');
+      final i = await install(k);
+      final locked = _LockedPhraseStore(kept);
+      final a = AutoBackup(
+        cloud: cloud,
+        kv: i.kv,
+        keys: k.backupKey,
+        secrets: locked,
+        backup: i.backup,
+        hasLocalData: () async => false,
+      );
+      final out = await a.ensureOn();
+      expect(out.result, AutoBackupResult.failed);
+      expect(i.backup.state.enabled, isFalse);
+      expect(locked.saves, 0, reason: 'no new phrase over the saved one');
+
+      locked.locked = false;
+      expect((await a.ensureOn()).result, AutoBackupResult.turnedOn);
+      expect(locked.phrase, kept, reason: 'the saved phrase is reused');
+      await i.db.close();
+    },
+  );
+
   test('signed out: nothing happens', () async {
     final i = await install(_Keystore());
     final a = AutoBackup(
@@ -399,4 +427,29 @@ void _catchUpTest() {
     final txs = await c2.read(transactionsProvider.future);
     expect(txs.map((t) => t.amount).toList()..sort(), [20.0, 45.0]);
   });
+}
+
+/// A phrase store whose keystore can't be read until [locked] is cleared.
+class _LockedPhraseStore implements RecoverySecretStore {
+  _LockedPhraseStore(this.phrase);
+  String phrase;
+  bool locked = true;
+  int saves = 0;
+
+  @override
+  Future<String?> load() async {
+    if (locked) {
+      throw const SecureStorageReadError('pulse.backup.phrase.v1', 'locked');
+    }
+    return phrase;
+  }
+
+  @override
+  Future<void> save(String v) async {
+    saves++;
+    phrase = v;
+  }
+
+  @override
+  Future<void> clear() async {}
 }

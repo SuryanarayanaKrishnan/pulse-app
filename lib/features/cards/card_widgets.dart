@@ -9,6 +9,7 @@ import '../../core/router/router.dart';
 import '../../core/source/payment_source.dart' show cardSourceName;
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/engine/rewards.dart' show wholeAed;
 import '../../core/utils/money.dart';
 import '../../core/utils/text_scale.dart';
 import '../../core/widgets/bank_mark.dart';
@@ -216,6 +217,8 @@ class DueRow extends StatelessWidget {
       title: cardName(info.card),
       subtitle: info.urgent
           ? info.nudge
+          : info.billState != BillState.owing
+          ? info.nudge
           : 'Full ${Money.aed(info.totalDue, decimals: false)} · '
                 '${info.minKnown ? 'min ${Money.aed(info.minDue, decimals: false)}' : 'minimum on your statement'}',
       subtitleColor: info.urgent ? tone : null,
@@ -287,10 +290,18 @@ class PaymentDetails extends StatelessWidget {
                 ),
               ),
             ListRow(
+              key: const Key('payment_full'),
               dense: true,
               title: 'Full amount',
-              subtitle: 'No interest',
-              trailing: num(Money.aed(d.totalDue)),
+              subtitle: d.billKnown
+                  ? 'No interest'
+                  : card.balance > 0
+                  ? '${Money.aed(card.balance)} spent, bill not in yet'
+                  : 'Shows once your statement arrives',
+              trailing: num(
+                d.billKnown ? Money.aed(d.totalDue) : 'Not known yet',
+                d.billKnown ? null : c.textSecondary,
+              ),
             ),
             ListRow(
               key: const Key('payment_minimum'),
@@ -538,6 +549,7 @@ class WhichCardRow extends ConsumerWidget {
                 label: a.label,
                 ratePct: a.ratePct,
                 hitsCap: a.hitsCap,
+                minLeftMinor: a.minLeftMinor,
               );
       } else {
         pick = p == null
@@ -547,6 +559,7 @@ class WhichCardRow extends ConsumerWidget {
                 label: p.name,
                 ratePct: p.ratePct,
                 hitsCap: p.hitsCap,
+                minLeftMinor: p.earnsNow ? null : (p.minLeft * 100).round(),
               );
       }
       if (pick != null && pick.ratePct > 0) picks.add((cat, label, pick));
@@ -602,6 +615,7 @@ class WhichCardRow extends ConsumerWidget {
                           mark: p.issuer,
                           rate: _pctLabel(p.ratePct),
                           nearCap: p.hitsCap,
+                          minLeftMinor: p.minLeftMinor,
                           onTap: () => context.push(
                             Uri(
                               path: Routes.whichCard,
@@ -618,7 +632,13 @@ class WhichCardRow extends ConsumerWidget {
   }
 }
 
-typedef _Pick = ({String issuer, String label, double ratePct, bool hitsCap});
+typedef _Pick = ({
+  String issuer,
+  String label,
+  double ratePct,
+  bool hitsCap,
+  int? minLeftMinor,
+});
 
 String _pctLabel(double v) {
   final r = (v * 10).round() / 10;
@@ -636,6 +656,7 @@ class _PickLine extends StatelessWidget {
     required this.onTap,
     this.mark,
     this.nearCap = false,
+    this.minLeftMinor,
   });
   final String label;
   final String card;
@@ -649,6 +670,9 @@ class _PickLine extends StatelessWidget {
   /// say so beside the rate, not only after tapping through.
   final bool nearCap;
 
+  /// Still to spend on the card before it earns anything this month.
+  final int? minLeftMinor;
+
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
@@ -661,12 +685,25 @@ class _PickLine extends StatelessWidget {
         BankMark(issuer: mark ?? card, size: 28),
         const SizedBox(width: Space.sm),
         Expanded(
-          child: Text(
-            card,
-            // Large text: the card's full name on up to two lines.
-            maxLines: context.largeText ? 2 : 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.tt.bodyMedium,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                card,
+                // Large text: the card's full name on up to two lines.
+                maxLines: context.largeText ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.tt.bodyMedium,
+              ),
+              // Never a bare rate for a card that will not pay it.
+              if (minLeftMinor != null)
+                Text(
+                  'Nothing until you spend ${wholeAed(minLeftMinor!)} more',
+                  key: Key('which-card-min-$label'),
+                  style: context.tt.labelSmall!.copyWith(color: c.warning),
+                ),
+            ],
           ),
         ),
         const SizedBox(width: Space.sm),
@@ -676,7 +713,9 @@ class _PickLine extends StatelessWidget {
           children: [
             Text(
               rate,
-              style: context.tt.titleSmall!.copyWith(color: c.positive),
+              style: context.tt.titleSmall!.copyWith(
+                color: minLeftMinor == null ? c.positive : c.textTertiary,
+              ),
             ),
             if (nearCap)
               Text(

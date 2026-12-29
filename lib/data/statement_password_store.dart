@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../core/engine/statement_passwords.dart';
+import '../core/privacy/secure_storage.dart';
 import 'statements.dart';
 
 /// Statement PDF passwords, kept on this device only.
@@ -28,15 +29,7 @@ abstract class StatementPasswordStore {
 
 class SecureStatementPasswordStore implements StatementPasswordStore {
   SecureStatementPasswordStore({FlutterSecureStorage? storage})
-    : _storage =
-          storage ??
-          const FlutterSecureStorage(
-            iOptions: IOSOptions(
-              accessibility: KeychainAccessibility.first_unlock_this_device,
-            ),
-            // Android Keystore-wrapped AES-GCM, never copied by backup.
-            aOptions: AndroidOptions(migrateWithBackup: false),
-          );
+    : _storage = storage ?? pulseSecureStorage;
   final FlutterSecureStorage _storage;
   static const _prefix = 'pulse.statement_pw.v1.';
   static const _atSuffix = '.at';

@@ -23,6 +23,8 @@ import 'package:pulse/features/voice/voice_recognizer.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pulse/main.dart' as app;
 
+import 'journeys/qa_journey_driver.dart';
+import 'journeys/wealth_journeys.dart';
 import 'qa/qa_driver.dart';
 import 'qa/qa_fixtures.g.dart';
 import 'voice_clips.g.dart';
@@ -496,6 +498,9 @@ void main() {
       final repo = qa.c.read(repositoryProvider);
       Future<void> upload(String expectToast) async {
         await qa.go('/statements');
+        // Once a statement is in, last month's card stands above the sources:
+        // a scroll down on a small phone, as a person would scroll.
+        await qa.scrollTo(find.text('Choose'));
         // Only "Choose" opens the picker (the row itself does nothing).
         await qa.tapText('Choose');
         await qa.see(
@@ -896,15 +901,24 @@ void main() {
       );
     });
 
+    // ---- 10b. Wealth and insurance (#542 to #582) --------------------------
+    // A car, an FD, a bond, PPF, the gratuity estimate, a health policy with
+    // a paid claim, totals in rupees and back, and deleting it all. Each one
+    // removes what it added (integration_test/journeys/wealth_journeys.dart).
+    final wealth = QaJourneyDriver(qa);
+    for (final w in wealthJourneys) {
+      await journey(w.id, () => w.run(wealth));
+    }
+
     // ---- 11. Ask Pulse with the real model ---------------------------------
     await journey('ask_pulse', () async {
       // Plus (test purchase), as a tester does it.
       await qa.go('/plus');
-      if (find.text('Plus is on').evaluate().isEmpty &&
-          find.text('Switch Plus off (test)').evaluate().isEmpty) {
+      if (find.text('Pro is on').evaluate().isEmpty &&
+          find.text('Switch Pro off (test)').evaluate().isEmpty) {
         await qa.tapText('Continue');
         await qa.tapText('Confirm test purchase');
-        await qa.see(find.text('Plus is on'), 'Plus is on');
+        await qa.see(find.text('Pro is on'), 'Pro is on');
         await qa.tapText('Done');
       }
       // The model, downloaded in the app.
@@ -916,7 +930,16 @@ void main() {
       }
       final installed = find.byKey(const Key('ai_model_installed'));
       if (installed.evaluate().isEmpty) {
-        await qa.tapKey('ai_download_qwen2.5-0.5b', what: 'Download Qwen 0.5B');
+        // The AI sets itself up after paying; tap only when it
+        // has not started on its own.
+        await qa.waitFor(
+          find.byKey(const Key('ai_progress')),
+          max: const Duration(seconds: 10),
+        );
+        final button = find.byKey(const Key('ai_download_qwen2.5-0.5b'));
+        if (button.evaluate().isNotEmpty) {
+          await qa.tap(button, 'Download Qwen 0.5B');
+        }
         final ok = await qa.waitFor(installed, max: const Duration(minutes: 8));
         if (!ok) throw TestFailure('model never installed: ${qa.screen}');
       }
@@ -1015,7 +1038,8 @@ void main() {
           '${failures.length} of ${asks.length} questions failed: ${failures.join(' | ')}',
         );
       }
-    });
+      // Includes the AI download, up to 1.6 GB on a large phone.
+    }, limit: const Duration(minutes: 15));
 
     // ---- 12. Every sheet scrolls to its end on a small screen -------------
     await journey('sheets_scroll', () async {

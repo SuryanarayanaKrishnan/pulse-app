@@ -27,7 +27,10 @@ class BlurMark extends Mark {
 class AnnotationController extends ChangeNotifier {
   AnnotateTool tool = AnnotateTool.pen;
   Color penColor = penColors.first;
-  bool maskAll = false;
+
+  /// Pixelate the whole screenshot. On until the person turns it off, so a
+  /// report never carries readable balances or names by default.
+  bool maskAll = true;
   final _marks = <Mark>[];
   Mark? _live;
 

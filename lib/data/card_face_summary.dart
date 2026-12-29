@@ -1,5 +1,7 @@
 import '../core/engine/benefits_wallet.dart';
+import '../core/utils/money.dart';
 import 'card_glance.dart';
+import 'card_util.dart' show billNotInYet;
 import 'models.dart';
 
 /// What a card's face in the stack must say at a glance (user spec,
@@ -8,7 +10,15 @@ import 'models.dart';
 /// Pure derivation from [CardGlance] so the stack, the glance list and the
 /// detail header can never disagree, and so it is unit-testable without
 /// widgets. Nothing is invented: unknown minimums and missing caps say so.
-enum CardDueState { overdue, dueToday, dueSoon, dueLater, nothingDue, noDueDay }
+enum CardDueState {
+  overdue,
+  dueToday,
+  dueSoon,
+  dueLater,
+  nothingDue,
+  billUnknown,
+  noDueDay,
+}
 
 class CardFaceSummary {
   const CardFaceSummary({
@@ -26,7 +36,8 @@ class CardFaceSummary {
   final CardDueState state;
 
   /// Short pill for the visible top edge of a stacked card,
-  /// e.g. "Due in 4d · AED 2,340", "Overdue 2d · AED 900", "Paid up".
+  /// e.g. "Due in 4d · AED 2,340", "Overdue 2d · AED 900", "Paid up",
+  /// "Bill not in yet, due 5 Jan".
   final String dueChip;
 
   /// "Min AED 120" or "Min on statement" (never a fake AED 0).
@@ -54,6 +65,12 @@ class CardFaceSummary {
       state == CardDueState.overdue || state == CardDueState.dueToday;
 }
 
+/// [v] in [currency], whole units: "AED 1,234" as before for AED, "₹1,234"
+/// for an Indian card.
+String _cardMoney(double v, String currency) => currency.toUpperCase() == 'AED'
+    ? _aed(v)
+    : Money.fmt(v.roundToDouble(), currency, decimals: false);
+
 String _aed(double v) {
   final n = v.round();
   final s = n.abs().toString();
@@ -76,9 +93,14 @@ CardFaceSummary cardFaceSummary(
   final String chip;
   if (due == null) {
     state = CardDueState.noDueDay;
-    chip = card.totalDue > 0
-        ? '${_aed(card.totalDue)} · add due day'
-        : 'Add a due day';
+    chip = switch (card.billState) {
+      BillState.unknown => '${billNotInYet(card)} · add due day',
+      BillState.owing => '${_aed(card.totalDue)} · add due day',
+      BillState.paid => 'Add a due day',
+    };
+  } else if (!due.billKnown) {
+    state = CardDueState.billUnknown;
+    chip = billNotInYet(card);
   } else if (due.totalDue <= 0) {
     state = CardDueState.nothingDue;
     chip = 'Paid up';
@@ -95,7 +117,9 @@ CardFaceSummary cardFaceSummary(
     state = due.daysLeft <= 5 ? CardDueState.dueSoon : CardDueState.dueLater;
     chip = 'Due in ${due.daysLeft}d · ${_aed(due.totalDue)}';
   }
-  final minLabel = due == null || due.totalDue <= 0
+  final minLabel = !card.billKnown
+      ? 'Min on statement'
+      : due == null || due.totalDue <= 0 || due.minCovered
       ? 'No minimum due'
       : due.minKnown
       ? 'Min ${_aed(due.minDue)}'
@@ -103,13 +127,16 @@ CardFaceSummary cardFaceSummary(
   final capLabel = g.exhausted
       ? 'Cap hit'
       : g.hasCap
-      ? '${_aed(g.capLeftAed ?? 0)} cap left'
+      ? '${_cardMoney(g.capLeftAed ?? 0, g.currency)} cap left'
       : 'No cap';
   final semantics = [
     ?cardLabel,
     chip,
-    if (due != null && due.totalDue > 0) minLabel,
-    if (g.earnedAed > 0) '${_aed(g.earnedAed)} cashback this cycle',
+    if (card.billKnown && due != null && due.totalDue > 0) minLabel,
+    if (!card.billKnown && card.balance > 0)
+      '${_cardMoney(card.balance, g.currency)} spent',
+    if (g.earnedAed > 0)
+      '${_cardMoney(g.earnedAed, g.currency)} cashback this cycle',
     capLabel,
     'utilisation ${(card.utilisation * 100).round()}%',
     if (g.bestFor.isNotEmpty) 'best for ${g.bestFor.take(3).join(', ')}',

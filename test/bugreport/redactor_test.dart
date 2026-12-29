@@ -177,4 +177,133 @@ void main() {
       }
     });
   });
+
+  group('redactNote', () {
+    test('the report example loses the amount, merchant and card digits', () {
+      final out = Redactor.redactNote(
+        'AED 123 at Carrefour card 1234',
+        terms: const ['Carrefour'],
+      );
+      expect(out, '[amount] at [text] card #');
+    });
+
+    test('known names go as whole words only, any case', () {
+      final out = Redactor.redactNote(
+        'ACE hardware charge, not the place I asked about at ace',
+        terms: const ['Ace', 'go'],
+      );
+      expect(
+        out,
+        '[text] hardware charge, not the place I asked about at [text]',
+      );
+    });
+
+    test('apostrophes inside words survive; real quotes still go', () {
+      expect(
+        Redactor.redactNote(
+          "It's wrong, the app said 'Sara gift' and didn't save",
+        ),
+        "It's wrong, the app said [text] and didn't save",
+      );
+    });
+
+    test('a known name with a possessive still goes', () {
+      expect(
+        Redactor.redactNote(
+          "Carrefour's total is off",
+          terms: const ['Carrefour'],
+        ),
+        "[text]'s total is off",
+      );
+    });
+
+    test('running it twice changes nothing', () {
+      const inputs = [
+        'AED 1,234.50 at Spinneys. Card 4321, call +971 50 123 4567',
+        "Can't open sara@example.ae's statement",
+      ];
+      for (final i in inputs) {
+        final once = Redactor.redactNote(i, terms: const ['Spinneys']);
+        expect(Redactor.redactNote(once, terms: const ['Spinneys']), once);
+        expect(once, isNot(matches(_digit)), reason: once);
+      }
+    });
+  });
+
+  group('wider field names and free text', () {
+    test('camelCase and snake_case field names lose their values', () {
+      for (final line in [
+        'parsed merchantRaw: Sample Grocer Deira, ok',
+        'payeeName=Sample Payee',
+        'payee_name: Sample Payee',
+        'senderAddress: alerts at sample bank',
+        'MERCHANT_NAME=Sample Grocer',
+        'merchantraw: Sample Grocer',
+      ]) {
+        final out = Redactor.redact(line);
+        expect(out, contains('[redacted]'), reason: out);
+        expect(out, isNot(contains('Sample')), reason: out);
+      }
+    });
+
+    test('mail and policy fields lose their values', () {
+      for (final f in [
+        'sender',
+        'bank',
+        'subject',
+        'from',
+        'policy',
+        'folio',
+      ]) {
+        final out = Redactor.redact('read $f: Sample Value Here, next');
+        expect(out, 'read $f: [redacted], next');
+      }
+    });
+
+    test('a harmless field before a sensitive one does not hide it', () {
+      expect(
+        Redactor.redact('type=sms note=Sample gift'),
+        'type=sms note=[redacted]',
+      );
+    });
+
+    test('shop names written in capitals go', () {
+      expect(
+        Redactor.redact('no rule for SAMPLE GROCER DEIRA yet'),
+        'no rule for [text] yet',
+      );
+      expect(
+        Redactor.redact("unknown AL SAMPLE & SONS L.L.C at 9"),
+        'unknown [text] at #',
+      );
+    });
+
+    test('references that mix letters and digits go whole', () {
+      for (final r in ['X24123ABC9', 'TXN8A7B9C', 'ABCDE1234F', 'POL2024XY7']) {
+        final out = Redactor.redact('ref $r failed');
+        expect(out, 'ref [ref] failed', reason: r);
+      }
+    });
+
+    test('error types, routes and stack frames stay readable', () {
+      expect(
+        Redactor.redact('FormatException: bad input'),
+        'FormatException: bad input',
+      );
+      expect(Redactor.redact('route /settings/help'), 'route /settings/help');
+      const frame =
+          '#3      _State.build (package:pulse/features/notes/note_row.dart:120:17)';
+      expect(Redactor.redact(frame), frame);
+    });
+
+    test('all of it is idempotent', () {
+      for (final line in [
+        'merchantRaw: Sample, ref FT24123ABC9 at SAMPLE GROCER',
+        'payee_name=Sample from: alerts subject: Your SAMPLE BANK statement',
+      ]) {
+        final once = Redactor.redact(line);
+        expect(Redactor.redact(once), once, reason: once);
+      }
+    });
+  });
 }

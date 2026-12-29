@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/engine/budget_suggest.dart';
 import '../../core/theme/tokens.dart';
@@ -12,6 +13,9 @@ import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../data/home_currency_providers.dart';
+import '../../data/recurring_providers.dart' show recurringOverridesProvider;
+import '../onboarding/setup_bills.dart' show setupBillNames, typedBillFor;
 
 /// "Build my budget": a few answers in, a full monthly budget out, to tweak.
 /// Rules only; nothing leaves the phone.
@@ -28,6 +32,10 @@ class _BudgetSetupScreenState extends ConsumerState<BudgetSetupScreen> {
   bool _car = false, _home = false, _useHistory = true, _saving = false;
   Map<String, int> _history = const {};
 
+  /// Rent, loans and money sent home typed in setup, by category (#724): the
+  /// draft uses them, never a typical figure beside them.
+  Map<String, int> _typed = const {};
+
   /// Amounts the user changed by hand, and lines they removed.
   final Map<String, int> _edited = {};
 
@@ -37,6 +45,23 @@ class _BudgetSetupScreenState extends ConsumerState<BudgetSetupScreen> {
     ref.read(budgetImportServiceProvider).historyByCategory().then((h) {
       if (mounted) setState(() => _history = h);
     });
+    ref.read(recurringOverridesProvider.future).then((all) {
+      final typed = {
+        for (final id in setupBillNames.keys)
+          id: ?typedBillFor(id, all)?.amountMinor,
+      };
+      if (!mounted || typed.isEmpty) return;
+      setState(() {
+        _typed = typed;
+        if (typed.containsKey('rent')) {
+          _housing = Housing.rent;
+        } else if (typed.containsKey('home_loan')) {
+          _housing = Housing.owned;
+        }
+        if (typed.containsKey('car_loan')) _car = true;
+        if (typed.containsKey('family')) _home = true;
+      });
+    }, onError: (_) {});
     // The salary from setup fills the income, so it is never typed twice.
     ref.read(manualSalaryProvider.future).then((s) {
       if (!mounted || s == null || _income.text.isNotEmpty) return;
@@ -69,6 +94,13 @@ class _BudgetSetupScreenState extends ConsumerState<BudgetSetupScreen> {
         hasCar: _car,
         sendsMoneyHome: _home,
         history: _useHistory ? _history : const {},
+        // An answer changed on this screen wins over what was typed before.
+        known: {
+          for (final e in _typed.entries)
+            if ((e.key != 'rent' || _housing == Housing.rent) &&
+                (e.key != 'family' || _home))
+              e.key: e.value,
+        },
       ),
     );
     // Order stays as first suggested so a line does not jump under the thumb.
@@ -119,7 +151,9 @@ class _BudgetSetupScreenState extends ConsumerState<BudgetSetupScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Budget set for $n categories. Tap any to adjust.'),
+          content: Text(
+            'Budget set for ${counted(n, 'category', 'categories')}. Tap any to adjust.',
+          ),
         ),
       );
       context.pop();
@@ -134,6 +168,7 @@ class _BudgetSetupScreenState extends ConsumerState<BudgetSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final custom =
         ref.watch(categoriesProvider).value ?? const <SpendCategory>[];
@@ -171,8 +206,8 @@ class _BudgetSetupScreenState extends ConsumerState<BudgetSetupScreen> {
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]')),
             ],
-            decoration: const InputDecoration(
-              prefixIcon: CurrencyPrefix('AED'),
+            decoration: InputDecoration(
+              prefixIcon: CurrencyPrefix(Money.symbolFor(ccy)),
               prefixIconConstraints: kCurrencyPrefixConstraints,
               hintText: 'After tax and deductions',
             ),
@@ -286,18 +321,23 @@ class _BudgetSetupScreenState extends ConsumerState<BudgetSetupScreen> {
 /// Dynamic Type or very big amounts it becomes stacked label/value rows so no
 /// figure is clipped or shrunk. A negative left-over is shown in the negative
 /// colour and labelled "Over by", never silently as a small minus sign.
-class _SummaryStrip extends StatelessWidget {
+class _SummaryStrip extends ConsumerWidget {
   const _SummaryStrip({required this.plan});
   final SuggestedBudget plan;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final over = plan.isOverBudget;
-    final left = Money.aed(plan.leftoverMinor.abs() / 100, decimals: false);
+    final left = Money.fmt(
+      plan.leftoverMinor.abs() / 100,
+      ccy,
+      decimals: false,
+    );
     final figures = [
-      ('Planned', Money.aed(plan.spendMinor / 100, decimals: false), null),
-      ('Saved', Money.aed(plan.savingsMinor / 100, decimals: false), null),
+      ('Planned', Money.fmt(plan.spendMinor / 100, ccy, decimals: false), null),
+      ('Saved', Money.fmt(plan.savingsMinor / 100, ccy, decimals: false), null),
       (over ? 'Over by' : 'Left over', left, over ? c.negative : null),
     ];
     return SurfaceCard(

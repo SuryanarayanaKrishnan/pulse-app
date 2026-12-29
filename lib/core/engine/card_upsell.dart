@@ -18,6 +18,7 @@
 /// tiny base cannot make a few fils look like 50%).
 library;
 
+import 'card_choice.dart';
 import 'catalog.dart';
 import 'institutions.dart' show normName;
 import 'rewards.dart';
@@ -152,6 +153,7 @@ CardUpsell? suggestUnownedCard({
   UpsellPolicy policy = const UpsellPolicy(),
 }) {
   if (monthlySpendMinor <= 0 || owned.isEmpty) return null;
+  if (!isCardPurchase(category: category, merchant: merchantKey)) return null;
   final total = totalMonthlySpendMinor ?? monthlySpendMinor;
   int reward(CatalogCard c) => monthlyRewardMinor(
     c,

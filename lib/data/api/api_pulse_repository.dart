@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/engine/card_choice.dart';
 import '../insights.dart';
 import '../local/splits_store.dart' show NewGroupMember;
 import '../models.dart';
@@ -197,6 +198,7 @@ class ApiPulseRepository
     DateTime? date,
     String? note,
     String? accountId,
+    String? currency,
   }) async {
     var (accounts, categories) = await (_accounts(), _categories()).wait;
     // Prefer a cash account for manual entries; create one on first use.
@@ -218,6 +220,9 @@ class ApiPulseRepository
     final json = await _send('POST', '/v1/transactions', {
       'account_id': acct.id,
       'amount_minor': toMinor(amount),
+      // The currency it was paid in (#633); the server's default otherwise.
+      if (currency != null && currency.trim().isNotEmpty)
+        'currency': currency.trim().toUpperCase(),
       'direction': category.isIncome ? 'credit' : 'debit',
       'merchant_raw': merchant,
       if (cat != null) 'category_id': cat.id,
@@ -640,6 +645,7 @@ class ApiPulseRepository
     SpendCategory category,
     double amount,
   ) async {
+    if (!isCardPurchase(category: category.id)) return const [];
     final (json, summary) = await (
       _send('POST', '/v1/rewards/best-card', {
         'category': category.id,
@@ -730,12 +736,13 @@ class ApiPulseRepository
     required String name,
     String emoji = '👥',
     List<NewGroupMember> members = const [],
+    String? currency,
   }) async {
     // One after the other: a parallel wait would wrap a rejection in a
     // ParallelWaitError and hide its ApiException.
     final json = await _send('POST', '/v1/splits/groups', {
       'name': name,
-      'currency': 'AED',
+      'currency': currency ?? 'AED',
       'members': [
         for (final m in members)
           {

@@ -3,11 +3,11 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/tokens.dart';
-import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/splits_util.dart';
+import '../transactions/payment_amount.dart';
 import 'tx_split_row.dart';
 
 /// "Split from a transaction": your recent payments in one list, one tap on
@@ -101,7 +101,7 @@ class _State extends ConsumerState<SplitFromTransactionSheet> {
                     leading: MerchantMark.forTx(t),
                     title: t.merchant,
                     subtitle:
-                        '${DateFormat('d MMM').format(t.date)} · ${Money.aed(t.amount)}',
+                        '${DateFormat('d MMM').format(t.date)} · ${paymentAmountPlain(t)}',
                     trailing: TextAction('Split', onTap: () => _split(t)),
                     onTap: () => _split(t),
                   ),

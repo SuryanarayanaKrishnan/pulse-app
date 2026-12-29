@@ -1,0 +1,51 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/backup/backup_controller.dart';
+import 'package:pulse/backup/backup_keystore.dart';
+import 'package:pulse/backup/backup_provider.dart';
+import 'package:pulse/backup/backup_state.dart';
+import 'package:pulse/backup/key_envelope.dart';
+import 'package:pulse/backup/backup_crypto.dart';
+import 'package:pulse/capture/kv_store.dart';
+import 'package:pulse/core/analytics/analytics.dart';
+import 'package:pulse/data/local/db_key.dart';
+import 'package:pulse/data/local/open.dart';
+
+/// Run inside a checkout of 4c9b43d: writes the encrypted cloud backup that
+/// build makes of test/fixtures/upgrade/pulse.db. All data is synthetic.
+void main() {
+  test('make', () async {
+    final src = Platform.environment['FIX']!;
+    final dir = Directory.systemTemp.createTempSync('mk');
+    File('$src/pulse.db').copySync('${dir.path}/pulse.db');
+    final db = await openEncryptedDatabase(
+      keys: MemoryKeyStore('0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0'),
+      directory: dir,
+      background: false,
+    );
+    for (final (t, col, name) in [('document_attachments', 'file_paths', 'deed'), ('vault_entries', 'photo_paths', 'policy')]) {
+      final id = (await db.customSelect('SELECT id FROM $t ORDER BY rowid LIMIT 1').getSingle()).read<String>('id');
+      final f = File('${dir.path}/$name.pdf')..writeAsStringSync('synthetic $name paper');
+      await db.customStatement('UPDATE $t SET $col = ? WHERE id = ?', [jsonEncode([f.path]), id]);
+    }
+    final now = DateTime.utc(2026, 12, 20, 9);
+    final cloud = MemoryBackupProvider(id: 'supabase', clock: () => now);
+    final svc = await BackupService(
+      db: db, kv: MemoryKvStore()..data.addAll((jsonDecode(File('$src/kv.json').readAsStringSync()) as Map).cast<String, String>()), keys: MemoryBackupKeyStore(), cloud: cloud,
+      analytics: NoopAnalytics(), exportDir: () async => dir,
+      kdf: KdfParams.testing, clock: () => now,
+    ).load();
+    await svc.enable(
+      secret: '${List.filled(11, 'abandon').join(' ')} about',
+      secretKind: 'phrase', destination: BackupDestination.cloud);
+    expect(svc.state.lastError, isNull);
+    final out = <String, String>{};
+    for (final o in await cloud.list('')) {
+      out[o.name] = base64Encode((await cloud.read(o.name))!);
+    }
+    File('$src/backup_4c9b43d.json').writeAsStringSync(jsonEncode(out));
+    print('objects ${out.length}');
+    await db.close();
+  });
+}

@@ -6,6 +6,7 @@ import 'package:pulse/app.dart';
 import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/capture/providers.dart';
 import 'package:pulse/core/ai/ai_providers.dart';
+import 'package:pulse/core/ai/ask_trial.dart';
 import 'package:pulse/core/ai/assistant_providers.dart';
 import 'package:pulse/core/ai/local_model.dart';
 import 'package:pulse/core/theme/theme.dart';
@@ -13,6 +14,8 @@ import 'package:pulse/data/mock_repository.dart';
 import 'package:pulse/data/providers.dart';
 import 'package:pulse/features/coach/coach.dart' show coachOpen;
 import 'package:pulse/features/auth/session.dart';
+import 'package:pulse/features/tour/intro/intro_marks.dart';
+import 'package:pulse/features/tour/tour_progress.dart' show tourKvProvider;
 import 'package:pulse/features/transactions/tx_detail_sheet.dart';
 
 import 'assistant_test.dart' show FakeServices;
@@ -25,6 +28,7 @@ Future<void> open(
   FakeServices? services,
   MockPulseRepository? repo,
   bool openSheet = true,
+  MemoryKvStore? kv,
   String location = '/home',
 }) async {
   PulseTheme.useGoogleFonts = false;
@@ -37,7 +41,10 @@ Future<void> open(
         repositoryProvider.overrideWithValue(
           repo ?? MockPulseRepository(latency: Duration.zero),
         ),
-        kvStoreProvider.overrideWithValue(MemoryKvStore()),
+        kvStoreProvider.overrideWithValue(kv ?? MemoryKvStore()),
+        // Its own tour store: walkthrough, tip and intro marks of one test
+        // do not carry into the next.
+        tourKvProvider.overrideWithValue(MemoryKvStore()),
         assistantAccessProvider.overrideWithValue(access),
         if (model != null) aiLocalModelProvider.overrideWithValue(model),
         if (services != null)
@@ -62,17 +69,24 @@ Future<void> open(
 }
 
 void main() {
-  testWidgets('without Plus the sheet says so and points to Plus', (t) async {
-    await open(t, access: AssistantAccess.needsPlus);
+  testWidgets('without Plus, free questions used: the sheet points to Plus', (
+    t,
+  ) async {
+    await open(
+      t,
+      access: AssistantAccess.needsPlus,
+      kv: MemoryKvStore()..data[AskTrialController.storageKey] = '3',
+    );
     expect(find.byKey(const Key('assistant_needs_plus')), findsOneWidget);
     expect(find.byKey(const Key('assistant_input')), findsNothing);
   });
 
-  testWidgets('without the model it points to on-device AI settings', (
+  testWidgets('without the model it says so, and still takes questions', (
     t,
   ) async {
     await open(t, access: AssistantAccess.needsModel);
     expect(find.byKey(const Key('assistant_needs_model')), findsOneWidget);
+    expect(find.byKey(const Key('assistant_input')), findsOneWidget);
   });
 
   testWidgets('ask, see the proposal, change only after Do it', (t) async {
@@ -416,5 +430,31 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('stay on this phone;'), findsNothing);
+  });
+
+  testWidgets('asking from the sheet tells the intros Ask is used (#662)', (
+    t,
+  ) async {
+    await open(
+      t,
+      access: AssistantAccess.ready,
+      model: FakeLocalModel(['{"say":"ok"}']),
+      services: FakeServices(),
+    );
+    final c = ProviderScope.containerOf(t.element(find.byType(PulseApp)));
+    expect(c.read(introMarksProvider), isNot(contains(IntroFact.askedPulse)));
+    await t.enterText(
+      find.byKey(const Key('assistant_input')),
+      'how much on dining',
+    );
+    await t.tap(find.byKey(const Key('assistant_send')));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(c.read(introMarksProvider), contains(IntroFact.askedPulse));
+    // Let the answer land, then close the sheet as a person would.
+    await t.pump(const Duration(milliseconds: 300));
+    await t.pump(const Duration(seconds: 1));
+    Navigator.of(t.element(find.byKey(const Key('assistant_input')))).pop();
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pump(const Duration(seconds: 1));
   });
 }

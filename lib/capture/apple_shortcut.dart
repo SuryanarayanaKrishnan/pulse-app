@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../core/engine/institutions.dart';
 import '../data/api/dto.dart';
 import '../data/api/ingest_api.dart';
+import 'ingest_link.dart';
 import 'ingest_queue.dart';
 import 'kv_store.dart';
 
@@ -24,11 +25,19 @@ class ShortcutTransaction {
     this.direction = 'debit',
     this.viaScreenshot = false,
     this.viaNudge = false,
+    this.currencyStated = true,
   });
 
   final int amountMinor;
   final String merchant;
+
+  /// ISO code. When the Shortcut named none ([currencyStated] false) this is
+  /// the fallback the parser was given (the home currency, AED by default),
+  /// and the pipeline books the payment in the home currency (#580).
   final String currency;
+
+  /// False when the payload carried no currency at all, only an amount.
+  final bool currencyStated;
   final DateTime timestamp;
   final String? card;
   final String? last4;
@@ -51,6 +60,7 @@ class ShortcutTransaction {
     direction: direction,
     viaScreenshot: true,
     viaNudge: nudge,
+    currencyStated: currencyStated,
   );
 
   /// Parses a deep link. Returns null when it is not an ingest link or has no
@@ -102,13 +112,17 @@ class ShortcutTransaction {
     'income',
   };
 
-  /// 'dirhams'/'dhs' -> AED, a known code -> itself, empty -> null (absent),
-  /// anything else -> '' (present but not a currency: reject the payload).
+  /// 'dirhams'/'dhs' -> AED, 'rupees'/'rs'/'₹' -> INR, a known code ->
+  /// itself, empty -> null (absent), anything else -> '' (present but not a
+  /// currency: reject the payload).
   static String? normaliseCurrency(String? raw) {
     final c = (raw ?? '').trim().toUpperCase();
     if (c.isEmpty) return null;
     if (c == 'DIRHAM' || c == 'DIRHAMS' || c == 'DHS' || c == 'DH') {
       return 'AED';
+    }
+    if (c == 'RUPEE' || c == 'RUPEES' || c == 'RS' || c == 'RS.' || c == '₹') {
+      return 'INR';
     }
     if (c == 'DOLLAR' || c == 'DOLLARS') return 'USD';
     if (c == 'EURO' || c == 'EUROS') return 'EUR';
@@ -116,7 +130,13 @@ class ShortcutTransaction {
     return knownCurrencies.contains(c) ? c : '';
   }
 
-  static ShortcutTransaction? tryParse(Uri uri, {DateTime? now}) {
+  /// An amount with no currency books in [fallbackCurrency] (the home
+  /// currency; AED when the caller does not say).
+  static ShortcutTransaction? tryParse(
+    Uri uri, {
+    DateTime? now,
+    String fallbackCurrency = 'AED',
+  }) {
     final isIngest =
         uri.host == 'ingest' || (uri.host.isEmpty && uri.path == '/ingest');
     if (!isIngest) return null;
@@ -126,8 +146,9 @@ class ShortcutTransaction {
     final negative = amountRaw.startsWith('-');
     final parsed = parseAmount(negative ? amountRaw.substring(1) : amountRaw);
     if (parsed == null) return null;
-    final currency = normaliseCurrency(q['currency']) ?? parsed.$2 ?? 'AED';
-    if (currency.isEmpty) return null;
+    final stated = normaliseCurrency(q['currency']) ?? parsed.$2;
+    if (stated != null && stated.isEmpty) return null;
+    final currency = stated ?? fallbackCurrency.toUpperCase();
     final card = q['card']?.trim();
     final merchant = q['merchant']?.trim();
     final dir = (q['direction'] ?? '').trim().toLowerCase();
@@ -139,6 +160,7 @@ class ShortcutTransaction {
       card: (card == null || card.isEmpty) ? null : card,
       last4: card == null ? null : last4Of(card),
       direction: (negative || _creditWords.contains(dir)) ? 'credit' : 'debit',
+      currencyStated: stated != null,
     );
   }
 
@@ -160,6 +182,7 @@ class ShortcutTransaction {
   static ShortcutTransaction? fromWalletText(
     String rawInput, {
     required DateTime now,
+    String fallbackCurrency = 'AED',
   }) {
     // "H&amp;M" from a Shortcut that passed the text on as HTML.
     final raw = _asciiDigits(rawInput)
@@ -167,7 +190,7 @@ class ShortcutTransaction {
         .replaceAll('&#39;', "'")
         .replaceAll('&apos;', "'");
     // The Pulse Shortcut's own labelled output ("Merchant: Carrefour").
-    final labelled = _fromLabels(raw, now);
+    final labelled = _fromLabels(raw, now, fallbackCurrency);
     if (labelled != null) return labelled;
     // A card or pass name on its own line ("Emirates NBD Visa Platinum"),
     // often first (the notification's title, then the shop, then the
@@ -300,7 +323,7 @@ class ShortcutTransaction {
     return ShortcutTransaction(
       amountMinor: toMinor(parsed.$1),
       merchant: (merchant == null || merchant.isEmpty) ? 'Apple Pay' : merchant,
-      currency: parsed.$2 ?? 'AED',
+      currency: parsed.$2 ?? fallbackCurrency.toUpperCase(),
       timestamp: now,
       card: cardLine,
       last4: last4,
@@ -349,7 +372,11 @@ class ShortcutTransaction {
   /// labelled lines the Pulse Wallet Shortcut writes ("Transaction",
   /// "Card or Pass" and "Name" are read too). Null when the text has no
   /// labelled amount.
-  static ShortcutTransaction? _fromLabels(String raw, DateTime now) {
+  static ShortcutTransaction? _fromLabels(
+    String raw,
+    DateTime now,
+    String fallbackCurrency,
+  ) {
     final fields = <String, String>{};
     for (final line in raw.split(RegExp(r'[\n;|]'))) {
       final m = RegExp(
@@ -367,9 +394,9 @@ class ShortcutTransaction {
       negative ? amountRaw.trim().substring(1) : amountRaw,
     );
     if (parsed == null) return null;
-    final currency =
-        normaliseCurrency(fields['currency']) ?? parsed.$2 ?? 'AED';
-    if (currency.isEmpty) return null;
+    final stated = normaliseCurrency(fields['currency']) ?? parsed.$2;
+    if (stated != null && stated.isEmpty) return null;
+    final currency = stated ?? fallbackCurrency.toUpperCase();
     final merchant =
         fields['merchant'] ??
         fields['transaction'] ??
@@ -389,6 +416,7 @@ class ShortcutTransaction {
       direction: (negative || _creditWords.contains(dir.trim()))
           ? 'credit'
           : 'debit',
+      currencyStated: stated != null,
     );
   }
 
@@ -412,6 +440,9 @@ class ShortcutTransaction {
       })
       .replaceAll('\u066B', '.')
       .replaceAll('\u066C', ',')
+      // An iPhone set to India shows "₹500.00" or "Rs. 500".
+      .replaceAll(RegExp(r'₹\s?'), 'INR ')
+      .replaceAllMapped(RegExp(r'\b(?:Rs|RS|rs)\.?\s?(?=\d)'), (_) => 'INR ')
       .replaceAll(
         RegExp('\u062F\\.?\\s?\u0625\\.?|\u062F\u0631\u0647\u0645'),
         'AED',
@@ -468,8 +499,11 @@ class ShortcutTransaction {
     // purchase, and two genuine taps seconds apart are two payments. A
     // re-opened link carries the same ts, so it still maps to one id.
     final second = timestamp.toUtc().millisecondsSinceEpoch ~/ 1000;
+    // No currency named: the id stays what it always was (AED), whatever
+    // the home currency, so a re-opened link still maps to one payment.
+    final cur = currencyStated ? currency : 'AED';
     final basis =
-        '$merchant|$amountMinor|$currency|${last4 ?? card ?? ''}'
+        '$merchant|$amountMinor|$cur|${last4 ?? card ?? ''}'
         '|$direction|$second';
     return 'shortcut:${sha1.convert(utf8.encode(basis)).toString().substring(0, 24)}';
   }
@@ -491,21 +525,29 @@ class ShortcutTransaction {
         postedAt: timestamp,
       ),
     );
+    final payload = dto.toJson();
+    // No currency named: the pipeline books it in the home currency (#580).
+    final fields = payload['fields'];
+    if (!currencyStated && fields is Map<String, Object?>) {
+      fields.remove('currency');
+    }
     return PendingIngest(
       id: externalId,
       channel: IngestChannel.appleShortcut,
-      payload: dto.toJson(),
+      payload: payload,
       createdAt: now,
     );
   }
 }
 
-/// Per-install ingest token shown in the guided setup screen.
+/// Per-install link key for `pulse://ingest` links.
 ///
-/// NOTE: the backend currently authenticates ingest with the user's Supabase
-/// JWT only and has no ingest-token endpoint, so this token is generated and
-/// stored locally and is not yet accepted server-side. The `pulse://` Open-URL
-/// flow (which posts through the signed-in app) does not need it.
+/// A link that carries it (`&t=<key>`) was made for this phone, so the
+/// payment saves without asking. A link without it, or with another key,
+/// shows "Add this payment?" first and saves only when the person taps Add.
+/// The Wallet, Bank SMS and screenshot Shortcuts use Pulse's own actions
+/// (Record Payment and friends), which write to the on-phone inbox and need
+/// no key. The key stays on this phone; the server never sees it.
 class IngestTokenStore {
   IngestTokenStore(this._kv, {Random? random})
     : _random = random ?? Random.secure();
@@ -513,6 +555,7 @@ class IngestTokenStore {
   final Random _random;
   static const _key = 'ingest_token';
 
+  /// This install's key, made on first use.
   Future<String> token() async {
     final existing = await _kv.read(_key);
     if (existing != null && existing.isNotEmpty) return existing;
@@ -520,6 +563,19 @@ class IngestTokenStore {
     final t = 'pls_${base64Url.encode(bytes).replaceAll('=', '')}';
     await _kv.write(_key, t);
     return t;
+  }
+
+  /// How [presented] (a link's `t`) compares with this install's key,
+  /// compared in constant time. Never makes a key: with none stored yet,
+  /// no link can carry it.
+  Future<IngestLinkKey> check(String? presented) async {
+    final p = presented?.trim() ?? '';
+    if (p.isEmpty) return IngestLinkKey.missing;
+    final existing = await _kv.read(_key);
+    if (existing == null || existing.isEmpty) return IngestLinkKey.other;
+    return constantTimeEquals(p, existing)
+        ? IngestLinkKey.matches
+        : IngestLinkKey.other;
   }
 
   Future<String> rotate() async {

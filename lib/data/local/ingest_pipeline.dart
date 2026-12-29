@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../core/currency/capture_currency.dart';
+import '../../core/engine/card_choice.dart';
 import '../../core/engine/card_value.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/dedupe.dart';
@@ -19,6 +21,7 @@ import '../../core/engine/own_transfers.dart';
 import '../../core/engine/wallet_parser.dart' show walletNamed;
 import '../../core/learning/global_merchant_map.dart';
 import '../../core/learning/merchant_memory.dart';
+import '../../core/engine/remittance.dart' show RemitHit;
 import '../../core/engine/rewards.dart';
 import '../../core/engine/rule_engine.dart';
 import '../../core/engine/salary.dart';
@@ -41,15 +44,24 @@ import '../../core/utils/app_clock.dart';
 class IngestFields {
   const IngestFields({
     required this.amountMinor,
-    this.currency = 'AED',
+    String? currency,
     this.direction = 'debit',
     this.merchant,
     this.last4,
     this.postedAt,
     this.dateOnly = false,
-  });
+  }) : statedCurrency = currency;
   final int amountMinor;
-  final String currency, direction;
+  final String direction;
+
+  /// The currency the capture named, or null when it named none (an Apple
+  /// Pay Shortcut with no currency): the pipeline then books it in the bank's
+  /// own currency or the home currency (#580).
+  final String? statedCurrency;
+
+  /// [statedCurrency], or AED when none was named (for older callers; the
+  /// pipeline itself reads [statedCurrency]).
+  String get currency => statedCurrency ?? 'AED';
   final String? merchant, last4;
   final DateTime? postedAt;
 
@@ -58,7 +70,7 @@ class IngestFields {
 
   Map<String, Object?> toJson() => {
     'amount_minor': amountMinor,
-    'currency': currency,
+    'currency': ?statedCurrency,
     'direction': direction,
     if (merchant != null) 'merchant': merchant,
     if (last4 != null) 'last4': last4,
@@ -72,7 +84,11 @@ class IngestFields {
     if (amount == null || amount <= 0) return null;
     return IngestFields(
       amountMinor: amount,
-      currency: ((j['currency'] as String?) ?? 'AED').toUpperCase(),
+      // No currency named: left for the pipeline to fill in (#580).
+      currency: switch ((j['currency'] as String?)?.trim()) {
+        final String c when c.isNotEmpty => c.toUpperCase(),
+        _ => null,
+      },
       direction: j['direction'] == 'credit' ? 'credit' : 'debit',
       merchant: j['merchant'] as String?,
       last4: j['last4'] as String?,
@@ -269,6 +285,7 @@ class IngestPipeline {
     this.globalMap,
     this.memory,
     this.aiFallback,
+    this._homeCurrency,
   }) : registry = registry ?? defaultParserRegistry,
        _clock = clock ?? AppClock.now;
 
@@ -286,6 +303,15 @@ class IngestPipeline {
   /// Must never throw into the pipeline (a failure here means "no guess").
   final Future<ParsedTransaction?> Function(IngestInput input)? aiFallback;
   final DateTime Function() _clock;
+  final String Function()? _homeCurrency;
+
+  /// The person's home currency (ISO code): what a capture with no currency
+  /// of its own books in (#580). AED until the app says otherwise.
+  String get homeCurrency {
+    final c = _homeCurrency?.call().trim().toUpperCase();
+    return c == null || c.isEmpty ? 'AED' : c;
+  }
+
   final _results = StreamController<IngestOutcome>.broadcast();
 
   /// Every outcome that produced a new transaction, for the reward banner.
@@ -447,6 +473,57 @@ class IngestPipeline {
           );
         }(),
     ];
+  }
+
+  /// True once a bank text was really read: one stored from the texts channel
+  /// that a reader understood (also when it was a duplicate of a tap or a
+  /// statement line), or a payment that still says a text saw it (a restored
+  /// phone has the payment, not the text).
+  Future<bool> hasReadBankText() async {
+    final raw =
+        await (db.select(db.rawIngests)
+              ..where(
+                (r) =>
+                    r.channel.equals(TxnSource.sms.wire) &
+                    r.parseStatus.isIn(const [
+                      'parsed',
+                      'covered',
+                      'needs_review',
+                    ]),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (raw != null) return true;
+    final tx =
+        await (db.select(db.transactions)
+              ..where((t) => t.sources.like('%"${TxnSource.sms.wire}"%'))
+              ..limit(1))
+            .getSingleOrNull();
+    return tx != null;
+  }
+
+  /// The sender of the newest bank-like text nothing could read, from the
+  /// texts channel only. [waiting] is false with none; [sender] is null when
+  /// the phone did not say who sent it.
+  Future<({bool waiting, String? sender})> newestUnreadText() async {
+    final row =
+        await (db.select(db.rawIngests)
+              ..where(
+                (r) =>
+                    r.channel.equals(TxnSource.sms.wire) &
+                    r.parseStatus.equals(unreadStatus),
+              )
+              ..orderBy([
+                (r) => OrderingTerm.desc(r.createdAt),
+                (r) => OrderingTerm.desc(r.id),
+              ])
+              ..limit(1))
+            .getSingleOrNull();
+    if (row == null) return (waiting: false, sender: null);
+    final s = IngestInput.fromStored(
+      Map<String, Object?>.from(jsonDecode(row.payload) as Map),
+    ).sender?.trim();
+    return (waiting: true, sender: s == null || s.isEmpty ? null : s);
   }
 
   /// Books a "Couldn't read" message with the person's amount, direction and
@@ -860,7 +937,13 @@ class IngestPipeline {
     if (f != null) {
       return ParsedTransaction(
         amountMinor: f.amountMinor,
-        currency: f.currency,
+        // Named, else the bank's own currency, else the home currency.
+        currency: captureCurrency(
+          stated: f.statedCurrency,
+          institution: input.institution,
+          sender: input.sender,
+          home: homeCurrency,
+        ),
         direction: f.direction == 'credit' ? Direction.credit : Direction.debit,
         merchantRaw: f.merchant,
         last4: f.last4,
@@ -1778,9 +1861,10 @@ class IngestPipeline {
         ? null
         : await detectOwnTransfer(db, txId, text: text);
     // Money sent abroad is tagged for the remittance tracker.
+    RemitHit? sentHome;
     if (!asHold && transfer == null) {
       try {
-        await detectRemittance(db, txId, text: text, now: _clock());
+        sentHome = await detectRemittance(db, txId, text: text, now: _clock());
       } on Object catch (e) {
         debugPrint('Remittance detection failed: $e');
       }
@@ -1793,6 +1877,7 @@ class IngestPipeline {
     RewardOutcome? reward;
     if (!asHold &&
         (transfer == null || paysCardBill) &&
+        sentHome == null &&
         direction == Direction.debit &&
         p.currency == 'AED' &&
         account.type == 'credit_card') {
@@ -1970,6 +2055,7 @@ class IngestPipeline {
     final today = toDubaiDate(postedAt);
     final slug = rewardSlug(categoryId);
     final key = merchantKey(merchant);
+    if (!isCardPurchase(category: slug, merchant: key)) return null;
     final before = await cycleState(db, card, today, excludeTxId: txId);
     final q = quote(card.spec, before, Spend(amountMinor, slug, key));
     final after = await cycleState(db, card, today);

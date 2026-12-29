@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/home_currency_providers.dart' show homeMoneyProvider;
 import '../../data/investing_service.dart';
 import '../../data/benefits_providers.dart';
 import '../../data/providers.dart';
 import '../../data/recurring_providers.dart';
+import '../../features/auth/session.dart' show sessionProvider;
 import '../../features/home/dashboard/dashboard_controller.dart';
 import '../../features/home/dashboard/dashboard_layout.dart';
 import '../engine/benefits_wallet.dart' show BenefitItem;
@@ -12,6 +14,7 @@ import '../engine/investing.dart';
 import '../engine/recurring_plan.dart';
 import '../engine/sms_parser.dart';
 import '../entitlement/entitlement.dart';
+import '../utils/app_clock.dart';
 import '../source/payment_source_provider.dart';
 import 'ai_providers.dart';
 import '../../capture/providers.dart' show kvStoreProvider;
@@ -22,6 +25,8 @@ import 'ask_history.dart';
 import 'ai_review_providers.dart';
 import 'assistant_services.dart';
 import 'assistant_tools.dart';
+import 'assistant_wealth_providers.dart';
+import 'ask_trial.dart';
 
 /// The real [AssistantServices]: reads and writes through the same providers
 /// and services the screens use, so a change shows up everywhere at once.
@@ -251,6 +256,18 @@ class AppAssistantMail implements AssistantMail {
 
   @override
   Future<MailBook> read() async {
+    // Kept open while it is read: with no screen listening, renewals pause
+    // when the count of waiting receipts lands, and the answer never came
+    // (a question asked straight after opening the app, #718).
+    final open = ref.container.listen(mailRenewalsProvider, (_, _) {});
+    try {
+      return await _read();
+    } finally {
+      open.close();
+    }
+  }
+
+  Future<MailBook> _read() async {
     final (conns, statements, renewals, waiting) = await (
       _or(() => ref.read(emailConnectionsProvider.future), const []),
       _or(() => ref.read(statementsProvider.future), const []),
@@ -274,14 +291,39 @@ final assistantServicesProvider = Provider<AssistantServices>(
   (ref) => AppAssistantServices(ref),
 );
 
+/// Builds what the tools and the rules can reach, as things are now. Asked
+/// for by Ask Pulse and by the voice sheet, so both answer from the same
+/// records. The argument opens a screen by its assistant name.
+final assistantEnvProvider =
+    Provider<AssistantEnv Function(void Function(String screen) navigate)>(
+      (ref) =>
+          (navigate) => AssistantEnv(
+            repo: ref.read(repositoryProvider),
+            learned: ref.read(learnedTemplatesProvider),
+            registry: defaultParserRegistry,
+            navigate: navigate,
+            services: ref.read(assistantServicesProvider),
+            memory: ref.read(aiMemoryProvider),
+            mail: ref.read(assistantMailProvider),
+            // Totals in the home currency; cars, deposits, bonds and policies
+            // for "when does my FD mature?" (#584).
+            money: ref.read(homeMoneyProvider),
+            wealth: ref.read(assistantWealthProvider),
+            // The very number Home and Budget show (#724).
+            safe: () => ref.read(safeToSpendProvider.future),
+          ),
+    );
+
 /// Who may use the assistant, and why not when they cannot.
 enum AssistantAccess {
   ready,
 
-  /// Plus feature; billing is the beta stand-in for now.
+  /// No paid plan: [freeAskQuestions] answers from the rules, then the paid
+  /// page (#730).
   needsPlus,
 
   /// Off by the switch, a weak phone, or the model is not downloaded yet.
+  /// Everyday questions are answered by the rules meanwhile.
   needsModel,
 }
 
@@ -371,6 +413,20 @@ class AssistantChatController extends Notifier<AssistantChat> {
 
   @override
   AssistantChat build() {
+    // The demo's sample money must not stay on screen as the person's own.
+    final session = ref.read(sessionProvider);
+    var demo = session.demo;
+    void onSession() {
+      if (demo && !session.demo) {
+        _turn++;
+        _chatId = null;
+        state = AssistantChat(history: state.history);
+      }
+      demo = session.demo;
+    }
+
+    session.addListener(onSession);
+    ref.onDispose(() => session.removeListener(onSession));
     Future.microtask(() async {
       final history = await _history.all();
       if (ref.mounted && history.isNotEmpty) {
@@ -387,15 +443,8 @@ class AssistantChatController extends Notifier<AssistantChat> {
 
   Assistant _assistant() => Assistant(
     model: ref.read(aiLocalModelProvider),
-    env: AssistantEnv(
-      repo: ref.read(repositoryProvider),
-      learned: ref.read(learnedTemplatesProvider),
-      registry: defaultParserRegistry,
-      navigate: (r) => navigator?.call(r),
-      services: ref.read(assistantServicesProvider),
-      memory: ref.read(aiMemoryProvider),
-      mail: ref.read(assistantMailProvider),
-    ),
+    rulesOnly: ref.read(assistantAccessProvider) != AssistantAccess.ready,
+    env: ref.read(assistantEnvProvider)((r) => navigator?.call(r)),
   );
 
   int _turn = 0;
@@ -414,6 +463,11 @@ class AssistantChatController extends Notifier<AssistantChat> {
   Future<void> send(String text) async {
     final t = text.trim();
     if (t.isEmpty || state.busy) return;
+    // A free question, unless it is about the demo's sample money.
+    final free =
+        ref.read(assistantAccessProvider) == AssistantAccess.needsPlus &&
+        !ref.read(sessionProvider).demo;
+    if (free && ref.read(freeAsksLeftProvider) == 0) return;
     final turnId = ++_turn;
     final sw = Stopwatch()..start();
     final done = <String>[];
@@ -428,6 +482,9 @@ class AssistantChatController extends Notifier<AssistantChat> {
     try {
       turn = await _assistant().ask(
         t,
+        // The app's clock, so answers count days from the same "today" the
+        // screens use (Wealth, Upcoming, the start screen) (#584).
+        now: AppClock.now(),
         onStep: (s) {
           if (!ref.mounted || !state.busy || turnId != _turn) return;
           if (current != null && current != s && !done.contains(current)) {
@@ -446,11 +503,19 @@ class AssistantChatController extends Notifier<AssistantChat> {
       );
     } on Object catch (e) {
       debugPrint('assistant failed: $e');
-      turn = const AssistantTurn('Something went wrong. Try again.', []);
+      turn = const AssistantTurn(
+        'Something went wrong. Try again.',
+        [],
+        useful: false,
+      );
     }
     sw.stop();
     if (!ref.mounted || turnId != _turn) return;
     if (current != null && !done.contains(current)) done.add(current!);
+    if (free && turn.useful) {
+      await ref.read(askTrialProvider.notifier).count();
+      if (!ref.mounted || turnId != _turn) return;
+    }
     state = AssistantChat(
       lines: [
         ...state.lines,
@@ -481,6 +546,8 @@ class AssistantChatController extends Notifier<AssistantChat> {
   /// has the latest (#500). Kept 12 months after it was last used.
   Future<void> _persist() async {
     if (!state.lines.any((l) => l.mine)) return;
+    // Sample money does not belong in the person's saved chats.
+    if (ref.read(sessionProvider).demo) return;
     _dropped = false;
     final now = DateTime.now();
     final id = _chatId ??= '${now.microsecondsSinceEpoch}';
@@ -542,7 +609,9 @@ class AssistantChatController extends Notifier<AssistantChat> {
   /// Start a new chat, keeping the current one in on-device history.
   Future<void> clear() async {
     var history = state.history;
-    if (state.lines.any((l) => l.mine) && !_dropped) {
+    if (state.lines.any((l) => l.mine) &&
+        !_dropped &&
+        !ref.read(sessionProvider).demo) {
       history = await _history.put(
         AskChatRecord(
           id: _chatId ?? '${DateTime.now().microsecondsSinceEpoch}',

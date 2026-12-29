@@ -134,6 +134,7 @@ const dataFlows = <DataFlow>[
     code: [
       'lib/share/relay_transport.dart',
       'lib/household/household_providers.dart',
+      'lib/data/household_service.dart',
       'lib/features/family/family_screen.dart',
     ],
   ),
@@ -217,9 +218,10 @@ const dataFlows = <DataFlow>[
     title: 'Bug reports',
     trigger: FlowTrigger.optIn,
     leaves:
-        'What you write, an optional screenshot you can look at first, and '
-        'facts about the app and phone such as version and model. The text '
-        'is scrubbed of amounts, names, emails, numbers and links first.',
+        'What you write, an optional screenshot (text masked unless you '
+        'turn that off), facts about the app and phone such as version and '
+        'model, and your sign-in when you are signed in. The text is '
+        'scrubbed of amounts, names, emails, numbers and links first.',
     never: 'Anything you did not review. Nothing is sent until you tap Send.',
     offline: 'You can save the report and share it later.',
     code: ['lib/bugreport/transport.dart'],
@@ -302,6 +304,7 @@ const dataFlows = <DataFlow>[
       'lib/features/budgets/budget_import_screen.dart',
       'lib/capture/shortcut_links.dart',
       'lib/features/cards/card_planner_section.dart',
+      'lib/features/cards/suggestion_widgets.dart',
     ],
   ),
   DataFlow(

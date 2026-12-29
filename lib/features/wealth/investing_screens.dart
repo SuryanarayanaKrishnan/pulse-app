@@ -25,6 +25,7 @@ import '../vault/held_at.dart';
 import 'live_widgets.dart';
 import 'scan_screens.dart';
 import 'wealth_widgets.dart';
+import '../../data/home_currency_providers.dart';
 
 const _currencies = ['USD', 'AED', 'INR', 'EUR', 'GBP'];
 
@@ -77,6 +78,9 @@ class _InvestmentsSectionState extends ConsumerState<InvestmentsSection> {
   Widget build(BuildContext context) {
     final c = context.pc;
     final list = ref.watch(stockViewsProvider).value ?? const [];
+    // Values are worked out in AED; shown in the home currency (#583),
+    // exactly as before for AED.
+    final hm = ref.watch(homeMoneyProvider);
     if (list.isNotEmpty && !_didAuto) {
       _didAuto = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => _refresh(auto: true));
@@ -156,7 +160,7 @@ class _InvestmentsSectionState extends ConsumerState<InvestmentsSection> {
                               v.value.valueNativeMinor / 100,
                               decimals: false,
                             )
-                          : '${v.holding.approximate ? '~' : ''}${Money.aed(v.value.valueAedMinor! / 100, decimals: false)}',
+                          : '${v.holding.approximate ? '~' : ''}${hm.fmtAed(v.value.valueAedMinor! / 100, decimals: false)}',
                       style: PulseTheme.amount(c.textPrimary, size: 15),
                     ),
                     if (v.value.gainPct != null)
@@ -191,7 +195,7 @@ class _InvestmentsSectionState extends ConsumerState<InvestmentsSection> {
             children: [
               Expanded(
                 child: Text(
-                  '${Money.aed(totalAed / 100, decimals: false)}'
+                  '${hm.fmtAed(totalAed / 100, decimals: false)}'
                   '${costAed == null || costAed <= 0 ? '' : ' · ${pctText((totalAed - costAed) / costAed * 100)} overall'}'
                   '${newest == null ? '' : ' · ${stale ? 'saved prices' : 'prices'} ${ago(newest)}'}',
                   style: context.tt.bodySmall,

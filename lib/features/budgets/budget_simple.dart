@@ -9,8 +9,12 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/home_currency_providers.dart';
+import '../../data/insights.dart' show SafeToSpend;
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../data/safe_reason.dart';
+import '../home/home_sheets.dart' show SafeToSpendSheet;
 import '../why/why_sheet.dart';
 import 'flex_budget_section.dart' show openMoveMoney;
 
@@ -59,25 +63,45 @@ LineStatus billStatus(BudgetLine l) =>
 }
 
 /// The top of Budget: what is left (or over), how much was spent of how much,
-/// and what that means per day. Tap the number to see every payment in it.
-class BudgetSummaryCard extends StatelessWidget {
-  const BudgetSummaryCard(this.o, {super.key});
+/// and what that means per day.
+///
+/// "Left to spend" is Home's number ([safe]), worked out once and opened in
+/// the same sheet (#724). What the plan itself has left is a second figure
+/// under it, named for what it is. Over budget, or with no budget, the card
+/// is about the plan alone; tap the number for every payment in it.
+class BudgetSummaryCard extends ConsumerWidget {
+  const BudgetSummaryCard(this.o, {super.key, this.safe});
   final BudgetOverview o;
+
+  /// Null when it could not be worked out: only the plan is shown then.
+  final SafeToSpend? safe;
 
   // The hero number sits in Pulse's forest-green card, the same family as
   // Home's; the verdict and pace read their colours from the card.
   @override
-  Widget build(BuildContext context) => ForestCard(
-    key: const Key('budget_hero_surface'),
-    padding: const EdgeInsets.symmetric(vertical: Space.lg + 2),
-    child: Builder(builder: _body),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Figures in the home currency (#579).
+    final ccy = ref.watch(homeCurrencyProvider).code;
+    return ForestCard(
+      key: const Key('budget_hero_surface'),
+      padding: const EdgeInsets.symmetric(vertical: Space.lg + 2),
+      child: Builder(builder: (context) => _body(context, ccy)),
+    );
+  }
 
-  Widget _body(BuildContext context) {
+  Widget _body(BuildContext context, String ccy) {
+    String money(num v) => Money.fmt(v, ccy, decimals: false);
     final c = context.pc;
     final noBudget = o.planned == 0;
     final over = !noBudget && o.remaining < 0;
-    final v = budgetVerdict(context, o);
+    final free = noBudget || over || !(safe?.known ?? false) ? null : safe;
+    // Nothing left to spend: why, instead of "On track" beside AED 0.
+    final gone = free == null ? null : safeUsedUpLine(free);
+    final v = gone == null
+        ? budgetVerdict(context, o)
+        : (text: gone, color: c.warning);
+    final planLeft = money(o.remaining);
+    final perDay = free?.today ?? o.safePerDay;
     final days = '${o.daysLeft} ${o.daysLeft == 1 ? 'day' : 'days'} left';
     // Rollout (calm ledger, living pulse): the one hero number sits on a
     // verdict-tinted grouped surface, so Budget reads at a glance and the
@@ -86,13 +110,19 @@ class BudgetSummaryCard extends StatelessWidget {
       key: const Key('budget_summary'),
       label: noBudget
           ? 'Spent this month'
-          : (over ? 'Over budget by' : 'Left to spend'),
-      value: noBudget ? o.spent : o.remaining.abs(),
-      color: over ? c.negative : null,
-      onTap: () => showWhySpent(context, o.spent),
-      caption: noBudget
-          ? days
-          : '${Money.aed(o.spent, decimals: false)} spent of ${Money.aed(o.planned, decimals: false)} · $days',
+          : over
+          ? 'Over budget by'
+          : (free == null ? 'Left in your plan' : 'Left to spend'),
+      value: noBudget ? o.spent : (free?.available ?? o.remaining.abs()),
+      currency: ccy,
+      color: over ? c.negative : (gone == null ? null : c.warning),
+      onTap: free == null
+          ? () => showWhySpent(context, o.spent)
+          : () => showPulseSheet<void>(
+              context,
+              builder: (_) => SafeToSpendSheet(free),
+            ),
+      caption: noBudget ? days : null,
       footer: noBudget
           ? Padding(
               // Spending but no budget: building one is the first thing to
@@ -123,7 +153,30 @@ class BudgetSummaryCard extends StatelessWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: Space.sm),
+                // Two figures that read the same are one figure.
+                if (free != null && planLeft != money(free.available))
+                  Padding(
+                    padding: const EdgeInsets.only(top: Space.xs),
+                    child: Text(
+                      'Left in your plan: $planLeft',
+                      key: const Key('budget_plan_left'),
+                      style: context.tt.bodyMedium!.copyWith(
+                        color: c.textPrimary,
+                      ),
+                    ),
+                  ),
+                Pressable(
+                  key: const Key('budget_spent_why'),
+                  onTap: () => showWhySpent(context, o.spent),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: Space.xs),
+                    child: Text(
+                      '${money(o.spent)} spent of ${money(o.planned)} · $days',
+                      style: context.tt.bodyMedium,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: Space.xs),
                 _PaceMeter(o, color: v.color),
                 // Over: the label already says so; no second "Over budget".
                 if (!over) const SizedBox(height: Space.md),
@@ -141,13 +194,13 @@ class BudgetSummaryCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (o.daysLeft > 0) ...[
+                      if (o.daysLeft > 0 && gone == null) ...[
                         const SizedBox(width: Space.sm),
                         // Flexible so a large per-day amount at large
                         // text wraps instead of overflowing the hero.
                         Flexible(
                           child: Text(
-                            '${Money.aed(o.safePerDay, decimals: false)} a day',
+                            '${money(perDay)} a day',
                             key: const Key('budget_per_day'),
                             textAlign: TextAlign.right,
                             style: context.tt.bodyMedium!.copyWith(
@@ -362,7 +415,7 @@ class _ListState extends ConsumerState<BudgetCategoryList> {
               Space.sm,
             ),
             child: Text(
-              '${Money.aed(unTotal, decimals: false)} spent in categories with no amount set.',
+              '${_money(ref, unTotal)} spent in categories with no amount set.',
               key: const Key('budget_unbudgeted_note'),
               style: context.tt.bodySmall!.copyWith(
                 color: context.pc.textSecondary,
@@ -382,7 +435,7 @@ class _ListState extends ConsumerState<BudgetCategoryList> {
                   onTap: () =>
                       showWhySpent(context, l.spent, category: l.category),
                   trailing: Text(
-                    Money.aed(l.spent, decimals: false),
+                    _money(ref, l.spent),
                     style: PulseTheme.amount(context.pc.textPrimary, size: 15),
                   ),
                 ),
@@ -510,13 +563,13 @@ class _CategoryMark extends StatelessWidget {
 
 /// Name and what is left on top, a bar, then "AED 741 of 1,600". Tap for the
 /// payments behind it. An over line offers "Cover it" to move money in.
-class _LineRow extends StatelessWidget {
+class _LineRow extends ConsumerWidget {
   const _LineRow(this.l, {this.onCover});
   final BudgetLine l;
   final VoidCallback? onCover;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
     final s = LineStatus.of(l);
     final tone = switch (s) {
@@ -563,8 +616,8 @@ class _LineRow extends StatelessWidget {
                           alignment: Alignment.centerRight,
                           child: Text(
                             s == LineStatus.over
-                                ? '${Money.aed(-left, decimals: false)} over'
-                                : '${Money.aed(left, decimals: false)} left',
+                                ? '${_money(ref, -left)} over'
+                                : '${_money(ref, left)} left',
                             softWrap: false,
                             style: PulseTheme.amount(
                               s == LineStatus.over ? c.negative : c.textPrimary,
@@ -582,7 +635,7 @@ class _LineRow extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          '${Money.aed(l.spent, decimals: false)} of ${Money.number(l.planned)} · ${(l.progress * 100).round()}%',
+                          '${_money(ref, l.spent)} of ${Money.number(l.planned)} · ${(l.progress * 100).round()}%',
                           style: context.tt.bodySmall!.copyWith(
                             color: c.textSecondary,
                           ),
@@ -608,12 +661,12 @@ class _LineRow extends StatelessWidget {
 }
 
 /// A bill: Paid, part paid, or still due, at its set amount.
-class _BillRow extends StatelessWidget {
+class _BillRow extends ConsumerWidget {
   const _BillRow(this.l);
   final BudgetLine l;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
     // A bill paid within a few dirhams of its set amount is paid: "AED 1 due"
     // on a 400 bill is rounding, not a bill.
@@ -623,13 +676,13 @@ class _BillRow extends StatelessWidget {
     final String status;
     final Color tone;
     if (over) {
-      status = '${Money.aed(l.spent - l.planned, decimals: false)} more';
+      status = '${_money(ref, l.spent - l.planned)} more';
       tone = c.negative;
     } else if (paid) {
       status = 'Paid';
       tone = c.positive;
     } else if (l.spent > 0) {
-      status = '${Money.aed(l.planned - l.spent, decimals: false)} due';
+      status = '${_money(ref, l.planned - l.spent)} due';
       tone = c.textPrimary;
     } else {
       status = 'Due';
@@ -640,8 +693,8 @@ class _BillRow extends StatelessWidget {
       leading: _CategoryMark(l.category),
       title: l.category.label,
       subtitle: over
-          ? '${Money.aed(l.spent, decimals: false)} paid, ${Money.number(l.planned)} set'
-          : '${Money.aed(l.planned, decimals: false)} a month',
+          ? '${_money(ref, l.spent)} paid, ${Money.number(l.planned)} set'
+          : '${_money(ref, l.planned)} a month',
       onTap: () => showWhySpent(context, l.spent, category: l.category),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -656,3 +709,7 @@ class _BillRow extends StatelessWidget {
     );
   }
 }
+
+/// A whole amount in the home currency (#579); exactly `Money.aed` for AED.
+String _money(WidgetRef ref, num v) =>
+    Money.fmt(v, ref.watch(homeCurrencyProvider).code, decimals: false);

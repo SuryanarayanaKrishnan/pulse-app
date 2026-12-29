@@ -112,10 +112,17 @@ class BugReport {
     required this.logLines,
     required this.createdAt,
     this.screenshotPng,
+    this.redactTerms = const [],
   });
 
   final BugCategory category;
+
+  /// What the person typed. Never sent as is: see [sentNote].
   final String note;
+
+  /// Merchant and account names the app knows, removed from the note and
+  /// title as whole words.
+  final List<String> redactTerms;
   final DeviceSnapshot device;
 
   /// Already redacted lines, oldest first.
@@ -126,14 +133,18 @@ class BugReport {
   static const screenshotFile = 'screenshot.png';
   static const maxLogLines = 200;
 
+  /// [note] after redaction: the only form of the note that leaves the
+  /// phone. The sheet previews exactly this.
+  String get sentNote => Redactor.redactNote(note, terms: redactTerms).trim();
+
   String get title {
-    final first = note.trim().split('\n').first.trim();
+    final first = sentNote.split('\n').first.trim();
     final short = first.length > 70 ? '${first.substring(0, 70)}...' : first;
     return '[${category.label}] ${short.isEmpty ? 'Report from the beta' : short}';
   }
 
-  /// The report as Markdown. The log is redacted again here as a second
-  /// line of defence.
+  /// The report as Markdown. The title and note are redacted ([sentNote]);
+  /// the log is redacted again here as a second line of defence.
   String toMarkdown({bool screenshotFileLink = true}) {
     final b = StringBuffer()
       ..writeln('# $title')
@@ -142,7 +153,7 @@ class BugReport {
       ..writeln('**Sent:** ${createdAt.toUtc().toIso8601String()}')
       ..writeln()
       ..writeln('## What happened')
-      ..writeln(note.trim().isEmpty ? '_No note._' : note.trim())
+      ..writeln(sentNote.isEmpty ? '_No note._' : sentNote)
       ..writeln()
       ..writeln('## App and device');
     for (final e in device.toJson().entries) {

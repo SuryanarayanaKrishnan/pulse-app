@@ -6,6 +6,7 @@ import '../../core/engine/cap_tracker.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/merchants.dart';
 import '../../core/engine/next_best.dart' show LedgerSpend;
+import '../../core/engine/remittance.dart' show remittanceTag;
 import '../../core/engine/rewards.dart';
 import '../../core/engine/prices.dart' show PriceBook;
 import 'database.dart';
@@ -23,12 +24,66 @@ class OwnedCard {
   final int order;
 
   String get title => '${catalog.issuer} ${catalog.name}';
+
+  /// The currency the card bills in: caps, cycles, fee waivers and card value
+  /// are all worked out and shown in it, never in the home currency. The
+  /// catalog's `currency` (an Indian card says INR) wins, because a card added
+  /// from the catalog keeps the account's AED default; else the account's.
+  String get currency => cardBillingCurrency(catalog, account);
+}
+
+/// The billing currency the catalog itself states for a card, or null when it
+/// says nothing (a UAE card).
+String? catalogCurrency(CatalogCardRow catalog) {
+  for (final raw in [catalog.rewardStructure, catalog.perks]) {
+    try {
+      final c = (jsonDecode(raw) as Map)['currency'];
+      if (c is String && c.trim().length == 3) return c.trim().toUpperCase();
+    } on Object {
+      // Not JSON: nothing stated.
+    }
+  }
+  return null;
+}
+
+/// See [OwnedCard.currency].
+String cardBillingCurrency(CatalogCardRow catalog, AccountRow account) {
+  final own = catalogCurrency(catalog);
+  if (own != null) return own;
+  final a = account.currency.trim().toUpperCase();
+  return a.length == 3 ? a : 'AED';
+}
+
+/// The billing currency most of [cards] share (AED on a tie, and for no
+/// cards). Engines that compare cards with each other (missed cashback, the
+/// monthly review) compare only cards billed in one currency.
+String dominantCardCurrency(Iterable<OwnedCard> cards) {
+  final n = <String, int>{};
+  for (final c in cards) {
+    n[c.currency] = (n[c.currency] ?? 0) + 1;
+  }
+  if (n.isEmpty) return 'AED';
+  final sorted = n.entries.toList()
+    ..sort((a, b) {
+      final d = b.value.compareTo(a.value);
+      if (d != 0) return d;
+      return (a.key == 'AED' ? 0 : 1).compareTo(b.key == 'AED' ? 0 : 1);
+    });
+  return sorted.first.key;
 }
 
 /// Category slug used by reward rules for [categoryId] (custom ids count as
 /// `other`).
 String rewardSlug(String? categoryId) =>
     (categoryId == null || categoryId.startsWith('c_')) ? 'other' : categoryId;
+
+/// [rewardSlug] for comparing cards: money sent abroad and moves between own
+/// accounts read as a transfer whatever category they are filed under, so no
+/// card is suggested for them (see `isCardPurchase`).
+String choiceSlug(TxRow t) =>
+    t.tags.contains('"$remittanceTag"') || isOwnTransfer(t)
+    ? 'transfer'
+    : rewardSlug(t.categoryId);
 
 /// Every non-deleted user card with a usable catalog entry, oldest first.
 ///
@@ -123,6 +178,7 @@ class PartnerSpend {
     this.categoryId,
     this.merchant = '',
     this.id,
+    this.currency = 'AED',
   });
 
   /// The household log's row id. A row this phone shared (a payment on the
@@ -132,6 +188,10 @@ class PartnerSpend {
   final int amountMinor;
   final String? categoryId;
   final String merchant;
+
+  /// What the partner's row is in. Only spend in the card's own billing
+  /// currency joins its cap (the household log keeps the original amount).
+  final String currency;
 }
 
 /// Where partner spend comes from; set once at app start from the household.
@@ -198,9 +258,10 @@ cycleSpends(
               (t) => OrderingTerm.asc(t.id),
             ]))
           .get();
-  // A purchase abroad counts toward the cap at its AED value, as the bank
-  // counts it.
-  final rows = rowsInAed(rawRows, fx, onlyAed: true);
+  // Caps run in the card's billing currency. A purchase in another currency
+  // counts at its value in that currency, as the bank counts it: the billed
+  // amount when the alert or statement gave it, else the rate (approximate).
+  final rows = rowsInCurrency(rawRows, card.currency, fx, onlyTarget: true);
   final dated = <(DateTime, Spend)>[
     for (final t in rows)
       if (t.id != excludeTxId)
@@ -228,7 +289,10 @@ cycleSpends(
           if (t.owner != 'me') t,
       ];
       for (final p in await src(card.catalog.id)) {
-        if (p.amountMinor <= 0 || p.at.isBefore(start) || !p.at.isBefore(end)) {
+        if (p.amountMinor <= 0 ||
+            p.currency.toUpperCase() != card.currency ||
+            p.at.isBefore(start) ||
+            !p.at.isBefore(end)) {
           continue;
         }
         if (p.id != null && ownIds.contains(p.id)) continue;
@@ -276,6 +340,35 @@ Future<CycleResult> cycleState(
   (await cycleSpends(db, card, today, excludeTxId: excludeTxId, fx: fx)).spends,
 );
 
+/// [cycleState] plus the cycle's total at the current pace, for the card's
+/// minimum spend (null when it is too early to tell).
+Future<(CycleResult, int?)> cyclePace(
+  PulseDatabase db,
+  OwnedCard card,
+  CalDate today, {
+  String? excludeTxId,
+  PriceBook? fx,
+}) async {
+  final cy = await cycleSpends(
+    db,
+    card,
+    today,
+    excludeTxId: excludeTxId,
+    fx: fx,
+  );
+  final state = computeCycle(card.spec, cy.spends);
+  return (
+    state,
+    paceSpendMinor(
+      spentMinor: state.spendMinor,
+      payments: cy.spends.length,
+      start: cy.start,
+      end: cy.end,
+      today: today,
+    ),
+  );
+}
+
 /// Cap status of every owned card for the cycle around [today].
 Future<List<CardCapStatus>> capStatuses(
   PulseDatabase db,
@@ -295,6 +388,7 @@ Future<List<CardCapStatus>> capStatuses(
         cardId: c.account.id,
         catalogId: c.catalog.id,
         title: c.title,
+        currency: c.currency,
         spec: c.spec,
         spends: cy.spends,
         cycleStart: cy.start,
@@ -304,18 +398,20 @@ Future<List<CardCapStatus>> capStatuses(
     }(),
 ];
 
-/// Every expense of the last [months] months in AED, any account, as the
+/// Every expense of the last [months] months in [currency] (AED unless a
+/// budget path asks for the home currency, #579), any account, as the
 /// forecast's history. Transfers, card payments and fees are not spend.
 Future<List<LedgerSpend>> spendHistory(
   PulseDatabase db,
   CalDate today, {
   int months = 7,
   PriceBook? fx,
+  String currency = 'AED',
 }) async {
   final since = atDate(
     CalDate(today.year, today.month, 1).addDays(-31 * months),
   );
-  final rows = rowsInAed(
+  final rows = rowsInCurrency(
     await (db.select(db.transactions)..where(
           (t) =>
               t.deletedAt.isNull() &
@@ -324,8 +420,9 @@ Future<List<LedgerSpend>> spendHistory(
               t.postedAt.isBiggerOrEqualValue(since),
         ))
         .get(),
+    currency,
     fx,
-    onlyAed: true,
+    onlyTarget: true,
   );
   const notSpend = {'cc_payment', 'transfer', 'fees', 'savings', 'family'};
   return [
@@ -349,12 +446,15 @@ Future<List<RankableCard>> rankablesFor(
   PriceBook? fx,
 }) async => [
   for (final c in cards)
-    RankableCard(
-      id: c.account.id,
-      title: c.title,
-      spec: c.spec,
-      state: await cycleState(db, c, today, excludeTxId: excludeTxId, fx: fx),
-      createdOrder: c.order,
+    await cyclePace(db, c, today, excludeTxId: excludeTxId, fx: fx).then(
+      (p) => RankableCard(
+        id: c.account.id,
+        title: c.title,
+        spec: c.spec,
+        state: p.$1,
+        projectedSpendMinor: p.$2,
+        createdOrder: c.order,
+      ),
     ),
 ];
 

@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # the recording goes to the "proof-sheet-import" pre-release
+  contents: read # only the publish-proof job writes (the "proof-sheet-import" pre-release)
 
 concurrency:
   group: ios-sheet-import-proof-${{ github.ref }}
@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
           cache: true
@@ -83,12 +83,37 @@ jobs:
           done
           exit $status
 
-      - name: Upload the recording to the proof-sheet-import pre-release
+      - uses: actions/upload-artifact@v4
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
+        with:
+          name: sheet-import-proof
+          path: proof/
+
+  # Only this job can write to the repo; it never runs for pull requests.
+  publish-proof:
+    name: Upload to the proof-sheet-import pre-release
+    needs: journey
+    if: always() && github.event_name != 'pull_request' && needs.journey.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Fetch the recording
+        id: proof
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: sheet-import-proof
+          path: proof
+
+      - name: Upload the recording
+        if: steps.proof.outcome == 'success'
         run: |
-          SHA=$(git rev-parse --short HEAD)
+          SHA=${GITHUB_SHA::7}
           [ -f proof/sheet-import.mp4 ] && cp proof/sheet-import.mp4 "sheet-import-$SHA.mp4"
           [ -f proof/sheet-import.log ] && grep "SHEET-IMPORT-PROOF\|tests passed\|failed\|Expected\|Actual" proof/sheet-import.log > "sheet-import-$SHA.txt"
           gh release view proof-sheet-import >/dev/null 2>&1 || \
@@ -98,9 +123,4 @@ jobs:
           for f in "sheet-import-$SHA.mp4" "sheet-import-$SHA.txt"; do
             [ -f "$f" ] && gh release upload proof-sheet-import "$f" --clobber
           done
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: sheet-import-proof
-          path: proof/
+          true

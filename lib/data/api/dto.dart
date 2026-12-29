@@ -303,7 +303,7 @@ class AssetDto {
   });
   final String id;
 
-  /// `real_estate` | `fd` | `gold` | `stock` | `crypto` | `cash` | `vehicle` | `other`
+  /// `real_estate` | `fd` | `gold` | `stock` | `crypto` | `fund` | `cash` | `vehicle` | `other`
   final String kind;
   final String name;
   final int? manualValueMinor;
@@ -326,6 +326,7 @@ class AssetDto {
       'cash' => AssetKind.cash,
       'fd' => AssetKind.fixedDeposit,
       'stock' || 'crypto' => AssetKind.stocks,
+      'fund' => AssetKind.funds,
       'gold' => AssetKind.gold,
       'real_estate' => AssetKind.realEstate,
       _ => AssetKind.other,

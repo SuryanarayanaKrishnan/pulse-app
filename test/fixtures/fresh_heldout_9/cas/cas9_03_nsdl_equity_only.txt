@@ -1,0 +1,23 @@
+NSDL Consolidated Account Statement
+Statement for the month of October 2026
+Holdings as on 31 October 2026
+
+Name: SWATI DESHPANDE
+
+| ISIN | Company Name | Shares | Market Price | Value (Rs.) |
+|---|---|---|---|---|
+| INE493J01234 | RELIANCE INDUSTRIES LIMITED | 50 | 1,298.30 | 64,915.00 |
+| INE037A01220 | BAJAJ FINANCE LIMITED | 12 | 7,015.45 | 84,185.40 |
+| INE838G01863 | MARUTI SUZUKI INDIA LIMITED | 3 | 11,720.40 | 35,161.20 |
+| INE423P01295 | STATE BANK OF INDIA | 150 | 802.15 | 1,20,322.50 |
+| INE489N01168 | HINDUSTAN UNILEVER LIMITED | 20 | 2,413.00 | 48,260.00 |
+| INE891Z01631 | SUN PHARMACEUTICAL INDUSTRIES LTD | 35 | 1,742.90 | 61,001.50 |
+
+Mutual Fund Units held in demat
+| ISIN | Scheme | Units | NAV | Value (Rs.) |
+|---|---|---|---|---|
+| INF732D01Y92 | BHARAT BOND ETF - APRIL 2030 | 400 | 1,365.10 | 5,46,040.00 |
+| INF279B01H37 | SBI MAGNUM GILT FUND - DIRECT GROWTH | 950.218 | 67.44 | 64,082.70 |
+| INF264N01C19 | KOTAK CORPORATE BOND FUND - DIRECT GROWTH | 61.552 | 3,812.40 | 2,34,660.84 |
+
+No debt securities are held in this account.

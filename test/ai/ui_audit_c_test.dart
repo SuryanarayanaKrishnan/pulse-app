@@ -5,6 +5,7 @@ import 'package:pulse/app.dart';
 import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/capture/providers.dart';
 import 'package:pulse/core/ai/ask_history.dart';
+import 'package:pulse/core/ai/ask_trial.dart';
 import 'package:pulse/core/ai/assistant_providers.dart';
 import 'package:pulse/core/theme/theme.dart';
 import 'package:pulse/data/mock_repository.dart';
@@ -52,9 +53,15 @@ void main() {
   testWidgets('Ask gate headlines the on-device AI, not a wall of text', (
     t,
   ) async {
-    await _open(t, access: AssistantAccess.needsModel);
-    expect(find.text('Turn on the on-device AI'), findsOneWidget);
-    expect(find.text('Set up on-device AI'), findsOneWidget);
+    // The gate now shows once the free questions are used; without the model
+    // there is no gate any more (#730, ai_setup_test).
+    await _open(
+      t,
+      access: AssistantAccess.needsPlus,
+      kv: MemoryKvStore()..data[AskTrialController.storageKey] = '3',
+    );
+    expect(find.text('Ask Pulse, on this phone'), findsOneWidget);
+    expect(find.text('See Pro'), findsOneWidget);
     expect(
       find.text('Questions and chats stay on this phone.'),
       findsOneWidget,

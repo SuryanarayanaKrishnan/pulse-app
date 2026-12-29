@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/engine/card_art.dart';
+import '../core/engine/rewards.dart' show wholeAed;
 
 /// How a transaction entered the system. Automation is the norm.
 enum TxSource {
@@ -227,7 +228,59 @@ class Transaction {
     this.sources = const [],
     this.edited = false,
     this.categoryByYou = false,
+    this.homeCurrency = 'AED',
+    this.homeValue,
   });
+
+  /// The person's home currency (#579), the one every total is in. AED
+  /// unless they picked another, so a payment built without it reads exactly
+  /// as before.
+  final String homeCurrency;
+
+  /// [amount] in [homeCurrency], set by the repository when [currency] is not
+  /// the home currency and a rate exists. Null otherwise; read [homeAmount].
+  final double? homeValue;
+
+  /// [amount] in the home currency: [amount] itself when the payment is in
+  /// it, the converted figure when a rate exists, else null (the payment is
+  /// listed but cannot be added into any total).
+  double? get homeAmount => currency == homeCurrency ? amount : homeValue;
+
+  /// The payment can be added into home-currency totals.
+  bool get inHome => homeAmount != null;
+
+  /// What this payment was charged, in the currency it was charged in
+  /// (#635). The ledger hands rows over converted to AED for the card
+  /// engines ([currency] and [amount] are then the AED figure), with the
+  /// original kept in [foreign]; this reads the original back. Unsigned,
+  /// like [amount].
+  String get chargedCurrency => foreign?.currency ?? currency;
+
+  /// The amount of [chargedCurrency] that was charged (see there).
+  double get chargedAmount => foreign?.amount ?? amount;
+
+  /// The currency one payment is shown in, on every screen that shows a
+  /// single payment (rows, its detail, the edit sheet, review, search):
+  /// what was charged ([chargedCurrency]). With home currency AED it is
+  /// [currency], the figure the app always showed (AED cards bill in AED),
+  /// so an AED home reads exactly as before. Totals never use it: they add
+  /// [homeAmount].
+  String get shownCurrency =>
+      homeCurrency == 'AED' ? currency : chargedCurrency;
+
+  /// The amount in [shownCurrency], unsigned like [amount].
+  double get shownAmount => homeCurrency == 'AED' ? amount : chargedAmount;
+
+  /// [shownAmount] signed like [signed].
+  double get shownSigned => isIncome ? shownAmount : -shownAmount;
+
+  /// Of a split payment, what the others owe, in [shownCurrency] (in
+  /// proportion when the payment is shown in another currency than
+  /// [currency]).
+  double get shownOthersShare {
+    if (shownCurrency == currency || amount == 0) return othersShare;
+    return othersShare * shownAmount / amount;
+  }
 
   /// Every channel that saw this payment, as stored wire names
   /// (`email`, `sms`, `statement`, `import`...). More than one means dedupe
@@ -255,21 +308,29 @@ class Transaction {
   final String id;
   final String merchant;
 
-  /// The currency [amount] is in. Every total in the app is in AED, so a
-  /// payment in another currency is listed but is not added into them.
+  /// The currency [amount] is in. Every total in the app is in the home
+  /// currency ([homeCurrency]): a payment in another currency counts at its
+  /// converted [homeAmount], and one with no rate is listed but is not added
+  /// into them.
   final String currency;
 
-  /// Of a payment you split and paid for, what the others owe of it (AED).
+  /// Of a payment you split and paid for, what the others owe of it (in
+  /// [currency], like [amount]).
   final double othersShare;
 
-  /// What this payment adds to your spending: nothing unless it is in AED,
-  /// and only your own share when it was split. The one place that rule
-  /// lives, so the Budget tab, Home, "why this number" and the pace chart
-  /// cannot count the same payment differently.
+  /// What this payment adds to your spending, in the home currency: nothing
+  /// when it cannot be converted, and only your own share when it was split.
+  /// The one place that rule lives, so the Budget tab, Home, "why this
+  /// number" and the pace chart cannot count the same payment differently.
   double get spendAmount {
-    if (currency != 'AED') return 0;
-    if (refund) return -amount;
-    final mine = amount - othersShare;
+    final home = homeAmount;
+    if (home == null) return 0;
+    if (refund) return -home;
+    // The others' share in the home currency, in proportion to the payment.
+    final others = currency == homeCurrency
+        ? othersShare
+        : (amount == 0 ? 0.0 : othersShare * home / amount);
+    final mine = home - others;
     return mine < 0 ? 0 : mine;
   }
 
@@ -340,7 +401,9 @@ class Transaction {
     bool? edited,
     bool? categoryByYou,
 
-    /// Drops [foreign] and makes the payment AED (its amount was typed in AED).
+    /// Drops [foreign] and makes the payment one in the home currency: its
+    /// new amount was typed in the home currency (the edit sheet saves it
+    /// so, #580). For AED home that is AED, as before (#635).
     bool clearForeign = false,
   }) => Transaction(
     id: id,
@@ -363,13 +426,28 @@ class Transaction {
     note: clearNote ? null : (note ?? this.note),
     learned: learned,
     transferKind: clearTransfer ? null : transferKind,
-    currency: clearForeign ? 'AED' : currency,
-    othersShare: othersShare,
+    currency: clearForeign ? homeCurrency : currency,
+    // Moved to the home currency: the others keep the same part of it.
+    othersShare:
+        clearForeign &&
+            currency != homeCurrency &&
+            amount != null &&
+            this.amount != 0
+        ? othersShare * amount / this.amount
+        : othersShare,
     foreign: clearForeign ? null : foreign,
     refund: refund,
     sources: sources,
     edited: edited ?? this.edited,
     categoryByYou: categoryByYou ?? this.categoryByYou,
+    homeCurrency: homeCurrency,
+    // A new amount moves the converted figure in proportion. A payment now
+    // in the home currency needs none ([homeAmount] is its amount).
+    homeValue: clearForeign
+        ? null
+        : homeValue == null || amount == null || this.amount == 0
+        ? homeValue
+        : homeValue! * amount / this.amount,
   );
 }
 
@@ -485,6 +563,10 @@ class TxPage {
 
 enum CardNetwork { visa, mastercard, amex }
 
+/// What Pulse knows about a card's current bill. [unknown] is not [paid]:
+/// no statement or due notice has said an amount for it yet.
+enum BillState { owing, paid, unknown }
+
 class CreditCard {
   const CreditCard({
     required this.id,
@@ -506,6 +588,9 @@ class CreditCard {
     this.highlight = '',
     this.statementDate,
     this.statementBalance,
+    this.minCovered = false,
+    this.minMonthlySpend = 0,
+    this.minSpendLeft = 0,
     this.baseRate = 0.5,
     this.caps = const {},
     this.rulesVerifiedOn,
@@ -567,8 +652,20 @@ class CreditCard {
   /// Last statement date; the due date follows it.
   final DateTime? statementDate;
 
-  /// Full amount due on the last statement (pay this to avoid interest).
+  /// What is left to pay of the current bill (pay this to avoid interest);
+  /// 0 once it is paid. Null while no bill is in for this card.
   final double? statementBalance;
+
+  /// The statement's minimum is zero or already covered by payments.
+  final bool minCovered;
+
+  /// AED a month the card needs before it earns anything; 0 when it needs none.
+  final double minMonthlySpend;
+
+  /// AED still to spend this month to get there, when it is not on course to
+  /// (#733). 0: reached, likely or not needed.
+  final double minSpendLeft;
+  bool get earnsNow => minSpendLeft <= 0;
 
   /// Rate (percent) for categories without a specific rate, and once a
   /// category's cap is used up.
@@ -582,7 +679,17 @@ class CreditCard {
   final DateTime? rulesVerifiedOn;
 
   double get utilisation => limit == 0 ? 0 : balance / limit;
+
+  /// What to hold back for this card: the bill when it is in, else what is
+  /// on the card so far. Only [billState] says whether it is a bill.
   double get totalDue => statementBalance ?? balance;
+
+  BillState get billState => switch (statementBalance) {
+    null => BillState.unknown,
+    > 0 => BillState.owing,
+    _ => BillState.paid,
+  };
+  bool get billKnown => billState != BillState.unknown;
 
   CreditCard copyWith({
     double? balance,
@@ -616,6 +723,9 @@ class CreditCard {
     highlight: highlight,
     statementDate: statementDate,
     statementBalance: statementBalance,
+    minCovered: minCovered,
+    minMonthlySpend: minMonthlySpend,
+    minSpendLeft: minSpendLeft,
     baseRate: baseRate,
     caps: caps ?? this.caps,
     rulesVerifiedOn: rulesVerifiedOn,
@@ -731,6 +841,10 @@ enum AssetKind {
   funds('Mutual funds', Icons.pie_chart_rounded, Color(0xFF34D399)),
   gold('Gold', Icons.diamond_rounded, Color(0xFFFBBF24)),
   realEstate('Real estate', Icons.apartment_rounded, Color(0xFFF472B6)),
+  vehicle('Vehicles', Icons.directions_car_rounded, Color(0xFF22D3EE)),
+  bonds('Bonds', Icons.receipt_long_rounded, Color(0xFF818CF8)),
+  retirement('Retirement', Icons.elderly_rounded, Color(0xFFA3E635)),
+  insuranceValue('Insurance value', Icons.umbrella_rounded, Color(0xFFFDBA74)),
   liability('You owe', Icons.credit_score_rounded, Color(0xFFFB7185)),
   other('Other', Icons.category_rounded, Color(0xFF94A3B8));
 
@@ -784,17 +898,36 @@ class Asset {
     required this.value,
     this.note = '',
     this.editable = false,
+    this.originalMinor,
+    this.originalCurrency,
+    this.fxApprox = false,
+    this.addedAt,
   });
   final String id;
   final String name;
   final AssetKind kind;
+
+  /// The amount as held and its currency ([value] is that amount in the
+  /// home currency, converted at the cached rate when the two differ). Null
+  /// for AED holdings while the home currency is AED.
+  final int? originalMinor;
+  final String? originalCurrency;
+
+  /// True when [value] came from a cached or bundled rate rather than a live
+  /// one, so the UI can say "about".
+  final bool fxApprox;
+
+  /// When it was put into Pulse, so a new holding is "added", never a gain.
+  /// Null when not known.
+  final DateTime? addedAt;
 
   /// True for things the user typed in (a manual asset, loan or account
   /// balance): they can be edited and deleted. Priced holdings, cards and
   /// the like are managed elsewhere.
   final bool editable;
 
-  /// Positive number; liabilities are subtracted by [AssetKind.liability].
+  /// Positive number in the home currency (#582); liabilities are subtracted
+  /// by [AssetKind.liability].
   final double value;
   final String note;
   bool get isLiability => kind == AssetKind.liability;
@@ -806,12 +939,25 @@ class NetWorth {
     required this.series,
     required this.changePct,
     required this.changeAed,
+    this.addedAed = 0,
+    this.hasEarlier = true,
     this.labels = const [],
     this.updatedAt,
     this.prices = const [],
     this.pricesLive = true,
+    this.currency = 'AED',
+    this.pastConverted = false,
   });
+
+  /// In [currency], the home currency (#582), like [series] and [changeAed].
   final double total;
+
+  /// The home currency code the figures are in.
+  final String currency;
+
+  /// True when some past value was saved in another home currency and is
+  /// shown converted at today's rate.
+  final bool pastConverted;
 
   /// False when the prices are cached or the bundled demo values (offline).
   final bool pricesLive;
@@ -821,8 +967,18 @@ class NetWorth {
 
   /// Short month label per [series] point.
   final List<String> labels;
+
+  /// How the total moved since the last month Pulse saw, leaving out what was
+  /// added since ([addedAed]). Both 0 without an earlier month.
   final double changePct;
   final double changeAed;
+
+  /// Worth of the holdings put into Pulse this month, less the debts.
+  final double addedAed;
+
+  /// False when Pulse saved no total before this month: there is nothing to
+  /// compare with, which is not the same as "no change".
+  final bool hasEarlier;
 
   /// When the valuations were last refreshed.
   final DateTime? updatedAt;
@@ -931,10 +1087,22 @@ class SplitExpense {
     required this.date,
     this.shares,
     this.transactionId,
+    this.originalAmount,
+    this.originalCurrency,
   });
   final String id;
   final String title;
   final String paidBy;
+
+  /// What was paid when it was paid in another currency than the group's
+  /// (#632). [amount] is that converted to the group's currency at the
+  /// payment's own rate; both are shown. Null for an expense in the group's
+  /// currency.
+  final double? originalAmount;
+  final String? originalCurrency;
+
+  /// It was paid in another currency and converted (see [originalAmount]).
+  bool get converted => originalAmount != null && originalCurrency != null;
 
   /// The payment in your own transactions this split was started from (you
   /// paid). Null when typed in by hand, or when someone else paid: then your
@@ -990,10 +1158,16 @@ class SplitGroup {
     required this.expenses,
     this.settlements = const [],
     this.kind = SplitGroupKind.group,
+    this.currency = 'AED',
   });
   final String id;
   final String name;
   final String emoji;
+
+  /// The currency every amount in the group is in (#632): its expenses,
+  /// balances, settle-up and total. AED or INR; picked when it is made
+  /// (the home currency to start with). Groups from before are AED.
+  final String currency;
 
   /// A group you made, or `direct`: splits with one or more people that
   /// belong to no group. Direct ones show under People, never under Groups.
@@ -1037,6 +1211,7 @@ class SplitGroup {
     expenses: expenses ?? this.expenses,
     settlements: settlements ?? this.settlements,
     kind: kind,
+    currency: currency,
   );
 
   double get total => expenses.fold(0, (a, e) => a + e.amount);
@@ -1052,6 +1227,10 @@ enum BankAccountKind {
   final String label;
 }
 
+/// The money pot setup fills with "what is in your bank now": bank money and
+/// cash in one figure, so it is never called cash on hand.
+const bankAndCashName = 'Bank and cash';
+
 /// A bank account or wallet, shown as a card in the wallet stack.
 class BankAccount {
   const BankAccount({
@@ -1066,11 +1245,16 @@ class BankAccount {
     this.monthOut = 0,
     this.matchLabels = const [],
     this.updatedAt,
+    this.currency = 'AED',
   });
   final String id;
   final String bank;
   final String name;
   final BankAccountKind kind;
+
+  /// The account's own currency (#632): [balance], [monthIn] and [monthOut]
+  /// are in it. AED or INR; accounts from before are AED.
+  final String currency;
   final String? last4;
   final double balance;
   final List<Color> gradient;
@@ -1082,7 +1266,12 @@ class BankAccount {
   final DateTime? updatedAt;
 
   double get monthNet => monthIn - monthOut;
-  String get label => '$bank $name';
+  String get label => '$bank $name'.trim();
+
+  /// The kind under the account's name. The pot from setup holds bank money
+  /// too, so it says what is known: you entered it.
+  String get kindLabel =>
+      bank == bankAndCashName ? 'Balance you entered' : kind.label;
 }
 
 /// One row of a best-card answer for a purchase.
@@ -1094,6 +1283,7 @@ class BestCardPick {
     this.estimate = 0,
     this.hitsCap = false,
     this.verified = false,
+    this.minLeft = 0,
   });
   final String? cardId;
   final String name;
@@ -1101,4 +1291,13 @@ class BestCardPick {
   final double estimate;
   final bool hitsCap;
   final bool verified;
+
+  /// AED still to spend on it this month before it earns anything, when it is
+  /// not on course to get there (#733). 0: it earns.
+  final double minLeft;
+  bool get earnsNow => minLeft <= 0;
+
+  /// The words that must stand beside this pick when it does not earn yet.
+  String get minNote =>
+      'earns nothing this month until you spend ${wholeAed((minLeft * 100).round())} more on it';
 }

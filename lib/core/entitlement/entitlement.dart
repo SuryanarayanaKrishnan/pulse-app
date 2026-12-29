@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'mail_access.dart';
+
 /// What the user is on. Two plans only; everything else derives from this.
 enum Plan { free, plus }
 
@@ -15,7 +17,23 @@ enum PlusFeature {
 
   /// The on-device assistant that can act in the app (move a transaction,
   /// add a category, teach a bank message format). Always asks first.
-  assistant('Assistant');
+  assistant('Assistant'),
+
+  /// Gmail older than the free first scan's 30 days, and the one-time
+  /// back-fill after upgrading (#576).
+  mailFullHistory('Your full email history'),
+
+  /// Receipts and invoices from any shop, not only bank and card alerts.
+  mailAnySender('Reading receipts from any shop'),
+
+  /// Statement PDFs from email, opened with the saved passwords.
+  mailStatements('Importing statements from email'),
+
+  /// Reading more than one Gmail.
+  secondMailbox('A second Gmail'),
+
+  /// Renewal and policy reminders read from email.
+  mailReminders('Reading renewals and policies from email');
 
   const PlusFeature(this.label);
   final String label;
@@ -33,8 +51,16 @@ class PlusOffer {
 /// Placeholder pricing for the friends-and-family beta. Nobody is charged.
 const plusOffers = [
   PlusOffer('plus-monthly', 'Monthly', 19, 'month'),
-  PlusOffer('plus-yearly', 'Yearly', 149, 'year', note: 'Two months free'),
+  PlusOffer('plus-yearly', 'Yearly', 149, 'year'),
 ];
+
+/// What a year of [yearly] saves over twelve months of [monthly], in whole
+/// dirhams. Always worked out from the prices, never typed in: "Two months
+/// free" was wrong (#730). Null when there is no saving.
+int? yearlySavingAed(PlusOffer yearly, PlusOffer monthly) {
+  final saving = 12 * monthly.priceAed - yearly.priceAed;
+  return saving > 0 ? saving : null;
+}
 
 class Entitlement {
   const Entitlement(this.plan, {this.offerId, this.since, this.mock = true});
@@ -121,13 +147,33 @@ final entitlementServiceProvider = Provider<EntitlementService>(
 class EntitlementController extends Notifier<Entitlement> {
   @override
   Entitlement build() {
-    _load();
+    // Code outside the widget tree (the emailed statement pull) reads the
+    // plan from [MailGate]; every change of plan reaches it here.
+    listenSelf((_, next) => MailGate.current = MailAccess.of(next));
+    MailGate.current = MailAccess.free;
+    _hasLoaded = false;
+    _loaded = _load();
     return const Entitlement.free();
   }
+
+  Future<void> _loaded = Future.value();
+
+  /// The saved plan, once it has loaded. Work that must not read less than
+  /// the person paid for (a background mail read) awaits this first.
+  Future<Entitlement> loaded() async {
+    await _loaded;
+    return state;
+  }
+
+  /// True once the saved plan has loaded: a change of plan after this is
+  /// the person's own (a purchase or a cancel), not the app starting up.
+  bool get hasLoaded => _hasLoaded;
+  bool _hasLoaded = false;
 
   Future<void> _load() async {
     final e = await ref.read(entitlementServiceProvider).load();
     if (ref.mounted) state = e;
+    _hasLoaded = true;
   }
 
   Future<void> purchase(PlusOffer offer) async {

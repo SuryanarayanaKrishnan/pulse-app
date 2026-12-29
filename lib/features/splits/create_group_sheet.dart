@@ -8,6 +8,8 @@ import '../../data/local/splits_store.dart';
 import '../../data/models.dart';
 import '../../data/phone.dart';
 import '../../data/providers.dart';
+import '../../data/home_currency_providers.dart';
+import 'split_currency.dart';
 import 'split_widgets.dart';
 import 'splits_errors.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
@@ -41,6 +43,10 @@ class _CreateGroupSheetState extends ConsumerState<CreateGroupSheet> {
   final _person = TextEditingController();
   final _people = <NewGroupMember>[];
   String _emoji = groupEmojis.first;
+
+  /// The currency the group is kept in (#632): the home currency unless
+  /// picked.
+  late String _currency = ref.read(homeCurrencyProvider).code;
   bool _busy = false;
   String? _error;
 
@@ -74,7 +80,12 @@ class _CreateGroupSheetState extends ConsumerState<CreateGroupSheet> {
     try {
       final g = await ref
           .read(repositoryProvider)
-          .createSplitGroup(name: name, emoji: _emoji, members: _people);
+          .createSplitGroup(
+            name: name,
+            emoji: _emoji,
+            members: _people,
+            currency: _currency,
+          );
       ref
           .read(analyticsProvider)
           .track(
@@ -133,6 +144,11 @@ class _CreateGroupSheetState extends ConsumerState<CreateGroupSheet> {
                   onTap: () => setState(() => _emoji = e),
                 ),
             ],
+          ),
+          const SizedBox(height: Space.lg),
+          SplitCurrencyPicker(
+            value: _currency,
+            onChanged: (c) => setState(() => _currency = c),
           ),
           const SizedBox(height: Space.xl),
           Text('People', style: context.tt.bodySmall),

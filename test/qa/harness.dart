@@ -21,6 +21,8 @@ import 'package:pulse/data/local/catalog_service.dart';
 import 'package:pulse/data/local/database.dart';
 import 'package:pulse/data/providers.dart';
 import 'package:pulse/features/auth/session.dart';
+import 'package:pulse/features/onboarding/setup_country_screen.dart'
+    show askCountryProvider;
 import 'package:pulse/features/tour/tour_progress.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -168,6 +170,11 @@ Future<QaApp> launchApp(
   double textScale = 1.0,
   SessionController? session,
   Future<PulseDatabase> Function()? demo,
+  KvStore? tourKv,
+
+  /// Setup opens on its first question, the country (#725). Off, the person
+  /// has answered it and setup opens on the list.
+  bool askCountry = false,
 }) async {
   PulseTheme.useGoogleFonts = false;
   await loadRealFonts();
@@ -259,10 +266,11 @@ Future<QaApp> launchApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        tourKvProvider.overrideWithValue(MemoryKvStore()),
+        tourKvProvider.overrideWithValue(tourKv ?? MemoryKvStore()),
         privacyControllerProvider.overrideWithValue(privacy),
         learningControllerProvider.overrideWithValue(learning),
         analyticsProvider.overrideWithValue(NoopAnalytics()),
+        if (!askCountry) askCountryProvider.overrideWithValue(false),
         shakeSourceProvider.overrideWithValue(
           () => const Stream<Accel>.empty(),
         ),

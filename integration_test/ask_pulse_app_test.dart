@@ -7,6 +7,7 @@ import 'package:pulse/core/ai/assistant_providers.dart';
 import 'package:pulse/core/ai/engine/edge_engine.dart';
 import 'package:pulse/core/ai/model_catalog.dart';
 import 'package:pulse/features/assistant/assistant_sheet.dart';
+import 'package:pulse/features/demo/make_it_yours_screen.dart';
 import 'package:pulse/main.dart' as app;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -50,6 +51,16 @@ void main() {
       await _waitFor(tester, find.byType(AssistantSheet));
       // The model check settles a moment after the sheet opens.
       await _waitFor(tester, find.byKey(const Key('assistant_input')));
+      final c = ProviderScope.containerOf(
+        tester.element(find.byType(AssistantSheet)),
+      );
+      for (
+        var i = 0;
+        i < 60 && c.read(assistantAccessProvider) != AssistantAccess.ready;
+        i++
+      ) {
+        await _pause(tester, 1);
+      }
     }
 
     await openSheet();
@@ -100,7 +111,22 @@ void main() {
           await _pause(tester, 2);
           await tester.tap(find.byKey(const Key('assistant_confirm')));
           await _pause(tester, 2);
-          answer = '$answer || after Do it: ${chat().lines.last.text}';
+          // Sample money is never changed: the demo offers to start your own
+          // instead. Saving for real is proved by the ask journey in
+          // journeys_test.dart, which has its own ledger.
+          final offer = find.byType(MakeItYoursScreen);
+          if (offer.evaluate().isEmpty) {
+            failures.add('"$q" then Do it did not offer your own Pulse');
+          } else {
+            answer = '$answer || Do it offers your own Pulse';
+            await tester.tap(find.byKey(const Key('make_it_yours_close')));
+            await _pause(tester, 2);
+            await openSheet();
+            if (chat().pending.isNotEmpty) {
+              await tester.tap(find.byKey(const Key('assistant_cancel')));
+              await _pause(tester, 1);
+            }
+          }
         }
       }
       if (!confirm && chat().pending.isNotEmpty) {
@@ -193,12 +219,7 @@ Future<void> _clearTips(WidgetTester t) async {
     await t.tap(demo.first, warnIfMissed: false);
     await t.pump(const Duration(milliseconds: 400));
   }
-  for (final label in const [
-    'Got it',
-    'Skip',
-    'Not now',
-    'Maybe later',
-  ]) {
+  for (final label in const ['Got it', 'Skip', 'Not now', 'Maybe later']) {
     final f = find.text(label);
     if (f.evaluate().isNotEmpty) {
       await t.tap(f.first, warnIfMissed: false);

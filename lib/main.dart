@@ -11,31 +11,41 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'core/theme/font_licences.dart';
 import 'core/logos/merchant_logos.dart';
 import 'bugreport/bug_log.dart';
+import 'capture/inbox_files.dart';
 import 'capture/kv_store.dart';
 import 'core/analytics/analytics.dart';
 import 'core/analytics/gated_analytics.dart';
 import 'core/analytics/privacy_controller.dart';
 import 'core/env/env.dart';
+import 'core/log/release_logging.dart';
 import 'core/network/api_client.dart';
 import 'core/engine/sms_parser.dart' show defaultParserRegistry;
 import 'core/packs/content_packs.dart';
 import 'core/packs/parser_rules.dart';
 import 'core/remote_config/remote_config.dart';
 import 'core/privacy/app_lock.dart';
+import 'core/privacy/protected_kv_store.dart';
 import 'core/privacy/reset_everything.dart';
+import 'core/privacy/secure_session_storage.dart';
+import 'core/privacy/secure_storage.dart';
+import 'core/privacy/screen_privacy.dart';
 import 'data/local/catalog_service.dart';
 import 'backup/background.dart';
 import 'backup/kv_mirror.dart';
 import 'data/local/database.dart';
 import 'data/local/open.dart';
+import 'data/local/db_key.dart';
+import 'data/local/encrypted_attachments.dart';
+import 'data/local/protected_files.dart';
+import 'data/local/protected_files_migration.dart';
 import 'data/providers.dart';
 import 'features/auth/session.dart';
+import 'features/discover/feature_news.dart' show stampFeatureRelease;
 import 'features/onboarding/start_choice.dart';
 import 'features/voice/voice_launch.dart';
 
@@ -49,23 +59,41 @@ var _started = false;
 List<Override> qaOverrides = const [];
 
 Future<void> main() async {
+  // Release builds print nothing to the device log.
+  quietConsoleInRelease();
   WidgetsFlutterBinding.ensureInitialized();
   registerFontLicences();
-  // "Sign out" runs main again to rebuild everything: set these up only once.
+  // "Erase everything" runs main again to rebuild everything: set these up only once.
   if (!_started) {
     _started = true;
     BugLog.instance.installErrorHooks();
     // The app icon's "Log by voice" and the iPhone action: registered before
     // anything slow, so they work even while the rest is still starting.
     unawaited(VoiceLaunch.start());
-    if (Env.hasSupabase) {
-      await Supabase.initialize(
+  }
+  appRestartHook = main;
+  appQuiesceHook = () async {
+    runApp(const _Erasing());
+    // In the background no frame comes; erasing must not wait for one.
+    await WidgetsBinding.instance.endOfFrame.timeout(
+      const Duration(seconds: 1),
+      onTimeout: () {},
+    );
+  };
+  if (Env.hasSupabase) {
+    // The sign-in session lives in the Keychain/Keystore. Started outside the
+    // once-only block so "Try again" can retry a read that failed.
+    try {
+      await startSupabase(
         url: Env.supabaseUrl,
         publishableKey: Env.supabaseAnonKey,
       );
+    } on SecureStorageReadError catch (e) {
+      debugPrint('Sign-in session not readable yet: ${e.cause.runtimeType}');
+      runApp(_StartupError(message: '$e', onRetry: main));
+      return;
     }
   }
-  appRestartHook = main;
 
   // The app lock is off until chosen; its choice lives on this phone only.
   final appLock = AppLockController(
@@ -73,6 +101,16 @@ Future<void> main() async {
     LocalAuthAuthenticator(),
   );
   await appLock.load();
+
+  // The app switcher cover and what a locked phone may show; on this phone
+  // only, handed to the native side on every start.
+  final privacyPlatform = MethodChannelPrivacyPlatform();
+  final screenPrivacy = ScreenPrivacyController(
+    SharedPrefsKvStore(),
+    appLock,
+    privacyPlatform,
+  );
+  await screenPrivacy.load();
 
   // Sharing is off until the person says yes; everything goes through the gate.
   final privacy = PrivacyController(SharedPrefsKvStore());
@@ -159,10 +197,33 @@ Future<void> main() async {
       } on Object catch (e) {
         debugPrint('Preference restore skipped: $e');
       }
+      // Queued bank texts, Ask Pulse chats and memory, and household invites
+      // that earlier versions kept in preferences move into the database
+      // before anything reads them. A failed move keeps the old copy.
+      try {
+        await migrateProtectedKv(plain: kv0, db: db);
+      } on Object catch (e) {
+        debugPrint('Moving personal values into the database skipped: $e');
+      }
+      unawaited(keepAppleInboxOutOfDeviceBackup());
       // A newer catalog is a bonus; never block start-up on the network.
       unawaited(catalog.checkForUpdate());
       // Registers the daily backup task with the OS (no-op where unsupported).
       await initBackgroundBackup();
+      // Files saved by earlier versions move into encrypted storage, once,
+      // in the background; until then they open from where they are.
+      unawaited(
+        ProtectedFilesMigration(
+          db: db,
+          storage: EncryptedAttachmentStorage(keys: SecureStorageKeyStore()),
+          legacyDir: legacyAttachmentsDir,
+        ).run().then<void>(
+          (_) {},
+          onError: (Object e) {
+            debugPrint('Moving files into private storage stopped: $e');
+          },
+        ),
+      );
     } catch (e, s) {
       debugPrint('Local database failed to open: $e\n$s');
       runApp(_StartupError(message: '$e', onRetry: main));
@@ -173,6 +234,9 @@ Future<void> main() async {
   // Remembered first-launch steps and the sample/fresh choice: a returning
   // person goes straight in.
   final kv = SharedPrefsKvStore();
+  // Before the session writes its first-run flags: tells a new install
+  // (nothing is "New" in Search) from an update (what it brought is).
+  await stampFeatureRelease(kv);
   final session = await SessionController.load(kv);
   String? choice;
   try {
@@ -211,6 +275,8 @@ Future<void> main() async {
         contentPacksProvider.overrideWithValue(packs),
         privacyControllerProvider.overrideWithValue(privacy),
         appLockProvider.overrideWithValue(appLock),
+        screenPrivacyProvider.overrideWithValue(screenPrivacy),
+        privacyPlatformProvider.overrideWithValue(privacyPlatform),
         learningControllerProvider.overrideWithValue(learning),
         globalMerchantMapProvider.overrideWithValue(merchantMap),
         merchantMemoryProvider.overrideWithValue(merchantMemory),
@@ -224,6 +290,25 @@ Future<void> main() async {
         ...qaOverrides,
       ],
       child: const PulseApp(),
+    ),
+  );
+}
+
+/// Shown for the moment the app's storage is being erased.
+class _Erasing extends StatelessWidget {
+  const _Erasing();
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    darkTheme: ThemeData(brightness: Brightness.dark),
+    home: Scaffold(
+      body: Center(
+        child: Semantics(
+          liveRegion: true,
+          child: const Text('Erasing this phone…'),
+        ),
+      ),
     ),
   );
 }

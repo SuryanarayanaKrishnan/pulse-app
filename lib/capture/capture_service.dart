@@ -14,6 +14,8 @@ import 'capture_source.dart';
 import 'captured_event.dart';
 import 'ingest_queue.dart';
 import 'kv_store.dart';
+import 'last_month_mark.dart';
+import '../core/engine/dates.dart' show toDubaiDate;
 import '../core/engine/institutions.dart';
 import 'user_senders.dart';
 
@@ -329,6 +331,8 @@ class CaptureService {
     if (!s.smsRead) return 0;
     final found = await platform.backfillSms(days: config.backfillDays);
     await kv.write(backfillFlagKey, _clock().toUtc().toIso8601String());
+    // Past payments came in: "Where last month went" is offered (#729).
+    if (found > 0) await offerLastMonth(kv, toDubaiDate(_clock()));
     await drain();
     return found;
   }

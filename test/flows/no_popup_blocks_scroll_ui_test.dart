@@ -29,8 +29,8 @@ import 'flow_harness.dart' show dubai;
 /// person never asked for.
 ///
 /// The guard: on that same path, nothing opens by itself over a tab, and
-/// every tab can be dragged to its last pixel. The usage question still
-/// comes, once, on Home when nothing else is going on.
+/// every tab can be dragged to its last pixel. The usage question comes on a
+/// later visit (#731), once, on Home when nothing else is going on.
 Future<PulseDatabase> _demo() async {
   final db = await openDemoHousehold(
     open: () => PulseDatabase(NativeDatabase.memory()),
@@ -206,12 +206,36 @@ void main() {
           await _dragToEnd(app, screen, label);
         }
 
-        // Back on Home with nothing going on, the usage question is asked,
-        // once. Answered, Home scrolls to its end too.
+        // Back on Home with nothing going on, still nothing opens by itself
+        // in this first session (#731).
         await tester.tap(_tab(tester, 'Home'));
         await app.settle(12);
         await _finishWalkthrough(app);
         await app.settle(8);
+        expect(find.text('Help improve Pulse?'), findsNothing);
+        await _dragToEnd(app, HomeScreen, 'Home');
+
+        // Back after lunch, the usage question is asked, once. Answered,
+        // Home scrolls to its end too.
+        for (final s in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(s);
+        }
+        AppClock.source = () => dubai(2026, 12, 7, 16);
+        for (final s in [
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(s);
+        }
+        await app.settle(12);
+        // A walkthrough due on this visit goes first; the question waits.
+        await _finishWalkthrough(app);
+        await app.settle(12);
         expect(find.text('Help improve Pulse?'), findsOneWidget);
         await tester.tap(find.text('No thanks'));
         await app.settle(8);

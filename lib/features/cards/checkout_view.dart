@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/engine/card_choice.dart';
 import '../../core/engine/which_card.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/theme.dart';
@@ -29,7 +30,17 @@ final checkoutChainsProvider = Provider<List<ChainSpec>>((ref) {
 /// shows this, so its line and the sheet always name the same card: a
 /// chain reads as the card you pay with, paid off with the other one
 /// ("Tabby, paid with SIB").
-({String cardId, String issuer, String label, double ratePct, bool hitsCap})?
+({
+  String cardId,
+  String issuer,
+  String label,
+  double ratePct,
+  bool hitsCap,
+
+  /// Fils still to spend before the pick earns anything this month; null when
+  /// it earns already or will.
+  int? minLeftMinor,
+})?
 checkoutPreview({
   required CapSnapshot snap,
   required List<ChainSpec> chains,
@@ -58,6 +69,7 @@ checkoutPreview({
               '${repay?.issuer ?? leg.repayTitle}',
     ratePct: best.ratePct,
     hitsCap: best.hitsCap,
+    minLeftMinor: best.minLeftMinor,
   );
 }
 
@@ -123,8 +135,10 @@ class _CheckoutViewState extends ConsumerState<CheckoutView> {
         ? const <MerchantChoice>[]
         : searchMerchants(typed, limit: 4);
 
+    // "Bank transfer to India", "ATM": nothing to suggest a card for.
+    final purchase = isCardPurchase(category: category, merchant: typed);
     CheckoutAdvice? advice;
-    if (snap != null && snap.held.isNotEmpty) {
+    if (purchase && snap != null && snap.held.isNotEmpty) {
       advice = adviseCheckout(
         held: snap.held,
         statuses: snap.cards,
@@ -227,7 +241,14 @@ class _CheckoutViewState extends ConsumerState<CheckoutView> {
           onChanged: (v) => setState(() => _channel = v),
         ),
         const SizedBox(height: Space.xl),
-        if (advice == null || advice.best == null)
+        if (!purchase)
+          Text(
+            'That is money moving, not a purchase, so there is no best card '
+            'or cashback for it.',
+            key: const Key('checkout_not_purchase'),
+            style: context.tt.bodyMedium,
+          )
+        else if (advice == null || advice.best == null)
           _NoCards(loading: snap == null)
         else
           AnimatedSwitcher(
@@ -306,7 +327,8 @@ class _Answer extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Use',
+                    best.minShort ? 'Only if you reach its minimum' : 'Use',
+                    key: const Key('checkout_best_label'),
                     style: context.tt.labelMedium!.copyWith(
                       color: c.textSecondary,
                     ),
@@ -322,7 +344,7 @@ class _Answer extends StatelessWidget {
             Text(
               formatRate(best.ratePct),
               style: PulseTheme.amount(
-                c.accent,
+                best.minShort ? c.textTertiary : c.accent,
                 size: 24,
                 weight: FontWeight.w700,
               ),
@@ -333,10 +355,9 @@ class _Answer extends StatelessWidget {
         Text(best.reason, style: context.tt.bodyMedium),
         const SizedBox(height: Space.sm),
         Text(
-          per100
-              ? 'Earns about ${_aed(best.valueMinor)} on every AED 100'
-              : 'Earns about ${_aed(best.valueMinor)} on '
-                    '${_aed(advice.amountMinor)}',
+          '${best.minShort ? 'Past its minimum it earns' : 'Earns'} about '
+          '${_aed(best.valueMinor)} on '
+          '${per100 ? 'every AED 100' : _aed(advice.amountMinor)}',
           key: const Key('checkout_earns'),
           style: context.tt.bodyMedium!.copyWith(color: c.textPrimary),
         ),
@@ -366,7 +387,9 @@ class _Answer extends StatelessWidget {
               subtitle: o.reason,
               trailing: Text(
                 formatRate(o.ratePct),
-                style: PulseTheme.amount(c.textSecondary),
+                style: PulseTheme.amount(
+                  o.minShort ? c.textTertiary : c.textSecondary,
+                ),
               ),
             ),
         ],

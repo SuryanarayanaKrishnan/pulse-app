@@ -1,0 +1,31 @@
+CENTRAL DEPOSITORY SERVICES (INDIA) LIMITED
+A Wing, 25th Floor, Marathon Futurex, N M Joshi Marg, Lower Parel (E), Mumbai - 400013
+CONSOLIDATED ACCOUNT STATEMENT (CAS) FOR THE PERIOD 01-11-2026 TO 30-11-2026
+CAS ID : CC233280788
+
+JOSEPH KULKARNI
+PAN : XXXXX8399K
+
+SUMMARY OF YOUR PORTFOLIO
+CDSL DEMAT ACCOUNTS  : 1   VALUE : 17,37,612.62
+MUTUAL FUND FOLIOS  : 0
+
+DP NAME : ZENITH BROKING LIMITED        DP ID : 12081600        BO ID : 1208195172947745
+BO STATUS : INDIVIDUAL - RESIDENT   NOMINEE : REGISTERED
+
+HOLDING STATEMENT AS ON 30-11-2026
+ISIN          SECURITY                                                        CURRENT BAL  FROZEN BAL  PLEDGE BAL    FREE BAL  MARKET PRICE / FACE VALUE           VALUE
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+INE380X013W2  MALABAR SPICES LIMITED - EQ                                         218.000       0.000       0.000     218.000                   1,459.98     3,18,275.64
+INE129D01AG0  SHIVALIK BEVERAGES LIMITED - EQ                                     299.000       0.000       0.000     299.000                   3,456.88    10,33,607.12
+INE453G018K9  BETWA AUTO COMPONENTS LIMITED - EQ                                   27.000       0.000       0.000      27.000                   3,070.68       82,908.36
+INE722T07KC3  KESARI MOTOR FINANCE LIMITED SR I 8.75 NCD 05JN28 FVRS1000           50.000       0.000       0.000      50.000                   1,008.20       50,410.00
+INE974Q073B1  AMBUJA HOUSING FIN LTD SR B 9.25 LOA 30SP30 FVRS1LAC                  2.000       0.000       0.000       2.000                1,02,100.75     2,04,201.50
+IN002026X842  364 DAYS TBILL 18MR27                                               500.000       0.000       0.000     500.000                      96.42       48,210.00
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+PORTFOLIO VALUE                                                                                                                                           17,37,612.62
+
+Note: Market price is the closing price on BSE/NSE as on the statement date. Where no market price is available,
+face value has been used for valuation.
+
+For any queries contact your DP or write to complaints@cdslindia.com. Toll free 1800 22 5533.

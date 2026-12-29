@@ -1,9 +1,15 @@
+import 'dart:math' as math;
+
+import '../core/engine/wealth_readers.dart';
 import '../core/engine/unread_message.dart';
 import '../core/ai/ai_providers.dart';
 import '../core/engine/dates.dart' show CalDate, toDubaiDate;
 import '../core/engine/pay_cycle.dart';
 import '../core/utils/app_clock.dart';
 import '../capture/kv_store.dart';
+import '../capture/providers.dart' show kvStoreProvider;
+import 'home_currency_providers.dart'
+    show HomeCurrencyController, homeCurrencyProvider;
 import '../core/packs/content_packs.dart';
 import '../core/engine/freshness.dart';
 import '../core/packs/card_news.dart';
@@ -15,6 +21,8 @@ import 'local/gmail_receipt_source.dart';
 import '../features/splits/auto_settle.dart';
 import 'digit_suggestion.dart';
 import 'local/receipt_service.dart';
+
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
@@ -31,8 +39,10 @@ import '../core/analytics/analytics.dart';
 import '../core/learning/learning_controller.dart';
 import 'demo_wealth.dart';
 import '../core/engine/budget_moves.dart';
+import '../core/engine/flex_budget.dart' show BudgetGroup;
 import 'budget_plan_service.dart';
 import 'goal_models.dart';
+import 'last_month_offer.dart' show lastMonthOfferProvider;
 import 'local/budget_plan_store.dart';
 import 'local/card_due_reminders.dart';
 import 'goal_service.dart';
@@ -40,6 +50,7 @@ import 'local/goal_store.dart';
 import 'local/attachments.dart';
 import 'local/db_key.dart';
 import 'local/encrypted_attachments.dart';
+import 'local/protected_files.dart' show deleteTemporaryCopies;
 import 'local/price_service.dart';
 import 'local/live_prices.dart';
 import 'local/cas_import_service.dart';
@@ -79,6 +90,8 @@ import '../core/vault/release.dart';
 import '../core/vault/suggestions.dart';
 import '../core/vault/vault_models.dart';
 import 'local/vault_store.dart';
+import 'local/insurance_store.dart';
+import 'local/holding_store.dart';
 import 'vault_service.dart';
 import 'repository.dart';
 import 'budget_import_service.dart';
@@ -158,6 +171,10 @@ class DatabaseHolder extends Notifier<PulseDatabase?> {
 
   /// The person's own ledger, kept open while sample data is showing.
   PulseDatabase? _own;
+
+  /// The person's own ledger whatever is showing (sample data, the demo
+  /// household), or null when this build has none.
+  PulseDatabase? get own => _own;
   @override
   PulseDatabase? build() => _initial;
   void replace(PulseDatabase db) {
@@ -208,6 +225,8 @@ final ingestPipelineProvider = Provider<IngestPipeline?>((ref) {
     clock: AppClock.now,
     globalMap: ref.watch(globalMerchantMapProvider),
     memory: ref.read(merchantMemoryProvider),
+    // What a capture with no currency of its own books in (#580).
+    homeCurrency: () => ref.read(homeCurrencyProvider).code,
     // Only reached when the rules read nothing; a no-op unless the AI is on.
     aiFallback: (input) => ref
         .read(aiSmsFallbackProvider)
@@ -241,10 +260,12 @@ final photoPickerProvider = Provider<PhotoPicker>(
       : ImagePickerPhotoPicker(),
 );
 
+/// Wealth documents and jewellery photos: encrypted on the phone, in the
+/// same private folder as the family vault's papers.
 final attachmentStorageProvider = Provider<AttachmentStorage>(
   (ref) => kIsWeb || !_ownLedger(ref.watch(localDatabaseProvider))
       ? MemoryAttachmentStorage()
-      : PrivateAttachmentStorage(),
+      : EncryptedAttachmentStorage(keys: SecureStorageKeyStore()),
 );
 
 /// The family vault's papers: photos and PDFs, encrypted on the phone.
@@ -253,6 +274,13 @@ final vaultAttachmentStorageProvider = Provider<AttachmentStorage>(
       ? MemoryAttachmentStorage()
       : EncryptedAttachmentStorage(keys: SecureStorageKeyStore()),
 );
+
+/// The content of an attachment as the person added it (decrypted in
+/// memory), or null when the storage keeps nothing or the file is gone.
+final attachmentBytesProvider = FutureProvider.autoDispose
+    .family<Uint8List?, String>(
+      (ref, path) => ref.watch(attachmentStorageProvider).read(path),
+    );
 
 final remindersProvider = Provider<Reminders>(
   (ref) => kIsWeb || !_ownLedger(ref.watch(localDatabaseProvider))
@@ -292,8 +320,14 @@ final wealthServiceProvider = Provider<WealthService>(
     reminders: ref.watch(remindersProvider),
     storage: ref.watch(attachmentStorageProvider),
     investing: ref.watch(investingStoreProvider),
+    discardSources: _discardFor(ref.watch(attachmentStorageProvider)),
   ),
 );
+
+/// Picker copies are deleted only once a storage really copied them (the
+/// demo's storage keeps the picked path itself).
+Future<void> Function(Iterable<String>)? _discardFor(AttachmentStorage s) =>
+    s is EncryptedAttachmentStorage ? deleteTemporaryCopies : null;
 
 // ---- Investing: scans, stock holdings, recurring rules ----------------------
 
@@ -334,8 +368,12 @@ final casImportServiceProvider = Provider<CasImportService>(
     extractor: const PdfrxTextExtractor(),
     amfi: ref.watch(amfiServiceProvider),
     wealth: ref.watch(wealthServiceProvider),
+    depositoryOn: ref.watch(wealthReadersOnProvider),
   ),
 );
+
+/// Whether the wealth readers run in this build (see [kWealthReadersOn]).
+final wealthReadersOnProvider = Provider<bool>((ref) => kWealthReadersOn);
 
 final livePriceServiceProvider = Provider<LivePriceService>((ref) {
   final kv = SharedPrefsKvStore(prefix: 'pulse.prices.');
@@ -390,13 +428,17 @@ final priceBookProvider = FutureProvider<PriceBook>(
   (ref) => ref.watch(wealthServiceProvider).book(),
 );
 final jewelleryProvider = FutureProvider<List<JewelleryView>>(
-  (ref) => ref.watch(wealthServiceProvider).jewelleryViews(),
+  (ref) => ref
+      .watch(wealthServiceProvider)
+      .jewelleryViews(home: ref.watch(homeCurrencyProvider).code),
 );
 final documentsProvider = FutureProvider<List<WealthDocument>>(
   (ref) => ref.watch(wealthServiceProvider).documents(),
 );
 final fundsProvider = FutureProvider<List<FundView>>(
-  (ref) => ref.watch(wealthServiceProvider).fundViews(),
+  (ref) => ref
+      .watch(wealthServiceProvider)
+      .fundViews(home: ref.watch(homeCurrencyProvider).code),
 );
 final upcomingProvider = FutureProvider<List<UpcomingItem>>(
   (ref) => ref.watch(wealthServiceProvider).upcoming(),
@@ -573,12 +615,25 @@ final repositoryProvider = Provider<PulseRepository>((ref) {
     pipeline: pipeline,
     wealth: wealth,
     statementService: ref.watch(localStatementServiceProvider),
+    // Every total follows the home currency (#579, #582). The live setting
+    // is the one source the repository reads (#599); the stored one is only
+    // its fallback when no live setting is given. A switch does not rebuild
+    // the repository (that redid every card figure too, which never follows
+    // the home currency, #581): the app refreshes the ledger instead, see
+    // refreshLedgerOnHomeSwitch.
+    homeCurrency: _homeCurrencyReader(ref),
+    homeCurrencyNow: () => ref.read(homeCurrencyProvider).code,
     // The demo household never talks to the server.
     shared: Env.useApi && _ownLedger(db)
         ? ApiPulseRepository(ref.watch(dioProvider))
         : null,
   );
 });
+
+Future<String?> Function() _homeCurrencyReader(Ref ref) {
+  final kv = ref.watch(kvStoreProvider);
+  return () => kv.read(HomeCurrencyController.storageKey);
+}
 
 /// Every capture that produced a new transaction, as it happens.
 final captureOutcomesProvider = StreamProvider<IngestOutcome>(
@@ -629,12 +684,15 @@ final myCardsProvider = FutureProvider<List<CreditCard>>(
 final catalogProvider = FutureProvider<List<CreditCard>>(
   (ref) => ref.watch(repositoryProvider).cardCatalog(),
 );
-final netWorthProvider = FutureProvider<NetWorth>(
-  (ref) => ref.watch(repositoryProvider).netWorth(),
-);
-final assetsProvider = FutureProvider<List<Asset>>(
-  (ref) => ref.watch(repositoryProvider).assets(),
-);
+// Both follow the home currency (#582): a switch recomputes them in it.
+final netWorthProvider = FutureProvider<NetWorth>((ref) {
+  ref.watch(homeCurrencyProvider);
+  return ref.watch(repositoryProvider).netWorth();
+});
+final assetsProvider = FutureProvider<List<Asset>>((ref) {
+  ref.watch(homeCurrencyProvider);
+  return ref.watch(repositoryProvider).assets();
+});
 final splitGroupsProvider = FutureProvider<List<SplitGroup>>(
   (ref) => ref.watch(repositoryProvider).splitGroups(),
 );
@@ -738,6 +796,24 @@ final currentFlexPlanProvider = FutureProvider<BudgetPlanView>((ref) async {
   return plan.view(await plan.currentMonth());
 });
 
+/// How much of the bills to come the fixed and once-in-a-while lines of the
+/// plan already hold (what those lines have left, at most). The flexible
+/// budget never had that money, so it must not come off it again (#724).
+double billsKeptInPlan(List<BillLine> bills, BudgetPlanView plan) {
+  final due = <String, double>{};
+  for (final b in bills) {
+    final id = b.categoryId;
+    if (id != null) due[id] = (due[id] ?? 0) + b.amount;
+  }
+  var kept = 0.0;
+  due.forEach((id, amount) {
+    final row = plan.row(id);
+    if (row == null || row.group == BudgetGroup.flexible) return;
+    kept += math.min(amount, math.max(0, row.remainingMinor) / 100);
+  });
+  return kept;
+}
+
 /// Safe to spend. In Flex mode the budget limb is the Budget tab's
 /// "Flexible left", so the two numbers share one source; otherwise the
 /// repository's category budget is used.
@@ -745,8 +821,27 @@ final safeToSpendProvider = FutureProvider<SafeToSpend>((ref) async {
   final base = await ref.watch(repositoryProvider).safeToSpend();
   try {
     final plan = await ref.watch(currentFlexPlanProvider.future);
-    if (plan.mode == BudgetMode.flex && plan.flex.categories > 0) {
-      return base.withBudget(plan.flex.remainingMinor / 100, SafeBasis.flex);
+    // Spending with no budget at all is not a budget that is used up.
+    if (plan.mode == BudgetMode.flex &&
+        plan.flex.categories > 0 &&
+        plan.plannedMinor > 0) {
+      return base.withBudget(
+        plan.flex.remainingMinor / 100,
+        SafeBasis.flex,
+        billsInPlan: billsKeptInPlan(base.billLines, plan),
+        planShift: paidBillShift(
+          base.paidBills,
+          leftIn: (id) => switch (plan.row(id)) {
+            final row? when row.plannedMinor > 0 => row.remainingMinor / 100,
+            _ => null,
+          },
+          // A payment in a category with no line still comes off the
+          // flexible budget, unless that category is a fixed one.
+          inBudget: (id) =>
+              (plan.row(id)?.group ?? BudgetGroup.flexible) ==
+              BudgetGroup.flexible,
+        ),
+      );
     }
   } catch (_) {}
   return base;
@@ -792,6 +887,7 @@ final List<ProviderOrFamily> _ledgerProviders = [
   cashflowProvider,
   categoryTrendsProvider,
   safeToSpendProvider,
+  lastMonthOfferProvider,
   healthScoreProvider,
   bankAccountsProvider,
   spottedAccountsProvider,
@@ -812,6 +908,17 @@ void invalidateLedgerFrom(Ref ref) => _ledgerProviders.forEach(ref.invalidate);
 /// Same, for callers that outlive their widget (an Undo snackbar).
 void invalidateLedgerIn(ProviderContainer container) {
   _ledgerProviders.forEach(container.invalidate);
+}
+
+/// Refreshes everything derived from transactions when the home currency
+/// changes (a switch in Settings, or the stored choice loading at start), so
+/// budgets, cash flow and the ledger total in it again (#579, #599). Call
+/// from the app's root widget: a provider may not invalidate the providers
+/// that depend on it, and every ledger provider depends on the repository.
+void refreshLedgerOnHomeSwitch(WidgetRef ref) {
+  ref.listen(homeCurrencyProvider, (prev, next) {
+    if (prev != next) invalidateLedger(ref);
+  });
 }
 
 /// The ledger and the cards, from a provider (a background job such as the
@@ -881,6 +988,30 @@ final heldReceiptsDueProvider = FutureProvider<List<HeldReceipt>>(
       await ref.watch(receiptServiceProvider)?.dueForReview() ?? const [],
 );
 
+// ---- Insurance and rule-valued holdings (#542) ------------------------------
+
+final insuranceStoreProvider = Provider<InsuranceStore>((ref) {
+  final db = ref.watch(localDatabaseProvider);
+  if (db == null) {
+    // The preview/web build with demo data shows the demo policies (#556);
+    // tests (no database, no demo) start empty.
+    return Env.demoData
+        ? demoInsuranceStore(toDubaiDate(AppClock.now()))
+        : MemoryInsuranceStore();
+  }
+  return LocalInsuranceStore(db);
+});
+
+final holdingStoreProvider = Provider<HoldingStore>((ref) {
+  final db = ref.watch(localDatabaseProvider);
+  if (db == null) {
+    return Env.demoData
+        ? demoHoldingStore(toDubaiDate(AppClock.now()))
+        : MemoryHoldingStore();
+  }
+  return LocalHoldingStore(db);
+});
+
 // ---- Family vault ----------------------------------------------------------
 
 final vaultStoreProvider = Provider<VaultStore>((ref) {
@@ -901,6 +1032,7 @@ final vaultServiceProvider = Provider<VaultService>(
   (ref) => VaultService(
     store: ref.watch(vaultStoreProvider),
     storage: ref.watch(vaultAttachmentStorageProvider),
+    discardSources: _discardFor(ref.watch(vaultAttachmentStorageProvider)),
     relay: ref.watch(inactivityRelayProvider),
     reminders: ref.watch(remindersProvider),
     analytics: ref.watch(analyticsProvider),
@@ -952,6 +1084,14 @@ final vaultServiceProvider = Provider<VaultService>(
 final vaultEntriesProvider = FutureProvider<List<VaultEntry>>(
   (ref) => ref.watch(vaultServiceProvider).entries(),
 );
+
+/// Entries a restore brought back without some of their papers.
+final vaultPapersToAddAgainProvider = FutureProvider<List<VaultEntry>>((
+  ref,
+) async {
+  ref.watch(vaultEntriesProvider);
+  return ref.watch(vaultServiceProvider).papersToAddAgain();
+});
 final vaultNomineesProvider = FutureProvider<List<Nominee>>(
   (ref) => ref.watch(vaultServiceProvider).nominees(),
 );

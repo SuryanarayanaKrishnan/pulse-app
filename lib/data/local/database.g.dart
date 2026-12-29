@@ -12270,6 +12270,18 @@ class $NetWorthSnapshotsTable extends NetWorthSnapshots
     requiredDuringInsert: false,
     defaultValue: const Constant('{}'),
   );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('AED'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -12278,6 +12290,7 @@ class $NetWorthSnapshotsTable extends NetWorthSnapshots
     liabilitiesMinor,
     netWorthMinor,
     breakdown,
+    currency,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -12346,6 +12359,12 @@ class $NetWorthSnapshotsTable extends NetWorthSnapshots
         breakdown.isAcceptableOrUnknown(data['breakdown']!, _breakdownMeta),
       );
     }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
     return context;
   }
 
@@ -12379,6 +12398,10 @@ class $NetWorthSnapshotsTable extends NetWorthSnapshots
         DriftSqlType.string,
         data['${effectivePrefix}breakdown'],
       )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
     );
   }
 
@@ -12395,6 +12418,10 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
   final int liabilitiesMinor;
   final int netWorthMinor;
   final String breakdown;
+
+  /// The home currency the amounts were saved in (v19, #582). Rows from
+  /// before the home currency existed are AED.
+  final String currency;
   const SnapshotRow({
     required this.id,
     required this.snapshotDate,
@@ -12402,6 +12429,7 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
     required this.liabilitiesMinor,
     required this.netWorthMinor,
     required this.breakdown,
+    required this.currency,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -12412,6 +12440,7 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
     map['liabilities_minor'] = Variable<int>(liabilitiesMinor);
     map['net_worth_minor'] = Variable<int>(netWorthMinor);
     map['breakdown'] = Variable<String>(breakdown);
+    map['currency'] = Variable<String>(currency);
     return map;
   }
 
@@ -12423,6 +12452,7 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
       liabilitiesMinor: Value(liabilitiesMinor),
       netWorthMinor: Value(netWorthMinor),
       breakdown: Value(breakdown),
+      currency: Value(currency),
     );
   }
 
@@ -12438,6 +12468,7 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
       liabilitiesMinor: serializer.fromJson<int>(json['liabilitiesMinor']),
       netWorthMinor: serializer.fromJson<int>(json['netWorthMinor']),
       breakdown: serializer.fromJson<String>(json['breakdown']),
+      currency: serializer.fromJson<String>(json['currency']),
     );
   }
   @override
@@ -12450,6 +12481,7 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
       'liabilitiesMinor': serializer.toJson<int>(liabilitiesMinor),
       'netWorthMinor': serializer.toJson<int>(netWorthMinor),
       'breakdown': serializer.toJson<String>(breakdown),
+      'currency': serializer.toJson<String>(currency),
     };
   }
 
@@ -12460,6 +12492,7 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
     int? liabilitiesMinor,
     int? netWorthMinor,
     String? breakdown,
+    String? currency,
   }) => SnapshotRow(
     id: id ?? this.id,
     snapshotDate: snapshotDate ?? this.snapshotDate,
@@ -12467,6 +12500,7 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
     liabilitiesMinor: liabilitiesMinor ?? this.liabilitiesMinor,
     netWorthMinor: netWorthMinor ?? this.netWorthMinor,
     breakdown: breakdown ?? this.breakdown,
+    currency: currency ?? this.currency,
   );
   SnapshotRow copyWithCompanion(NetWorthSnapshotsCompanion data) {
     return SnapshotRow(
@@ -12484,6 +12518,7 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
           ? data.netWorthMinor.value
           : this.netWorthMinor,
       breakdown: data.breakdown.present ? data.breakdown.value : this.breakdown,
+      currency: data.currency.present ? data.currency.value : this.currency,
     );
   }
 
@@ -12495,7 +12530,8 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
           ..write('assetsMinor: $assetsMinor, ')
           ..write('liabilitiesMinor: $liabilitiesMinor, ')
           ..write('netWorthMinor: $netWorthMinor, ')
-          ..write('breakdown: $breakdown')
+          ..write('breakdown: $breakdown, ')
+          ..write('currency: $currency')
           ..write(')'))
         .toString();
   }
@@ -12508,6 +12544,7 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
     liabilitiesMinor,
     netWorthMinor,
     breakdown,
+    currency,
   );
   @override
   bool operator ==(Object other) =>
@@ -12518,7 +12555,8 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
           other.assetsMinor == this.assetsMinor &&
           other.liabilitiesMinor == this.liabilitiesMinor &&
           other.netWorthMinor == this.netWorthMinor &&
-          other.breakdown == this.breakdown);
+          other.breakdown == this.breakdown &&
+          other.currency == this.currency);
 }
 
 class NetWorthSnapshotsCompanion extends UpdateCompanion<SnapshotRow> {
@@ -12528,6 +12566,7 @@ class NetWorthSnapshotsCompanion extends UpdateCompanion<SnapshotRow> {
   final Value<int> liabilitiesMinor;
   final Value<int> netWorthMinor;
   final Value<String> breakdown;
+  final Value<String> currency;
   final Value<int> rowid;
   const NetWorthSnapshotsCompanion({
     this.id = const Value.absent(),
@@ -12536,6 +12575,7 @@ class NetWorthSnapshotsCompanion extends UpdateCompanion<SnapshotRow> {
     this.liabilitiesMinor = const Value.absent(),
     this.netWorthMinor = const Value.absent(),
     this.breakdown = const Value.absent(),
+    this.currency = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   NetWorthSnapshotsCompanion.insert({
@@ -12545,6 +12585,7 @@ class NetWorthSnapshotsCompanion extends UpdateCompanion<SnapshotRow> {
     required int liabilitiesMinor,
     required int netWorthMinor,
     this.breakdown = const Value.absent(),
+    this.currency = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        snapshotDate = Value(snapshotDate),
@@ -12558,6 +12599,7 @@ class NetWorthSnapshotsCompanion extends UpdateCompanion<SnapshotRow> {
     Expression<int>? liabilitiesMinor,
     Expression<int>? netWorthMinor,
     Expression<String>? breakdown,
+    Expression<String>? currency,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -12567,6 +12609,7 @@ class NetWorthSnapshotsCompanion extends UpdateCompanion<SnapshotRow> {
       if (liabilitiesMinor != null) 'liabilities_minor': liabilitiesMinor,
       if (netWorthMinor != null) 'net_worth_minor': netWorthMinor,
       if (breakdown != null) 'breakdown': breakdown,
+      if (currency != null) 'currency': currency,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -12578,6 +12621,7 @@ class NetWorthSnapshotsCompanion extends UpdateCompanion<SnapshotRow> {
     Value<int>? liabilitiesMinor,
     Value<int>? netWorthMinor,
     Value<String>? breakdown,
+    Value<String>? currency,
     Value<int>? rowid,
   }) {
     return NetWorthSnapshotsCompanion(
@@ -12587,6 +12631,7 @@ class NetWorthSnapshotsCompanion extends UpdateCompanion<SnapshotRow> {
       liabilitiesMinor: liabilitiesMinor ?? this.liabilitiesMinor,
       netWorthMinor: netWorthMinor ?? this.netWorthMinor,
       breakdown: breakdown ?? this.breakdown,
+      currency: currency ?? this.currency,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -12612,6 +12657,9 @@ class NetWorthSnapshotsCompanion extends UpdateCompanion<SnapshotRow> {
     if (breakdown.present) {
       map['breakdown'] = Variable<String>(breakdown.value);
     }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -12627,6 +12675,7 @@ class NetWorthSnapshotsCompanion extends UpdateCompanion<SnapshotRow> {
           ..write('liabilitiesMinor: $liabilitiesMinor, ')
           ..write('netWorthMinor: $netWorthMinor, ')
           ..write('breakdown: $breakdown, ')
+          ..write('currency: $currency, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -23322,6 +23371,18 @@ class $SplitGroupsTable extends SplitGroups
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('AED'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -23331,6 +23392,7 @@ class $SplitGroupsTable extends SplitGroups
     createdAt,
     syncedAt,
     deletedAt,
+    currency,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -23387,6 +23449,12 @@ class $SplitGroupsTable extends SplitGroups
         deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
       );
     }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
     return context;
   }
 
@@ -23424,6 +23492,10 @@ class $SplitGroupsTable extends SplitGroups
         DriftSqlType.dateTime,
         data['${effectivePrefix}deleted_at'],
       ),
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
     );
   }
 
@@ -23447,6 +23519,10 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
   /// When the server last accepted this group; null until it has.
   final DateTime? syncedAt;
   final DateTime? deletedAt;
+
+  /// The currency every amount in the group is kept in: balances, settle-up
+  /// and totals (v20, #632). AED or INR; groups from before v20 are AED.
+  final String currency;
   const SplitGroupRow({
     required this.id,
     required this.name,
@@ -23455,6 +23531,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
     required this.createdAt,
     this.syncedAt,
     this.deletedAt,
+    required this.currency,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -23470,6 +23547,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<DateTime>(deletedAt);
     }
+    map['currency'] = Variable<String>(currency);
     return map;
   }
 
@@ -23486,6 +23564,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(deletedAt),
+      currency: Value(currency),
     );
   }
 
@@ -23502,6 +23581,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       syncedAt: serializer.fromJson<DateTime?>(json['syncedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      currency: serializer.fromJson<String>(json['currency']),
     );
   }
   @override
@@ -23515,6 +23595,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'syncedAt': serializer.toJson<DateTime?>(syncedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'currency': serializer.toJson<String>(currency),
     };
   }
 
@@ -23526,6 +23607,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
     DateTime? createdAt,
     Value<DateTime?> syncedAt = const Value.absent(),
     Value<DateTime?> deletedAt = const Value.absent(),
+    String? currency,
   }) => SplitGroupRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -23534,6 +23616,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
     createdAt: createdAt ?? this.createdAt,
     syncedAt: syncedAt.present ? syncedAt.value : this.syncedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    currency: currency ?? this.currency,
   );
   SplitGroupRow copyWithCompanion(SplitGroupsCompanion data) {
     return SplitGroupRow(
@@ -23544,6 +23627,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       syncedAt: data.syncedAt.present ? data.syncedAt.value : this.syncedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      currency: data.currency.present ? data.currency.value : this.currency,
     );
   }
 
@@ -23556,14 +23640,23 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
           ..write('kind: $kind, ')
           ..write('createdAt: $createdAt, ')
           ..write('syncedAt: $syncedAt, ')
-          ..write('deletedAt: $deletedAt')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('currency: $currency')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, emoji, kind, createdAt, syncedAt, deletedAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    emoji,
+    kind,
+    createdAt,
+    syncedAt,
+    deletedAt,
+    currency,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -23574,7 +23667,8 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
           other.kind == this.kind &&
           other.createdAt == this.createdAt &&
           other.syncedAt == this.syncedAt &&
-          other.deletedAt == this.deletedAt);
+          other.deletedAt == this.deletedAt &&
+          other.currency == this.currency);
 }
 
 class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
@@ -23585,6 +23679,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
   final Value<DateTime> createdAt;
   final Value<DateTime?> syncedAt;
   final Value<DateTime?> deletedAt;
+  final Value<String> currency;
   final Value<int> rowid;
   const SplitGroupsCompanion({
     this.id = const Value.absent(),
@@ -23594,6 +23689,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
     this.createdAt = const Value.absent(),
     this.syncedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.currency = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SplitGroupsCompanion.insert({
@@ -23604,6 +23700,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
     this.createdAt = const Value.absent(),
     this.syncedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.currency = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name);
@@ -23615,6 +23712,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
     Expression<DateTime>? createdAt,
     Expression<DateTime>? syncedAt,
     Expression<DateTime>? deletedAt,
+    Expression<String>? currency,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -23625,6 +23723,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
       if (createdAt != null) 'created_at': createdAt,
       if (syncedAt != null) 'synced_at': syncedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
+      if (currency != null) 'currency': currency,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -23637,6 +23736,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
     Value<DateTime>? createdAt,
     Value<DateTime?>? syncedAt,
     Value<DateTime?>? deletedAt,
+    Value<String>? currency,
     Value<int>? rowid,
   }) {
     return SplitGroupsCompanion(
@@ -23647,6 +23747,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
       createdAt: createdAt ?? this.createdAt,
       syncedAt: syncedAt ?? this.syncedAt,
       deletedAt: deletedAt ?? this.deletedAt,
+      currency: currency ?? this.currency,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -23675,6 +23776,9 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
     if (deletedAt.present) {
       map['deleted_at'] = Variable<DateTime>(deletedAt.value);
     }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -23691,6 +23795,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
           ..write('createdAt: $createdAt, ')
           ..write('syncedAt: $syncedAt, ')
           ..write('deletedAt: $deletedAt, ')
+          ..write('currency: $currency, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -24420,6 +24525,27 @@ class $SplitExpensesTable extends SplitExpenses
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _originalAmountMinorMeta =
+      const VerificationMeta('originalAmountMinor');
+  @override
+  late final GeneratedColumn<int> originalAmountMinor = GeneratedColumn<int>(
+    'original_amount_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _originalCurrencyMeta = const VerificationMeta(
+    'originalCurrency',
+  );
+  @override
+  late final GeneratedColumn<String> originalCurrency = GeneratedColumn<String>(
+    'original_currency',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -24432,6 +24558,8 @@ class $SplitExpensesTable extends SplitExpenses
     date,
     syncedAt,
     transactionId,
+    originalAmountMinor,
+    originalCurrency,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -24525,6 +24653,24 @@ class $SplitExpensesTable extends SplitExpenses
         ),
       );
     }
+    if (data.containsKey('original_amount_minor')) {
+      context.handle(
+        _originalAmountMinorMeta,
+        originalAmountMinor.isAcceptableOrUnknown(
+          data['original_amount_minor']!,
+          _originalAmountMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('original_currency')) {
+      context.handle(
+        _originalCurrencyMeta,
+        originalCurrency.isAcceptableOrUnknown(
+          data['original_currency']!,
+          _originalCurrencyMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -24574,6 +24720,14 @@ class $SplitExpensesTable extends SplitExpenses
         DriftSqlType.string,
         data['${effectivePrefix}transaction_id'],
       ),
+      originalAmountMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}original_amount_minor'],
+      ),
+      originalCurrency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}original_currency'],
+      ),
     );
   }
 
@@ -24600,6 +24754,13 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
 
   /// The transaction this split was started from (you paid), if any.
   final String? transactionId;
+
+  /// What was paid when it was paid in another currency than the group's
+  /// (v20, #632): [amountMinor] is that converted to the group's currency at
+  /// the payment's own rate, and this is the original, shown next to it.
+  /// Null for an expense in the group's currency.
+  final int? originalAmountMinor;
+  final String? originalCurrency;
   const SplitExpenseRow({
     required this.id,
     required this.groupId,
@@ -24611,6 +24772,8 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
     required this.date,
     this.syncedAt,
     this.transactionId,
+    this.originalAmountMinor,
+    this.originalCurrency,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -24630,6 +24793,12 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
     }
     if (!nullToAbsent || transactionId != null) {
       map['transaction_id'] = Variable<String>(transactionId);
+    }
+    if (!nullToAbsent || originalAmountMinor != null) {
+      map['original_amount_minor'] = Variable<int>(originalAmountMinor);
+    }
+    if (!nullToAbsent || originalCurrency != null) {
+      map['original_currency'] = Variable<String>(originalCurrency);
     }
     return map;
   }
@@ -24652,6 +24821,12 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
       transactionId: transactionId == null && nullToAbsent
           ? const Value.absent()
           : Value(transactionId),
+      originalAmountMinor: originalAmountMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(originalAmountMinor),
+      originalCurrency: originalCurrency == null && nullToAbsent
+          ? const Value.absent()
+          : Value(originalCurrency),
     );
   }
 
@@ -24671,6 +24846,10 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
       date: serializer.fromJson<DateTime>(json['date']),
       syncedAt: serializer.fromJson<DateTime?>(json['syncedAt']),
       transactionId: serializer.fromJson<String?>(json['transactionId']),
+      originalAmountMinor: serializer.fromJson<int?>(
+        json['originalAmountMinor'],
+      ),
+      originalCurrency: serializer.fromJson<String?>(json['originalCurrency']),
     );
   }
   @override
@@ -24687,6 +24866,8 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
       'date': serializer.toJson<DateTime>(date),
       'syncedAt': serializer.toJson<DateTime?>(syncedAt),
       'transactionId': serializer.toJson<String?>(transactionId),
+      'originalAmountMinor': serializer.toJson<int?>(originalAmountMinor),
+      'originalCurrency': serializer.toJson<String?>(originalCurrency),
     };
   }
 
@@ -24701,6 +24882,8 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
     DateTime? date,
     Value<DateTime?> syncedAt = const Value.absent(),
     Value<String?> transactionId = const Value.absent(),
+    Value<int?> originalAmountMinor = const Value.absent(),
+    Value<String?> originalCurrency = const Value.absent(),
   }) => SplitExpenseRow(
     id: id ?? this.id,
     groupId: groupId ?? this.groupId,
@@ -24714,6 +24897,12 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
     transactionId: transactionId.present
         ? transactionId.value
         : this.transactionId,
+    originalAmountMinor: originalAmountMinor.present
+        ? originalAmountMinor.value
+        : this.originalAmountMinor,
+    originalCurrency: originalCurrency.present
+        ? originalCurrency.value
+        : this.originalCurrency,
   );
   SplitExpenseRow copyWithCompanion(SplitExpensesCompanion data) {
     return SplitExpenseRow(
@@ -24733,6 +24922,12 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
       transactionId: data.transactionId.present
           ? data.transactionId.value
           : this.transactionId,
+      originalAmountMinor: data.originalAmountMinor.present
+          ? data.originalAmountMinor.value
+          : this.originalAmountMinor,
+      originalCurrency: data.originalCurrency.present
+          ? data.originalCurrency.value
+          : this.originalCurrency,
     );
   }
 
@@ -24748,7 +24943,9 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
           ..write('shares: $shares, ')
           ..write('date: $date, ')
           ..write('syncedAt: $syncedAt, ')
-          ..write('transactionId: $transactionId')
+          ..write('transactionId: $transactionId, ')
+          ..write('originalAmountMinor: $originalAmountMinor, ')
+          ..write('originalCurrency: $originalCurrency')
           ..write(')'))
         .toString();
   }
@@ -24765,6 +24962,8 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
     date,
     syncedAt,
     transactionId,
+    originalAmountMinor,
+    originalCurrency,
   );
   @override
   bool operator ==(Object other) =>
@@ -24779,7 +24978,9 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
           other.shares == this.shares &&
           other.date == this.date &&
           other.syncedAt == this.syncedAt &&
-          other.transactionId == this.transactionId);
+          other.transactionId == this.transactionId &&
+          other.originalAmountMinor == this.originalAmountMinor &&
+          other.originalCurrency == this.originalCurrency);
 }
 
 class SplitExpensesCompanion extends UpdateCompanion<SplitExpenseRow> {
@@ -24793,6 +24994,8 @@ class SplitExpensesCompanion extends UpdateCompanion<SplitExpenseRow> {
   final Value<DateTime> date;
   final Value<DateTime?> syncedAt;
   final Value<String?> transactionId;
+  final Value<int?> originalAmountMinor;
+  final Value<String?> originalCurrency;
   final Value<int> rowid;
   const SplitExpensesCompanion({
     this.id = const Value.absent(),
@@ -24805,6 +25008,8 @@ class SplitExpensesCompanion extends UpdateCompanion<SplitExpenseRow> {
     this.date = const Value.absent(),
     this.syncedAt = const Value.absent(),
     this.transactionId = const Value.absent(),
+    this.originalAmountMinor = const Value.absent(),
+    this.originalCurrency = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SplitExpensesCompanion.insert({
@@ -24818,6 +25023,8 @@ class SplitExpensesCompanion extends UpdateCompanion<SplitExpenseRow> {
     required DateTime date,
     this.syncedAt = const Value.absent(),
     this.transactionId = const Value.absent(),
+    this.originalAmountMinor = const Value.absent(),
+    this.originalCurrency = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        groupId = Value(groupId),
@@ -24837,6 +25044,8 @@ class SplitExpensesCompanion extends UpdateCompanion<SplitExpenseRow> {
     Expression<DateTime>? date,
     Expression<DateTime>? syncedAt,
     Expression<String>? transactionId,
+    Expression<int>? originalAmountMinor,
+    Expression<String>? originalCurrency,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -24850,6 +25059,9 @@ class SplitExpensesCompanion extends UpdateCompanion<SplitExpenseRow> {
       if (date != null) 'date': date,
       if (syncedAt != null) 'synced_at': syncedAt,
       if (transactionId != null) 'transaction_id': transactionId,
+      if (originalAmountMinor != null)
+        'original_amount_minor': originalAmountMinor,
+      if (originalCurrency != null) 'original_currency': originalCurrency,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -24865,6 +25077,8 @@ class SplitExpensesCompanion extends UpdateCompanion<SplitExpenseRow> {
     Value<DateTime>? date,
     Value<DateTime?>? syncedAt,
     Value<String?>? transactionId,
+    Value<int?>? originalAmountMinor,
+    Value<String?>? originalCurrency,
     Value<int>? rowid,
   }) {
     return SplitExpensesCompanion(
@@ -24878,6 +25092,8 @@ class SplitExpensesCompanion extends UpdateCompanion<SplitExpenseRow> {
       date: date ?? this.date,
       syncedAt: syncedAt ?? this.syncedAt,
       transactionId: transactionId ?? this.transactionId,
+      originalAmountMinor: originalAmountMinor ?? this.originalAmountMinor,
+      originalCurrency: originalCurrency ?? this.originalCurrency,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -24915,6 +25131,12 @@ class SplitExpensesCompanion extends UpdateCompanion<SplitExpenseRow> {
     if (transactionId.present) {
       map['transaction_id'] = Variable<String>(transactionId.value);
     }
+    if (originalAmountMinor.present) {
+      map['original_amount_minor'] = Variable<int>(originalAmountMinor.value);
+    }
+    if (originalCurrency.present) {
+      map['original_currency'] = Variable<String>(originalCurrency.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -24934,6 +25156,8 @@ class SplitExpensesCompanion extends UpdateCompanion<SplitExpenseRow> {
           ..write('date: $date, ')
           ..write('syncedAt: $syncedAt, ')
           ..write('transactionId: $transactionId, ')
+          ..write('originalAmountMinor: $originalAmountMinor, ')
+          ..write('originalCurrency: $originalCurrency, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -25501,6 +25725,2183 @@ class SplitSettlementsCompanion extends UpdateCompanion<SplitSettlementRow> {
   }
 }
 
+class $InsurancePoliciesTable extends InsurancePolicies
+    with TableInfo<$InsurancePoliciesTable, InsurancePolicyRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $InsurancePoliciesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _insurerMeta = const VerificationMeta(
+    'insurer',
+  );
+  @override
+  late final GeneratedColumn<String> insurer = GeneratedColumn<String>(
+    'insurer',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _planNameMeta = const VerificationMeta(
+    'planName',
+  );
+  @override
+  late final GeneratedColumn<String> planName = GeneratedColumn<String>(
+    'plan_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _policyNumberMeta = const VerificationMeta(
+    'policyNumber',
+  );
+  @override
+  late final GeneratedColumn<String> policyNumber = GeneratedColumn<String>(
+    'policy_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _holderMeta = const VerificationMeta('holder');
+  @override
+  late final GeneratedColumn<String> holder = GeneratedColumn<String>(
+    'holder',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _membersMeta = const VerificationMeta(
+    'members',
+  );
+  @override
+  late final GeneratedColumn<String> members = GeneratedColumn<String>(
+    'members',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('AED'),
+  );
+  static const VerificationMeta _sumInsuredMinorMeta = const VerificationMeta(
+    'sumInsuredMinor',
+  );
+  @override
+  late final GeneratedColumn<int> sumInsuredMinor = GeneratedColumn<int>(
+    'sum_insured_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _premiumMinorMeta = const VerificationMeta(
+    'premiumMinor',
+  );
+  @override
+  late final GeneratedColumn<int> premiumMinor = GeneratedColumn<int>(
+    'premium_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _premiumFrequencyMeta = const VerificationMeta(
+    'premiumFrequency',
+  );
+  @override
+  late final GeneratedColumn<String> premiumFrequency = GeneratedColumn<String>(
+    'premium_frequency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('yearly'),
+  );
+  static const VerificationMeta _startOnMeta = const VerificationMeta(
+    'startOn',
+  );
+  @override
+  late final GeneratedColumn<String> startOn = GeneratedColumn<String>(
+    'start_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _renewsOnMeta = const VerificationMeta(
+    'renewsOn',
+  );
+  @override
+  late final GeneratedColumn<String> renewsOn = GeneratedColumn<String>(
+    'renews_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _maturesOnMeta = const VerificationMeta(
+    'maturesOn',
+  );
+  @override
+  late final GeneratedColumn<String> maturesOn = GeneratedColumn<String>(
+    'matures_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cashValueMinorMeta = const VerificationMeta(
+    'cashValueMinor',
+  );
+  @override
+  late final GeneratedColumn<int> cashValueMinor = GeneratedColumn<int>(
+    'cash_value_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _employerProvidedMeta = const VerificationMeta(
+    'employerProvided',
+  );
+  @override
+  late final GeneratedColumn<bool> employerProvided = GeneratedColumn<bool>(
+    'employer_provided',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("employer_provided" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _nomineeMeta = const VerificationMeta(
+    'nominee',
+  );
+  @override
+  late final GeneratedColumn<String> nominee = GeneratedColumn<String>(
+    'nominee',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _detailsMeta = const VerificationMeta(
+    'details',
+  );
+  @override
+  late final GeneratedColumn<String> details = GeneratedColumn<String>(
+    'details',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _filePathsMeta = const VerificationMeta(
+    'filePaths',
+  );
+  @override
+  late final GeneratedColumn<String> filePaths = GeneratedColumn<String>(
+    'file_paths',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _notificationIdMeta = const VerificationMeta(
+    'notificationId',
+  );
+  @override
+  late final GeneratedColumn<int> notificationId = GeneratedColumn<int>(
+    'notification_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ownerMeta = const VerificationMeta('owner');
+  @override
+  late final GeneratedColumn<String> owner = GeneratedColumn<String>(
+    'owner',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('me'),
+  );
+  static const VerificationMeta _isPrivateMeta = const VerificationMeta(
+    'isPrivate',
+  );
+  @override
+  late final GeneratedColumn<bool> isPrivate = GeneratedColumn<bool>(
+    'is_private',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_private" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    insurer,
+    planName,
+    policyNumber,
+    holder,
+    members,
+    currency,
+    sumInsuredMinor,
+    premiumMinor,
+    premiumFrequency,
+    startOn,
+    renewsOn,
+    maturesOn,
+    cashValueMinor,
+    employerProvided,
+    nominee,
+    details,
+    filePaths,
+    notes,
+    notificationId,
+    owner,
+    isPrivate,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'insurance_policies';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<InsurancePolicyRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('insurer')) {
+      context.handle(
+        _insurerMeta,
+        insurer.isAcceptableOrUnknown(data['insurer']!, _insurerMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_insurerMeta);
+    }
+    if (data.containsKey('plan_name')) {
+      context.handle(
+        _planNameMeta,
+        planName.isAcceptableOrUnknown(data['plan_name']!, _planNameMeta),
+      );
+    }
+    if (data.containsKey('policy_number')) {
+      context.handle(
+        _policyNumberMeta,
+        policyNumber.isAcceptableOrUnknown(
+          data['policy_number']!,
+          _policyNumberMeta,
+        ),
+      );
+    }
+    if (data.containsKey('holder')) {
+      context.handle(
+        _holderMeta,
+        holder.isAcceptableOrUnknown(data['holder']!, _holderMeta),
+      );
+    }
+    if (data.containsKey('members')) {
+      context.handle(
+        _membersMeta,
+        members.isAcceptableOrUnknown(data['members']!, _membersMeta),
+      );
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
+    if (data.containsKey('sum_insured_minor')) {
+      context.handle(
+        _sumInsuredMinorMeta,
+        sumInsuredMinor.isAcceptableOrUnknown(
+          data['sum_insured_minor']!,
+          _sumInsuredMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('premium_minor')) {
+      context.handle(
+        _premiumMinorMeta,
+        premiumMinor.isAcceptableOrUnknown(
+          data['premium_minor']!,
+          _premiumMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('premium_frequency')) {
+      context.handle(
+        _premiumFrequencyMeta,
+        premiumFrequency.isAcceptableOrUnknown(
+          data['premium_frequency']!,
+          _premiumFrequencyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('start_on')) {
+      context.handle(
+        _startOnMeta,
+        startOn.isAcceptableOrUnknown(data['start_on']!, _startOnMeta),
+      );
+    }
+    if (data.containsKey('renews_on')) {
+      context.handle(
+        _renewsOnMeta,
+        renewsOn.isAcceptableOrUnknown(data['renews_on']!, _renewsOnMeta),
+      );
+    }
+    if (data.containsKey('matures_on')) {
+      context.handle(
+        _maturesOnMeta,
+        maturesOn.isAcceptableOrUnknown(data['matures_on']!, _maturesOnMeta),
+      );
+    }
+    if (data.containsKey('cash_value_minor')) {
+      context.handle(
+        _cashValueMinorMeta,
+        cashValueMinor.isAcceptableOrUnknown(
+          data['cash_value_minor']!,
+          _cashValueMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('employer_provided')) {
+      context.handle(
+        _employerProvidedMeta,
+        employerProvided.isAcceptableOrUnknown(
+          data['employer_provided']!,
+          _employerProvidedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('nominee')) {
+      context.handle(
+        _nomineeMeta,
+        nominee.isAcceptableOrUnknown(data['nominee']!, _nomineeMeta),
+      );
+    }
+    if (data.containsKey('details')) {
+      context.handle(
+        _detailsMeta,
+        details.isAcceptableOrUnknown(data['details']!, _detailsMeta),
+      );
+    }
+    if (data.containsKey('file_paths')) {
+      context.handle(
+        _filePathsMeta,
+        filePaths.isAcceptableOrUnknown(data['file_paths']!, _filePathsMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('notification_id')) {
+      context.handle(
+        _notificationIdMeta,
+        notificationId.isAcceptableOrUnknown(
+          data['notification_id']!,
+          _notificationIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('owner')) {
+      context.handle(
+        _ownerMeta,
+        owner.isAcceptableOrUnknown(data['owner']!, _ownerMeta),
+      );
+    }
+    if (data.containsKey('is_private')) {
+      context.handle(
+        _isPrivateMeta,
+        isPrivate.isAcceptableOrUnknown(data['is_private']!, _isPrivateMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  InsurancePolicyRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return InsurancePolicyRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      insurer: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}insurer'],
+      )!,
+      planName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plan_name'],
+      )!,
+      policyNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}policy_number'],
+      )!,
+      holder: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}holder'],
+      )!,
+      members: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}members'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      sumInsuredMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sum_insured_minor'],
+      ),
+      premiumMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}premium_minor'],
+      ),
+      premiumFrequency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}premium_frequency'],
+      )!,
+      startOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}start_on'],
+      ),
+      renewsOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}renews_on'],
+      ),
+      maturesOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}matures_on'],
+      ),
+      cashValueMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cash_value_minor'],
+      ),
+      employerProvided: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}employer_provided'],
+      )!,
+      nominee: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nominee'],
+      )!,
+      details: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}details'],
+      )!,
+      filePaths: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_paths'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+      notificationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}notification_id'],
+      ),
+      owner: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner'],
+      )!,
+      isPrivate: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_private'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $InsurancePoliciesTable createAlias(String alias) {
+    return $InsurancePoliciesTable(attachedDatabase, alias);
+  }
+}
+
+class InsurancePolicyRow extends DataClass
+    implements Insertable<InsurancePolicyRow> {
+  final String id;
+
+  /// health | life_term | life_savings | motor | home | travel | other
+  final String kind;
+  final String insurer;
+  final String planName;
+  final String policyNumber;
+  final String holder;
+
+  /// JSON list of the people covered, by name.
+  final String members;
+  final String currency;
+  final int? sumInsuredMinor;
+  final int? premiumMinor;
+
+  /// monthly | quarterly | half_yearly | yearly | single | none
+  final String premiumFrequency;
+  final String? startOn;
+  final String? renewsOn;
+  final String? maturesOn;
+
+  /// Surrender or cash value of a savings plan; counts in net worth. Term,
+  /// health, motor and the rest never carry one.
+  final int? cashValueMinor;
+  final bool employerProvided;
+  final String nominee;
+
+  /// Type-specific details as JSON (health cover limits, motor insured value,
+  /// linked asset ids...). Versioned with a `v` key.
+  final String details;
+
+  /// JSON list of attachment paths (app-private, device local).
+  final String filePaths;
+  final String notes;
+  final int? notificationId;
+  final String owner;
+  final bool isPrivate;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const InsurancePolicyRow({
+    required this.id,
+    required this.kind,
+    required this.insurer,
+    required this.planName,
+    required this.policyNumber,
+    required this.holder,
+    required this.members,
+    required this.currency,
+    this.sumInsuredMinor,
+    this.premiumMinor,
+    required this.premiumFrequency,
+    this.startOn,
+    this.renewsOn,
+    this.maturesOn,
+    this.cashValueMinor,
+    required this.employerProvided,
+    required this.nominee,
+    required this.details,
+    required this.filePaths,
+    required this.notes,
+    this.notificationId,
+    required this.owner,
+    required this.isPrivate,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['kind'] = Variable<String>(kind);
+    map['insurer'] = Variable<String>(insurer);
+    map['plan_name'] = Variable<String>(planName);
+    map['policy_number'] = Variable<String>(policyNumber);
+    map['holder'] = Variable<String>(holder);
+    map['members'] = Variable<String>(members);
+    map['currency'] = Variable<String>(currency);
+    if (!nullToAbsent || sumInsuredMinor != null) {
+      map['sum_insured_minor'] = Variable<int>(sumInsuredMinor);
+    }
+    if (!nullToAbsent || premiumMinor != null) {
+      map['premium_minor'] = Variable<int>(premiumMinor);
+    }
+    map['premium_frequency'] = Variable<String>(premiumFrequency);
+    if (!nullToAbsent || startOn != null) {
+      map['start_on'] = Variable<String>(startOn);
+    }
+    if (!nullToAbsent || renewsOn != null) {
+      map['renews_on'] = Variable<String>(renewsOn);
+    }
+    if (!nullToAbsent || maturesOn != null) {
+      map['matures_on'] = Variable<String>(maturesOn);
+    }
+    if (!nullToAbsent || cashValueMinor != null) {
+      map['cash_value_minor'] = Variable<int>(cashValueMinor);
+    }
+    map['employer_provided'] = Variable<bool>(employerProvided);
+    map['nominee'] = Variable<String>(nominee);
+    map['details'] = Variable<String>(details);
+    map['file_paths'] = Variable<String>(filePaths);
+    map['notes'] = Variable<String>(notes);
+    if (!nullToAbsent || notificationId != null) {
+      map['notification_id'] = Variable<int>(notificationId);
+    }
+    map['owner'] = Variable<String>(owner);
+    map['is_private'] = Variable<bool>(isPrivate);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  InsurancePoliciesCompanion toCompanion(bool nullToAbsent) {
+    return InsurancePoliciesCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      insurer: Value(insurer),
+      planName: Value(planName),
+      policyNumber: Value(policyNumber),
+      holder: Value(holder),
+      members: Value(members),
+      currency: Value(currency),
+      sumInsuredMinor: sumInsuredMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sumInsuredMinor),
+      premiumMinor: premiumMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(premiumMinor),
+      premiumFrequency: Value(premiumFrequency),
+      startOn: startOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startOn),
+      renewsOn: renewsOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(renewsOn),
+      maturesOn: maturesOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(maturesOn),
+      cashValueMinor: cashValueMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cashValueMinor),
+      employerProvided: Value(employerProvided),
+      nominee: Value(nominee),
+      details: Value(details),
+      filePaths: Value(filePaths),
+      notes: Value(notes),
+      notificationId: notificationId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notificationId),
+      owner: Value(owner),
+      isPrivate: Value(isPrivate),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory InsurancePolicyRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return InsurancePolicyRow(
+      id: serializer.fromJson<String>(json['id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      insurer: serializer.fromJson<String>(json['insurer']),
+      planName: serializer.fromJson<String>(json['planName']),
+      policyNumber: serializer.fromJson<String>(json['policyNumber']),
+      holder: serializer.fromJson<String>(json['holder']),
+      members: serializer.fromJson<String>(json['members']),
+      currency: serializer.fromJson<String>(json['currency']),
+      sumInsuredMinor: serializer.fromJson<int?>(json['sumInsuredMinor']),
+      premiumMinor: serializer.fromJson<int?>(json['premiumMinor']),
+      premiumFrequency: serializer.fromJson<String>(json['premiumFrequency']),
+      startOn: serializer.fromJson<String?>(json['startOn']),
+      renewsOn: serializer.fromJson<String?>(json['renewsOn']),
+      maturesOn: serializer.fromJson<String?>(json['maturesOn']),
+      cashValueMinor: serializer.fromJson<int?>(json['cashValueMinor']),
+      employerProvided: serializer.fromJson<bool>(json['employerProvided']),
+      nominee: serializer.fromJson<String>(json['nominee']),
+      details: serializer.fromJson<String>(json['details']),
+      filePaths: serializer.fromJson<String>(json['filePaths']),
+      notes: serializer.fromJson<String>(json['notes']),
+      notificationId: serializer.fromJson<int?>(json['notificationId']),
+      owner: serializer.fromJson<String>(json['owner']),
+      isPrivate: serializer.fromJson<bool>(json['isPrivate']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'kind': serializer.toJson<String>(kind),
+      'insurer': serializer.toJson<String>(insurer),
+      'planName': serializer.toJson<String>(planName),
+      'policyNumber': serializer.toJson<String>(policyNumber),
+      'holder': serializer.toJson<String>(holder),
+      'members': serializer.toJson<String>(members),
+      'currency': serializer.toJson<String>(currency),
+      'sumInsuredMinor': serializer.toJson<int?>(sumInsuredMinor),
+      'premiumMinor': serializer.toJson<int?>(premiumMinor),
+      'premiumFrequency': serializer.toJson<String>(premiumFrequency),
+      'startOn': serializer.toJson<String?>(startOn),
+      'renewsOn': serializer.toJson<String?>(renewsOn),
+      'maturesOn': serializer.toJson<String?>(maturesOn),
+      'cashValueMinor': serializer.toJson<int?>(cashValueMinor),
+      'employerProvided': serializer.toJson<bool>(employerProvided),
+      'nominee': serializer.toJson<String>(nominee),
+      'details': serializer.toJson<String>(details),
+      'filePaths': serializer.toJson<String>(filePaths),
+      'notes': serializer.toJson<String>(notes),
+      'notificationId': serializer.toJson<int?>(notificationId),
+      'owner': serializer.toJson<String>(owner),
+      'isPrivate': serializer.toJson<bool>(isPrivate),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  InsurancePolicyRow copyWith({
+    String? id,
+    String? kind,
+    String? insurer,
+    String? planName,
+    String? policyNumber,
+    String? holder,
+    String? members,
+    String? currency,
+    Value<int?> sumInsuredMinor = const Value.absent(),
+    Value<int?> premiumMinor = const Value.absent(),
+    String? premiumFrequency,
+    Value<String?> startOn = const Value.absent(),
+    Value<String?> renewsOn = const Value.absent(),
+    Value<String?> maturesOn = const Value.absent(),
+    Value<int?> cashValueMinor = const Value.absent(),
+    bool? employerProvided,
+    String? nominee,
+    String? details,
+    String? filePaths,
+    String? notes,
+    Value<int?> notificationId = const Value.absent(),
+    String? owner,
+    bool? isPrivate,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => InsurancePolicyRow(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    insurer: insurer ?? this.insurer,
+    planName: planName ?? this.planName,
+    policyNumber: policyNumber ?? this.policyNumber,
+    holder: holder ?? this.holder,
+    members: members ?? this.members,
+    currency: currency ?? this.currency,
+    sumInsuredMinor: sumInsuredMinor.present
+        ? sumInsuredMinor.value
+        : this.sumInsuredMinor,
+    premiumMinor: premiumMinor.present ? premiumMinor.value : this.premiumMinor,
+    premiumFrequency: premiumFrequency ?? this.premiumFrequency,
+    startOn: startOn.present ? startOn.value : this.startOn,
+    renewsOn: renewsOn.present ? renewsOn.value : this.renewsOn,
+    maturesOn: maturesOn.present ? maturesOn.value : this.maturesOn,
+    cashValueMinor: cashValueMinor.present
+        ? cashValueMinor.value
+        : this.cashValueMinor,
+    employerProvided: employerProvided ?? this.employerProvided,
+    nominee: nominee ?? this.nominee,
+    details: details ?? this.details,
+    filePaths: filePaths ?? this.filePaths,
+    notes: notes ?? this.notes,
+    notificationId: notificationId.present
+        ? notificationId.value
+        : this.notificationId,
+    owner: owner ?? this.owner,
+    isPrivate: isPrivate ?? this.isPrivate,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  InsurancePolicyRow copyWithCompanion(InsurancePoliciesCompanion data) {
+    return InsurancePolicyRow(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      insurer: data.insurer.present ? data.insurer.value : this.insurer,
+      planName: data.planName.present ? data.planName.value : this.planName,
+      policyNumber: data.policyNumber.present
+          ? data.policyNumber.value
+          : this.policyNumber,
+      holder: data.holder.present ? data.holder.value : this.holder,
+      members: data.members.present ? data.members.value : this.members,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      sumInsuredMinor: data.sumInsuredMinor.present
+          ? data.sumInsuredMinor.value
+          : this.sumInsuredMinor,
+      premiumMinor: data.premiumMinor.present
+          ? data.premiumMinor.value
+          : this.premiumMinor,
+      premiumFrequency: data.premiumFrequency.present
+          ? data.premiumFrequency.value
+          : this.premiumFrequency,
+      startOn: data.startOn.present ? data.startOn.value : this.startOn,
+      renewsOn: data.renewsOn.present ? data.renewsOn.value : this.renewsOn,
+      maturesOn: data.maturesOn.present ? data.maturesOn.value : this.maturesOn,
+      cashValueMinor: data.cashValueMinor.present
+          ? data.cashValueMinor.value
+          : this.cashValueMinor,
+      employerProvided: data.employerProvided.present
+          ? data.employerProvided.value
+          : this.employerProvided,
+      nominee: data.nominee.present ? data.nominee.value : this.nominee,
+      details: data.details.present ? data.details.value : this.details,
+      filePaths: data.filePaths.present ? data.filePaths.value : this.filePaths,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      notificationId: data.notificationId.present
+          ? data.notificationId.value
+          : this.notificationId,
+      owner: data.owner.present ? data.owner.value : this.owner,
+      isPrivate: data.isPrivate.present ? data.isPrivate.value : this.isPrivate,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InsurancePolicyRow(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('insurer: $insurer, ')
+          ..write('planName: $planName, ')
+          ..write('policyNumber: $policyNumber, ')
+          ..write('holder: $holder, ')
+          ..write('members: $members, ')
+          ..write('currency: $currency, ')
+          ..write('sumInsuredMinor: $sumInsuredMinor, ')
+          ..write('premiumMinor: $premiumMinor, ')
+          ..write('premiumFrequency: $premiumFrequency, ')
+          ..write('startOn: $startOn, ')
+          ..write('renewsOn: $renewsOn, ')
+          ..write('maturesOn: $maturesOn, ')
+          ..write('cashValueMinor: $cashValueMinor, ')
+          ..write('employerProvided: $employerProvided, ')
+          ..write('nominee: $nominee, ')
+          ..write('details: $details, ')
+          ..write('filePaths: $filePaths, ')
+          ..write('notes: $notes, ')
+          ..write('notificationId: $notificationId, ')
+          ..write('owner: $owner, ')
+          ..write('isPrivate: $isPrivate, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    kind,
+    insurer,
+    planName,
+    policyNumber,
+    holder,
+    members,
+    currency,
+    sumInsuredMinor,
+    premiumMinor,
+    premiumFrequency,
+    startOn,
+    renewsOn,
+    maturesOn,
+    cashValueMinor,
+    employerProvided,
+    nominee,
+    details,
+    filePaths,
+    notes,
+    notificationId,
+    owner,
+    isPrivate,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is InsurancePolicyRow &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.insurer == this.insurer &&
+          other.planName == this.planName &&
+          other.policyNumber == this.policyNumber &&
+          other.holder == this.holder &&
+          other.members == this.members &&
+          other.currency == this.currency &&
+          other.sumInsuredMinor == this.sumInsuredMinor &&
+          other.premiumMinor == this.premiumMinor &&
+          other.premiumFrequency == this.premiumFrequency &&
+          other.startOn == this.startOn &&
+          other.renewsOn == this.renewsOn &&
+          other.maturesOn == this.maturesOn &&
+          other.cashValueMinor == this.cashValueMinor &&
+          other.employerProvided == this.employerProvided &&
+          other.nominee == this.nominee &&
+          other.details == this.details &&
+          other.filePaths == this.filePaths &&
+          other.notes == this.notes &&
+          other.notificationId == this.notificationId &&
+          other.owner == this.owner &&
+          other.isPrivate == this.isPrivate &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class InsurancePoliciesCompanion extends UpdateCompanion<InsurancePolicyRow> {
+  final Value<String> id;
+  final Value<String> kind;
+  final Value<String> insurer;
+  final Value<String> planName;
+  final Value<String> policyNumber;
+  final Value<String> holder;
+  final Value<String> members;
+  final Value<String> currency;
+  final Value<int?> sumInsuredMinor;
+  final Value<int?> premiumMinor;
+  final Value<String> premiumFrequency;
+  final Value<String?> startOn;
+  final Value<String?> renewsOn;
+  final Value<String?> maturesOn;
+  final Value<int?> cashValueMinor;
+  final Value<bool> employerProvided;
+  final Value<String> nominee;
+  final Value<String> details;
+  final Value<String> filePaths;
+  final Value<String> notes;
+  final Value<int?> notificationId;
+  final Value<String> owner;
+  final Value<bool> isPrivate;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const InsurancePoliciesCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.insurer = const Value.absent(),
+    this.planName = const Value.absent(),
+    this.policyNumber = const Value.absent(),
+    this.holder = const Value.absent(),
+    this.members = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.sumInsuredMinor = const Value.absent(),
+    this.premiumMinor = const Value.absent(),
+    this.premiumFrequency = const Value.absent(),
+    this.startOn = const Value.absent(),
+    this.renewsOn = const Value.absent(),
+    this.maturesOn = const Value.absent(),
+    this.cashValueMinor = const Value.absent(),
+    this.employerProvided = const Value.absent(),
+    this.nominee = const Value.absent(),
+    this.details = const Value.absent(),
+    this.filePaths = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.notificationId = const Value.absent(),
+    this.owner = const Value.absent(),
+    this.isPrivate = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  InsurancePoliciesCompanion.insert({
+    required String id,
+    required String kind,
+    required String insurer,
+    this.planName = const Value.absent(),
+    this.policyNumber = const Value.absent(),
+    this.holder = const Value.absent(),
+    this.members = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.sumInsuredMinor = const Value.absent(),
+    this.premiumMinor = const Value.absent(),
+    this.premiumFrequency = const Value.absent(),
+    this.startOn = const Value.absent(),
+    this.renewsOn = const Value.absent(),
+    this.maturesOn = const Value.absent(),
+    this.cashValueMinor = const Value.absent(),
+    this.employerProvided = const Value.absent(),
+    this.nominee = const Value.absent(),
+    this.details = const Value.absent(),
+    this.filePaths = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.notificationId = const Value.absent(),
+    this.owner = const Value.absent(),
+    this.isPrivate = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       kind = Value(kind),
+       insurer = Value(insurer);
+  static Insertable<InsurancePolicyRow> custom({
+    Expression<String>? id,
+    Expression<String>? kind,
+    Expression<String>? insurer,
+    Expression<String>? planName,
+    Expression<String>? policyNumber,
+    Expression<String>? holder,
+    Expression<String>? members,
+    Expression<String>? currency,
+    Expression<int>? sumInsuredMinor,
+    Expression<int>? premiumMinor,
+    Expression<String>? premiumFrequency,
+    Expression<String>? startOn,
+    Expression<String>? renewsOn,
+    Expression<String>? maturesOn,
+    Expression<int>? cashValueMinor,
+    Expression<bool>? employerProvided,
+    Expression<String>? nominee,
+    Expression<String>? details,
+    Expression<String>? filePaths,
+    Expression<String>? notes,
+    Expression<int>? notificationId,
+    Expression<String>? owner,
+    Expression<bool>? isPrivate,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (insurer != null) 'insurer': insurer,
+      if (planName != null) 'plan_name': planName,
+      if (policyNumber != null) 'policy_number': policyNumber,
+      if (holder != null) 'holder': holder,
+      if (members != null) 'members': members,
+      if (currency != null) 'currency': currency,
+      if (sumInsuredMinor != null) 'sum_insured_minor': sumInsuredMinor,
+      if (premiumMinor != null) 'premium_minor': premiumMinor,
+      if (premiumFrequency != null) 'premium_frequency': premiumFrequency,
+      if (startOn != null) 'start_on': startOn,
+      if (renewsOn != null) 'renews_on': renewsOn,
+      if (maturesOn != null) 'matures_on': maturesOn,
+      if (cashValueMinor != null) 'cash_value_minor': cashValueMinor,
+      if (employerProvided != null) 'employer_provided': employerProvided,
+      if (nominee != null) 'nominee': nominee,
+      if (details != null) 'details': details,
+      if (filePaths != null) 'file_paths': filePaths,
+      if (notes != null) 'notes': notes,
+      if (notificationId != null) 'notification_id': notificationId,
+      if (owner != null) 'owner': owner,
+      if (isPrivate != null) 'is_private': isPrivate,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  InsurancePoliciesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? kind,
+    Value<String>? insurer,
+    Value<String>? planName,
+    Value<String>? policyNumber,
+    Value<String>? holder,
+    Value<String>? members,
+    Value<String>? currency,
+    Value<int?>? sumInsuredMinor,
+    Value<int?>? premiumMinor,
+    Value<String>? premiumFrequency,
+    Value<String?>? startOn,
+    Value<String?>? renewsOn,
+    Value<String?>? maturesOn,
+    Value<int?>? cashValueMinor,
+    Value<bool>? employerProvided,
+    Value<String>? nominee,
+    Value<String>? details,
+    Value<String>? filePaths,
+    Value<String>? notes,
+    Value<int?>? notificationId,
+    Value<String>? owner,
+    Value<bool>? isPrivate,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return InsurancePoliciesCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      insurer: insurer ?? this.insurer,
+      planName: planName ?? this.planName,
+      policyNumber: policyNumber ?? this.policyNumber,
+      holder: holder ?? this.holder,
+      members: members ?? this.members,
+      currency: currency ?? this.currency,
+      sumInsuredMinor: sumInsuredMinor ?? this.sumInsuredMinor,
+      premiumMinor: premiumMinor ?? this.premiumMinor,
+      premiumFrequency: premiumFrequency ?? this.premiumFrequency,
+      startOn: startOn ?? this.startOn,
+      renewsOn: renewsOn ?? this.renewsOn,
+      maturesOn: maturesOn ?? this.maturesOn,
+      cashValueMinor: cashValueMinor ?? this.cashValueMinor,
+      employerProvided: employerProvided ?? this.employerProvided,
+      nominee: nominee ?? this.nominee,
+      details: details ?? this.details,
+      filePaths: filePaths ?? this.filePaths,
+      notes: notes ?? this.notes,
+      notificationId: notificationId ?? this.notificationId,
+      owner: owner ?? this.owner,
+      isPrivate: isPrivate ?? this.isPrivate,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (insurer.present) {
+      map['insurer'] = Variable<String>(insurer.value);
+    }
+    if (planName.present) {
+      map['plan_name'] = Variable<String>(planName.value);
+    }
+    if (policyNumber.present) {
+      map['policy_number'] = Variable<String>(policyNumber.value);
+    }
+    if (holder.present) {
+      map['holder'] = Variable<String>(holder.value);
+    }
+    if (members.present) {
+      map['members'] = Variable<String>(members.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (sumInsuredMinor.present) {
+      map['sum_insured_minor'] = Variable<int>(sumInsuredMinor.value);
+    }
+    if (premiumMinor.present) {
+      map['premium_minor'] = Variable<int>(premiumMinor.value);
+    }
+    if (premiumFrequency.present) {
+      map['premium_frequency'] = Variable<String>(premiumFrequency.value);
+    }
+    if (startOn.present) {
+      map['start_on'] = Variable<String>(startOn.value);
+    }
+    if (renewsOn.present) {
+      map['renews_on'] = Variable<String>(renewsOn.value);
+    }
+    if (maturesOn.present) {
+      map['matures_on'] = Variable<String>(maturesOn.value);
+    }
+    if (cashValueMinor.present) {
+      map['cash_value_minor'] = Variable<int>(cashValueMinor.value);
+    }
+    if (employerProvided.present) {
+      map['employer_provided'] = Variable<bool>(employerProvided.value);
+    }
+    if (nominee.present) {
+      map['nominee'] = Variable<String>(nominee.value);
+    }
+    if (details.present) {
+      map['details'] = Variable<String>(details.value);
+    }
+    if (filePaths.present) {
+      map['file_paths'] = Variable<String>(filePaths.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (notificationId.present) {
+      map['notification_id'] = Variable<int>(notificationId.value);
+    }
+    if (owner.present) {
+      map['owner'] = Variable<String>(owner.value);
+    }
+    if (isPrivate.present) {
+      map['is_private'] = Variable<bool>(isPrivate.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InsurancePoliciesCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('insurer: $insurer, ')
+          ..write('planName: $planName, ')
+          ..write('policyNumber: $policyNumber, ')
+          ..write('holder: $holder, ')
+          ..write('members: $members, ')
+          ..write('currency: $currency, ')
+          ..write('sumInsuredMinor: $sumInsuredMinor, ')
+          ..write('premiumMinor: $premiumMinor, ')
+          ..write('premiumFrequency: $premiumFrequency, ')
+          ..write('startOn: $startOn, ')
+          ..write('renewsOn: $renewsOn, ')
+          ..write('maturesOn: $maturesOn, ')
+          ..write('cashValueMinor: $cashValueMinor, ')
+          ..write('employerProvided: $employerProvided, ')
+          ..write('nominee: $nominee, ')
+          ..write('details: $details, ')
+          ..write('filePaths: $filePaths, ')
+          ..write('notes: $notes, ')
+          ..write('notificationId: $notificationId, ')
+          ..write('owner: $owner, ')
+          ..write('isPrivate: $isPrivate, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $InsuranceClaimsTable extends InsuranceClaims
+    with TableInfo<$InsuranceClaimsTable, InsuranceClaimRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $InsuranceClaimsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _policyIdMeta = const VerificationMeta(
+    'policyId',
+  );
+  @override
+  late final GeneratedColumn<String> policyId = GeneratedColumn<String>(
+    'policy_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES insurance_policies (id)',
+    ),
+  );
+  static const VerificationMeta _memberMeta = const VerificationMeta('member');
+  @override
+  late final GeneratedColumn<String> member = GeneratedColumn<String>(
+    'member',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _claimedOnMeta = const VerificationMeta(
+    'claimedOn',
+  );
+  @override
+  late final GeneratedColumn<String> claimedOn = GeneratedColumn<String>(
+    'claimed_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('AED'),
+  );
+  static const VerificationMeta _amountClaimedMinorMeta =
+      const VerificationMeta('amountClaimedMinor');
+  @override
+  late final GeneratedColumn<int> amountClaimedMinor = GeneratedColumn<int>(
+    'amount_claimed_minor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountApprovedMinorMeta =
+      const VerificationMeta('amountApprovedMinor');
+  @override
+  late final GeneratedColumn<int> amountApprovedMinor = GeneratedColumn<int>(
+    'amount_approved_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountPaidMinorMeta = const VerificationMeta(
+    'amountPaidMinor',
+  );
+  @override
+  late final GeneratedColumn<int> amountPaidMinor = GeneratedColumn<int>(
+    'amount_paid_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('submitted'),
+  );
+  static const VerificationMeta _paidTxIdMeta = const VerificationMeta(
+    'paidTxId',
+  );
+  @override
+  late final GeneratedColumn<String> paidTxId = GeneratedColumn<String>(
+    'paid_tx_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    policyId,
+    member,
+    claimedOn,
+    currency,
+    amountClaimedMinor,
+    amountApprovedMinor,
+    amountPaidMinor,
+    status,
+    paidTxId,
+    notes,
+    createdAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'insurance_claims';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<InsuranceClaimRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('policy_id')) {
+      context.handle(
+        _policyIdMeta,
+        policyId.isAcceptableOrUnknown(data['policy_id']!, _policyIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_policyIdMeta);
+    }
+    if (data.containsKey('member')) {
+      context.handle(
+        _memberMeta,
+        member.isAcceptableOrUnknown(data['member']!, _memberMeta),
+      );
+    }
+    if (data.containsKey('claimed_on')) {
+      context.handle(
+        _claimedOnMeta,
+        claimedOn.isAcceptableOrUnknown(data['claimed_on']!, _claimedOnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_claimedOnMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
+    if (data.containsKey('amount_claimed_minor')) {
+      context.handle(
+        _amountClaimedMinorMeta,
+        amountClaimedMinor.isAcceptableOrUnknown(
+          data['amount_claimed_minor']!,
+          _amountClaimedMinorMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountClaimedMinorMeta);
+    }
+    if (data.containsKey('amount_approved_minor')) {
+      context.handle(
+        _amountApprovedMinorMeta,
+        amountApprovedMinor.isAcceptableOrUnknown(
+          data['amount_approved_minor']!,
+          _amountApprovedMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('amount_paid_minor')) {
+      context.handle(
+        _amountPaidMinorMeta,
+        amountPaidMinor.isAcceptableOrUnknown(
+          data['amount_paid_minor']!,
+          _amountPaidMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('paid_tx_id')) {
+      context.handle(
+        _paidTxIdMeta,
+        paidTxId.isAcceptableOrUnknown(data['paid_tx_id']!, _paidTxIdMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  InsuranceClaimRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return InsuranceClaimRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      policyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}policy_id'],
+      )!,
+      member: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}member'],
+      )!,
+      claimedOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}claimed_on'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      amountClaimedMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_claimed_minor'],
+      )!,
+      amountApprovedMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_approved_minor'],
+      ),
+      amountPaidMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_paid_minor'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      paidTxId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}paid_tx_id'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $InsuranceClaimsTable createAlias(String alias) {
+    return $InsuranceClaimsTable(attachedDatabase, alias);
+  }
+}
+
+class InsuranceClaimRow extends DataClass
+    implements Insertable<InsuranceClaimRow> {
+  final String id;
+  final String policyId;
+  final String member;
+  final String claimedOn;
+  final String currency;
+  final int amountClaimedMinor;
+  final int? amountApprovedMinor;
+  final int? amountPaidMinor;
+
+  /// submitted | info_requested | approved | paid | rejected
+  final String status;
+
+  /// The ledger payment the reimbursement arrived as, once the user links it.
+  final String? paidTxId;
+  final String notes;
+  final DateTime createdAt;
+  final DateTime? deletedAt;
+  const InsuranceClaimRow({
+    required this.id,
+    required this.policyId,
+    required this.member,
+    required this.claimedOn,
+    required this.currency,
+    required this.amountClaimedMinor,
+    this.amountApprovedMinor,
+    this.amountPaidMinor,
+    required this.status,
+    this.paidTxId,
+    required this.notes,
+    required this.createdAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['policy_id'] = Variable<String>(policyId);
+    map['member'] = Variable<String>(member);
+    map['claimed_on'] = Variable<String>(claimedOn);
+    map['currency'] = Variable<String>(currency);
+    map['amount_claimed_minor'] = Variable<int>(amountClaimedMinor);
+    if (!nullToAbsent || amountApprovedMinor != null) {
+      map['amount_approved_minor'] = Variable<int>(amountApprovedMinor);
+    }
+    if (!nullToAbsent || amountPaidMinor != null) {
+      map['amount_paid_minor'] = Variable<int>(amountPaidMinor);
+    }
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || paidTxId != null) {
+      map['paid_tx_id'] = Variable<String>(paidTxId);
+    }
+    map['notes'] = Variable<String>(notes);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  InsuranceClaimsCompanion toCompanion(bool nullToAbsent) {
+    return InsuranceClaimsCompanion(
+      id: Value(id),
+      policyId: Value(policyId),
+      member: Value(member),
+      claimedOn: Value(claimedOn),
+      currency: Value(currency),
+      amountClaimedMinor: Value(amountClaimedMinor),
+      amountApprovedMinor: amountApprovedMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amountApprovedMinor),
+      amountPaidMinor: amountPaidMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amountPaidMinor),
+      status: Value(status),
+      paidTxId: paidTxId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paidTxId),
+      notes: Value(notes),
+      createdAt: Value(createdAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory InsuranceClaimRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return InsuranceClaimRow(
+      id: serializer.fromJson<String>(json['id']),
+      policyId: serializer.fromJson<String>(json['policyId']),
+      member: serializer.fromJson<String>(json['member']),
+      claimedOn: serializer.fromJson<String>(json['claimedOn']),
+      currency: serializer.fromJson<String>(json['currency']),
+      amountClaimedMinor: serializer.fromJson<int>(json['amountClaimedMinor']),
+      amountApprovedMinor: serializer.fromJson<int?>(
+        json['amountApprovedMinor'],
+      ),
+      amountPaidMinor: serializer.fromJson<int?>(json['amountPaidMinor']),
+      status: serializer.fromJson<String>(json['status']),
+      paidTxId: serializer.fromJson<String?>(json['paidTxId']),
+      notes: serializer.fromJson<String>(json['notes']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'policyId': serializer.toJson<String>(policyId),
+      'member': serializer.toJson<String>(member),
+      'claimedOn': serializer.toJson<String>(claimedOn),
+      'currency': serializer.toJson<String>(currency),
+      'amountClaimedMinor': serializer.toJson<int>(amountClaimedMinor),
+      'amountApprovedMinor': serializer.toJson<int?>(amountApprovedMinor),
+      'amountPaidMinor': serializer.toJson<int?>(amountPaidMinor),
+      'status': serializer.toJson<String>(status),
+      'paidTxId': serializer.toJson<String?>(paidTxId),
+      'notes': serializer.toJson<String>(notes),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  InsuranceClaimRow copyWith({
+    String? id,
+    String? policyId,
+    String? member,
+    String? claimedOn,
+    String? currency,
+    int? amountClaimedMinor,
+    Value<int?> amountApprovedMinor = const Value.absent(),
+    Value<int?> amountPaidMinor = const Value.absent(),
+    String? status,
+    Value<String?> paidTxId = const Value.absent(),
+    String? notes,
+    DateTime? createdAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => InsuranceClaimRow(
+    id: id ?? this.id,
+    policyId: policyId ?? this.policyId,
+    member: member ?? this.member,
+    claimedOn: claimedOn ?? this.claimedOn,
+    currency: currency ?? this.currency,
+    amountClaimedMinor: amountClaimedMinor ?? this.amountClaimedMinor,
+    amountApprovedMinor: amountApprovedMinor.present
+        ? amountApprovedMinor.value
+        : this.amountApprovedMinor,
+    amountPaidMinor: amountPaidMinor.present
+        ? amountPaidMinor.value
+        : this.amountPaidMinor,
+    status: status ?? this.status,
+    paidTxId: paidTxId.present ? paidTxId.value : this.paidTxId,
+    notes: notes ?? this.notes,
+    createdAt: createdAt ?? this.createdAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  InsuranceClaimRow copyWithCompanion(InsuranceClaimsCompanion data) {
+    return InsuranceClaimRow(
+      id: data.id.present ? data.id.value : this.id,
+      policyId: data.policyId.present ? data.policyId.value : this.policyId,
+      member: data.member.present ? data.member.value : this.member,
+      claimedOn: data.claimedOn.present ? data.claimedOn.value : this.claimedOn,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      amountClaimedMinor: data.amountClaimedMinor.present
+          ? data.amountClaimedMinor.value
+          : this.amountClaimedMinor,
+      amountApprovedMinor: data.amountApprovedMinor.present
+          ? data.amountApprovedMinor.value
+          : this.amountApprovedMinor,
+      amountPaidMinor: data.amountPaidMinor.present
+          ? data.amountPaidMinor.value
+          : this.amountPaidMinor,
+      status: data.status.present ? data.status.value : this.status,
+      paidTxId: data.paidTxId.present ? data.paidTxId.value : this.paidTxId,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InsuranceClaimRow(')
+          ..write('id: $id, ')
+          ..write('policyId: $policyId, ')
+          ..write('member: $member, ')
+          ..write('claimedOn: $claimedOn, ')
+          ..write('currency: $currency, ')
+          ..write('amountClaimedMinor: $amountClaimedMinor, ')
+          ..write('amountApprovedMinor: $amountApprovedMinor, ')
+          ..write('amountPaidMinor: $amountPaidMinor, ')
+          ..write('status: $status, ')
+          ..write('paidTxId: $paidTxId, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    policyId,
+    member,
+    claimedOn,
+    currency,
+    amountClaimedMinor,
+    amountApprovedMinor,
+    amountPaidMinor,
+    status,
+    paidTxId,
+    notes,
+    createdAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is InsuranceClaimRow &&
+          other.id == this.id &&
+          other.policyId == this.policyId &&
+          other.member == this.member &&
+          other.claimedOn == this.claimedOn &&
+          other.currency == this.currency &&
+          other.amountClaimedMinor == this.amountClaimedMinor &&
+          other.amountApprovedMinor == this.amountApprovedMinor &&
+          other.amountPaidMinor == this.amountPaidMinor &&
+          other.status == this.status &&
+          other.paidTxId == this.paidTxId &&
+          other.notes == this.notes &&
+          other.createdAt == this.createdAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class InsuranceClaimsCompanion extends UpdateCompanion<InsuranceClaimRow> {
+  final Value<String> id;
+  final Value<String> policyId;
+  final Value<String> member;
+  final Value<String> claimedOn;
+  final Value<String> currency;
+  final Value<int> amountClaimedMinor;
+  final Value<int?> amountApprovedMinor;
+  final Value<int?> amountPaidMinor;
+  final Value<String> status;
+  final Value<String?> paidTxId;
+  final Value<String> notes;
+  final Value<DateTime> createdAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const InsuranceClaimsCompanion({
+    this.id = const Value.absent(),
+    this.policyId = const Value.absent(),
+    this.member = const Value.absent(),
+    this.claimedOn = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.amountClaimedMinor = const Value.absent(),
+    this.amountApprovedMinor = const Value.absent(),
+    this.amountPaidMinor = const Value.absent(),
+    this.status = const Value.absent(),
+    this.paidTxId = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  InsuranceClaimsCompanion.insert({
+    required String id,
+    required String policyId,
+    this.member = const Value.absent(),
+    required String claimedOn,
+    this.currency = const Value.absent(),
+    required int amountClaimedMinor,
+    this.amountApprovedMinor = const Value.absent(),
+    this.amountPaidMinor = const Value.absent(),
+    this.status = const Value.absent(),
+    this.paidTxId = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       policyId = Value(policyId),
+       claimedOn = Value(claimedOn),
+       amountClaimedMinor = Value(amountClaimedMinor);
+  static Insertable<InsuranceClaimRow> custom({
+    Expression<String>? id,
+    Expression<String>? policyId,
+    Expression<String>? member,
+    Expression<String>? claimedOn,
+    Expression<String>? currency,
+    Expression<int>? amountClaimedMinor,
+    Expression<int>? amountApprovedMinor,
+    Expression<int>? amountPaidMinor,
+    Expression<String>? status,
+    Expression<String>? paidTxId,
+    Expression<String>? notes,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (policyId != null) 'policy_id': policyId,
+      if (member != null) 'member': member,
+      if (claimedOn != null) 'claimed_on': claimedOn,
+      if (currency != null) 'currency': currency,
+      if (amountClaimedMinor != null)
+        'amount_claimed_minor': amountClaimedMinor,
+      if (amountApprovedMinor != null)
+        'amount_approved_minor': amountApprovedMinor,
+      if (amountPaidMinor != null) 'amount_paid_minor': amountPaidMinor,
+      if (status != null) 'status': status,
+      if (paidTxId != null) 'paid_tx_id': paidTxId,
+      if (notes != null) 'notes': notes,
+      if (createdAt != null) 'created_at': createdAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  InsuranceClaimsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? policyId,
+    Value<String>? member,
+    Value<String>? claimedOn,
+    Value<String>? currency,
+    Value<int>? amountClaimedMinor,
+    Value<int?>? amountApprovedMinor,
+    Value<int?>? amountPaidMinor,
+    Value<String>? status,
+    Value<String?>? paidTxId,
+    Value<String>? notes,
+    Value<DateTime>? createdAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return InsuranceClaimsCompanion(
+      id: id ?? this.id,
+      policyId: policyId ?? this.policyId,
+      member: member ?? this.member,
+      claimedOn: claimedOn ?? this.claimedOn,
+      currency: currency ?? this.currency,
+      amountClaimedMinor: amountClaimedMinor ?? this.amountClaimedMinor,
+      amountApprovedMinor: amountApprovedMinor ?? this.amountApprovedMinor,
+      amountPaidMinor: amountPaidMinor ?? this.amountPaidMinor,
+      status: status ?? this.status,
+      paidTxId: paidTxId ?? this.paidTxId,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (policyId.present) {
+      map['policy_id'] = Variable<String>(policyId.value);
+    }
+    if (member.present) {
+      map['member'] = Variable<String>(member.value);
+    }
+    if (claimedOn.present) {
+      map['claimed_on'] = Variable<String>(claimedOn.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (amountClaimedMinor.present) {
+      map['amount_claimed_minor'] = Variable<int>(amountClaimedMinor.value);
+    }
+    if (amountApprovedMinor.present) {
+      map['amount_approved_minor'] = Variable<int>(amountApprovedMinor.value);
+    }
+    if (amountPaidMinor.present) {
+      map['amount_paid_minor'] = Variable<int>(amountPaidMinor.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (paidTxId.present) {
+      map['paid_tx_id'] = Variable<String>(paidTxId.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InsuranceClaimsCompanion(')
+          ..write('id: $id, ')
+          ..write('policyId: $policyId, ')
+          ..write('member: $member, ')
+          ..write('claimedOn: $claimedOn, ')
+          ..write('currency: $currency, ')
+          ..write('amountClaimedMinor: $amountClaimedMinor, ')
+          ..write('amountApprovedMinor: $amountApprovedMinor, ')
+          ..write('amountPaidMinor: $amountPaidMinor, ')
+          ..write('status: $status, ')
+          ..write('paidTxId: $paidTxId, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SplitPeopleTable extends SplitPeople
     with TableInfo<$SplitPeopleTable, SplitPersonRow> {
   @override
@@ -25929,6 +28330,11 @@ abstract class _$PulseDatabase extends GeneratedDatabase {
   late final $SplitSettlementsTable splitSettlements = $SplitSettlementsTable(
     this,
   );
+  late final $InsurancePoliciesTable insurancePolicies =
+      $InsurancePoliciesTable(this);
+  late final $InsuranceClaimsTable insuranceClaims = $InsuranceClaimsTable(
+    this,
+  );
   late final $SplitPeopleTable splitPeople = $SplitPeopleTable(this);
   late final Index ixTransactionsPostedAt = Index(
     'ix_transactions_posted_at',
@@ -25988,6 +28394,8 @@ abstract class _$PulseDatabase extends GeneratedDatabase {
     splitMembers,
     splitExpenses,
     splitSettlements,
+    insurancePolicies,
+    insuranceClaims,
     splitPeople,
     ixTransactionsPostedAt,
     ixTransactionsAccountPosted,
@@ -34268,6 +36676,7 @@ typedef $$NetWorthSnapshotsTableCreateCompanionBuilder =
       required int liabilitiesMinor,
       required int netWorthMinor,
       Value<String> breakdown,
+      Value<String> currency,
       Value<int> rowid,
     });
 typedef $$NetWorthSnapshotsTableUpdateCompanionBuilder =
@@ -34278,6 +36687,7 @@ typedef $$NetWorthSnapshotsTableUpdateCompanionBuilder =
       Value<int> liabilitiesMinor,
       Value<int> netWorthMinor,
       Value<String> breakdown,
+      Value<String> currency,
       Value<int> rowid,
     });
 
@@ -34317,6 +36727,11 @@ class $$NetWorthSnapshotsTableFilterComposer
 
   ColumnFilters<String> get breakdown => $composableBuilder(
     column: $table.breakdown,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -34359,6 +36774,11 @@ class $$NetWorthSnapshotsTableOrderingComposer
     column: $table.breakdown,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$NetWorthSnapshotsTableAnnotationComposer
@@ -34395,6 +36815,9 @@ class $$NetWorthSnapshotsTableAnnotationComposer
 
   GeneratedColumn<String> get breakdown =>
       $composableBuilder(column: $table.breakdown, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
 }
 
 class $$NetWorthSnapshotsTableTableManager
@@ -34443,6 +36866,7 @@ class $$NetWorthSnapshotsTableTableManager
                 Value<int> liabilitiesMinor = const Value.absent(),
                 Value<int> netWorthMinor = const Value.absent(),
                 Value<String> breakdown = const Value.absent(),
+                Value<String> currency = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => NetWorthSnapshotsCompanion(
                 id: id,
@@ -34451,6 +36875,7 @@ class $$NetWorthSnapshotsTableTableManager
                 liabilitiesMinor: liabilitiesMinor,
                 netWorthMinor: netWorthMinor,
                 breakdown: breakdown,
+                currency: currency,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -34461,6 +36886,7 @@ class $$NetWorthSnapshotsTableTableManager
                 required int liabilitiesMinor,
                 required int netWorthMinor,
                 Value<String> breakdown = const Value.absent(),
+                Value<String> currency = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => NetWorthSnapshotsCompanion.insert(
                 id: id,
@@ -34469,6 +36895,7 @@ class $$NetWorthSnapshotsTableTableManager
                 liabilitiesMinor: liabilitiesMinor,
                 netWorthMinor: netWorthMinor,
                 breakdown: breakdown,
+                currency: currency,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -40206,6 +42633,7 @@ typedef $$SplitGroupsTableCreateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<DateTime?> syncedAt,
       Value<DateTime?> deletedAt,
+      Value<String> currency,
       Value<int> rowid,
     });
 typedef $$SplitGroupsTableUpdateCompanionBuilder =
@@ -40217,6 +42645,7 @@ typedef $$SplitGroupsTableUpdateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<DateTime?> syncedAt,
       Value<DateTime?> deletedAt,
+      Value<String> currency,
       Value<int> rowid,
     });
 
@@ -40261,6 +42690,11 @@ class $$SplitGroupsTableFilterComposer
 
   ColumnFilters<DateTime> get deletedAt => $composableBuilder(
     column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -40308,6 +42742,11 @@ class $$SplitGroupsTableOrderingComposer
     column: $table.deletedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SplitGroupsTableAnnotationComposer
@@ -40339,6 +42778,9 @@ class $$SplitGroupsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
 }
 
 class $$SplitGroupsTableTableManager
@@ -40379,6 +42821,7 @@ class $$SplitGroupsTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> syncedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> currency = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SplitGroupsCompanion(
                 id: id,
@@ -40388,6 +42831,7 @@ class $$SplitGroupsTableTableManager
                 createdAt: createdAt,
                 syncedAt: syncedAt,
                 deletedAt: deletedAt,
+                currency: currency,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -40399,6 +42843,7 @@ class $$SplitGroupsTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> syncedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> currency = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SplitGroupsCompanion.insert(
                 id: id,
@@ -40408,6 +42853,7 @@ class $$SplitGroupsTableTableManager
                 createdAt: createdAt,
                 syncedAt: syncedAt,
                 deletedAt: deletedAt,
+                currency: currency,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -40762,6 +43208,8 @@ typedef $$SplitExpensesTableCreateCompanionBuilder =
       required DateTime date,
       Value<DateTime?> syncedAt,
       Value<String?> transactionId,
+      Value<int?> originalAmountMinor,
+      Value<String?> originalCurrency,
       Value<int> rowid,
     });
 typedef $$SplitExpensesTableUpdateCompanionBuilder =
@@ -40776,6 +43224,8 @@ typedef $$SplitExpensesTableUpdateCompanionBuilder =
       Value<DateTime> date,
       Value<DateTime?> syncedAt,
       Value<String?> transactionId,
+      Value<int?> originalAmountMinor,
+      Value<String?> originalCurrency,
       Value<int> rowid,
     });
 
@@ -40835,6 +43285,16 @@ class $$SplitExpensesTableFilterComposer
 
   ColumnFilters<String> get transactionId => $composableBuilder(
     column: $table.transactionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get originalAmountMinor => $composableBuilder(
+    column: $table.originalAmountMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get originalCurrency => $composableBuilder(
+    column: $table.originalCurrency,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -40897,6 +43357,16 @@ class $$SplitExpensesTableOrderingComposer
     column: $table.transactionId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get originalAmountMinor => $composableBuilder(
+    column: $table.originalAmountMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get originalCurrency => $composableBuilder(
+    column: $table.originalCurrency,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SplitExpensesTableAnnotationComposer
@@ -40941,6 +43411,16 @@ class $$SplitExpensesTableAnnotationComposer
 
   GeneratedColumn<String> get transactionId => $composableBuilder(
     column: $table.transactionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get originalAmountMinor => $composableBuilder(
+    column: $table.originalAmountMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get originalCurrency => $composableBuilder(
+    column: $table.originalCurrency,
     builder: (column) => column,
   );
 }
@@ -40992,6 +43472,8 @@ class $$SplitExpensesTableTableManager
                 Value<DateTime> date = const Value.absent(),
                 Value<DateTime?> syncedAt = const Value.absent(),
                 Value<String?> transactionId = const Value.absent(),
+                Value<int?> originalAmountMinor = const Value.absent(),
+                Value<String?> originalCurrency = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SplitExpensesCompanion(
                 id: id,
@@ -41004,6 +43486,8 @@ class $$SplitExpensesTableTableManager
                 date: date,
                 syncedAt: syncedAt,
                 transactionId: transactionId,
+                originalAmountMinor: originalAmountMinor,
+                originalCurrency: originalCurrency,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -41018,6 +43502,8 @@ class $$SplitExpensesTableTableManager
                 required DateTime date,
                 Value<DateTime?> syncedAt = const Value.absent(),
                 Value<String?> transactionId = const Value.absent(),
+                Value<int?> originalAmountMinor = const Value.absent(),
+                Value<String?> originalCurrency = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SplitExpensesCompanion.insert(
                 id: id,
@@ -41030,6 +43516,8 @@ class $$SplitExpensesTableTableManager
                 date: date,
                 syncedAt: syncedAt,
                 transactionId: transactionId,
+                originalAmountMinor: originalAmountMinor,
+                originalCurrency: originalCurrency,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -41367,6 +43855,1228 @@ typedef $$SplitSettlementsTableProcessedTableManager =
       SplitSettlementRow,
       PrefetchHooks Function()
     >;
+typedef $$InsurancePoliciesTableCreateCompanionBuilder =
+    InsurancePoliciesCompanion Function({
+      required String id,
+      required String kind,
+      required String insurer,
+      Value<String> planName,
+      Value<String> policyNumber,
+      Value<String> holder,
+      Value<String> members,
+      Value<String> currency,
+      Value<int?> sumInsuredMinor,
+      Value<int?> premiumMinor,
+      Value<String> premiumFrequency,
+      Value<String?> startOn,
+      Value<String?> renewsOn,
+      Value<String?> maturesOn,
+      Value<int?> cashValueMinor,
+      Value<bool> employerProvided,
+      Value<String> nominee,
+      Value<String> details,
+      Value<String> filePaths,
+      Value<String> notes,
+      Value<int?> notificationId,
+      Value<String> owner,
+      Value<bool> isPrivate,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$InsurancePoliciesTableUpdateCompanionBuilder =
+    InsurancePoliciesCompanion Function({
+      Value<String> id,
+      Value<String> kind,
+      Value<String> insurer,
+      Value<String> planName,
+      Value<String> policyNumber,
+      Value<String> holder,
+      Value<String> members,
+      Value<String> currency,
+      Value<int?> sumInsuredMinor,
+      Value<int?> premiumMinor,
+      Value<String> premiumFrequency,
+      Value<String?> startOn,
+      Value<String?> renewsOn,
+      Value<String?> maturesOn,
+      Value<int?> cashValueMinor,
+      Value<bool> employerProvided,
+      Value<String> nominee,
+      Value<String> details,
+      Value<String> filePaths,
+      Value<String> notes,
+      Value<int?> notificationId,
+      Value<String> owner,
+      Value<bool> isPrivate,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+final class $$InsurancePoliciesTableReferences
+    extends
+        BaseReferences<
+          _$PulseDatabase,
+          $InsurancePoliciesTable,
+          InsurancePolicyRow
+        > {
+  $$InsurancePoliciesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<$InsuranceClaimsTable, List<InsuranceClaimRow>>
+  _insuranceClaimsRefsTable(_$PulseDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.insuranceClaims,
+        aliasName: 'insurance_policies__id__insurance_claims__policy_id',
+      );
+
+  $$InsuranceClaimsTableProcessedTableManager get insuranceClaimsRefs {
+    final manager = $$InsuranceClaimsTableTableManager(
+      $_db,
+      $_db.insuranceClaims,
+    ).filter((f) => f.policyId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _insuranceClaimsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$InsurancePoliciesTableFilterComposer
+    extends Composer<_$PulseDatabase, $InsurancePoliciesTable> {
+  $$InsurancePoliciesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get insurer => $composableBuilder(
+    column: $table.insurer,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get planName => $composableBuilder(
+    column: $table.planName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get policyNumber => $composableBuilder(
+    column: $table.policyNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get holder => $composableBuilder(
+    column: $table.holder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get members => $composableBuilder(
+    column: $table.members,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sumInsuredMinor => $composableBuilder(
+    column: $table.sumInsuredMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get premiumMinor => $composableBuilder(
+    column: $table.premiumMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get premiumFrequency => $composableBuilder(
+    column: $table.premiumFrequency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startOn => $composableBuilder(
+    column: $table.startOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get renewsOn => $composableBuilder(
+    column: $table.renewsOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get maturesOn => $composableBuilder(
+    column: $table.maturesOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cashValueMinor => $composableBuilder(
+    column: $table.cashValueMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get employerProvided => $composableBuilder(
+    column: $table.employerProvided,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nominee => $composableBuilder(
+    column: $table.nominee,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get details => $composableBuilder(
+    column: $table.details,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get filePaths => $composableBuilder(
+    column: $table.filePaths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get notificationId => $composableBuilder(
+    column: $table.notificationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get owner => $composableBuilder(
+    column: $table.owner,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isPrivate => $composableBuilder(
+    column: $table.isPrivate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> insuranceClaimsRefs(
+    Expression<bool> Function($$InsuranceClaimsTableFilterComposer f) f,
+  ) {
+    final $$InsuranceClaimsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.insuranceClaims,
+      getReferencedColumn: (t) => t.policyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InsuranceClaimsTableFilterComposer(
+            $db: $db,
+            $table: $db.insuranceClaims,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$InsurancePoliciesTableOrderingComposer
+    extends Composer<_$PulseDatabase, $InsurancePoliciesTable> {
+  $$InsurancePoliciesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get insurer => $composableBuilder(
+    column: $table.insurer,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get planName => $composableBuilder(
+    column: $table.planName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get policyNumber => $composableBuilder(
+    column: $table.policyNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get holder => $composableBuilder(
+    column: $table.holder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get members => $composableBuilder(
+    column: $table.members,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sumInsuredMinor => $composableBuilder(
+    column: $table.sumInsuredMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get premiumMinor => $composableBuilder(
+    column: $table.premiumMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get premiumFrequency => $composableBuilder(
+    column: $table.premiumFrequency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startOn => $composableBuilder(
+    column: $table.startOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get renewsOn => $composableBuilder(
+    column: $table.renewsOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get maturesOn => $composableBuilder(
+    column: $table.maturesOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cashValueMinor => $composableBuilder(
+    column: $table.cashValueMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get employerProvided => $composableBuilder(
+    column: $table.employerProvided,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nominee => $composableBuilder(
+    column: $table.nominee,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get details => $composableBuilder(
+    column: $table.details,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get filePaths => $composableBuilder(
+    column: $table.filePaths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get notificationId => $composableBuilder(
+    column: $table.notificationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get owner => $composableBuilder(
+    column: $table.owner,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isPrivate => $composableBuilder(
+    column: $table.isPrivate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$InsurancePoliciesTableAnnotationComposer
+    extends Composer<_$PulseDatabase, $InsurancePoliciesTable> {
+  $$InsurancePoliciesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get insurer =>
+      $composableBuilder(column: $table.insurer, builder: (column) => column);
+
+  GeneratedColumn<String> get planName =>
+      $composableBuilder(column: $table.planName, builder: (column) => column);
+
+  GeneratedColumn<String> get policyNumber => $composableBuilder(
+    column: $table.policyNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get holder =>
+      $composableBuilder(column: $table.holder, builder: (column) => column);
+
+  GeneratedColumn<String> get members =>
+      $composableBuilder(column: $table.members, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<int> get sumInsuredMinor => $composableBuilder(
+    column: $table.sumInsuredMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get premiumMinor => $composableBuilder(
+    column: $table.premiumMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get premiumFrequency => $composableBuilder(
+    column: $table.premiumFrequency,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get startOn =>
+      $composableBuilder(column: $table.startOn, builder: (column) => column);
+
+  GeneratedColumn<String> get renewsOn =>
+      $composableBuilder(column: $table.renewsOn, builder: (column) => column);
+
+  GeneratedColumn<String> get maturesOn =>
+      $composableBuilder(column: $table.maturesOn, builder: (column) => column);
+
+  GeneratedColumn<int> get cashValueMinor => $composableBuilder(
+    column: $table.cashValueMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get employerProvided => $composableBuilder(
+    column: $table.employerProvided,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nominee =>
+      $composableBuilder(column: $table.nominee, builder: (column) => column);
+
+  GeneratedColumn<String> get details =>
+      $composableBuilder(column: $table.details, builder: (column) => column);
+
+  GeneratedColumn<String> get filePaths =>
+      $composableBuilder(column: $table.filePaths, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<int> get notificationId => $composableBuilder(
+    column: $table.notificationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get owner =>
+      $composableBuilder(column: $table.owner, builder: (column) => column);
+
+  GeneratedColumn<bool> get isPrivate =>
+      $composableBuilder(column: $table.isPrivate, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  Expression<T> insuranceClaimsRefs<T extends Object>(
+    Expression<T> Function($$InsuranceClaimsTableAnnotationComposer a) f,
+  ) {
+    final $$InsuranceClaimsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.insuranceClaims,
+      getReferencedColumn: (t) => t.policyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InsuranceClaimsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.insuranceClaims,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$InsurancePoliciesTableTableManager
+    extends
+        RootTableManager<
+          _$PulseDatabase,
+          $InsurancePoliciesTable,
+          InsurancePolicyRow,
+          $$InsurancePoliciesTableFilterComposer,
+          $$InsurancePoliciesTableOrderingComposer,
+          $$InsurancePoliciesTableAnnotationComposer,
+          $$InsurancePoliciesTableCreateCompanionBuilder,
+          $$InsurancePoliciesTableUpdateCompanionBuilder,
+          (InsurancePolicyRow, $$InsurancePoliciesTableReferences),
+          InsurancePolicyRow,
+          PrefetchHooks Function({bool insuranceClaimsRefs})
+        > {
+  $$InsurancePoliciesTableTableManager(
+    _$PulseDatabase db,
+    $InsurancePoliciesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$InsurancePoliciesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$InsurancePoliciesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$InsurancePoliciesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> insurer = const Value.absent(),
+                Value<String> planName = const Value.absent(),
+                Value<String> policyNumber = const Value.absent(),
+                Value<String> holder = const Value.absent(),
+                Value<String> members = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<int?> sumInsuredMinor = const Value.absent(),
+                Value<int?> premiumMinor = const Value.absent(),
+                Value<String> premiumFrequency = const Value.absent(),
+                Value<String?> startOn = const Value.absent(),
+                Value<String?> renewsOn = const Value.absent(),
+                Value<String?> maturesOn = const Value.absent(),
+                Value<int?> cashValueMinor = const Value.absent(),
+                Value<bool> employerProvided = const Value.absent(),
+                Value<String> nominee = const Value.absent(),
+                Value<String> details = const Value.absent(),
+                Value<String> filePaths = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<int?> notificationId = const Value.absent(),
+                Value<String> owner = const Value.absent(),
+                Value<bool> isPrivate = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => InsurancePoliciesCompanion(
+                id: id,
+                kind: kind,
+                insurer: insurer,
+                planName: planName,
+                policyNumber: policyNumber,
+                holder: holder,
+                members: members,
+                currency: currency,
+                sumInsuredMinor: sumInsuredMinor,
+                premiumMinor: premiumMinor,
+                premiumFrequency: premiumFrequency,
+                startOn: startOn,
+                renewsOn: renewsOn,
+                maturesOn: maturesOn,
+                cashValueMinor: cashValueMinor,
+                employerProvided: employerProvided,
+                nominee: nominee,
+                details: details,
+                filePaths: filePaths,
+                notes: notes,
+                notificationId: notificationId,
+                owner: owner,
+                isPrivate: isPrivate,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String kind,
+                required String insurer,
+                Value<String> planName = const Value.absent(),
+                Value<String> policyNumber = const Value.absent(),
+                Value<String> holder = const Value.absent(),
+                Value<String> members = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<int?> sumInsuredMinor = const Value.absent(),
+                Value<int?> premiumMinor = const Value.absent(),
+                Value<String> premiumFrequency = const Value.absent(),
+                Value<String?> startOn = const Value.absent(),
+                Value<String?> renewsOn = const Value.absent(),
+                Value<String?> maturesOn = const Value.absent(),
+                Value<int?> cashValueMinor = const Value.absent(),
+                Value<bool> employerProvided = const Value.absent(),
+                Value<String> nominee = const Value.absent(),
+                Value<String> details = const Value.absent(),
+                Value<String> filePaths = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<int?> notificationId = const Value.absent(),
+                Value<String> owner = const Value.absent(),
+                Value<bool> isPrivate = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => InsurancePoliciesCompanion.insert(
+                id: id,
+                kind: kind,
+                insurer: insurer,
+                planName: planName,
+                policyNumber: policyNumber,
+                holder: holder,
+                members: members,
+                currency: currency,
+                sumInsuredMinor: sumInsuredMinor,
+                premiumMinor: premiumMinor,
+                premiumFrequency: premiumFrequency,
+                startOn: startOn,
+                renewsOn: renewsOn,
+                maturesOn: maturesOn,
+                cashValueMinor: cashValueMinor,
+                employerProvided: employerProvided,
+                nominee: nominee,
+                details: details,
+                filePaths: filePaths,
+                notes: notes,
+                notificationId: notificationId,
+                owner: owner,
+                isPrivate: isPrivate,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$InsurancePoliciesTable, InsurancePolicyRow>(
+                    table,
+                  ),
+                  $$InsurancePoliciesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({insuranceClaimsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (insuranceClaimsRefs) db.insuranceClaims,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (insuranceClaimsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      InsurancePolicyRow,
+                      $InsurancePoliciesTable,
+                      InsuranceClaimRow,
+                      $InsuranceClaimsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$InsurancePoliciesTableReferences
+                          ._insuranceClaimsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$InsurancePoliciesTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).insuranceClaimsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'policy_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$InsurancePoliciesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PulseDatabase,
+      $InsurancePoliciesTable,
+      InsurancePolicyRow,
+      $$InsurancePoliciesTableFilterComposer,
+      $$InsurancePoliciesTableOrderingComposer,
+      $$InsurancePoliciesTableAnnotationComposer,
+      $$InsurancePoliciesTableCreateCompanionBuilder,
+      $$InsurancePoliciesTableUpdateCompanionBuilder,
+      (InsurancePolicyRow, $$InsurancePoliciesTableReferences),
+      InsurancePolicyRow,
+      PrefetchHooks Function({bool insuranceClaimsRefs})
+    >;
+typedef $$InsuranceClaimsTableCreateCompanionBuilder =
+    InsuranceClaimsCompanion Function({
+      required String id,
+      required String policyId,
+      Value<String> member,
+      required String claimedOn,
+      Value<String> currency,
+      required int amountClaimedMinor,
+      Value<int?> amountApprovedMinor,
+      Value<int?> amountPaidMinor,
+      Value<String> status,
+      Value<String?> paidTxId,
+      Value<String> notes,
+      Value<DateTime> createdAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$InsuranceClaimsTableUpdateCompanionBuilder =
+    InsuranceClaimsCompanion Function({
+      Value<String> id,
+      Value<String> policyId,
+      Value<String> member,
+      Value<String> claimedOn,
+      Value<String> currency,
+      Value<int> amountClaimedMinor,
+      Value<int?> amountApprovedMinor,
+      Value<int?> amountPaidMinor,
+      Value<String> status,
+      Value<String?> paidTxId,
+      Value<String> notes,
+      Value<DateTime> createdAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+final class $$InsuranceClaimsTableReferences
+    extends
+        BaseReferences<
+          _$PulseDatabase,
+          $InsuranceClaimsTable,
+          InsuranceClaimRow
+        > {
+  $$InsuranceClaimsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $InsurancePoliciesTable _policyIdTable(_$PulseDatabase db) => db
+      .insurancePolicies
+      .createAlias('insurance_claims__policy_id__insurance_policies__id');
+
+  $$InsurancePoliciesTableProcessedTableManager get policyId {
+    final $_column = $_itemColumn<String>('policy_id')!;
+
+    final manager = $$InsurancePoliciesTableTableManager(
+      $_db,
+      $_db.insurancePolicies,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_policyIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$InsuranceClaimsTableFilterComposer
+    extends Composer<_$PulseDatabase, $InsuranceClaimsTable> {
+  $$InsuranceClaimsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get member => $composableBuilder(
+    column: $table.member,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get claimedOn => $composableBuilder(
+    column: $table.claimedOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountClaimedMinor => $composableBuilder(
+    column: $table.amountClaimedMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountApprovedMinor => $composableBuilder(
+    column: $table.amountApprovedMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountPaidMinor => $composableBuilder(
+    column: $table.amountPaidMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paidTxId => $composableBuilder(
+    column: $table.paidTxId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$InsurancePoliciesTableFilterComposer get policyId {
+    final $$InsurancePoliciesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.policyId,
+      referencedTable: $db.insurancePolicies,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InsurancePoliciesTableFilterComposer(
+            $db: $db,
+            $table: $db.insurancePolicies,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$InsuranceClaimsTableOrderingComposer
+    extends Composer<_$PulseDatabase, $InsuranceClaimsTable> {
+  $$InsuranceClaimsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get member => $composableBuilder(
+    column: $table.member,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get claimedOn => $composableBuilder(
+    column: $table.claimedOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountClaimedMinor => $composableBuilder(
+    column: $table.amountClaimedMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountApprovedMinor => $composableBuilder(
+    column: $table.amountApprovedMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountPaidMinor => $composableBuilder(
+    column: $table.amountPaidMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paidTxId => $composableBuilder(
+    column: $table.paidTxId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$InsurancePoliciesTableOrderingComposer get policyId {
+    final $$InsurancePoliciesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.policyId,
+      referencedTable: $db.insurancePolicies,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InsurancePoliciesTableOrderingComposer(
+            $db: $db,
+            $table: $db.insurancePolicies,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$InsuranceClaimsTableAnnotationComposer
+    extends Composer<_$PulseDatabase, $InsuranceClaimsTable> {
+  $$InsuranceClaimsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get member =>
+      $composableBuilder(column: $table.member, builder: (column) => column);
+
+  GeneratedColumn<String> get claimedOn =>
+      $composableBuilder(column: $table.claimedOn, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<int> get amountClaimedMinor => $composableBuilder(
+    column: $table.amountClaimedMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get amountApprovedMinor => $composableBuilder(
+    column: $table.amountApprovedMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get amountPaidMinor => $composableBuilder(
+    column: $table.amountPaidMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get paidTxId =>
+      $composableBuilder(column: $table.paidTxId, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  $$InsurancePoliciesTableAnnotationComposer get policyId {
+    final $$InsurancePoliciesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.policyId,
+          referencedTable: $db.insurancePolicies,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$InsurancePoliciesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.insurancePolicies,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$InsuranceClaimsTableTableManager
+    extends
+        RootTableManager<
+          _$PulseDatabase,
+          $InsuranceClaimsTable,
+          InsuranceClaimRow,
+          $$InsuranceClaimsTableFilterComposer,
+          $$InsuranceClaimsTableOrderingComposer,
+          $$InsuranceClaimsTableAnnotationComposer,
+          $$InsuranceClaimsTableCreateCompanionBuilder,
+          $$InsuranceClaimsTableUpdateCompanionBuilder,
+          (InsuranceClaimRow, $$InsuranceClaimsTableReferences),
+          InsuranceClaimRow,
+          PrefetchHooks Function({bool policyId})
+        > {
+  $$InsuranceClaimsTableTableManager(
+    _$PulseDatabase db,
+    $InsuranceClaimsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$InsuranceClaimsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$InsuranceClaimsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$InsuranceClaimsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> policyId = const Value.absent(),
+                Value<String> member = const Value.absent(),
+                Value<String> claimedOn = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<int> amountClaimedMinor = const Value.absent(),
+                Value<int?> amountApprovedMinor = const Value.absent(),
+                Value<int?> amountPaidMinor = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> paidTxId = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => InsuranceClaimsCompanion(
+                id: id,
+                policyId: policyId,
+                member: member,
+                claimedOn: claimedOn,
+                currency: currency,
+                amountClaimedMinor: amountClaimedMinor,
+                amountApprovedMinor: amountApprovedMinor,
+                amountPaidMinor: amountPaidMinor,
+                status: status,
+                paidTxId: paidTxId,
+                notes: notes,
+                createdAt: createdAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String policyId,
+                Value<String> member = const Value.absent(),
+                required String claimedOn,
+                Value<String> currency = const Value.absent(),
+                required int amountClaimedMinor,
+                Value<int?> amountApprovedMinor = const Value.absent(),
+                Value<int?> amountPaidMinor = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> paidTxId = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => InsuranceClaimsCompanion.insert(
+                id: id,
+                policyId: policyId,
+                member: member,
+                claimedOn: claimedOn,
+                currency: currency,
+                amountClaimedMinor: amountClaimedMinor,
+                amountApprovedMinor: amountApprovedMinor,
+                amountPaidMinor: amountPaidMinor,
+                status: status,
+                paidTxId: paidTxId,
+                notes: notes,
+                createdAt: createdAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$InsuranceClaimsTable, InsuranceClaimRow>(table),
+                  $$InsuranceClaimsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({policyId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (policyId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.policyId,
+                        referencedTable: $$InsuranceClaimsTableReferences
+                            ._policyIdTable(db),
+                        referencedColumn: $$InsuranceClaimsTableReferences
+                            ._policyIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$InsuranceClaimsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PulseDatabase,
+      $InsuranceClaimsTable,
+      InsuranceClaimRow,
+      $$InsuranceClaimsTableFilterComposer,
+      $$InsuranceClaimsTableOrderingComposer,
+      $$InsuranceClaimsTableAnnotationComposer,
+      $$InsuranceClaimsTableCreateCompanionBuilder,
+      $$InsuranceClaimsTableUpdateCompanionBuilder,
+      (InsuranceClaimRow, $$InsuranceClaimsTableReferences),
+      InsuranceClaimRow,
+      PrefetchHooks Function({bool policyId})
+    >;
 typedef $$SplitPeopleTableCreateCompanionBuilder =
     SplitPeopleCompanion Function({
       required String id,
@@ -41664,6 +45374,10 @@ class $PulseDatabaseManager {
       $$SplitExpensesTableTableManager(_db, _db.splitExpenses);
   $$SplitSettlementsTableTableManager get splitSettlements =>
       $$SplitSettlementsTableTableManager(_db, _db.splitSettlements);
+  $$InsurancePoliciesTableTableManager get insurancePolicies =>
+      $$InsurancePoliciesTableTableManager(_db, _db.insurancePolicies);
+  $$InsuranceClaimsTableTableManager get insuranceClaims =>
+      $$InsuranceClaimsTableTableManager(_db, _db.insuranceClaims);
   $$SplitPeopleTableTableManager get splitPeople =>
       $$SplitPeopleTableTableManager(_db, _db.splitPeople);
 }

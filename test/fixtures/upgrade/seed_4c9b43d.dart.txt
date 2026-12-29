@@ -1,0 +1,346 @@
+// Throwaway: runs in a read-only checkout of build 4c9b43d (schema v17) and
+// writes the database a real tester of that build would have, plus what every
+// main screen showed. Output: UPGRADE_SEED_OUT (a folder). Synthetic data.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/backup/kv_mirror.dart';
+import 'package:pulse/capture/kv_store.dart';
+import 'package:pulse/capture/providers.dart';
+import 'package:pulse/core/analytics/analytics.dart';
+import 'package:pulse/core/engine/dates.dart';
+import 'package:pulse/core/engine/prices.dart';
+import 'package:pulse/core/engine/types.dart';
+import 'package:pulse/core/household/household_keys.dart';
+import 'package:pulse/core/household/household_models.dart';
+import 'package:pulse/core/household/household_scope.dart';
+import 'package:pulse/core/engine/budget_suggest.dart';
+import 'package:pulse/core/engine/goals.dart';
+import 'package:pulse/data/local/splits_store.dart';
+import 'package:pulse/core/utils/app_clock.dart';
+import 'package:pulse/core/vault/vault_models.dart';
+import 'package:pulse/data/goal_models.dart';
+import 'package:pulse/data/local/catalog_service.dart';
+import 'package:pulse/data/local/db_key.dart';
+import 'package:pulse/data/local/ingest_pipeline.dart';
+import 'package:pulse/data/local/open_native.dart';
+import 'package:pulse/data/local/reminders.dart';
+import 'package:pulse/data/models.dart';
+import 'package:pulse/data/providers.dart';
+import 'package:pulse/data/wealth_models.dart';
+import 'package:pulse/household/household_providers.dart';
+
+import '../../flows/flow_harness.dart' show dubai;
+import 'upgrade_snapshot.dart';
+
+/// Synthetic database key for the fixture (not a secret).
+const fixtureDbKey =
+    '0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0';
+
+class RecordingReminders implements Reminders {
+  final scheduled = <int, String>{};
+  @override
+  Future<void> init() async {}
+  @override
+  Future<bool> requestPermission() async => true;
+  @override
+  Future<void> schedule({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime at,
+  }) async => scheduled[id] = '$title|$body|${at.toUtc().toIso8601String()}';
+  @override
+  Future<void> cancel(int id) async => scheduled.remove(id);
+}
+
+Object? _enc(Object? v) => v is Uint8List ? {'blob': base64Encode(v)} : v;
+
+void main() {
+  test('seed a 4c9b43d database', () async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final out = Directory(
+      Platform.environment['UPGRADE_SEED_OUT'] ?? '/home/claude/upgrade-seed/out',
+    )..createSync(recursive: true);
+    for (final e in out.listSync()) {
+      e.deleteSync(recursive: true);
+    }
+    final now = dubai(2026, 12, 20, 12);
+    final prev = AppClock.source;
+    AppClock.source = () => now;
+    addTearDown(() => AppClock.source = prev);
+
+    final db = await openEncryptedDatabase(
+      keys: MemoryKeyStore(fixtureDbKey),
+      directory: out,
+      background: false,
+    );
+    await CatalogService(
+      db: db,
+      bundled: () async => File('assets/catalog/cards.json').readAsStringSync(),
+    ).loadBundled();
+    final kv = MemoryKvStore();
+    final reminders = RecordingReminders();
+    final c = ProviderContainer(
+      overrides: [
+        databaseHolderProvider.overrideWith(() => DatabaseHolder(db)),
+        analyticsProvider.overrideWithValue(NoopAnalytics()),
+        kvStoreProvider.overrideWithValue(kv),
+        remindersProvider.overrideWithValue(reminders),
+        householdKeyStoreProvider.overrideWithValue(MemoryHouseholdKeyStore()),
+      ],
+    );
+    final repo = c.read(repositoryProvider);
+    final today = toDubaiDate(now);
+    DateTime day(int ago) {
+      final d = today.addDays(-ago);
+      return DateTime.utc(d.year, d.month, d.day, 8);
+    }
+
+    // Prices last fetched two days ago (the cache a real phone holds).
+    final fetched = now.subtract(const Duration(days: 2)).toUtc();
+    await c.read(wealthStoreProvider).savePriceQuotes([
+      for (final k in PriceBook.goldKarats)
+        PriceQuote(
+          symbol: 'XAU_AED_G_${k}K',
+          price: double.parse((498.0 * k / 24).toStringAsFixed(2)),
+          source: 'synthetic',
+          quotedAt: fetched,
+          fetchedAt: fetched,
+        ),
+      PriceQuote(symbol: 'FX_USD_AED', price: 3.6725, quotedAt: fetched, fetchedAt: fetched),
+      PriceQuote(symbol: 'FX_INR_AED', price: 0.0433, quotedAt: fetched, fetchedAt: fetched),
+      PriceQuote(symbol: 'FX_EUR_AED', price: 4.31, quotedAt: fetched, fetchedAt: fetched),
+    ]);
+
+    await repo.setPayCycleDay(25);
+    await repo.setManualSalary(const ManualSalary(amountMinor: 1850000, day: 25));
+    final cardA = await repo.addCard(
+      catalogId: 'mashreq-cashback', last4: '4821', limit: 25000,
+      statementDay: 12, dueDay: 7, owed: 3190, expiryMonth: 8, expiryYear: 2029,
+    );
+    await repo.addCard(
+      catalogId: 'sib-cashback', last4: '1093', limit: 15000,
+      statementDay: 20, dueDay: 15, owed: 1240,
+    );
+    await repo.addCard(catalogId: 'tabby-card', last4: '7710', limit: 5000, owed: 640);
+    await repo.setCardNickname(cardA.id, 'Everyday');
+
+    await c.read(budgetImportServiceProvider).applySuggestion(
+      const SuggestedBudget(
+        lines: [
+          SuggestedLine('rent', 650000, SuggestBasis.known, fixed: true),
+          SuggestedLine('groceries', 180000, SuggestBasis.known, fixed: false),
+          SuggestedLine('dining', 90000, SuggestBasis.known, fixed: false),
+          SuggestedLine('transport', 70000, SuggestBasis.known, fixed: false),
+          SuggestedLine('utilities', 60000, SuggestBasis.known, fixed: true),
+          SuggestedLine('shopping', 80000, SuggestBasis.known, fixed: false),
+        ],
+        savingsMinor: 300000,
+        incomeMinor: 1850000,
+      ),
+    );
+    final pets = await repo.createCategory(name: 'Pets', iconKey: 'pets');
+    await repo.setBudget(pets, 400);
+
+    final current = await repo.addBankAccount(
+      bank: 'Example Bank', name: 'Current account',
+      kind: BankAccountKind.current, last4: '3310', balance: 14800,
+    );
+    await repo.addBankAccount(
+      bank: 'Example Bank', name: 'Saver', kind: BankAccountKind.savings,
+      last4: '9902', balance: 52000,
+    );
+    await repo.addBankAccount(
+      bank: '', name: 'Wallet cash', kind: BankAccountKind.cash, balance: 350,
+    );
+
+    final cats = {
+      for (final k in [...SpendCategory.defaults, ...await repo.categories()]) k.id: k,
+      'pets': pets,
+    };
+    // (merchant, amount, currency, direction, category, last4, days ago)
+    const rows = <(String, double, String, String, String, String, int)>[
+      ('Carrefour', 214.50, 'AED', 'debit', 'groceries', '4821', 0),
+      ('Careem', 38, 'AED', 'debit', 'transport', '1093', 1),
+      ('Talabat', 67, 'AED', 'debit', 'dining', '7710', 1),
+      ('Amazon US', 49.99, 'USD', 'debit', 'shopping', '4821', 2),
+      ('Hotel Lisboa', 210, 'EUR', 'debit', 'shopping', '1093', 4),
+      ('Flipkart', 2499, 'INR', 'debit', 'shopping', '4821', 6),
+      ('du', 349, 'AED', 'debit', 'utilities', '1093', 6),
+      ('Noon', 189, 'AED', 'credit', 'shopping', '7710', 7),
+      ('Spinneys', 146.25, 'AED', 'debit', 'groceries', '4821', 9),
+      ('DEWA', 410, 'AED', 'debit', 'utilities', '1093', 14),
+      ('Rent', 6500, 'AED', 'debit', 'rent', '3310', 18),
+      ('Pet store', 220, 'AED', 'debit', 'pets', '4821', 20),
+      ('Zuma', 380, 'AED', 'debit', 'dining', '1093', 33),
+      ('Lulu Hypermarket', 276, 'AED', 'debit', 'groceries', '4821', 36),
+    ];
+    final pipeline = c.read(ingestPipelineProvider)!;
+    var n = 0;
+    for (final (merchant, amt, cur, dir, cat, last4, ago) in rows) {
+      final at = day(ago).add(Duration(minutes: 37 * n));
+      final res = await pipeline.ingest(
+        IngestInput(
+          channel: n.isEven ? TxnSource.sms : TxnSource.email,
+          externalId: 'seed:${n++}',
+          receivedAt: at,
+          fields: IngestFields(
+            amountMinor: (amt * 100).round(), currency: cur, direction: dir,
+            merchant: merchant, last4: last4, postedAt: at,
+          ),
+        ),
+      );
+      final id = res.transactionId;
+      final want = cats[cat];
+      if (id != null && want != null) await repo.recategorise(id, want, byYou: false);
+    }
+    final cash = await repo.addManualTransaction(
+      merchant: 'Karak stall', amount: 12, category: cats['dining']!,
+      date: day(3), note: 'with the team',
+    );
+    await repo.addManualTransaction(
+      merchant: 'Pharmacy', amount: 85, category: cats['health'] ?? cats['shopping']!,
+      date: day(5), accountId: current.id,
+    );
+    await repo.setTransactionNote(cash.id, 'with the team, paid cash');
+    await repo.markCardPaid(accountId: cardA.id, amount: 1500, date: day(8));
+
+    final flat = await repo.createSplitGroup(
+      name: 'Flat 1204',
+      members: const [NewGroupMember(name: 'Friend A'), NewGroupMember(name: 'Friend B')],
+    );
+    final a = flat.members.firstWhere((m) => m.name == 'Friend A').id;
+    final b = flat.members.firstWhere((m) => m.name == 'Friend B').id;
+    await repo.addSplitExpense(flat.id, SplitExpense(
+      id: 'seed-internet', title: 'Internet', paidBy: 'me', amount: 389,
+      participants: ['me', a, b], date: day(8),
+    ));
+    await repo.addSplitExpense(flat.id, SplitExpense(
+      id: 'seed-cleaning', title: 'Cleaning', paidBy: a, amount: 240,
+      participants: ['me', a, b], date: day(13),
+    ));
+    await repo.markSettlementPaid(flat.id, from: b, to: 'me', amount: 50);
+
+    await repo.addAsset(name: 'Gold coins', kind: AssetKind.gold, value: 18500);
+    await repo.addAsset(name: 'Index fund', kind: AssetKind.funds, value: 42300);
+    await repo.addAsset(name: 'Bank deposit', kind: AssetKind.fixedDeposit, value: 30000);
+    await repo.addAsset(name: 'Studio flat', kind: AssetKind.realEstate, value: 650000);
+    await repo.addAsset(name: 'Watch', kind: AssetKind.other, value: 4200);
+    final loan = await repo.addAsset(name: 'Car loan', kind: AssetKind.liability, value: 38000);
+    await repo.saveLoanDetails(loan.id, LoanDetails(
+      kind: LoanKind.auto, lender: 'Example Bank', principal: 60000,
+      interestRatePct: 3.49, monthlyPayment: 1450,
+      nextDueOn: DateTime.utc(2027, 1, 5), endDate: DateTime.utc(2029, 6, 5),
+    ));
+    await repo.addAsset(name: 'Personal loan', kind: AssetKind.liability, value: 9000);
+
+    final wealth = c.read(wealthServiceProvider);
+    await wealth.saveJewellery(JewelleryItem(
+      id: 'seed-bangle', name: 'Bangle', weightGrams: 22.5, karat: 22,
+      purchasePriceMinor: 980000, makingChargesMinor: 45000, createdAt: day(200),
+    ));
+    await wealth.saveJewellery(JewelleryItem(
+      id: 'seed-chain', name: 'Chain', weightGrams: 8, karat: 18, createdAt: day(90),
+    ));
+    await wealth.saveDocument(WealthDocument(
+      id: 'seed-passport', title: 'Passport', category: DocCategory.passport,
+      dueOn: CalDate(2027, 2, 10), dueKind: 'expiry', remindDaysBefore: 60,
+      createdAt: day(30),
+    ));
+    await wealth.saveDocument(WealthDocument(
+      id: 'seed-car-ins', title: 'Car insurance', category: DocCategory.insurance,
+      dueOn: CalDate(2027, 1, 3), dueKind: 'renewal', remindDaysBefore: 14,
+      createdAt: day(30),
+    ));
+    await wealth.saveFund(FundHolding(
+      id: 'seed-fund', kind: 'mf', schemeCode: '100001', name: 'Example Flexi Cap Fund',
+      units: 1234.567, avgCostNav: 61.2, nav: 72.45, navDate: '2026-12-19',
+      sipAmountMinor: 1000000, sipDay: 5, createdAt: day(400),
+    ));
+
+    final goals = c.read(goalServiceProvider);
+    await goals.save(GoalRecord(
+      id: 'seed-holiday', name: 'Holiday', kind: GoalKind.save,
+      targetMinor: 1000000, monthlyMinor: 100000, createdAt: day(60),
+    ));
+    await goals.contribute('seed-holiday', 300000, on: today.addDays(-30));
+    await goals.save(GoalRecord(
+      id: 'seed-paydown', name: 'Clear the car loan', kind: GoalKind.paydown,
+      targetMinor: 3800000, linkedRef: 'liability:${loan.id}', createdAt: day(20),
+    ));
+
+    final vault = c.read(vaultServiceProvider);
+    await vault.saveEntry(VaultEntry(
+      id: 'seed-v1', type: VaultType.bank, institution: 'Example Bank',
+      title: 'Current account', whereToFind: 'Banking app',
+      nomineeName: 'Sibling', estimatedValueMinor: 1480000,
+      createdAt: day(10), updatedAt: day(10),
+    ));
+    await vault.saveEntry(VaultEntry(
+      id: 'seed-v2', type: VaultType.insurance, institution: 'Example Insurer',
+      title: 'Term life', whereToFind: 'Folder in the study',
+      createdAt: day(10), updatedAt: day(10),
+    ));
+    await vault.saveNominee(Nominee(
+      id: 'seed-n1', name: 'Sibling', relationship: 'Brother',
+      contact: '+971500000000', createdAt: day(10),
+    ));
+    await vault.setOwnerName('Test Person');
+
+    final hh = c.read(householdStoreProvider);
+    await hh.saveConfig(HouseholdConfig(
+      id: 'a' * 32, name: 'Our household', myMemberId: 'm-me', createdAt: day(15),
+    ));
+    await hh.saveMember(HMember(id: 'm-me', name: 'Me', joinedAt: day(15)));
+    await hh.saveMember(HMember(id: 'm-partner', name: 'Partner', joinedAt: day(14)));
+    await hh.saveBill(const HBill(
+      id: 'b_rent', name: 'Rent', amountMinor: 650000, dueDay: 1,
+      categoryId: 'rent', split: {'m-me': 5000, 'm-partner': 5000},
+    ));
+    await hh.saveLimit(const HLimit(id: 'l_groc', categoryId: 'groceries', limitMinor: 220000));
+    await hh.putMirror(HTable.transactions, 'p1', {
+      'category_id': 'groceries', 'amount_minor': 41250, 'currency': 'AED',
+      'direction': 'debit', 'merchant': 'Spinneys',
+      'posted_at': day(3).toIso8601String(), 'excluded': false, 'owner': 'shared',
+    });
+    await hh.putMirror(HTable.lines, 'p:car', {
+      'name': 'Partner car loan', 'liability': true, 'value_minor': 1450000,
+      'currency': 'AED', 'owner': 'm-partner',
+    });
+
+    // Preferences a tester has on the phone (mirrored into the database by
+    // the backup, as the real app does after a change).
+    kv.data.addAll({
+      'mood_preference': 'calm',
+      'appearance': 'dark',
+      'setup.voice_done': 'true',
+      'upsell.dismissed': '["card_x"]',
+    });
+    await mirrorKvToDb(kv, db);
+
+    final snap = await upgradeSnapshot(c);
+    final raw = await rawTables(db);
+    final enc = const JsonEncoder.withIndent(' ', _enc);
+    File('${out.path}/snapshot.json').writeAsStringSync(enc.convert(snap));
+    File('${out.path}/raw_tables.json').writeAsStringSync(enc.convert(raw));
+    File('${out.path}/kv.json').writeAsStringSync(enc.convert(kv.data));
+    File('${out.path}/reminders.json').writeAsStringSync(enc.convert({
+      for (final e in reminders.scheduled.entries) '${e.key}': e.value,
+    }));
+    File('${out.path}/meta.json').writeAsStringSync(enc.convert({
+      'built_from': '4c9b43d',
+      'schema_version': db.schemaVersion,
+      'now': now.toUtc().toIso8601String(),
+    }));
+    c.dispose();
+    await db.close();
+    print('seeded: ${out.listSync().map((e) => e.path).join(', ')}');
+    print('transactions ${(snap['transactions'] as List).length}, '
+        'assets ${(snap['assets'] as List).length}');
+  });
+}

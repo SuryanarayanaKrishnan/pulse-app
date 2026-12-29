@@ -46,6 +46,7 @@ void main() {
     balance: balance,
     dueDate: due ?? now,
     minDue: 0,
+    statementBalance: balance,
     rewardsLabel: '',
     rewardPoints: 0,
     rewardValueAed: 0,

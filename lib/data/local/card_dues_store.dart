@@ -5,6 +5,8 @@ import 'package:drift/drift.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/due_notice.dart';
 import '../../core/engine/due_reminders.dart';
+import '../../core/engine/dues.dart' show nextDueFromDay;
+import '../../core/engine/institutions.dart' show institutions, normName;
 import '../../core/engine/own_transfers.dart' show cardBillTag;
 import '../../core/engine/statement_parser.dart';
 import 'database.dart';
@@ -42,6 +44,82 @@ Future<void> _save(PulseDatabase db, String accountId, DueSnapshot s) async {
   );
 }
 
+/// The newest bill per card: what a statement or a due email recorded, and
+/// what the statements kept on this phone say for the card they are set to
+/// (a card picked by hand, or added after its statement was read).
+Future<Map<String, DueSnapshot>> _bills(
+  PulseDatabase db,
+  List<AccountRow> cards,
+) async {
+  final bills = await _load(db);
+  final live = [
+    for (final c in cards)
+      if (c.deletedAt == null) c,
+  ];
+  final rows =
+      await (db.select(db.statements)..where(
+            (s) =>
+                s.kind.equals('credit_card') &
+                s.parseStatus.equals('parsed') &
+                s.deletedAt.isNull() &
+                s.summary.isNotNull(),
+          ))
+          .get();
+  for (final r in rows) {
+    final Map m;
+    try {
+      m = jsonDecode(r.summary!) as Map;
+    } on Object {
+      continue;
+    }
+    final card = _cardOf(r, m, live);
+    if (card == null) continue;
+    final closed =
+        parseCalDate(m['statement_date']) ?? parseCalDate(r.periodEnd);
+    final due = parseCalDate(m['due_date']) ?? _dueAfter(closed, card.dueDay);
+    if (due == null) continue;
+    final had = bills[card.id];
+    if (had != null &&
+        (had.dueOn > due || (had.dueOn == due && had.totalMinor != null))) {
+      continue;
+    }
+    bills[card.id] = DueSnapshot(
+      dueOn: due,
+      totalMinor: r.closingBalanceMinor,
+      minMinor: (m['min_due_minor'] as num?)?.toInt(),
+      statementOn: closed,
+    );
+  }
+  return bills;
+}
+
+/// The live card a stored statement belongs to: the one it is set to, else
+/// the only card with its digits (and its bank, when both name one).
+AccountRow? _cardOf(StatementRow r, Map summary, List<AccountRow> cards) {
+  for (final c in cards) {
+    if (c.id == r.accountId) return c;
+  }
+  final last4 = summary['last4'];
+  if (last4 is! String) return null;
+  final hits = [
+    for (final c in cards)
+      if (c.last4 == last4 &&
+          (r.institution == null ||
+              c.institution == null ||
+              _bank(r.institution!) == _bank(c.institution!)))
+        c,
+  ];
+  return hits.length == 1 ? hits.single : null;
+}
+
+String _bank(String s) => institutions.resolveKey(s) ?? normName(s);
+
+/// The card's own due day after a statement that printed no due date.
+CalDate? _dueAfter(CalDate? closed, int? dueDay) =>
+    closed == null || dueDay == null || dueDay <= 0
+    ? null
+    : nextDueFromDay(closed.addDays(1), dueDay);
+
 /// What a card statement says about the bill: due date, statement amount and
 /// minimum. Needs a due date and a card Pulse can identify.
 Future<void> recordStatementDue(
@@ -66,6 +144,34 @@ Future<void> recordStatementDue(
       totalMinor: parsed.closingMinor,
       minMinor: parsed.minDueMinor,
       statementOn: parsed.statementDate ?? parsed.periodEnd,
+    ),
+  );
+}
+
+/// The same from the summary of a statement read on the server (an emailed
+/// one has no file here): only what it states, on the card it names.
+Future<void> recordSummaryDue(
+  PulseDatabase db, {
+  required Map<String, Object?> summary,
+  String? institution,
+}) async {
+  final due = parseCalDate(summary['due_date']);
+  if (due == null) return;
+  final card = await findCardForStatement(
+    db,
+    last4: summary['last4'] as String?,
+    institution: institution,
+  );
+  if (card == null) return;
+  int? minor(String k) => (summary[k] as num?)?.toInt();
+  await _save(
+    db,
+    card.id,
+    DueSnapshot(
+      dueOn: due,
+      totalMinor: minor('closing_balance_minor'),
+      minMinor: minor('min_due_minor'),
+      statementOn: parseCalDate(summary['statement_date']),
     ),
   );
 }
@@ -144,7 +250,7 @@ Future<({List<DueCardInput> cards, List<String> allIds})> loadDueInputs(
   final all = await (db.select(
     db.accounts,
   )..where((a) => a.type.equals('credit_card'))).get();
-  final snaps = await _load(db);
+  final snaps = await _bills(db, all);
   final inputs = <DueCardInput>[];
   for (final a in all) {
     if (a.deletedAt != null) continue;

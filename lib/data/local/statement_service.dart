@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/ai/local_model.dart';
 import '../../core/ai/statement_ai.dart';
 import '../../core/engine/dates.dart';
@@ -126,9 +127,13 @@ class MemoryLockedFileStore implements LockedFileStore {
   Future<void> remove(String id) async => _files.remove(id);
 }
 
+/// The folder, inside Application Support, that holds locked statements.
+const lockedStatementsFolder = 'locked_statements';
+
 /// Locked PDFs live here, in the app's private folder. On iOS the folder is
 /// kept out of iCloud and computer backups (Android's backup rules already
-/// copy nothing but the recovery file). Reset deletes the folder, and a file
+/// copy nothing but the recovery file). Erasing the phone deletes the folder
+/// (`core/privacy/reset_everything.dart`), and a file
 /// nobody unlocked in [lockedFileMaxAge] is deleted the next time one is kept.
 class PrivateLockedFileStore implements LockedFileStore {
   PrivateLockedFileStore({DateTime Function()? clock})
@@ -138,13 +143,7 @@ class PrivateLockedFileStore implements LockedFileStore {
 
   static Future<Directory> _dir() async {
     final base = await getApplicationSupportDirectory();
-    return Directory(p.join(base.path, 'locked_statements'));
-  }
-
-  /// Deletes every locked statement file (Reset everything).
-  static Future<void> wipeAll() async {
-    final dir = await _dir();
-    if (dir.existsSync()) await dir.delete(recursive: true);
+    return Directory(p.join(base.path, lockedStatementsFolder));
   }
 
   Future<File> _file(String id) async {
@@ -634,7 +633,9 @@ class LocalStatementService {
         first.lines
           ..addAll(extra)
           ..sort((a, b) => a.postedOn.compareTo(b.postedOn));
-        first.warnings.add('${extra.length} rows read by on-device AI');
+        first.warnings.add(
+          '${counted(extra.length, 'row')} read by on-device AI',
+        );
       }
     }
     for (final row in unreadMoneyRows(text, first)) {

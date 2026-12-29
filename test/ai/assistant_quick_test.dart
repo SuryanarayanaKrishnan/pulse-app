@@ -20,7 +20,7 @@ import 'package:pulse/core/ai/sms_fallback.dart';
 import 'package:pulse/core/engine/dates.dart';
 import 'package:pulse/core/engine/sms_parser.dart';
 import 'package:pulse/data/card_ranking.dart' show CardStanding;
-import 'package:pulse/data/insights.dart' show SafeToSpend;
+import 'package:pulse/data/insights.dart' show SafeToSpend, computeSafeToSpend;
 import 'package:pulse/data/mock_repository.dart';
 
 import 'assistant_test.dart' show FakeServices;
@@ -75,7 +75,7 @@ void main() {
     'how much did i spend at talabat': ['Talabat', 'payment'],
     'What did I spend this week?': ['You spent AED', 'last 7 days'],
     'what did I spend today': ['You spent AED', 'today'],
-    'How much can I spend today?': ['payday'],
+    'How much can I spend today?': ['free until month end'],
     'how is my budget doing': ['This month you have spent', 'days left'],
     'which card should I use at carrefour': ['Use ', '% back'],
     'best card for travel': ['Use ', 'travel'],
@@ -222,6 +222,46 @@ void main() {
       goalsAnswer([g('noDeadline')]),
       'Car: AED 500.00 of AED 1,000 (50%).',
     );
+  });
+
+  test('not known is never answered as AED 0 (#728)', () async {
+    repo = _FixedSafe(
+      computeSafeToSpend(
+        cash: double.infinity,
+        budgetLeft: double.infinity,
+        bills: 0,
+        cardDues: 0,
+        goals: 0,
+        daysLeft: 12,
+      ),
+    );
+    for (final question in [
+      'how much can I spend today',
+      'can I afford 150',
+      'when is payday',
+    ]) {
+      final turn = await ask(question);
+      expect(turn.say, contains('bank balance or budget'), reason: question);
+      expect(turn.say, isNot(contains('AED 0')), reason: question);
+      expect(turn.say, isNot(contains('already take')), reason: question);
+      expect(turn.card, isNull);
+    }
+  });
+
+  test('nothing free: says what used it up, not always bills (#728)', () async {
+    repo = _FixedSafe(
+      computeSafeToSpend(
+        cash: 5000,
+        budgetLeft: 0,
+        bills: 0,
+        cardDues: 0,
+        goals: 0,
+        daysLeft: 12,
+      ),
+    );
+    final turn = await ask('how much can I spend today');
+    expect(turn.say, contains('budget is used up'));
+    expect(turn.say, isNot(contains('card dues')));
   });
 
   test('"1.5k" reads as 1,500', () async {
@@ -720,4 +760,12 @@ class _SafeRepo extends MockPulseRepository {
     goals: 0,
     daysLeft: daysLeft,
   );
+}
+
+class _FixedSafe extends MockPulseRepository {
+  _FixedSafe(this.value) : super(latency: Duration.zero);
+  final SafeToSpend value;
+
+  @override
+  Future<SafeToSpend> safeToSpend() async => value;
 }

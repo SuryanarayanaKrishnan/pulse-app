@@ -1,0 +1,48 @@
+NSDL
+National Securities Depository Limited
+Consolidated Account Statement (CAS)
+For the period 01-Nov-2026 to 30-Nov-2026
+
+SNEHA KULKARNI
+PAN: XXXXX5209X
+FLAT 3B, PALM GROVE APARTMENTS, KAKKANAD, KOCHI 682030
+
+Summary of value of holdings as on 30-Nov-2026
+Account type          Account details                    Value in Rs.
+NSDL Demat Account    DP ID IN309174 Client ID 56839681  9,97,441.50
+Mutual Fund Folios    2 folios                          1,34,925.73
+Grand Total                                             11,32,367.23
+
+NSDL Demat Account
+DP Name: GEOJIT FINANCIAL SERVICES LTD    DP ID: IN309174    Client ID: 56839681
+
+Equities (E)
+ISIN           Security                          Face Value  No. of Shares  Market Price (Rs.)  Value (Rs.)
+INE021U01537   INFOSYS LIMITED                         5.00             40            1,872.50     74,900.00
+INE492F01713   ITC LIMITED                             5.00            250              436.10   1,09,025.00
+INE512Q01731   LARSEN AND TOUBRO LIMITED               5.00             15            3,685.25     55,278.75
+Sub Total                                                                                 2,39,203.75
+
+Corporate Bonds (B)
+ISIN           Security                                              Coupon   Maturity     Face Value     No. of Bonds  Market Price   Value (Rs.)
+INE702E07C66   9.25% MUTHOOT FINANCE LIMITED SR 34 NCD 12AP29        9.25%   12-Apr-2029       1,000.00            75      1,014.25     76,068.75
+INE637N08D14   7.68% POWER FINANCE CORPORATION LTD SR 241 BOND 15JL34 7.68%   15-Jul-2034    1,00,000.00             2   1,02,085.00   2,04,170.00
+
+Government Securities (G)
+ISIN           Security                                      Coupon   Maturity     Face Value  Quantity  Market Price  Value (Rs.)
+IN0020202381   7.18% GOVERNMENT OF INDIA 2033                7.18%   2033             100.00       600        101.62    60,972.00
+IN2920258190   7.26% STATE DEVELOPMENT LOAN TAMIL NADU 2035  7.26%   26-Feb-2035      100.00       300        100.49    30,147.00
+
+Sovereign Gold Bonds (SGB)
+ISIN           Series                     Interest  Maturity     Units (grams)  Price per gram  Value (Rs.)
+IN0020210616   SGB 2021-22 SERIES VIII    2.50%     29-Nov-2029             30       12,896.00  3,86,880.00
+
+Mutual Fund Folios (F)
+ISIN           Scheme Name                                         Folio No.     Closing Units  NAV (Rs.)   Value (Rs.)
+INF365D01B77   ICICI PRUDENTIAL GILT FUND - DIRECT PLAN - GROWTH   1234567/89          812.441   104.1100     84,583.23
+INF718L01V85   HDFC CORPORATE BOND FUND - DIRECT PLAN - GROWTH     24681357/12        1520.003    33.1200     50,342.50
+
+Transactions for the period 01-Nov-2026 to 30-Nov-2026
+No transactions during the period.
+
+This is a system generated statement. Investors are requested to report discrepancies, if any, to their Depository Participant.

@@ -20,9 +20,10 @@ import '../assistant/assistant_sheet.dart' show showAssistant;
 import '../cards/card_widgets.dart' show showWhichCard;
 import '../demo/demo_mode.dart';
 import '../goals/contribution_sheet.dart';
-import '../goals/goal_widgets.dart' show aedMinor;
+import '../goals/goal_widgets.dart' show homeMinor;
 import '../transactions/tx_detail_sheet.dart';
 import '../transactions/tx_tile.dart';
+import '../../data/home_currency_providers.dart';
 
 /// The rounded "pocket" Home's hero card sits in: the forest card on top,
 /// and under it, on the light card surface, the small print that belongs
@@ -81,8 +82,8 @@ class HomePocket extends StatelessWidget {
 
 /// Ask Pulse, in plain sight on Home (#498): its own full-width row on a
 /// soft green tint, with the AI sparkle and one line on what it is for,
-/// right under Review and above the Add / Which card chips. Free users see
-/// the Plus page, exactly as the floating button does.
+/// right under Review and above the Add / Which card chips. Free users
+/// get a few questions first, exactly as from the floating button (#730).
 class HomeAskPulse extends StatelessWidget {
   const HomeAskPulse({super.key});
 
@@ -295,13 +296,19 @@ class NextUpItem {
     required this.title,
     required this.subtitle,
     this.amount,
+    this.currency = 'AED',
   });
   final CalDate on;
   final NextUpKind kind;
   final String title, subtitle;
 
-  /// AED; null when Pulse does not know it (payday with no salary typed in).
+  /// In [currency]; null when Pulse does not know it (payday with no salary
+  /// typed in, a card bill that is not in yet).
   final double? amount;
+
+  /// A card bill is in the card's billing currency (#581); a renewal and
+  /// payday are in the home currency (#583).
+  final String currency;
 }
 
 /// Card bills, subscription renewals and payday in date order, soonest
@@ -318,17 +325,21 @@ List<NextUpItem> nextUpItems({
   double? salary,
   int limit = 3,
   int horizonDays = 45,
+  String home = 'AED',
 }) {
   final out = <NextUpItem>[];
   final byDay = <CalDate, List<CreditCard>>{};
   for (final k in cards) {
-    if (k.totalDue <= 0 || !k.hasDueDate) continue;
+    if (k.billState == BillState.paid || !k.hasDueDate) continue;
     final d = CalDate(k.dueDate.year, k.dueDate.month, k.dueDate.day);
     (byDay[d] ??= []).add(k);
   }
   for (final e in byDay.entries) {
     final list = e.value;
-    final total = list.fold<double>(0, (a, k) => a + k.totalDue);
+    // Only bills that are in carry an amount; spending is not a bill.
+    final known = list.where((k) => k.billKnown).toList();
+    final waiting = list.length - known.length;
+    final total = known.fold<double>(0, (a, k) => a + k.totalDue);
     final overdue = e.key < today;
     out.add(
       NextUpItem(
@@ -338,8 +349,9 @@ List<NextUpItem> nextUpItems({
         subtitle: [
           list.length == 1 ? 'Card bill' : '${list.length} cards',
           if (overdue) 'overdue',
+          if (waiting > 0) known.isEmpty ? 'not in yet' : '$waiting not in yet',
         ].join(' · '),
-        amount: total,
+        amount: known.isEmpty ? null : total,
       ),
     );
   }
@@ -352,6 +364,7 @@ List<NextUpItem> nextUpItems({
         title: s.merchant,
         subtitle: 'Renews · ${s.cadence}',
         amount: s.amountMinor / 100,
+        currency: home,
       ),
     );
   }
@@ -365,6 +378,7 @@ List<NextUpItem> nextUpItems({
           title: 'Payday',
           subtitle: 'Salary',
           amount: salary,
+          currency: home,
         ),
       );
     }
@@ -400,6 +414,7 @@ class NextUpCard extends ConsumerWidget {
       today: today,
       payday: v?.nextPayday == null ? null : toDubaiDate(v!.nextPayday!),
       salary: salary == null ? null : salary.amountMinor / 100,
+      home: ref.watch(homeCurrencyProvider).code,
     );
     if (items.isEmpty) return const SizedBox.shrink();
     return Column(
@@ -549,7 +564,7 @@ class _NextUpRow extends StatelessWidget {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        '${payday ? '+' : ''}${Money.aed(amount, decimals: false)}',
+                        '${payday ? '+' : ''}${Money.fmt(amount, item.currency, decimals: false)}',
                         maxLines: 1,
                         style:
                             PulseTheme.amount(
@@ -684,6 +699,7 @@ class GoalStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final list = ref.watch(goalsProvider).value;
     final active = [
@@ -695,10 +711,10 @@ class GoalStrip extends ConsumerWidget {
     final g = behind?.$1 ?? active.first;
     final gap = behind?.$2;
     final line = gap != null
-        ? '${aedMinor(gap)} to catch up'
+        ? '${homeMinor(gap, ccy)} to catch up'
         : g.isPaydown
-        ? '${aedMinor(g.state.currentMinor)} left to pay'
-        : '${aedMinor(g.state.currentMinor)} of ${aedMinor(g.record.targetMinor)}';
+        ? '${homeMinor(g.state.currentMinor, ccy)} left to pay'
+        : '${homeMinor(g.state.currentMinor, ccy)} of ${homeMinor(g.record.targetMinor, ccy)}';
     return Padding(
       padding: const EdgeInsets.only(top: Space.lg + Space.xs),
       child: _WhiteCard(

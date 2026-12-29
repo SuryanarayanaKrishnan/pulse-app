@@ -136,11 +136,17 @@ class _RankedCardsScreenState extends ConsumerState<RankedCardsScreen> {
                         title: label,
                         subtitle: pick == null
                             ? 'No card earns extra here'
-                            : '${pick.name}${pick.verified ? '' : ' · unverified terms'}',
+                            : [
+                                pick.name,
+                                if (!pick.earnsNow) pick.minNote,
+                                if (!pick.verified) 'unverified terms',
+                              ].join(' · '),
                         trailing: Text(
                           pick == null ? '–' : formatRate(pick.ratePct),
                           style: PulseTheme.amount(
-                            pick == null ? c.textTertiary : c.textPrimary,
+                            pick == null || !pick.earnsNow
+                                ? c.textTertiary
+                                : c.textPrimary,
                           ),
                         ),
                       ),

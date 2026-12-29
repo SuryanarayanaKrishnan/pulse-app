@@ -1,6 +1,8 @@
 import 'learning_stats_row.dart';
 import 'pay_cycle_sheet.dart' show PayCycleSheet, payCycleSummary;
 import 'salary_sheet.dart' show SalarySheet, salarySummary;
+import 'tips_screen.dart';
+import 'home_currency_picker.dart' show HomeCurrencyRow;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +15,7 @@ import '../../backup/backup_state.dart';
 import '../../household/household_providers.dart';
 import '../../sync/sync_providers.dart';
 import '../sync/sync_screen.dart';
+import '../../core/entitlement/tier_copy.dart';
 import '../../core/logos/merchant_logos.dart';
 import '../../core/privacy/app_lock.dart';
 import '../../core/analytics/privacy_controller.dart';
@@ -23,16 +26,14 @@ import '../../core/theme/theme_mode.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
+import '../../data/home_currency_providers.dart' show homeCurrencyProvider;
 import '../../data/recurring_providers.dart' show renewalHeadsUpProvider;
 import '../cards/digit_widgets.dart';
 import '../cards/upsell_widgets.dart';
 import '../../data/card_upsell_providers.dart';
 import '../rewards/reward_moment.dart';
-import '../coach/coach_progress.dart';
-import '../discover/all_features_sheet.dart';
+import '../film/film_routes.dart';
 import '../onboarding/start_choice.dart';
-import '../tour/nudges.dart';
-import '../tour/tour_progress.dart';
 import '../assistant/quick_button.dart';
 
 /// A settings sub-page: a title and a few grouped rows.
@@ -67,6 +68,7 @@ class SettingsSectionScreen extends StatelessWidget {
     'family' => const FamilySettings(),
     'data' => const DataSettings(),
     'look' => const LookSettings(),
+    'tips' => const TipsScreen(),
     _ => const HelpSettings(),
   };
 }
@@ -98,7 +100,10 @@ class MoneySettings extends ConsumerWidget {
             leading: const IconWell(Icons.payments_outlined),
             title: 'Salary',
             subtitle: switch (ref.watch(manualSalaryProvider).value) {
-              final s? => salarySummary(s),
+              final s? => salarySummary(
+                s,
+                currency: ref.watch(homeCurrencyProvider).code,
+              ),
               null => 'Set it by hand, or we find it in your bank alerts',
             },
             chevron: true,
@@ -387,17 +392,13 @@ class LookSettings extends ConsumerWidget {
               key: const Key('settings_more_preferences'),
               title: 'More preferences',
               summary:
-                  'AED · Due dates and budgets · App lock ${lockOn ? 'on' : 'off'}',
+                  '${ref.watch(homeCurrencyProvider).code} · Due dates and budgets · App lock ${lockOn ? 'on' : 'off'}',
               leading: const IconWell(Icons.tune_rounded),
               children: [
                 RowGroup(
                   padding: EdgeInsets.zero,
                   children: [
-                    ListRow(
-                      dense: true,
-                      title: 'Currency',
-                      trailing: Text('AED', style: context.tt.bodyMedium),
-                    ),
+                    const HomeCurrencyRow(),
                     ListRow(
                       dense: true,
                       title: 'Notifications',
@@ -449,21 +450,14 @@ class HelpSettings extends ConsumerWidget {
         Env.hasPosthog && ref.watch(privacyControllerProvider).sharing
         ? 'PostHog'
         : 'Off';
+    // Search is one row, at the top of Settings (#667).
     return _Page('Help and about', [
-      const SectionHeader('Explore'),
-      RowGroup(
-        indent: ListRow.leadingInset,
-        children: [
-          ListRow(
-            key: const Key('settings_all_features'),
-            leading: const IconWell(Icons.apps_rounded),
-            title: 'Search',
-            subtitle: 'Find any screen, setting, card or payment',
-            chevron: true,
-            onTap: () => showAllFeaturesSheet(context),
-          ),
-          if (Env.sampleAllowed &&
-              ref.watch(startChoiceProvider) == StartChoice.sample)
+      if (Env.sampleAllowed &&
+          ref.watch(startChoiceProvider) == StartChoice.sample) ...[
+        const SectionHeader('Explore'),
+        RowGroup(
+          indent: ListRow.leadingInset,
+          children: [
             ListRow(
               key: const Key('settings_sample_off'),
               leading: const IconWell(Icons.auto_awesome_rounded),
@@ -487,10 +481,11 @@ class HelpSettings extends ConsumerWidget {
                 );
               },
             ),
-        ],
-      ),
+          ],
+        ),
+      ],
       // Tour and tips are for coming back to, not daily use: one summary
-      // row, every row one tap away (#399). Search and bug reports stay out.
+      // row, every row one tap away (#399). Bug reports stay out.
       const SizedBox(height: Space.lg),
       DisclosureSection(
         key: const Key('settings_tour_disclosure'),
@@ -498,57 +493,45 @@ class HelpSettings extends ConsumerWidget {
         headerPadding: const EdgeInsets.symmetric(horizontal: Space.gutter),
         leading: const IconWell(Icons.play_circle_outline_rounded),
         title: 'Tour and tips',
-        summary: 'Every feature, replay the tour, walkthroughs, tab tips',
+        summary: 'The intro films, tips and walkthroughs',
         children: [
           RowGroup(
             indent: ListRow.leadingInset,
             children: [
               ListRow(
-                key: const Key('what_pulse_can_do'),
-                leading: const IconWell(Icons.auto_awesome_outlined),
-                title: 'What Pulse can do',
-                subtitle: 'Every feature in one list, with search',
-                chevron: true,
-                onTap: () => showAllFeaturesSheet(context),
-              ),
-              ListRow(
+                key: const Key('settings_watch_intro'),
                 leading: const IconWell(Icons.play_circle_outline_rounded),
-                title: 'Replay the tour',
-                subtitle: 'Four short moments, about 20 seconds',
+                title: 'Watch the intro',
+                subtitle: filmLengthLabel(
+                  ref.read(introFilmChaptersProvider)(
+                    context,
+                    FilmSource.settings,
+                  ),
+                ),
                 chevron: true,
-                onTap: () => context.push(Routes.tour),
+                onTap: () => context.push(
+                  filmLocation(FilmKind.intro, FilmSource.settings),
+                ),
               ),
               ListRow(
-                key: const Key('replay_walkthroughs'),
-                leading: const IconWell(Icons.tour_outlined),
-                title: 'Replay walkthroughs',
-                subtitle: 'Show the guide on every screen again',
-                onTap: () async {
-                  await ref.read(coachProgressProvider.notifier).resetAll();
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Walkthroughs will show again on each screen',
-                      ),
-                    ),
-                  );
-                },
+                key: const Key('settings_what_plus_adds'),
+                leading: const IconWell(Icons.workspace_premium_outlined),
+                title: 'What $kPaidTierShortName adds',
+                subtitle: filmLengthLabel(
+                  ref.read(plusFilmChaptersProvider)(context),
+                ),
+                chevron: true,
+                onTap: () => context.push(
+                  filmLocation(FilmKind.plus, FilmSource.settings),
+                ),
               ),
               ListRow(
+                key: const Key('settings_tips'),
                 leading: const IconWell(Icons.lightbulb_outline_rounded),
-                title: 'Reset tips',
-                subtitle: 'Show the first-visit tip on each tab again',
-                onTap: () async {
-                  await ref.read(tourProgressProvider.notifier).resetTips();
-                  await ref.read(nudgeProvider.notifier).resetAll();
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Tips will show again on each tab'),
-                    ),
-                  );
-                },
+                title: 'Tips and walkthroughs',
+                subtitle: 'See what each screen can show you, again',
+                chevron: true,
+                onTap: () => context.push(Routes.settingsTips),
               ),
             ],
           ),
@@ -594,32 +577,37 @@ class HelpSettings extends ConsumerWidget {
           ],
         ),
       ],
-      const SectionHeader('Beta tools'),
-      RowGroup(
-        indent: ListRow.leadingInset,
-        children: [
-          ListRow(
-            key: const Key('settings_shake_row'),
-            leading: const IconWell(Icons.vibration_rounded),
-            title: 'Shake to report a bug',
-            subtitle: 'Shake your phone to send feedback with a screenshot',
-            trailing: Switch(
-              key: const Key('settings_shake_switch'),
-              value: ref.watch(shakeEnabledProvider),
-              onChanged: (v) => ref.read(shakeEnabledProvider.notifier).set(v),
+      // Store builds leave the beta tools out (Env.betaBuild).
+      if (Env.betaBuild) ...[
+        const SectionHeader('Beta tools'),
+        RowGroup(
+          indent: ListRow.leadingInset,
+          children: [
+            ListRow(
+              key: const Key('settings_shake_row'),
+              leading: const IconWell(Icons.vibration_rounded),
+              title: 'Shake to report a bug',
+              subtitle: 'Shake your phone to send feedback with a screenshot',
+              trailing: Switch(
+                key: const Key('settings_shake_switch'),
+                value: ref.watch(shakeEnabledProvider),
+                onChanged: (v) =>
+                    ref.read(shakeEnabledProvider.notifier).set(v),
+              ),
             ),
-          ),
-          const LearningStatsRow(),
-          ListRow(
-            key: const Key('settings_report_bug'),
-            leading: const IconWell(Icons.bug_report_outlined),
-            title: 'Report a bug',
-            subtitle: 'For when shaking is not an option',
-            chevron: true,
-            onTap: () => ref.read(bugReportLauncherProvider).launch('settings'),
-          ),
-        ],
-      ),
+            const LearningStatsRow(),
+            ListRow(
+              key: const Key('settings_report_bug'),
+              leading: const IconWell(Icons.bug_report_outlined),
+              title: 'Report a bug',
+              subtitle: 'For when shaking is not an option',
+              chevron: true,
+              onTap: () =>
+                  ref.read(bugReportLauncherProvider).launch('settings'),
+            ),
+          ],
+        ),
+      ],
       const SizedBox(height: Space.lg),
       DisclosureSection(
         key: const Key('settings_about_disclosure'),

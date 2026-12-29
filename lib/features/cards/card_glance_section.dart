@@ -9,6 +9,7 @@ import '../../core/widgets/bank_mark.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/cap_providers.dart';
 import '../../data/card_glance.dart';
+import '../../data/card_util.dart' show billNotInYet;
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import 'card_widgets.dart' show cardName;
@@ -71,7 +72,8 @@ class CardGlanceSection extends ConsumerWidget {
                 children: [
                   if (t.earned > 0) ...[
                     TextSpan(
-                      text: '${Money.aed(t.earned, decimals: false)} back',
+                      text:
+                          '${Money.fmt(t.earned, t.currency, decimals: false)} back',
                       style: TextStyle(
                         color: c.positive,
                         fontWeight: FontWeight.w600,
@@ -83,7 +85,7 @@ class CardGlanceSection extends ConsumerWidget {
                   if (t.capLeft > 0)
                     TextSpan(
                       text:
-                          ' · ${Money.aed(t.capLeft, decimals: false)} more to earn before caps',
+                          ' · ${Money.fmt(t.capLeft, t.currency, decimals: false)} more to earn before caps',
                     ),
                 ],
               ),
@@ -136,14 +138,14 @@ class _GlanceRow extends StatelessWidget {
         ? c.warning
         : c.accent;
     final earned = g.earnedAed > 0
-        ? '${Money.aed(g.earnedAed, decimals: false)} back'
+        ? '${Money.fmt(g.earnedAed, g.currency, decimals: false)} back'
         : 'Nothing earned yet';
     // What the cap bar measures, said under it in full: it used to share
     // one cut-off line with the earnings ("AED 89 left on groce...").
     final capText = g.exhausted
         ? 'Cap reached'
         : g.hasCap
-        ? '${Money.aed(g.capLeftAed ?? 0, decimals: false)} left before the '
+        ? '${Money.fmt(g.capLeftAed ?? 0, g.currency, decimals: false)} left before the '
               '${g.capLabel == null ? '' : '${g.capLabel!.toLowerCase()} '}cap'
         : null;
     final earnLine = [earned, ?capText].join(". ");
@@ -151,7 +153,11 @@ class _GlanceRow extends StatelessWidget {
       cardName(g.card),
       if (due == null)
         'no due day set'
-      else if (due.totalDue <= 0)
+      else if (!due.billKnown) ...[
+        billNotInYet(g.card),
+        if (g.card.balance > 0)
+          '${Money.aed(g.card.balance, decimals: false)} spent',
+      ] else if (due.totalDue <= 0)
         'paid up'
       else ...[
         'due ${dueLabel(due.daysLeft)}, ${Money.aed(due.totalDue, decimals: false)}',
@@ -260,6 +266,38 @@ class _GlanceRow extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 )
+              else if (!due.billKnown)
+                // No amount to show: when it falls due, and what is on the
+                // card so far. Never "Paid up" and never a guessed bill.
+                Flexible(
+                  child: Column(
+                    key: Key('card_glance_unknown_${g.card.id}'),
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        'Bill not in yet',
+                        textAlign: TextAlign.end,
+                        style: context.tt.bodySmall!.copyWith(
+                          color: c.textPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'due ${DateFormat('d MMM').format(due.card.dueDate)}',
+                        style: context.tt.labelSmall!.copyWith(color: dueTone),
+                      ),
+                      if (g.card.balance > 0)
+                        Text(
+                          '${Money.aed(g.card.balance, decimals: false)} spent',
+                          textAlign: TextAlign.end,
+                          style: context.tt.labelSmall!.copyWith(
+                            color: c.textSecondary,
+                          ),
+                        ),
+                    ],
+                  ),
+                )
               else if (due.totalDue <= 0)
                 Text(
                   'Paid up',
@@ -291,7 +329,9 @@ class _GlanceRow extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      due.minKnown
+                      due.minCovered
+                          ? 'No minimum due'
+                          : due.minKnown
                           ? 'Min ${Money.aed(due.minDue, decimals: false)}'
                           : 'Min on statement',
                       key: Key('card_glance_min_${g.card.id}'),

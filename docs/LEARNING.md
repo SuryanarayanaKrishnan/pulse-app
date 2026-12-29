@@ -28,7 +28,7 @@ exception and is not learned.
 
 Lookup is an exact key match, else the longest whole-word prefix (at least 5 characters, so "carrefour city centre" finds "carrefour"). A category the person does not have is skipped.
 
-**Update path.** `GlobalMerchantMapLoader.load()` returns the bundled map, or a stored refreshed copy if its `version` is higher. `offerRefreshed(json, current)` validates a downloaded file and stores it only if valid, non-empty and newer. Fetching is **not wired up** in this build; the intended source is the catalog distribution endpoint, as a static file next to the card catalog (for example `GET <catalog base>/merchant_map.json`, same shape as the asset). Whoever adds the fetch calls `offerRefreshed` from the same place that checks for a catalog update, and restarts the resolver (the map is read at app start).
+**Update path.** `GlobalMerchantMapLoader.load()` returns the bundled map, or a stored refreshed copy if its `version` is higher. `offerRefreshed(json, current)` checks the download's signature (a `{payload, signature}` envelope, see `docs/SIGNED_CONTENT.md`), then stores it only if valid, non-empty and newer; the saved copy is checked again on every start. Fetching is **not wired up** in this build; the intended source is the catalog distribution endpoint, as a static file next to the card catalog (for example `GET <catalog base>/merchant_map.json`, same shape as the asset). Whoever adds the fetch calls `offerRefreshed` from the same place that checks for a catalog update, and restarts the resolver (the map is read at app start).
 
 ## 2. Contribution (off by default)
 

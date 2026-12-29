@@ -26,6 +26,7 @@ import '../categories/category_picker.dart';
 import '../transactions/recategorise_sheet.dart';
 import '../transactions/tx_detail_sheet.dart';
 import 'review_state.dart';
+import '../transactions/payment_amount.dart';
 
 /// Everything waiting for a look, in one list. Payments with a category that
 /// looks right are accepted together with one tap; anything that needs a
@@ -473,7 +474,7 @@ class _CheckRow extends StatelessWidget {
             title: tx.merchant,
             subtitle: DateFormat('d MMM, HH:mm').format(tx.date),
             trailing: Text(
-              Money.aed(tx.signed, sign: true),
+              paymentAmountText(tx, sign: true),
               style: PulseTheme.amount(
                 tx.isIncome ? c.positive : c.textPrimary,
               ),
@@ -536,7 +537,7 @@ class _DecisionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final first = item.txIds.isEmpty ? null : byId[item.txIds.first];
     final merchant = first?.merchant ?? 'A payment';
-    final amount = first == null ? '' : Money.aed(first.amount);
+    final amount = first == null ? '' : paymentAmountPlain(first);
     final (title, sub, yes, no) = switch (item.kind) {
       ReviewKind.transfer => (
         '$merchant, $amount',
@@ -632,9 +633,8 @@ class _UnreadRow extends StatelessWidget {
     final g = u.guess;
     final amount = g == null
         ? null
-        : g.currency == 'AED'
-        ? Money.aed(g.amountMinor / 100)
-        : '${g.currency} ${(g.amountMinor / 100).toStringAsFixed(2)}';
+        // In its own currency; AED reads exactly as before (#583).
+        : Money.fmt(g.amountMinor / 100, g.currency);
     final verb = g?.direction == Direction.credit ? 'in' : 'spent';
     final from = u.sender == null ? '' : '${u.sender}, ';
     return Padding(
@@ -718,9 +718,8 @@ class _HeldReceiptRow extends StatelessWidget {
     final name = (r.venue?.isNotEmpty ?? false) ? r.venue! : r.merchantName;
     final shown = r.totalMinor == null
         ? 'No amount on receipt'
-        : r.currency == 'AED'
-        ? Money.aed(r.totalMinor! / 100)
-        : '${r.currency} ${(r.totalMinor! / 100).toStringAsFixed(2)}';
+        // In its own currency; AED reads exactly as before (#583).
+        : Money.fmt(r.totalMinor! / 100, r.currency);
     // A refund email (#511) waits for the money coming back to the card.
     final amount = r.isRefund && r.totalMinor != null ? '+$shown' : shown;
     final when = DateFormat('d MMM, HH:mm').format(r.when.toLocal());
@@ -855,7 +854,7 @@ class _ReceiptCandidate extends ConsumerWidget {
     return Semantics(
       button: true,
       label:
-          'Link this receipt to ${tx.merchant}, ${Money.aed(tx.amount)}, $when',
+          'Link this receipt to ${tx.merchant}, ${paymentAmountPlain(tx)}, $when',
       child: Pressable(
         onTap: onTap,
         child: Container(
@@ -898,7 +897,7 @@ class _ReceiptCandidate extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    Money.aed(tx.amount),
+                    paymentAmountPlain(tx),
                     style: PulseTheme.amount(c.textPrimary),
                   ),
                   Text(

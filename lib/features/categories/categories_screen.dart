@@ -13,6 +13,7 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import 'icon_picker.dart';
 import '../coach/coach.dart';
+import '../../data/home_currency_providers.dart';
 
 /// Categories taken out of the pickers; listed at the end so they can come
 /// back.
@@ -80,6 +81,7 @@ class CategoriesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final cats = ref.watch(categoriesProvider);
     final hidden = ref.watch(hiddenCategoriesProvider).value ?? const [];
     final budget = ref.watch(budgetProvider).value;
@@ -124,7 +126,7 @@ class CategoriesScreen extends ConsumerWidget {
                 if (budgetable)
                   planned[x] == null
                       ? 'No budget'
-                      : '${Money.aed(planned[x]!, decimals: false)} a month',
+                      : '${Money.fmt(planned[x]!, ccy, decimals: false)} a month',
               ].join(' · '),
               chevron: true,
               onTap: () => showPulseSheet<void>(
@@ -147,7 +149,7 @@ class CategoriesScreen extends ConsumerWidget {
                     0,
                   ),
                   child: Text(
-                    'Monthly budgets total ${Money.aed(total, decimals: false)}. '
+                    'Monthly budgets total ${Money.fmt(total, ccy, decimals: false)}. '
                     'Tap a category to change its budget.',
                     style: context.tt.bodyMedium,
                   ),
@@ -338,9 +340,11 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
             controller: _amount,
             autofocus: true,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: '0',
-              prefixIcon: CurrencyPrefix('AED'),
+              prefixIcon: CurrencyPrefix(
+                ref.watch(homeCurrencyProvider).symbol,
+              ),
               prefixIconConstraints: kCurrencyPrefixConstraints,
             ),
           ),
@@ -471,9 +475,11 @@ class _NewCategorySheetState extends ConsumerState<NewCategorySheet> {
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: 'Monthly budget (optional)',
-                      prefixIcon: CurrencyPrefix('AED'),
+                      prefixIcon: CurrencyPrefix(
+                        ref.watch(homeCurrencyProvider).symbol,
+                      ),
                       prefixIconConstraints: kCurrencyPrefixConstraints,
                     ),
                   ),

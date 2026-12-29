@@ -1,0 +1,20 @@
+# expense
+(just|) (buy|bought|take|took|pay|paid) {thing} (from|at|in) {shop} {amt} (only|lah|po|da|o|)
+{shop} {thing} {amt} (only|lah|po|da|o|)
+(i|we) (go|went) {loc} (buy|bought|eat|ate|take) {thing} {amt}
+{thing} (i|we) (pay|paid|give|gave) {amt} (already|only|itself|)
+# income
+(boss|company|customer|madam|sir) (give|gave|send|sent|pay|paid) me {amt} (already|today|for overtime|for work|)
+(salary|sweldo|sahod|allowance|bonus|tip) (come|came|received|in) (already|na|today|) {amt}
+# settle_in
+{per} (give|gave|pay|paid) (back|me back|already|) (his|her|my) (share|money|part) {amt}
+# settle_out
+(i|) (give|gave|pay|paid) back {per} (his|her|) (money|) {amt} (already|)
+# ask/spend
+(how much|how many money) (i|we) (spend|spent|use|used|pay) (in|at|for|on) ({shop}|{cat}) {period} (ah|po|da|)
+# correct
+(no lah|no no|wrong lah|ay mali|aiyo wrong) (is|its|should be|) ({amt}|{shop}|{day}) (not {amt}|)
+# none
+(eh|aiyo|naku|ay) (where|what|why|when) (you|he|she|they) (go|going|do|doing|eat|come) (already|ah|na|lah|)
+(he|she|my friend|my cousin) (buy|bought|pay|paid) (new|) {thing} {amt} (wah|grabe|aiyo|)
+(can|cannot|okay|sige|chalega) (lah|po|na|da|) (later|tomorrow|bukas|naale|) (we|i|) (go|talk|see|)

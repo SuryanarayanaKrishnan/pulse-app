@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/valuation.dart';
 import '../../core/theme/theme.dart';
@@ -10,6 +11,7 @@ import '../../data/local/wealth_store.dart' show newWealthId;
 import '../../data/providers.dart';
 import '../../data/wealth_models.dart';
 import 'wealth_widgets.dart';
+import '../../core/privacy/secure_screen.dart';
 
 IconData docIcon(DocCategory c) => switch (c) {
   DocCategory.titleDeed => Icons.home_work_outlined,
@@ -123,8 +125,11 @@ class _AddDocumentSheetState extends ConsumerState<AddDocumentSheet> {
     }
   }
 
+  // Photos of papers being added: no screenshots (Android).
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => SecureScreen(child: _sheet(context));
+
+  Widget _sheet(BuildContext context) {
     final editing = widget.initial != null;
     return SheetScaffold(
       title: editing ? 'Edit document' : 'Add a document',
@@ -345,7 +350,7 @@ class DocumentDetailScreen extends ConsumerWidget {
                         trailing: Text(
                           d.remindDaysBefore == null
                               ? 'Off'
-                              : '${_remindOptions[d.remindDaysBefore] ?? '${d.remindDaysBefore} days'} before',
+                              : '${_remindOptions[d.remindDaysBefore] ?? counted(d.remindDaysBefore!, 'day')} before',
                           style: PulseTheme.amount(c.textPrimary, size: 15),
                         ),
                       ),

@@ -13,6 +13,8 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../wealth/wealth_widgets.dart';
 import 'goal_widgets.dart';
+import '../../data/home_currency_providers.dart';
+import '../../core/utils/money.dart';
 
 /// Create or edit a goal. Everything stays on this phone (and in your
 /// encrypted sync); only the goal's type is ever counted, never its name.
@@ -128,6 +130,7 @@ class _GoalSheetState extends ConsumerState<GoalSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final all = ref.watch(assetsProvider).value ?? const <Asset>[];
     final candidates = [
@@ -231,9 +234,9 @@ class _GoalSheetState extends ConsumerState<GoalSheet> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Target amount',
-                prefixIcon: CurrencyPrefix('AED'),
+                prefixIcon: CurrencyPrefix(Money.symbolFor(ccy)),
                 prefixIconConstraints: kCurrencyPrefixConstraints,
               ),
               onChanged: (_) => setState(() {}),
@@ -250,7 +253,7 @@ class _GoalSheetState extends ConsumerState<GoalSheet> {
                 hintText: _paydown
                     ? 'Amount owed now'
                     : 'Already saved (optional)',
-                prefixIcon: CurrencyPrefix('AED'),
+                prefixIcon: CurrencyPrefix(Money.symbolFor(ccy)),
                 prefixIconConstraints: kCurrencyPrefixConstraints,
               ),
               onChanged: (_) => setState(() {}),
@@ -316,9 +319,9 @@ class _GoalSheetState extends ConsumerState<GoalSheet> {
             key: const Key('goal_monthly'),
             controller: _monthly,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: 'Your own figure',
-              prefixIcon: CurrencyPrefix('AED'),
+              prefixIcon: CurrencyPrefix(Money.symbolFor(ccy)),
               prefixIconConstraints: kCurrencyPrefixConstraints,
             ),
           ),
@@ -327,7 +330,7 @@ class _GoalSheetState extends ConsumerState<GoalSheet> {
             child: Text(
               hint == null || hint == 0
                   ? 'This is set aside from Safe to spend each month. With a date, Pulse suggests an amount.'
-                  : 'Suggested ${aedMinor(hint)} a month to reach it by your date. It is set aside from Safe to spend.',
+                  : 'Suggested ${homeMinor(hint, ccy)} a month to reach it by your date. It is set aside from Safe to spend.',
               key: const Key('goal_suggestion'),
               style: context.tt.bodySmall,
             ),

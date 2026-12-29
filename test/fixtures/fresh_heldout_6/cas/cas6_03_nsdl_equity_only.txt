@@ -1,0 +1,41 @@
+                         NSDL Consolidated Account Statement
+                                CAS ID : NC61035653
+            Statement for the period from 01-Nov-2026 to 30-Nov-2026
+
+LAKSHMI VERGHESE
+FLAT 511, PALM GROVE
+WHITEFIELD
+DUBAI
+PAN : XXXXX8241K
+
+Mobile: +91 XXXXXX3611   Email: lakshmi****@gmail.com
+
+Summary of value of holdings of the investor as on 30-Nov-2026
+
+NSDL Demat Account    ICICI BANK LIMITED DP ID:IN303028 Client ID:37565568    27,13,113.62
+
+NSDL Demat Account
+
+Equities (E)
+ISIN          Company Name                       Face Value  No. of Shares  Market Price (₹)       Value (₹)
+INE755D013H4  KONKAN PORTS LIMITED                     1.00            209            729.55     1,52,475.95
+INE621S012Q2  GOMTI SOFTWARE LIMITED                   1.00            236            144.02       33,988.72
+INE526R01RC0  ARAVALI POLYMERS LIMITED                 1.00            189          2,045.75     3,86,646.75
+INE924N01K22  CHAMBAL AGRO LIMITED                     1.00            372          3,618.35    13,46,026.20
+INE901U01A97  SATPURA STEEL LIMITED                    1.00            244          3,254.00     7,93,976.00
+
+Corporate Bonds (C)
+No holdings
+
+Government Securities (G)
+No holdings
+
+Mutual Fund Folios (F)
+You do not have any mutual fund folio.
+
+Notes:
+1. The statement is based on information received from NSDL, CDSL and the Mutual Fund RTAs (CAMS, KFintech).
+2. Market value of securities is based on the closing price on the last trading day of the period.
+3. In case of any discrepancy please contact your Depository Participant within 30 days.
+NSDL Database Management Limited | 4th Floor, Trade World, Kamala Mills Compound, Lower Parel, Mumbai 400 013
+Toll free: 1800 1020 990 | CIN U72900MH2007PLC845376

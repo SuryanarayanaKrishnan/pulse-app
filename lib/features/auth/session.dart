@@ -10,14 +10,18 @@ import 'auth_link.dart';
 /// not configured, sign-in succeeds locally.
 class SessionController extends ChangeNotifier {
   SessionController({
-    this.onboarded = Env.devSkipOnboarding,
-    this.signedIn = Env.devSkipOnboarding,
-    this.connected = Env.devSkipOnboarding,
+    bool? onboarded,
+    bool? signedIn,
+    bool? connected,
     this.demo = false,
     this.welcomed = true,
+    this.introFilmPending = false,
     bool? requireSignIn,
     KvStore? store,
-  }) : requireSignIn = requireSignIn ?? Env.hasSupabase,
+  }) : onboarded = onboarded ?? Env.devSkipOnboarding,
+       signedIn = signedIn ?? Env.devSkipOnboarding,
+       connected = connected ?? Env.devSkipOnboarding,
+       requireSignIn = requireSignIn ?? Env.hasSupabase,
        // ignore: prefer_initializing_formals
        _store = store;
 
@@ -36,6 +40,17 @@ class SessionController extends ChangeNotifier {
   /// True for everyone else, including people who were already in the demo
   /// before the welcome page existed.
   bool welcomed;
+
+  /// True on a new install until the intro film (#676) has been watched to
+  /// the end or skipped: the Welcome page plays it by itself only then.
+  /// False for everyone else, including installs from before the film
+  /// existed (no stored key), so it is never forced on an upgrade.
+  bool introFilmPending;
+
+  /// The app was opened by a link (a `pulse://` address). The Welcome page
+  /// then does not start the film by itself: the link's own screen matters
+  /// more. Not stored; it lasts until the app is closed.
+  bool openedByLink = false;
 
   /// Set while the sign-in screen was reached by leaving the demo, so it can
   /// offer a way back before anything of the person's own exists.
@@ -72,15 +87,25 @@ class SessionController extends ChangeNotifier {
   /// through them again. Null in tests and previews.
   final KvStore? _store;
 
-  static const _kOnboarded = 'session.onboarded';
+  static const _kOnboarded = onboardedKey;
+
+  /// Stored keys other features read to tell an install that is already on
+  /// its own money ('1' / not '1') from one still in the demo.
+  static const onboardedKey = 'session.onboarded';
+  static const demoKey = 'session.demo';
   static const _kSignedIn = 'session.signed_in';
   static const _kConnected = 'session.connected';
   static const _kSkipped = 'session.sign_in_skipped';
-  static const _kDemo = 'session.demo';
+  static const _kDemo = demoKey;
 
   /// '0' from the first launch until the welcome page is passed, then '1'.
   /// Absent on installs from before the welcome page: those never see it.
   static const _kWelcomed = 'session.welcomed';
+
+  /// '0' from a new install's first launch until the intro film is watched
+  /// or skipped, then '1'. Absent on installs from before the film: those
+  /// never have it played for them (the same pattern as [_kWelcomed]).
+  static const introFilmKey = 'film.intro_seen';
 
   /// Reads the remembered steps. A storage failure leaves the defaults.
   static Future<SessionController> load(
@@ -93,6 +118,7 @@ class SessionController extends ChangeNotifier {
     var skipped = false;
     String? demo;
     String? welcomed;
+    String? introFilm;
     var readOk = false;
     try {
       skipped = await store.read(_kSkipped) == '1';
@@ -101,6 +127,7 @@ class SessionController extends ChangeNotifier {
       c = c || await store.read(_kConnected) == '1';
       demo = await store.read(_kDemo);
       welcomed = await store.read(_kWelcomed);
+      introFilm = await store.read(introFilmKey);
       readOk = true;
     } catch (_) {}
     // A brand-new install (nothing remembered at all) opens on the demo. Once
@@ -116,12 +143,18 @@ class SessionController extends ChangeNotifier {
       connected: c,
       demo: inDemo,
       welcomed: !welcome,
+      // Only a new install (or one closed before the film was over) plays
+      // it by itself. A missing key is an install from before the film.
+      introFilmPending: firstRun || introFilm == '0',
       requireSignIn: requireSignIn,
       store: store,
     ).._signInSkipped = skipped;
     if (firstRun && inDemo) {
       session._remember(_kDemo, true);
       store.write(_kWelcomed, '0').catchError((Object _) {});
+    }
+    if (firstRun) {
+      store.write(introFilmKey, '0').catchError((Object _) {});
     }
     return session;
   }
@@ -157,6 +190,17 @@ class SessionController extends ChangeNotifier {
     _remember(_kWelcomed, true);
     notifyListeners();
   }
+
+  /// The intro film was watched to the end or skipped: it is not played
+  /// by itself again.
+  void finishIntroFilm() {
+    if (!introFilmPending) return;
+    introFilmPending = false;
+    _remember(introFilmKey, true);
+  }
+
+  /// The app was opened by a `pulse://` link (see [openedByLink]).
+  void noteOpenedByLink() => openedByLink = true;
 
   /// Back to the demo from the sign-in screen, before anything of the
   /// person's own was set up.
@@ -203,8 +247,10 @@ class SessionController extends ChangeNotifier {
   }
 
   /// Opens the sign-in screen from inside the app (a feature that needs a
-  /// Pulse account). Keeps the connect step done, so signing in returns home.
-  void requestSignIn() {
+  /// Pulse account). Keeps the connect step done, so signing in returns home,
+  /// or to [next], the screen that asked.
+  void requestSignIn({String? next}) {
+    if (next != null) _next = next;
     signedIn = false;
     _signInRequested = true;
     notifyListeners();
@@ -225,16 +271,21 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> signOut() async {
+  /// Signs out of the Pulse account. [keepSetup] (Settings > Sign out) keeps
+  /// the steps already done, since everything on this phone stays; erasing
+  /// the phone forgets them too.
+  Future<void> signOut({bool keepSetup = false}) async {
     if (Env.hasSupabase) {
       try {
         await Supabase.instance.client.auth.signOut();
       } catch (_) {}
     }
     signedIn = false;
-    connected = false;
     _remember(_kSignedIn, false);
-    _remember(_kConnected, false);
+    if (!keepSetup) {
+      connected = false;
+      _remember(_kConnected, false);
+    }
     notifyListeners();
   }
 

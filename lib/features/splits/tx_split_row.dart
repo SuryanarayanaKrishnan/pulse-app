@@ -71,11 +71,12 @@ class TxSplitRow extends ConsumerWidget {
         dense: true,
         leading: icon,
         title: 'Split with $who',
+        // In the group's currency (#632), which may not be the payment's.
         subtitle: e.paidBy == 'me'
             ? (others.length == 1
-                  ? shareLine(e.amount, mine, who)
-                  : 'Your share ${Money.aed(mine)} · others owe you ${Money.aed(e.amount - mine)}')
-            : 'Your share ${Money.aed(mine)} · $payer paid',
+                  ? shareLine(e.amount, mine, who, currency: g.currency)
+                  : 'Your share ${Money.fmt(mine, g.currency)} · others owe you ${Money.fmt(e.amount - mine, g.currency)}')
+            : 'Your share ${Money.fmt(mine, g.currency)} · $payer paid',
         // Split with the wrong person or the wrong amount: fix it here.
         chevron: canEditSplits(ref),
         onTap: canEditSplits(ref)

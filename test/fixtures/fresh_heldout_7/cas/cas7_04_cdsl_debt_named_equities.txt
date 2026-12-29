@@ -1,0 +1,21 @@
+CDSL - Central Depository Services (India) Ltd.
+Consolidated Account Statement for the period 01/11/2026 to 30/11/2026
+
+LAKSHMI QURESHI   BO ID: 1203154999910020
+
+Statement of holdings as on 30/11/2026
+
+Sr  ISIN          Security Name                          Face Value  Balance    Closing Price   Market Value
+1   INE586Y01044  BOND STREET HOSPITALITY LTD                 10.00       318          207.86      66,099.48
+2   INF290N01J51  COASTAL ETF 10 YEAR GILT                        -       116          288.78      33,498.48
+3   INE437E01471  SOVEREIGN PHARMA LIMITED                    10.00       110           72.91       8,020.10
+4   INE946B01964  GILT EDGE INFRASTRUCTURE LTD                10.00       398          544.89    2,16,866.22
+5   INE615D01078  TREASURY TRADE FINSERV LIMITED              10.00        23          191.29       4,399.67
+6   IN2220405921  7.45% MAHARASHTRA SDL 2036                 100.00       400          102.14      40,856.00
+7   INE856X01605  DEBTFREE AGRITECH LIMITED                   10.00       128          510.22      65,308.16
+8   INE179C07561  NHAI 7.35% TAX FREE BOND 11JAN2031       1,000.00        60        1,060.50      63,630.00
+9   INE559R01839  PERPETUAL TEXTILE MILLS LIMITED             10.00        66          267.90      17,681.40
+10  INF809J01T83  BHARAT BOND ETF - APRIL 2030                    -       265        1,469.24    3,89,348.60
+
+Total                                                                                             9,05,708.11
+

@@ -72,6 +72,9 @@ void main() {
     Finder key(String k) => find.byKey(Key(k));
 
     await wait(3);
+    // The country first (#725): it sets the currency.
+    await tap(key('setup-country-AE'), 0.8);
+    await tap(key('setup-country-next'), 2);
     expect(find.text('Set up Pulse'), findsOneWidget);
 
     // 1. Past months first (#426): statement, Gmail, or start fresh.
@@ -89,6 +92,8 @@ void main() {
     await tap(tiles.first, 0.8);
     await tap(tiles.at(1), 0.8);
     await tap(key('setup-cards-next'), 2.5);
+    // The day each bill is due, which can wait.
+    await tap(key('due_days_skip'), 2);
     // The plain bill-reminder question; the phone's prompt only after Yes.
     await tap(key('reminders-no'), 2);
 

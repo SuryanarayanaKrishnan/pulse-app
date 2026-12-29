@@ -48,6 +48,17 @@ class _NoShare implements BugReportTransport {
       const SendOutcome.ok(DeliveryMethod.local);
 }
 
+/// The issue endpoint, switched on, so the sheet shows its GitHub line.
+class _NoIssue implements BugReportTransport {
+  @override
+  DeliveryMethod get method => DeliveryMethod.issue;
+  @override
+  bool get available => true;
+  @override
+  Future<SendOutcome> send(BugReport r) async =>
+      const SendOutcome.ok(DeliveryMethod.issue);
+}
+
 /// A stand-in for the screen a tester was on (made-up numbers).
 class _FakeHome extends StatelessWidget {
   const _FakeHome();
@@ -162,6 +173,8 @@ void main() {
             '10:02:44 error FormatException: [text]',
           ],
           local: _NoShare(),
+          issue: _NoIssue(),
+          redactTerms: const ['Carrefour'],
         ),
       );
       await tester.pumpAndSettle();
@@ -185,7 +198,7 @@ void main() {
 
       await tester.enterText(
         find.byKey(const Key('bug-note')),
-        'The total looks off after I add a card',
+        'The total shows AED 123 at Carrefour card 1234',
       );
       await tester.pump();
       await shot('bug-report-sheet');
@@ -223,11 +236,11 @@ void main() {
       ]);
       await shot('bug-report-annotate');
 
-      // 3. Back to the sheet, masked, preview and log visible.
+      // 3. Back to the sheet (masked by default), preview and log visible.
       await tester.tap(find.byKey(const Key('bug-annotate-done')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('bug-mask-all')));
-      await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('bug-note-preview')));
+      await shot('bug-report-note-preview');
       await tester.ensureVisible(find.byKey(const Key('bug-toggle-log')));
       await tester.tap(find.byKey(const Key('bug-toggle-log')));
       await tester.pump();
