@@ -172,6 +172,60 @@ void main() {
     'never mind': 'cancel',
   });
 
+  says('the amount paid in the end', {
+    'the visit was three hundred, insurance covered two forty, so sixty from me':
+        'log_expense | 60 AED',
+    'water was one twenty but I gave one fifty so make it one fifty':
+        'log_expense | 150 AED',
+    'they knocked twenty off the haircut so it was sixty in the end':
+        'log_expense | 60 AED',
+    'chai tees, nahi nahi, paintees dirham': 'log_expense | 35 AED',
+    'القميص كان بمية وخمسين بس عملولي خصم فدفعت مية وعشرين':
+        'log_expense | 120 AED',
+    'قهوة بدرهم ونص': 'log_expense | 1.50 AED',
+    'كرك بدرهمين': 'log_expense | 2 AED',
+    'टैक्सी का लिख दो, बीस दिरहम': 'log_expense | 20 AED',
+  });
+
+  says('limits said in other words', {
+    'put the maximum for shopping eight hundred':
+        'app_change | 800 budget shopping',
+    'not more than four hundred for transport':
+        'app_change | 400 budget transport',
+    'खाने पर छह सौ से ज़्यादा नहीं': 'app_change | 600 budget dining',
+    'dress in Max, 65': 'log_expense | 65 AED Max',
+  });
+
+  says('paid what was owed', {
+    'Fatima has paid the ninety she was owing': 'settle | 90 in Fatima',
+    'paid Deepak back a hundred and twenty': 'settle | 120 out Deepak',
+  });
+
+  says('cards by their sound', {
+    'Nesto one hundred and four AD card':
+        'log_expense | 104 AED Nesto adcb_365',
+    'IKEA four hundred and nineteen with the masha card':
+        'log_expense | 419 AED IKEA mashreq_cashback',
+    'IKEA four hundred and nineteen with the zorblat card':
+        'log_expense | 419 AED IKEA | ask card',
+    'birthday card twelve dirhams': 'log_expense | 12 AED',
+    'طلبت سوشي من ديليفرو بتسعين، حطها عالمشرق':
+        'log_expense | 90 AED Deliveroo mashreq_cashback',
+  });
+
+  says('what was done or eaten is no shop', {
+    'uniform stitching, sixty': 'log_expense | 60 AED',
+    'bought pancit and lumpia for the office party, seventy two':
+        'log_expense | 72 AED',
+    "chechi's birthday cake was ninety from Bloomsburys":
+        'log_expense | 90 AED Bloomsburys',
+    'Ajman to Abu Dhabi bus thirty five': 'log_expense | 35 AED',
+    'I was in Zara with my wife, one jacket, three hundred':
+        'log_expense | 300 AED Zara',
+    'Priya and I had ramen, ninety, and she put it on her card':
+        'log_expense | 90 AED with Priya by Priya',
+  });
+
   group('nothing is saved from', () {
     for (final t in const [
       'Rahul, has the generator been serviced or not? They charged us nine '

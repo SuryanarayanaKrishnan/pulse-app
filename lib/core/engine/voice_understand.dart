@@ -1272,6 +1272,7 @@ class _Reader {
     if (top == VoiceSense.split &&
         moneyIn(units).length == 1 &&
         !s.cue('lastref') &&
+        !s.any(_ofLast) &&
         units.any(
           (u) =>
               u.kind == VoiceUnitKind.shop ||
@@ -1280,6 +1281,20 @@ class _Reader {
       return VoiceSense.expense;
     }
     if (!saves) return top;
+    // "Nani ko teen hazaar bheje": sent to them, not earned.
+    if (top == VoiceSense.income &&
+        s.any(_relation) &&
+        s.after &&
+        _sentTo.hasMatch(_said) &&
+        !s.tokens.any(const {'ne', 'ने', 'mujhe', 'मुझे'}.contains)) {
+      return VoiceSense.expense;
+    }
+    // "Ali threw in forty for the petrol".
+    if (top == VoiceSense.expense &&
+        _threwIn.hasMatch(_said) &&
+        moneyIn(units).length == 1) {
+      return VoiceSense.settleIn;
+    }
     // "Paid Deepak back 120".
     if (top == VoiceSense.expense && !s.cue('split')) {
       for (var i = 0; i + 1 < units.length; i++) {
@@ -1408,6 +1423,8 @@ class _Reader {
     }
     if (!cur && _turns.hasMatch(t)) return true;
     if (!cur && _kitchen.hasMatch(t) && !s.cue('spent')) return true;
+    if (numbers && !cur && !s.cue('spent') && _thereAre.hasMatch(t))
+      return true;
     if (s.cue('log') && top != VoiceSense.change) return false;
     if (!numbers &&
         const {
@@ -1416,6 +1433,9 @@ class _Reader {
           VoiceSense.open,
           VoiceSense.expense,
         }.contains(top) &&
+        !s.tokens.any(
+          const {'my', 'mera', 'mere', 'मेरा', 'ميزانيتي'}.contains,
+        ) &&
         _workBudget.hasMatch(t)) {
       return true;
     }
@@ -1428,12 +1448,21 @@ class _Reader {
         _rate.hasMatch(t)) {
       return true;
     }
+    if (top == VoiceSense.correct && !_sized.hasMatch(t)) return false;
     return _measured.hasMatch(t) &&
+        !_hears(const ['ago', 'pehle', 'back', 'पहले', 'قبل']) &&
         moneyIn(units).isEmpty &&
         !s.cue('goalw') &&
         !s.cue('budgetw');
   }
 
+  static final _thereAre = RegExp(
+    r' (log|लोग|kitabein|किताबें|bachche|बच्चे|kamre|कमरे|bhai|भाई|behnein|बहनें) (hain|hai|the|हैं|है|थे)( |$)'
+    r'| (mere paas|uske paas|मेरे पास|उसके पास) .* (hain|hai|हैं|है) $',
+  );
+  static final _ofLast = _words(
+    'last it that pichle pichla hissa पिछले पिछला हिस्सा اخر حصته حصتها',
+  );
   static final _notYet = RegExp(
     r' (hasnt|havent|has not|have not|didnt|did not|never) (yet |even |still )?(paid|pay|given|give|gave|sent|send|returned|return|settled|bought|buy|spent|received|got) (?!.* (but|so|instead|then|and) )'
     r'|( (abhi tak|ab tak|अभी तक|अब तक) (?!(maine |total )?.*(kharch|spend)).*(nahi|nahin|नहीं) (diye|diya|di|lautaye|lautaya|bheje|aaye|aaya|दिए|दिया|लौटाए|आए|आया) )'
@@ -1457,7 +1486,10 @@ class _Reader {
     r'| (moved|pushed|postponed|shifted|rescheduled) to (the )?(first|second|third|\w+th|\w+st|\d+) ',
   );
   static final _rate = RegExp(
-    r' (a|per) (day|year|week|hour) (?!(and|i|we) (paid|gave))',
+    r' (a|per) (day|year|week|hour) (?!ago|(and|i|we) (paid|gave))',
+  );
+  static final _sized = RegExp(
+    r' (pixels?|px|cm|centimet(re|er)s?|inch|inches|percent|points?|بكسل|सेंटीमीटर|पिक्सल) ',
   );
   static final _measured = RegExp(
     r' (pixels?|px|points?|pt|inch|inches|cm|centimet(re|er)s?|met(re|er)s?|mm|feet|foot|steps|floors|bpm|calories|pages|degrees?|seconds?|kilos?|kg|percent|minutes?|hours?|years?|runs|wickets|people|days?|weeks?|months?'
@@ -1465,8 +1497,11 @@ class _Reader {
     r'|بكسل|سنتي|سنتيمتر|متر|درجه|خطوه|طابق|طوابق|دقايق|دقيقه|ساعات|ساعتين|سنه|سنين|ايام|حبات|كيلو|بالميه) ',
   );
   static final _limit = RegExp(
-    r' (maximum|max|limit|cap|ceiling|at most|(no|not) more than|not above|stay (under|below)|to (under|below)|stop me at|dont let me (spend|go))'
+    r' (maximum|(a|the|my) max|max (of|for|to|on|is)|limit|cap|ceiling|at most|(no|not) more than|not above|stay (under|below)|to (under|below)|stop me at|dont let me (spend|go))(?= )'
     r'|( (keep|cap|hold) (my |the )?.* (to|at|under|below) )|( (dont|do not) want to (spend|go) (more|over|above))'
+    r'| (if|when|once) .*(goes?|gets?|cross(es)?|exceeds?|hits?|passes) .*(tell|warn|alert|remind|let me know|notify|ping|shout) '
+    r'| (upar|zyada|jyada|ऊपर|ज्यादा) (jaye|jaaye|ho|hua|जाए|हो) .*(batana|bata dena|bolna|alert|बताना|बता देना)'
+    r'| (اذا|لو) (تجاوز|زاد|زادت|وصل|وصلت|عدي|تعدي)[^ ]* .*(نبهني|خبرني|قولي|ذكرني) '
     r'| (zyada se zyada|jyada se jyada|se (zyada|jyada|upar) (nahi|nahin|na)) | (ज्यादा से ज्यादा|से (ज्यादा|ऊपर) (नहीं|नही|ना)|लिमिट|हद) '
     r'| (اقصي (شي|حد)|الحد الاقصي|سقف|حد (لل|ال)?[^ ]*|لا يزيد|ما (ابي|ابغي|بدي|اريد|عايز|ودي) (اصرف|اتجاوز) (اكثر|اكتر)?) ',
   );
@@ -1485,7 +1520,7 @@ class _Reader {
     'صلحت غيرت حلقت غسلت',
   );
   static final _forgot = RegExp(
-    r' ((dont|do not|cant|cannot|not|didnt) (really |exactly |quite )?(remember|recall|sure|know|check)|forgot|forget|no idea|no clue|not sure) (exactly )?(how much|the (amount|total|price|bill)|what (it|i|the)|kitna)'
+    r' (dont|do not) ask (me )?(how much|what it)| ((dont|do not|cant|cannot|not|didnt) (really |exactly |quite )?(remember|recall|sure|know|check)|forgot|forget|no idea|no clue|not sure) (exactly )?(how much|the (amount|total|price|bill)|what (it|i|the)|kitna)'
     r'| (kitna|kitne|kitni) .*(yaad nahi|yaad nahin|bhool|dhyan nahi)'
     r'| (kitna|kitne|kitni) (tha|the|thi|hua|hue|diye|diya|laga|lage) .*(yaad nahi|yaad nahin|bhool|message|sms|pata nahi|pata nahin)| (yaad nahi|yaad nahin|bhool gaya|bhool gayi|pata nahi|pata nahin) .*(kitna|kitne|kitni)'
     r'| (कितना|कितने|कितनी) .*(याद नहीं|ध्यान नहीं|भूल|मैसेज|पता नहीं)| (याद नहीं|भूल गया|भूल गई|पता नहीं) .*(कितना|कितने|कितनी)'
@@ -1499,6 +1534,12 @@ class _Reader {
     r'| (kuch|kuchh|thode|thoda|thodi) (paise|paisa|amount|rakam) | (amount|kitne|kitna|rakam|hisaab|hisab) .*(baad mein|baad me|batayega|batayegi|bataunga|bataungi|batata|batati|dekhta|dekhti|dekh ke) '
     r'| (कुछ|थोड़े|थोड़ा|थोडे|थोडा) (पैसे|पैसा|रकम) | (रकम|कितना|कितने|हिसाब|अमाउंट) .*(बाद में|बताएगा|बताएगी|बताऊंगा|बताऊँगा|बताता|बताती|देखता|देखूंगा|देखूँगा|देख कर|देखकर) '
     r'| (شويه|شوي|بعض) (فلوس|مصاري) | (المبلغ|كم|بكم|كام|قديش) .*(بعدين|الرساله|الايميل|الواتساب|الفاتوره عندي) | بعدين .*(المبلغ|كم|بكم) | المبلغ (المعتاد|العادي) |( (شحن|سجل|سجلي|سجله|سجلها|دفعت|دفعته) .*(المبلغ|بعدين) )',
+  );
+  static final _sentTo = RegExp(
+    r' (ko|को) .*(bheje|bheja|bhej diye|diye|diya|de diye|भेजे|भेजा|भेज दिए|दिए|दिया) ',
+  );
+  static final _threwIn = RegExp(
+    r'^ (?!i |we |ive )[^ ]+ (just |also |has )?(threw|chipped|pitched|put|kicked) in ',
   );
   static final _handedOver = RegExp(
     r' (gave|paid|sent|put|stick|log|add|note|write|give|got|bheje|bheja|bhej|diye|diya|di|likh|likho|भेजे|भेजा|दिए|दिया|दी|लिख|लिखो|عطيت|اعطيت|اديت|دفعت|دفعته|حولت|سجل|سجله|سجلها|سجلي|حطيت) ',
@@ -2061,9 +2102,9 @@ class _Reader {
       // "Between sixty and seventy", "shayad sattar assi".
       if (near &&
           (between.isEmpty && s.any(_perhaps) ||
-              between.length == 1 &&
-                  _and.contains(between.first) &&
-                  s.any(const {'between', 'بين'}))) {
+              (between.isEmpty ||
+                      between.length == 1 && _and.contains(between.first)) &&
+                  s.any(const {'between', 'بين', 'beech', 'बीच'}))) {
         return true;
       }
       if (between.any(_either.contains) &&
@@ -2632,6 +2673,8 @@ class _Reader {
               (u) =>
                   u.text.length < 2 ||
                   _stop.contains(u.text) ||
+                  _noName.contains(u.text) ||
+                  _lentIt.hasMatch(u.text) ||
                   _pronoun.contains(u.text) ||
                   _relation.contains(u.text),
             )) {
@@ -2794,6 +2837,9 @@ class _Reader {
     }
   }
 
+  static final _lentIt = RegExp(
+    r'^(سلف|عطي|اعطي|دين|رجع|اخد|اخذ|بعت|حول)ت?(ه|ها|هم|له|لها)$',
+  );
   static final _noName = _words(
     'still also just always never even already again myself himself herself couple two three four five six each people half '
     'goals chaar teen paanch dono teeno sabko lunch dinner cash card '
@@ -2876,7 +2922,7 @@ class _Reader {
     'aunt roommate flatmate colleague boss neighbour bhai behen mama nephew '
     'niece grandma grandpa tenant landlord girlfriend boyfriend partner '
     'fiance neighbor bhaiya didi behan saheli shohar biwi amma abba '
-    'सहेली अम्मा अब्बा भैया दीदी बीवी شوهر سهيلي صاحبي صديقتي خويي ولد '
+    'सहेली अम्मा अब्बा भैया दीदी बीवी شوهر سهيلي صديقتي خويي ولد '
     'bhabhi chacha chachu mama mami nana nani dada dadi saas sasur abbu ammi '
     'miyan shauhar husband भाभी चाचा मामा दादा दादी नाना नानी ससुर सास माँ मां '
     'पिताजी बेटे बेटी जीजा साले ابني بنتي اخوي زوجي ريلي جوزي بابا ماما عمي '
@@ -2891,7 +2937,7 @@ class _Reader {
     'yo somebody anyone kisi koi किसी कोई احد واحد '
     'फ्लैटमेट्स रूममेट्स दोस्तो सहेलियों الشباب البنات الربع الاهل العيله '
     'the uske unke uss un usse unko usne dost doston उसके उनके उन '
-    'उस दोस्त दोस्तों وياهم معاه معاها وياه معهم صديقي رفيجي',
+    'उस दोस्त दोस्तों وياهم معاه معاها وياه معهم صديقي رفيجي صاحبي رفيقي',
   );
 
   // ---- places and categories ----

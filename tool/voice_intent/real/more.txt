@@ -3141,3 +3141,106 @@ SP اخصمي منها حصة <سارة>
 E:dining مريت على [ستاربكس]، قهوة بعشرين، معي <سارة>
 E:dining كنا في [تيم هورتنز]، قهوتين بخمسة وثلاثين، معي <علي>
 I صاحب الشغل عطاني عيدية تلتمية
+@en
+N the pasta takes nine minutes
+N that reel got five hundred views
+N I've got three exams this week
+N there are six of us in the flat
+N my shift starts at seven
+N read me chapter two
+N the invoice hasn't come from the client
+N the contract is still with legal
+N the shop opens at ten
+N he's got two brothers and a sister
+N it's a ten minute walk from here
+N I have forty unread emails
+N this phone has a hundred and twenty eight gigs
+N she lives on the ninth floor
+N we need two more chairs
+N I counted fifteen cats on that street
+N the kettle's on, tea in five
+N gate changed to B fourteen
+N the class has thirty kids
+N remember to call the dentist
+E:shopping spent way too much at [Zara], don't ask
+E:dining blew some money on {sushi}, don't ask how much
+E:shopping went a bit mad at [IKEA], no idea of the total
+E:dining {dinner} was between two and three hundred
+E:groceries [Carrefour] cost somewhere between eighty and ninety
+E:dining grabbed {coffee} on the way in, sixteen
+E:transport tapped my card at the {metro}, five
+E:education {school fees} went through, four thousand
+E:dining treated myself to {ice cream}, nineteen
+E:shopping picked up a {jacket}, two forty all in
+E:entertainment two {tickets} for [Vox], ninety all in
+E:dining shelled out three hundred on {dinner}
+E:transport {parking} set me back twenty five
+E:utilities the {electricity} came to four sixty
+E:health the {dentist} took five hundred off me
+E sorted the gardener out, a hundred and fifty
+SI <Ali> chipped in thirty for the petrol
+SI <Sara> threw in fifty for the gift
+SI <Omar> pitched in eighty for the dinner
+SI <Rahul> gave me his share, forty five
+SO squared up with <Priya>, gave her the ninety
+CH if food goes over eight hundred tell me
+CH warn me when shopping passes a thousand
+CH let me know if transport hits three hundred
+CH alert me once groceries cross nine hundred
+A:spend what did I blow on {takeaways} last week
+A:spend how much have I burned on {coffee}
+A:spend where did all my money go
+A:recent what was the last thing I bought
+A:afford can I stretch to a new phone at two thousand
+I my commission came in, nine hundred
+I the landlord returned my deposit, fifteen hundred
+I a client finally settled the invoice, two thousand
+T shifted five hundred over to my Wio
+T moved a thousand across to savings
+D scrap that one, I never bought it
+D that last one never happened, take it off
+D wipe the last entry
+X leave it, doesn't matter
+X actually leave it
+O pull up my budget
+O bring up my cards
+@hinglish
+N ghar mein paanch log hain
+N humare building mein bees floor hain
+N mere paas do phone hain
+N uske teen bachche hain
+N class mein chaalis bachche hain
+N kal chhuti hai kya
+N chaabi kahan rakhi hai
+N bas chhoot gayi yaar
+N kapde sukha dena
+E nani ko do hazaar rupaye bheje
+E mummy ko paanch hazaar bheje aaj
+E:shopping [Max] mein bahut kharcha ho gaya, kitna yaad nahi
+E:dining {khaana} do sau se teen sau ke beech tha
+CH khaana saat sau se upar jaye to batana
+@hi
+N मेरे पास दो फ़ोन हैं
+N घर में पाँच लोग हैं
+N उसके तीन बच्चे हैं
+N कमरे में चार कुर्सियाँ हैं
+N चाबी कहाँ रखी है
+N बस छूट गई
+N कपड़े सुखा देना
+E दादी को दो हज़ार रुपये भेजे
+E माँ को चार हज़ार रुपये भेजे
+E:dining {खाना} सौ से दो सौ के बीच था
+CH खाना आठ सौ से ऊपर जाए तो बताना
+@ar
+N عندي ثلاث إخوان
+N البيت فيه خمس غرف
+N عندنا أربع كراسي بس
+N الصف فيه تلاتين طالب
+N وين حطيت المفتاح
+N راح الباص علينا
+E:dining {الغدا} كان بين الخمسين والستين
+E:groceries {الخضار} بين العشرين والتلاتين
+E:shopping صرفت وايد في [زارا]، لا تسألني كم
+SI <علي> ساهم بثلاثين للبنزين
+CH إذا الأكل تجاوز ثمانمية خبرني
+CH نبهني إذا وصل التسوق ألف

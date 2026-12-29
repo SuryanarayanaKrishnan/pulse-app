@@ -17,7 +17,7 @@ Bakemart|dining|bakemart,bake mart
 Bloomsburys|dining|bloomsburys,bloomsbury,blooms burys
 Reliance Smart|groceries|reliance smart,reliance fresh,रिलायंस स्मार्ट,रिलायंस फ्रेश"""
 THINGS = """shopping|school shoes,school shoe,kids school shoes,kids school bag,boys school shoes,girls school shoes,school bag,school bags,schoolbag,school uniform,school uniforms,kapdon pe,kapdon par,kapdon,kapdo,कपड़ों पर,कपड़ों,curtain,curtains,kurti,kurtis,kurta,kurtas,कुर्ती,कुर्ता,कुर्ते,jhola,power bank,charger cable
-dining|golgappe,golgappa,gol gappe,pani puri,panipuri,गोलगप्पे,गोल गप्पे,पानी पूरी,vada pav,vadapav,wada pav,वड़ा पाव,वडा पाव,pav bhaji,पाव भाजी,khaane pe,khane pe,khaane par,khane par,khaane ka,bahar khaane,bahar khana,खाने पर,खाने पे,बाहर खाने,ramen,sushi,سوشي,رامن,البوشار,بوشار,فشار
+dining|takeaway,takeaways,take away,takeout,takeouts,golgappe,golgappa,gol gappe,pani puri,panipuri,गोलगप्पे,गोल गप्पे,पानी पूरी,vada pav,vadapav,wada pav,वड़ा पाव,वडा पाव,pav bhaji,पाव भाजी,khaane pe,khane pe,khaane par,khane par,khaane ka,bahar khaane,bahar khana,खाने पर,खाने पे,बाहर खाने,ramen,sushi,سوشي,رامن,البوشار,بوشار,فشار
 groceries|parchoon,परचून,किराना,किराने
 utilities|كهربا البيت
 telecom|day bundle,data bundle,to bundle,شحن رصيد,تعبيه رصيد
