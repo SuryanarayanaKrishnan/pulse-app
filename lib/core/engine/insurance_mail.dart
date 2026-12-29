@@ -2839,6 +2839,9 @@ final _claimCueRe = RegExp(
   // "Your claim for treatment abroad has been paid": paid only with its
   // verb, so "to claim, the premium must be paid" is no claim news.
   r'(?<!no )(?<!no-)\bclaim\b(?:[^.\n]|\.(?=\d)){1,100}?\b(has been|was|stands|have been) (paid|credited|reimbursed|remitted)\b|'
+  // "Claim 2403190668 under policy ******6552 is paid for ₹33,000.00" in
+  // a text message (#749): the claim, its number, then "is paid".
+  r'\bclaim( (no\.?|number|id|ref\.?))?\s*[:#]?\s*[a-z0-9/\-]*\d[a-z0-9/\-]*( (under|for|on|against) [^.\n]{1,60}?)? is (now )?(paid|settled|credited|reimbursed|approved)\b|'
   // A claim decision letter (#741): "Sub: Repudiation of claim 70588514Y",
   // "Claim CLM1: repudiation letter", "the claim is not payable", "we
   // regret that your claim is not admissible".
@@ -3033,7 +3036,8 @@ final _paidCueRe = RegExp(
   r'\b(upi[- ]?autopay|auto[- ]?pay|auto[- ]?debit|e-?mandate|e-?nach|nach|ecs|standing instruction)\b(?:(?!regist|activat|set ?up|cancel|modif|revok|deactiv|fail|declin|bounc|reject)[^.\n]|(?<=\d)\.(?=\d)|(?<=\b(rs|inr|no))\.){0,80}?(?<!\b(will|shall|would|to|be|being|not|can|may) (have been )?)(?<!\b(will|shall|would|to|be|being|not|can|may) (have been )?(successfully )?)\b(executed|debited|deducted|processed|completed)\b(?! (soon|shortly|later|tomorrow))|'
   // "Rs.2,500.00 debited from a/c XX1234 on 03-12-2026 via UPI AutoPay to
   // <insurer>": the same debit with the mandate named after the verb.
-  r'(?<!\b(will|shall|would|to|be|being|not|can|may) (have been )?)\b(debited|deducted)\b(?:(?!fail|declin|bounc|reject|revers)[^.\n]|(?<=\d)\.(?=\d)|(?<=\b(rs|inr|no|a/c|ac))\.){0,80}?\b(via|through|by|using|under) (upi[- ]?autopay|auto[- ]?pay|e-?nach|nach|ecs|standing instruction|e-?mandate)\b|'
+  // "will be auto-debited through e-NACH" (#749) is still to come.
+  r'(?<!\b(will|shall|would|to|be|being|not|can|may) (have been )?(auto[- ]?)?)\b(debited|deducted)\b(?:(?!fail|declin|bounc|reject|revers)[^.\n]|(?<=\d)\.(?=\d)|(?<=\b(rs|inr|no|a/c|ac))\.){0,80}?\b(via|through|by|using|under) (upi[- ]?autopay|auto[- ]?pay|e-?nach|nach|ecs|standing instruction|e-?mandate)\b|'
   // "Received from A. Kumar the sum of Rs. 12,345.50", "Rs 2,450 recd
   // against policy 1", "Premium acknowledgement".
   r'received (with thanks )?from\b[^\n]{1,80}?\b(a |the )?sum of|\b(recd|rcvd|rec\x27d)\b|'
@@ -3196,6 +3200,11 @@ final _endedRe = RegExp(
   r'\bconfirm (the )?cancel+ation of (your |the )?((?!(for|of|on|under|towards|against) )[a-z\-]+ ){0,4}?(policy|plan|cover|insurance|contract)\b|'
   r'\b(cover|policy|plan|cards? (issued )?under (this|the|your) policy)\b[^.\n]{0,20}\b(is|are) no longer (valid|in force|active)\b|'
   r'no longer in force|cancel+ation of (your |the )?policy (has been |is |was )?(processed|confirmed|completed|effected)|'
+  // "the Health policy MED/2026/1247070 issued by Fidelity United is
+  // under cancellation and now closed", "your policy ... has been
+  // processed for cancellation and is now cancelled with effect from"
+  // (#749): the state the policy is now in, after the steps that led there.
+  r'\b(policy|plan|contract|certificate|cover)\b(?:(?!\b(mandate|auto[- ]?debit|auto[- ]?pay|standing instruction|nach|ecs|rider|add-?on|claim|request|appointment|booking|order|endorsement|renewal|card|account|loan|ticket)s?\b)(?:[^.\n]|(?<=\d)\.(?=\d))){1,120}?\b(and )?(is |has been |stands )?now (cancel+ed|closed|terminated)\b(?! (for|to) (new|fresh|further) (business|sales?|enrol+ments?))|'
   // "Policy P-1-2 ended on 23/11/2026 (cancelled)".
   r'(policy|plan|contract|certificate)( (no\.?|number)\s*[:#\-]?\s*\S+| \S*\d\S*)? (ended|terminated|cancel+ed|ceased) (on|from|w\.?e\.?f\.?|with effect)\b|'
   r'policy (has |had )?(now )?lapsed|policy stands lapsed|'
@@ -5227,6 +5236,9 @@ ClaimStatus _claimStatusOf(String text) {
   }
   if (RegExp(
     r'settled|(has been|was) paid|credited|transferred to your|disbursed|reimbursed|released|payment (of|has been) made|'
+    // "Claim 2403190668 under policy ******6552 is paid for ₹33,000.00"
+    // (#749).
+    r'\bclaim\b[^.\n]{0,80}?\bis (now )?paid\b|'
     // "Claim settlement letter ... Amount paid Rs.47,143": the letter that
     // states what was paid after deductions.
     r'(claim )?(settlement|payment) (letter|advice)\b[^\n]*(\n[^\n]*){0,8}\n\s*(net )?(amount|sum) (paid|settled)\b(?! by you)|'
