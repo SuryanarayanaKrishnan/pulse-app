@@ -181,6 +181,7 @@ final _toCard = RegExp(
   // BillPay", "Thank you for paying your Emirates NBD Credit Card. Paid from".
   // "to 5213********2571": only a card prints its first six digits.
   r'|\bto\s+\d{4,6}[*xX]{4,}\d{4}\b|\bto\s+(?:cc\.|creditcard|credit\.card|sbicard|cardbill|cardpayment|ccpay|cred\.)[\w.]*@|\bfor\s+sbi\s+card\b'
+  r'|\btowards\s+(?:the\s+)?(?:bill|payment|dues?|settlement)\s+(?:of|for|on)\s+your\s+(?:[a-z&]+\s+){0,4}?card\b'
   r'|\btowards\s+the\s+(?:total\s+|minimum\s+)?(?:amount\s+)?(?:due|outstanding)\s+(?:on|of|for)\s+your\s+(?:[a-z&]+\s+){0,4}?card\b'
   r'|\bbil[*/][^.]{0,25}?\bcredit\s?card\b'
   r'|\btowards\s+(?:cc|(?:[a-z]+\s+){0,3}?card)\b(?=.*\bbill\s?pay)|\bpaying\s+your\s+(?:[a-z&]+\s+){0,4}?(?:credit|covered)\s*card\b',

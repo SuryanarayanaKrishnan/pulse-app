@@ -49,6 +49,12 @@ final _justAName = RegExp(
   caseSensitive: false,
 );
 
+/// The person a bank greets is also the one it says was paid.
+bool namesOwnPayee(String text) {
+  final me = greetedName(text);
+  return me != null && otherEndIs(text, me);
+}
+
 /// [text] names [owner] as the one who was paid or who paid.
 bool otherEndIs(String text, String owner) {
   final w = _words(owner);

@@ -72,14 +72,20 @@ String? ownAccountDigits(
   // "returned by RAKBANK account 5096. AED 2,300 has been credited back to your
   // CBD account 2741".
   final credited = RegExp(
-    r'\bcredited(?: back)? (?:to|in|into) (?:your )?(?:(?!by\b|from\b)[A-Za-z&]+ ){0,3}$',
+    r'\bcredited(?: back)? (?:to|in|into)\s*:?\s+(?:your )?(?:(?!by\b|from\b)[A-Za-z&]+ ){0,3}$',
     caseSensitive: false,
   );
-  final into = accounts.where(
-    (a) => credited.hasMatch(
-      t.substring(a.start < 60 ? 0 : a.start - 60, a.start),
-    ),
-  );
+  final into = accounts.where((a) {
+    final before = t.substring(a.start < 60 ? 0 : a.start - 60, a.start);
+    return credited.hasMatch(before) ||
+        // "Credited to: XXXX4408": the word is part of the match.
+        (a.namedGroup('bare') != null &&
+            !bare(a, 'from') &&
+            RegExp(
+              r'\bcredited(?: back)? $',
+              caseSensitive: false,
+            ).hasMatch(before));
+  });
   if (into.isNotEmpty) return _digits(t, into.first);
   if (explicitOnly) return null;
   return _digits(
@@ -176,7 +182,14 @@ class OwnTransferNotice {
 /// (AED) Amount debited: AED 7,350.00 To: XXXX7727 (USD) Amount credited: USD
 /// 2,000.00".
 final _bothAmounts = RegExp(
-  r'\bbetween your (?:own )?accounts\b[\s\S]*?\bfrom\s*:?\s[^:]{0,24}?(?<f>\d{4})(?![\dXx*])[\s\S]{0,40}?\bamount debited\s*:\s*(?<c>[A-Z]{3}) ?(?<a>\d[\d,]*\.\d\d)[\s\S]{0,20}?\bto\s*:?\s[^:]{0,24}?(?<t>\d{4})(?![\dXx*])[\s\S]{0,40}?\bamount credited\s*:\s*(?<c2>[A-Z]{3}) ?(?<a2>\d[\d,]*\.\d\d)',
+  r'\bbetween your (?:own )?accounts\b[\s\S]*?\bfrom(?: account)?\s*:?\s[^:]{0,24}?(?<f>\d{4})(?![\dXx*])[\s\S]{0,40}?\bamount debited\s*:\s*(?<c>[A-Z]{3}) ?(?<a>\d[\d,]*\.\d\d)[\s\S]{0,20}?\bto(?: account)?\s*:?\s[^:]{0,24}?(?<t>\d{4})(?![\dXx*])[\s\S]{0,40}?\bamount credited\s*:\s*(?<c2>[A-Z]{3}) ?(?<a2>\d[\d,]*\.\d\d)',
+  caseSensitive: false,
+);
+
+/// "AED 2,166.00 out of your current account •• 4590 EUR 500.00 into your euro
+/// account •• 4608".
+final _exchanged = RegExp(
+  r'\b(?<c>[A-Z]{3}) ?(?<a>\d[\d,]*\.\d\d) out of your [^.]{0,40}?(?<f>\d{4})(?!\d)[\s\S]{0,12}?\b(?<c2>[A-Z]{3}) ?(?<a2>\d[\d,]*\.\d\d) (?:in)?to your [^.]{0,40}?(?<t>\d{4})(?!\d)',
   caseSensitive: false,
 );
 
@@ -190,7 +203,7 @@ final _amount = RegExp(
   caseSensitive: false,
 );
 final _done = RegExp(
-  r'\b(?:(?:has been|was|is|have been)\s+(?:successfully\s+)?(?:transferred|completed|processed|credited|successful)|moved|transferred|completed|successful(?:ly)?)\b',
+  r'\b(?:(?:has been|was|is|have been)\s+(?:successfully\s+)?(?:transferred|completed|processed|credited|successful|done)|moved|transferred|completed|successful(?:ly)?)\b',
   caseSensitive: false,
 );
 final _notDone = RegExp(
@@ -201,8 +214,15 @@ final _notDone = RegExp(
 /// Null unless the message is one finished transfer between two accounts of
 /// the person's, neither of them a card, with one amount.
 OwnTransferNotice? parseOwnTransferNotice(String text) {
-  final t = text.replaceAll(RegExp(r'\s+'), ' ').trim();
-  final two = _bothAmounts.firstMatch(t);
+  final t = text
+      .replaceAll(RegExp(r'\s+'), ' ')
+      // "your acc. no. XXX297001": no sentence ends there.
+      .replaceAllMapped(
+        RegExp(r'\b(acct?|a/c|no)\.(?= )', caseSensitive: false),
+        (m) => m[1]!,
+      )
+      .trim();
+  final two = _bothAmounts.firstMatch(t) ?? _exchanged.firstMatch(t);
   if (two != null && _done.hasMatch(t) && !_notDone.hasMatch(t)) {
     return OwnTransferNotice(
       amountMinor: parseMinorUnits(two.namedGroup('a')!)!,
@@ -238,6 +258,27 @@ OwnTransferNotice? parseOwnTransferNotice(String text) {
         : c,
     fromDigits: fd,
     toDigits: td,
+  );
+}
+
+/// The same laid out for a transfer to a named payee: "Debited from your
+/// account: XXXX6620 Amount debited: AED 1,500.00 Credited to: NOOR DEMO, HDFC
+/// Bank, account XXXX4471 Amount credited: INR 36,435.00". Whether both are the
+/// person's is for the caller to settle.
+OwnTransferNotice? parseTwoAmountForm(String text) {
+  final t = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  final m = RegExp(
+    r'\bdebited from\b[^:]{0,20}:\s*[\dXx*•]*?(?<f>\d{4})(?![\dXx*]) amount debited\s*:\s*(?<c>[A-Z]{3}) ?(?<a>\d[\d,]*\.\d\d)[\s\S]{0,20}?\bcredited to\s*:[^:]{0,90}?(?<t>\d{4})(?![\dXx*]) amount credited\s*:\s*(?<c2>[A-Z]{3}) ?(?<a2>\d[\d,]*\.\d\d)',
+    caseSensitive: false,
+  ).firstMatch(t);
+  if (m == null || !_done.hasMatch(t) || _notDone.hasMatch(t)) return null;
+  return OwnTransferNotice(
+    amountMinor: parseMinorUnits(m.namedGroup('a')!)!,
+    currency: m.namedGroup('c')!.toUpperCase(),
+    fromDigits: m.namedGroup('f')!,
+    toDigits: m.namedGroup('t')!,
+    arrivedMinor: parseMinorUnits(m.namedGroup('a2')!),
+    arrivedCurrency: m.namedGroup('c2')!.toUpperCase(),
   );
 }
 

@@ -1506,7 +1506,7 @@ String _plainDates(String text) => text
     )
     .replaceAllMapped(
       RegExp(
-        '(?<=\\S[ \\t]*)\\b($_month) (\\d{1,2}), (\\d{4})\\b',
+        '(?<=\\S[ \\t]*)\\b($_month) ?(\\d{1,2}), (\\d{4})\\b',
         caseSensitive: false,
       ),
       (m) => '${m[2]!.padLeft(2, '0')} ${m[1]} ${m[3]} ',
@@ -1531,7 +1531,7 @@ String _plainDates(String text) => text
     )
     .replaceAllMapped(
       RegExp(
-        '^(\\s*)($_month) (\\d{1,2}),? (\\d{4})(?=\\s)(?!\\s*(?:-|–|to\\b|till\\b))',
+        '^(\\s*)($_month) ?(\\d{1,2}),? (\\d{4})(?=\\s)(?!\\s*(?:-|–|to\\b|till\\b))',
         caseSensitive: false,
         multiLine: true,
       ),
@@ -1597,7 +1597,7 @@ final _bookedFirst = RegExp(
 
 /// A hotel's folio, a fund's units: lists of dated amounts on no bank account.
 final _notABank = RegExp(
-  r'\b(?:guest folio|folio no\b|registration no\b[^\n]*\bguest\b|tax invoice|unit balance|nav on|itinerary|booking id|inpatient|outpatient|patient name|final bill|proforma|quotation)\b',
+  r'\b(?:guest folio|folio no\b|registration no\b[^\n]*\bguest\b|tax invoice|unit balance|nav on|itinerary|booking id|credit report|credit bureau|inpatient|outpatient|patient name|final bill|proforma|quotation)\b',
   caseSensitive: false,
 );
 
@@ -1632,7 +1632,7 @@ final _sideTitle = RegExp(
 
 /// The header of a table of payments.
 final _paymentsHeader = RegExp(
-  r'^(?=.*\bdate\b)(?=.*\b(?:description|narration|details?|particulars|transactions?|remarks)\b)(?=.*\b(?:amount|balance|debit|credit|withdrawals?|deposits?)\b)',
+  r'^(?=.*\bdate\b)(?=.*\b(?:description|narration|details?|particulars|transactions?|merchant|activity|remarks)\b)(?=.*\b(?:amount|balance|debit|credit|withdrawals?|deposits?)\b)',
   caseSensitive: false,
 );
 

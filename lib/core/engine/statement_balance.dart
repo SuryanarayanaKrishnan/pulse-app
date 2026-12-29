@@ -98,6 +98,11 @@ List<BalancedRow>? _read(
   bool any = false,
 }) {
   final clean = text
+      // "INR410.00": the figure stands where it stood.
+      .replaceAllMapped(
+        RegExp(r'\b(?:INR|AED|Rs\.?)(?=\d)', caseSensitive: false),
+        (m) => ' ' * m[0]!.length,
+      )
       .replaceAll('|', ' ')
       .replaceAllMapped(
         RegExp(r'\((cr|dr)\)', caseSensitive: false),

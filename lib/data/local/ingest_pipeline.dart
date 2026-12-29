@@ -21,6 +21,7 @@ import '../../core/engine/receipts/receipt_matcher.dart' show Charge;
 import '../digit_suggestion.dart';
 import '../../core/engine/merchants.dart';
 import '../../core/engine/own_transfers.dart';
+import '../../core/engine/owner_name.dart' show namesOwnPayee;
 import '../../core/engine/wallet_parser.dart' show walletNamed;
 import '../../core/learning/global_merchant_map.dart';
 import '../../core/learning/merchant_memory.dart';
@@ -217,7 +218,7 @@ final _refundWords = RegExp(
 
 /// Firms that send money abroad greet the person by name too.
 final _moneyFirm = RegExp(
-  r'@(?:[\w\-]+\.)*(?:wise|remitly|westernunion|alansariexchange|luluexchange|luluone)\.',
+  r'@(?:[\w\-]+\.)*(?:wise|remitly|westernunion|[a-z]*ansari[a-z]*|lulu[a-z]*|[a-z]*exchange)\.',
   caseSensitive: false,
 );
 
@@ -476,7 +477,21 @@ class IngestPipeline {
     IngestInput input,
     String text,
   ) async {
-    final f = parseTransferForm(text);
+    final two = parseTwoAmountForm(text);
+    final f = two == null ? parseTransferForm(text) : null;
+    if (two != null) {
+      final banks = await (db.select(
+        db.accounts,
+      )..where((a) => a.deletedAt.isNull() & a.type.equals('bank'))).get();
+      bool mine(String digits, String? ccy) =>
+          banks.where((a) => a.last4 == digits && a.currency == ccy).length ==
+          1;
+      return mine(two.fromDigits, two.currency) &&
+              mine(two.toDigits, two.arrivedCurrency) &&
+              (sentToOwnName(text) || namesOwnPayee(text))
+          ? two
+          : null;
+    }
     if (f == null || f.toCard || f.fromDigits == f.toDigits) return null;
     // What arrives in another currency is not on the form for certain.
     if (sendsAbroad(text)) return null;

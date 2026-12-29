@@ -152,7 +152,7 @@ final _dueReminder = RegExp(
   caseSensitive: false,
 );
 final _spentWords = RegExp(
-  r'\b(purchase|purchased|spent|debited|withdrawn|withdrawal|used for|charged|transaction of|paid to|payment received|(?:(?:has|have) been|was|were|is|are|amount) credited|\bcredited (?:(?:to|in|into|with) (?:your|ur)|for|by|on)\b(?!.{0,8}\b(?:new|all|every))|(?:a/?c|acct?|account|card)\b.{0,24}? credited|(?<!be )(?<!get )debited|payment\b(?:[^.]|\.(?=\d)){0,40}?\breceived|(?:refund|reversal)\b(?:[^.]|\.(?=[\dA-Za-z])){0,120}?\b(?:has been|was|is) credited|received a payment|thank you for (?:the|your) payment|having (?:debited|credited)|amount sent|you sent|(?:has been|have been|was|were) transferred|(?:has been|was) (?:successfully )?(?:recovered|collected)|has been paid|we moved|moved from|left your account|(?:incoming|own account) transfer|transfer (?:is|was|has been) (?:complete|completed|successful|successfully|processed|executed))\b',
+  r'\b(purchase|purchased|spent|debited|withdrawn|withdrawal|used for|charged|transaction of|paid to|payment received|(?:(?:has|have) been|was|were|is|are|amount) credited|\bcredited (?:(?:to|in|into|with) (?:your|ur)|for|by|on)\b(?!.{0,8}\b(?:new|all|every))|(?:a/?c|acct?|account|card)\b.{0,24}? credited|(?<!be )(?<!get )debited|payment\b(?:[^.]|\.(?=\d)){0,40}?\breceived|(?:refund|reversal)\b(?:[^.]|\.(?=[\dA-Za-z])){0,120}?\b(?:has been|was|is) credited|received a payment|thank you for (?:the|your) payment|received your payment|having (?:debited|credited)|amount sent|you sent|(?:has been|have been|was|were) transferred|(?:has been|was) (?:successfully )?(?:recovered|collected)|has been paid|we moved|moved from|left your account|(?:incoming|own account) transfer|transfer (?:is|was|has been) (?:complete|completed|successful|successfully|processed|executed))\b',
   caseSensitive: false,
 );
 
@@ -1331,6 +1331,18 @@ class ParserRegistry {
         );
       }
     }
+    // "USD 1,200.00 has been debited from your USD account": that account is
+    // kept in dollars, whatever it came to in dirhams.
+    final kept = _keptIn.firstMatch(text);
+    if (parsed != null && kept != null) {
+      final minor = parseMinorUnits(kept[2]!);
+      if (minor != null && minor > 0) {
+        parsed = parsed.copyWith(
+          amountMinor: minor,
+          currency: kept[1]!.toUpperCase(),
+        );
+      }
+    }
     if (parsed != null) parsed = _dated(parsed, text, receivedAt);
     // "on 16/12/2026 23:58", sent a few minutes later on the next day.
     if (parsed != null && !parsed.dateOnly && parsed.postedAt == receivedAt) {
@@ -1420,6 +1432,11 @@ ParsedTransaction _dated(ParsedTransaction p, String text, DateTime? at) {
       ? p.copyWith(postedAt: atDate(d, at), dateOnly: true)
       : p;
 }
+
+final _keptIn = RegExp(
+  r'\b(USD|EUR|GBP) ?(\d[\d,]*(?:\.\d{1,2})?) (?:has been |was |is )?(?:debited|credited|transferred|withdrawn) (?:from|to) your \1 account\b',
+  caseSensitive: false,
+);
 
 /// "Amount: USD At: NOON": the bank left the figure out, and the only number
 /// in the message is the balance.
@@ -1638,7 +1655,7 @@ final _aboutOther = RegExp(
 
 /// "You spent AED 612.45 last week": a sum of payments already booked.
 final _monthInAll = RegExp(
-  r'\bin 20\d\d,? you(?:[\x27’]ve| have)? spent\b|\bspent\b[^.!?]{0,12}?(?:[A-Z]{3} ?[\d,.]*\d )(?:in (?:january|february|march|april|may|june|july|august|september|october|november|december)\b|(?:last|this) (?:week|month|year)\b|so far\b)',
+  r'\bin 20\d\d,? you(?:[\x27’]ve| have)? spent\b|\b(?:last|this) (?:week|month|year),? you(?:[\x27’]ve| have)? spent\b|\bspent\b[^.!?]{0,12}?(?:[A-Z]{3} ?[\d,.]*\d )(?:in (?:january|february|march|april|may|june|july|august|september|october|november|december)\b|(?:last|this) (?:week|month|year)\b|so far\b)',
   caseSensitive: false,
 );
 
@@ -1668,7 +1685,7 @@ final _condition = RegExp(r'\b(?:if|unless|when)\b', caseSensitive: false);
 
 /// A subject line of a mail in which nothing moved.
 final _aboutNoMove = RegExp(
-  r'\b(?:created|set ?up|registered|amended|future|scheduled|upcoming|reminder|unpaid|bounced|stop(?:ped)?|low balance|minimum balance|delivered|cheque ?book|code|otp|did you|was this you|needs? your approval|e-?statement|in review|money story|^you have [\d,]+ (?:[a-z]+ ){0,2}rewards|approval (?:needed|required)|(?:transfer|payment|transaction)(?: request)? (?:was |has been |is )?cancell?ed|year in|is this you|instead|cheque returned|returned cheque|for collection|for clearing|pre-?authori[sz]ation|month in review|summary|survey|feedback|maintenance(?! (?:fee|charge))|points|miles|rate alert|upgrade|invitation|certificate|welcome|card (?:is )?(?:out for delivery|on its way|dispatched)|replacement card|card bill(?=\W*$)|card balance|balance transfer|authori[sz]ation hold|coming up|locked|blocked|your query|your enquiry|attempt|action (?:needed|required)|security advice|spread the cost|instal?l?ments? plan|split|offer|limit|beneficiary added|new beneficiary|dispute(?! (?:closed|resolved|settled))|maturing|maturity|statement|kyc|update your|declined|failed|unsuccessful|on hold|paused|request received|link request|money request|payment request)\b',
+  r'\b(?:created|set ?up|registered|amended|future|scheduled|upcoming|reminder|unpaid|bounced|stop(?:ped)?|low balance|minimum balance|delivered|cheque ?book|code|otp|did you|was this you|needs? your approval|e-?statement|in review|money story|^you have [\d,]+ (?:[a-z]+ ){0,2}rewards|approval (?:needed|required)|(?:transfer|payment|transaction)(?: request)? (?:was |has been |is )?cancell?ed|year in|round-?up|holds? (?:has been |was )?released|is this you|instead|cheque returned|returned cheque|for collection|for clearing|pre-?authori[sz]ation|month in review|summary|survey|feedback|maintenance(?! (?:fee|charge))|points|miles|rate alert|upgrade|invitation|certificate|welcome|card (?:is )?(?:out for delivery|on its way|dispatched)|replacement card|card bill(?=\W*$)|card balance|balance transfer|authori[sz]ation hold|coming up|locked|blocked|your query|your enquiry|attempt|action (?:needed|required)|security advice|spread the cost|instal?l?ments? plan|split|offer|limit|beneficiary added|new beneficiary|dispute(?! (?:closed|resolved|settled))|maturing|maturity|statement|kyc|update your|declined|failed|unsuccessful|on hold|paused|request received|link request|money request|payment request)\b',
   caseSensitive: false,
 );
 
@@ -1687,7 +1704,7 @@ final _landed = RegExp(
   // "Your payment instructions of AED 1,140.00 to 5268********9273": the card
   // named is the one paid, and no account is.
   r'|\bpayment instructions? of\b(?![\s\S]*\bfrom\b)(?:[^.]|\.(?=\d)){0,30}? to \d{4,6}[*xX]{4,}\d{4}[^.]{0,20}?\bprocessed\b'
-  r'|\bpayment of\b(?![\s\S]*\b(?:from|using|at)\b)(?:[^.]|\.(?=\d)){0,30}?\b(?:for|to|towards) (?:your )?(?:[a-z]+ ){0,3}?card\b[^.]{0,30}?\bhas been (?:processed|received|posted)\b'
+  r'|\bpayment of\b(?![\s\S]*\b(?:from|using|at)\b)(?:[^.]|\.(?=\d)){0,30}?\b(?:for|to|towards) (?:your )?(?:[a-z]+ ){0,3}?card\b[^.]{0,30}?\b(?:has been|was) (?:processed|received|posted)\b'
   // FAB: "Online Banking Transfer / To Account: ... / Available Balance: ...".
   r'|^(?![\s\S]*\b(?:from|debit(?:ed)?|beneficiary|sent)\b)[\s\S]*\btransfer\b[\s\S]*\bto account\s*:[\s\S]*\bavailable balance\b',
   caseSensitive: false,
