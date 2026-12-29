@@ -498,4 +498,39 @@ OPENING BALANCE 1,00,000.00
       expect(await live(), hasLength(2));
     });
   });
+
+  test('a form about both accounts and each account\'s own alert, all by '
+      'email and twice a day: two debits and two credits', () async {
+    await account('two', 'bank', 'Mashreq', '5678');
+    var n = 0;
+    Future<void> mail(String text, int minutes) => pipeline.ingest(
+      IngestInput(
+        channel: TxnSource.email,
+        sender: 'alerts@mashreq.com',
+        rawText: text,
+        receivedAt: now.add(Duration(minutes: minutes)),
+        externalId: 'gmail:both-${n++}',
+      ),
+    );
+    for (final at in [0, 300]) {
+      await mail(
+        'Local transfer confirmation. Your local transfer was successful. '
+        'From account: ****1234 To account: ****5678 Beneficiary bank: '
+        'Mashreq Amount: AED 500.00 Date: 10/11/2026',
+        at,
+      );
+      await mail('Your account 1234 is debited with AED 500.00.', at + 1);
+      await mail('AED 500.00 is credited to your account 5678.', at + 2);
+    }
+    final rows = await (db.select(
+      db.transactions,
+    )..where((t) => t.deletedAt.isNull())).get();
+    expect([for (final r in rows) '${r.accountId} ${r.direction}']..sort(), [
+      'two credit',
+      'two credit',
+      'uae debit',
+      'uae debit',
+    ]);
+    expect(rows.every(isOwnTransfer), isTrue);
+  });
 }

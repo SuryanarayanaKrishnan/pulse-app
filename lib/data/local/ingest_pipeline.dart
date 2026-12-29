@@ -211,6 +211,13 @@ enum IngestStatus {
 /// net it against that category's spend.
 const refundTag = 'refund';
 
+/// On a credit known only from a message about both accounts, until the
+/// receiving account's own alert is here.
+const assumedSideTag = 'assumed_side';
+
+/// On that credit once both have told of it.
+const assumedMetTag = 'assumed_met';
+
 final _refundWords = RegExp(
   r'\b(refund(?:ed)?|reversal|reversed|returned to your card)\b',
   caseSensitive: false,
@@ -597,7 +604,13 @@ class IngestPipeline {
               parseStatus: const Value('pending'),
             ),
           );
-      final o = await _process(rawId, input, p, text);
+      final o = await _process(
+        rawId,
+        input,
+        p,
+        text,
+        extraTags: [if (p.direction == Direction.credit) assumedSideTag],
+      );
       if (o.isNew && !input.historic) _results.add(o);
       first ??= o;
     }
@@ -1574,6 +1587,15 @@ class IngestPipeline {
       final told = await _toldAlready(rawId, input, p, text, notice);
       if (told != null) return told;
     }
+    if (p.direction == Direction.credit) {
+      final met = await _assumedSide(
+        rawId,
+        input,
+        p,
+        assumed: extraTags.contains(assumedSideTag),
+      );
+      if (met != null) return met;
+    }
     final accounts = await (db.select(
       db.accounts,
     )..where((a) => a.deletedAt.isNull())).get();
@@ -2070,6 +2092,73 @@ class IngestPipeline {
     } on Object catch (e) {
       debugPrint('Remittance detection failed: $e');
     }
+  }
+
+  /// One message about both accounts booked the money's arrival before the
+  /// receiving account's own alert (or the alert came first): one credit. Each
+  /// alert meets one such credit, so two equal transfers stay two.
+  Future<IngestOutcome?> _assumedSide(
+    String rawId,
+    IngestInput input,
+    ParsedTransaction p, {
+    required bool assumed,
+  }) async {
+    if (p.last4 == null) return null;
+    final accounts = await (db.select(
+      db.accounts,
+    )..where((a) => a.deletedAt.isNull())).get();
+    final mine = _resolveAccount(accounts, p);
+    if (mine == null) return null;
+    final seen = (input.receivedAt ?? p.postedAt ?? _clock()).toUtc();
+    final rows =
+        await (db.select(db.transactions)..where(
+              (t) =>
+                  t.accountId.equals(mine.id) &
+                  t.direction.equals('credit') &
+                  t.currency.equals(p.currency) &
+                  t.amountMinor.equals(p.amountMinor) &
+                  t.deletedAt.isNull() &
+                  t.source.isNotIn(const ['statement', 'manual']) &
+                  t.tags.like('%"$assumedMetTag"%').not() &
+                  (assumed
+                      ? t.tags.like('%"$assumedSideTag"%').not()
+                      : t.tags.like('%"$assumedSideTag"%')) &
+                  t.postedAt.isBetweenValues(
+                    seen.subtract(noticeLag),
+                    seen.add(noticeLag),
+                  ),
+            ))
+            .get();
+    if (rows.isEmpty) return null;
+    rows.sort(
+      (a, b) => a.postedAt
+          .difference(seen)
+          .abs()
+          .compareTo(b.postedAt.difference(seen).abs()),
+    );
+    final row = rows.first;
+    final sources = {
+      for (final s in jsonDecode(row.sources) as List) '$s',
+      input.channel.wire,
+    };
+    await (db.update(db.transactions)..where((t) => t.id.equals(row.id))).write(
+      TransactionsCompanion(
+        sources: Value(jsonEncode(sources.toList())),
+        tags: Value(
+          jsonEncode([
+            for (final t in jsonDecode(row.tags) as List)
+              if (t != assumedSideTag) t,
+            assumedMetTag,
+          ]),
+        ),
+      ),
+    );
+    await _markRaw(rawId, 'parsed', txId: row.id);
+    return IngestOutcome(
+      IngestStatus.merged,
+      transactionId: row.id,
+      reason: 'told_twice',
+    );
   }
 
   /// The same transfer told a second time by the bank: what was asked for and
