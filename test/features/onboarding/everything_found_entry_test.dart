@@ -76,7 +76,7 @@ void main() {
       final app = await _launch(tester, kv: kv);
       await qaGuard(app, () async {
         expect(find.byKey(const Key('home-found-link')), findsOneWidget);
-        expect(find.text('13 payments · 2 to look at'), findsOneWidget);
+        expect(find.text('13 payments in the last 30 days · 2 to look at'), findsOneWidget);
 
         await tester.tap(find.text('See everything found'));
         await app.settle(6);
