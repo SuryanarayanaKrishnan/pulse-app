@@ -209,6 +209,38 @@ bool isPartnerCoverPerkMail(String subject, Iterable<String> lines) {
   return sentences.every(_perkCoverRe.hasMatch);
 }
 
+/// A membership's or a loyalty programme's own words (#758): a gym, a
+/// club, a streaming or shopping plan, a loyalty tier.
+final _membershipOwnRe = RegExp(
+  r'\b(membership|member id|member number|members?\x27|subscription|subscriber|'
+  r'gym|fitness|health club|sports club|club|streaming|season pass|loyalty|'
+  r'rewards? (programme|program|tier|club)|prime)\b',
+  caseSensitive: false,
+);
+
+/// Words that put a membership mail under insurance after all: an
+/// insurer, takaful, a policy, a cover, a sum insured or a claim. "Premium"
+/// alone is not one ("premium benefits", "premium membership", "premium
+/// tier").
+final _insuranceNamedRe = RegExp(
+  r'insur|takaful|assuranc|\bpolic(y|ies)\b|\bcover(ed|age)?\b|'
+  r'\bsum (insured|assured)\b|\bclaims?\b|mediclaim|\btpa\b|'
+  r'تأمين|تكافل|وثيقة',
+  caseSensitive: false,
+);
+
+/// True for a membership, club or loyalty renewal or receipt that names
+/// no insurance at all (#758): "Your gym membership (member ID M6611554)
+/// will renew automatically on 29th March 2027 ... Your premium benefits
+/// continue". Its "premium" is a tier of the membership, its member ID no
+/// policy number. A mail that names an insurer, takaful, a policy, a
+/// cover, a sum insured or a claim is never this.
+bool isMembershipOnlyMail(String subject, Iterable<String> lines) {
+  final text = '$subject\n${lines.join('\n')}';
+  if (!_membershipOwnRe.hasMatch(text)) return false;
+  return !_insuranceNamedRe.hasMatch(text);
+}
+
 // ---- channel normalising (#749) -------------------------------------------------
 
 /// Pictographs and emoji (the Misc Symbols, Dingbats, Supplemental Arrows,

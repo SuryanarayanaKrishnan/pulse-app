@@ -59,6 +59,7 @@ import 'mail_noise.dart'
         isCorporateExpenseMail,
         isOneTimeCodeMail,
         isPartnerCoverPerkMail,
+        isMembershipOnlyMail,
         plainChannelText,
         splitBarFields;
 import 'receipts/receipt_parsers.dart' show htmlToLines;
@@ -278,7 +279,10 @@ InsuranceMailResult? _detect({
       // insurer's mail.
       (_insurerBySender(sender) == null &&
           !_brokerDomains.any(_domainOf(sender).contains) &&
-          isPartnerCoverPerkMail(subj, lines))) {
+          (isPartnerCoverPerkMail(subj, lines) ||
+              // A gym's, club's or loyalty plan's renewal whose only
+              // insurance-like word is its "premium benefits" (#758).
+              isMembershipOnlyMail(subj, [...lines, ...prep.footer])))) {
     return null;
   }
   final lower = all.map((l) => l.toLowerCase()).toList();
@@ -1335,7 +1339,11 @@ final _historyHeadingRe = RegExp(
 /// labels followed by rows of values (a header table) gives
 /// "label: value" lines for each value row; a two cell row gives
 /// "label: value".
-List<String> _tableRowsToLines(List<List<String>> rows, String heading) {
+List<String> _tableRowsToLines(
+  List<List<String>> rows,
+  String heading, {
+  Set<int> headRows = const {},
+}) {
   final out = <String>[];
   var i = 0;
   // A rate in a header ("GST @18%") still makes it a label.
@@ -1352,32 +1360,49 @@ List<String> _tableRowsToLines(List<List<String>> rows, String heading) {
   while (i < rows.length) {
     final r = rows[i];
     final next = i + 1 < rows.length ? fit(rows[i + 1], r.length) : null;
-    final header =
-        r.length >= 2 &&
-        (r.every(labelish) || (r.length >= 3 && r.every(_headerCellish))) &&
+    // An HTML row of header cells (<th>) over a row of data cells with the
+    // same count (#758): "Underwritten by | Claim ID | ... | Claim
+    // Amount" over "HDFC ERGO | CLM-2026-3005072 | ... | INR 1,13,226.00".
+    // The markup itself says which row names the columns.
+    final thHeader =
+        headRows.contains(i) &&
+        !headRows.contains(i + 1) &&
+        r.length >= 3 &&
+        r.every(labelish) &&
         next != null &&
         next.length == r.length &&
-        // "Plan | Medical Insurance" over "VAT 5% | AED 570.62" (#696): two
-        // label and value rows, not a header over a row of values.
-        ((_digitRe.hasMatch(next.first) &&
-                !(r.length == 2 && labelish(next.first))) ||
-            (r.length >= 3 &&
-                next.where(_digitRe.hasMatch).length >= 2 &&
-                next.where(_digitRe.hasMatch).length * 3 >= next.length) ||
-            // "Plan Name | Policy No | Proposer | Mode" over a row whose
-            // policy number is its only figure.
-            (r.length >= 3 &&
-                r.every(labelish) &&
-                [
-                  for (var k = 0; k < r.length; k++)
-                    if (RegExp(
-                          r'^(policy|certificate|contract)\b.*\b(no\.?|number)$',
-                          caseSensitive: false,
-                        ).hasMatch(r[k].trim()) &&
-                        _digitRe.hasMatch(next[k]) &&
-                        !next[k].contains(' '))
-                      k,
-                ].isNotEmpty));
+        next.any(_digitRe.hasMatch) &&
+        // One row of the mail's own facts: rows of other insurers' plans
+        // under "Insurer | Plan | Premium" are a comparison, never this
+        // policy's fields.
+        (i + 2 >= rows.length || fit(rows[i + 2], r.length).length != r.length);
+    final header =
+        thHeader ||
+        r.length >= 2 &&
+            (r.every(labelish) || (r.length >= 3 && r.every(_headerCellish))) &&
+            next != null &&
+            next.length == r.length &&
+            // "Plan | Medical Insurance" over "VAT 5% | AED 570.62" (#696): two
+            // label and value rows, not a header over a row of values.
+            ((_digitRe.hasMatch(next.first) &&
+                    !(r.length == 2 && labelish(next.first))) ||
+                (r.length >= 3 &&
+                    next.where(_digitRe.hasMatch).length >= 2 &&
+                    next.where(_digitRe.hasMatch).length * 3 >= next.length) ||
+                // "Plan Name | Policy No | Proposer | Mode" over a row whose
+                // policy number is its only figure.
+                (r.length >= 3 &&
+                    r.every(labelish) &&
+                    [
+                      for (var k = 0; k < r.length; k++)
+                        if (RegExp(
+                              r'^(policy|certificate|contract)\b.*\b(no\.?|number)$',
+                              caseSensitive: false,
+                            ).hasMatch(r[k].trim()) &&
+                            _digitRe.hasMatch(next[k]) &&
+                            !next[k].contains(' '))
+                          k,
+                    ].isNotEmpty));
     if (header) {
       final values = <List<String>>[];
       var j = i + 1;
@@ -1483,10 +1508,12 @@ String _flattenHtmlTables(String html) {
           : tail.join(' ');
       final out = <String>[];
       final run = <List<String>>[];
+      final headRows = <int>{};
       void flush() {
         if (run.isEmpty) return;
-        out.addAll(_tableRowsToLines(run, heading));
+        out.addAll(_tableRowsToLines(run, heading, headRows: {...headRows}));
         run.clear();
+        headRows.clear();
       }
 
       for (final row in _rowRe.allMatches(m[1]!)) {
@@ -1501,6 +1528,12 @@ String _flattenHtmlTables(String html) {
             out.addAll(c);
           }
           continue;
+        }
+        final rawCells = _cellRe.allMatches(row[1]!).toList();
+        if (rawCells.every(
+          (c) => RegExp(r'^<th\b', caseSensitive: false).hasMatch(c[0]!),
+        )) {
+          headRows.add(run.length);
         }
         run.add([for (final c in cells) c.isEmpty ? '' : c.single]);
       }
@@ -2689,6 +2722,15 @@ String _insurerOf(String from, String subject, List<String> lines) {
     // "Insurer  Plan  Premium" (#740): a comparison table's heading row
     // names its columns, not an insurer.
     if (_columnHeadingRe.hasMatch(v)) continue;
+    // "Underwritten by: Claim ID" (#758): a header row read over its own
+    // next header cell names a column, never an insurer.
+    if (RegExp(
+      r'^(claim|policy|certificate|member(ship)?|reference|ref|receipt|proposal|card)\s*(id|no\.?|number|#|ref\.?)$|'
+      r'^(policy ?holder|plan name|patient name|insured( name| person)?|claim amount|hospital|status|date)$',
+      caseSensitive: false,
+    ).hasMatch(v.trim())) {
+      continue;
+    }
     if (v.isNotEmpty && v.length <= 60) return _tidyName(v);
   }
   final biller = _billerInsurer(lines);
@@ -2697,6 +2739,21 @@ String _insurerOf(String from, String subject, List<String> lines) {
   if (inSubject != null) return inSubject.name;
   final inBody = _insurerInText(lines.join('\n'));
   if (inBody != null) return inBody.name;
+  // "2. Digit · claim RR-1 settled · INR 1,91,724.00" in a broker's app
+  // digest (#758): the insurer's own name leads the item, ahead of the
+  // broker's brand that signs the digest.
+  for (final l in lines) {
+    final m = RegExp(
+      r'^\s*(?:\d{1,2}[.)]\s*|[•\-*]\s*)?([A-Za-z][A-Za-z&.\- ]{1,40}?)\s+·\s+(claim|policy|pol|renewal|premium|cover)\b',
+      caseSensitive: false,
+    ).firstMatch(l);
+    if (m == null) continue;
+    final name = m.group(1)!.trim().toLowerCase();
+    final hit = _insurers
+        .where((i) => i.name.toLowerCase() == name || i.aliases.contains(name))
+        .firstOrNull;
+    if (hit != null) return hit.name;
+  }
   // "Trade logo displayed above ... is used by Digit under licence": the
   // brand the mail itself goes by.
   for (final l in lines) {
@@ -2974,6 +3031,14 @@ final _claimCueRe = RegExp(
   r'\b(unable|not able|not in a position) to (accept|admit|entertain|honou?r|approve|settle|pay|consider) (your |the |this )?claim\b(?![^.\n]{0,60}\b(until|unless|till|pending|without|before)\b)|'
   r'\b(cannot|can ?not|could not|will not|shall not) (accept|admit|entertain|honou?r|approve|settle|pay) (your |the |this )?claim\b(?![^.\n]{0,60}\b(until|unless|till|pending|without|before)\b)|'
   r'reimbursement (claim|request)|(additional|pending|missing) documents|documents? (required|pending)|query (has been )?raised|deficiency|'
+  // An app digest's or a text message's claim line, its number then its
+  // news (#758): "SBI General · claim RR-1 documents needed · ₹ 2,86,574",
+  // "Claim CLM-1 under GIG Gulf Pol TKF/1 for AED17579.50 is not
+  // admissible", "Claim 3118677016 (Future Generali): ₹1,94,810.00
+  // credited to your a/c". Never a promise ("will be credited").
+  r'\bclaim\s*(no\.?|number|id|ref\.?)?\s*[:#]?\s*[a-z0-9/\-]*\d[a-z0-9/\-]*\s+(documents?|papers?|information|info|details) (needed|required|awaited|pending|requested)\b|'
+  r'\bclaim\s*(no\.?|number|id|ref\.?)?\s*[:#]?\s*[a-z0-9/\-]*\d[a-z0-9/\-]*\b(?:[^.\n]|\.(?=\d)|(?<=\b(rs|no|inr|dhs?))\.){0,120}?\b(is|was|has been|stands) (not payable|not admissible|inadmissible|not tenable|not maintainable|repudiated|rejected|declined)\b|'
+  r'\bclaim\s*(no\.?|number|id|ref\.?)?\s*[:#]?\s*[a-z0-9/\-]*\d[a-z0-9/\-]*\b(?:[^.\n]|\.(?=\d)|(?<=\b(rs|no|inr|dhs?))\.){0,80}?(?<!\b(will|shall|would|to|can|could|may|might|must|be|being|not) (have been |be )?)\b(credited|paid|transferred|remitted|reimbursed) (to|into|in) (your|the|a/?c|account|bank)\b|'
   // "Additional information required for your claim", "please upload
   // cancelled cheque to continue" under a claim's own number (#696).
   r'(additional|further|more|pending|missing) (information|info|details)( is| are)? (required|needed|requested|pending)|'
@@ -3132,6 +3197,9 @@ final _issuedStrongRe = RegExp(
   // vehicle, trip or person named between the cover and its verb.
   r'\b(policy|insurance|cover|plan|certificate|takaful)\b( (no\.?|number|#))?\s*[:#]?\s*([a-z0-9/\-]*\d[a-z0-9/\-]*\s)?(for|of|on|covering) (?!(renewal|payment|the premium|premium)\b)[^.\n]{1,40}? (has been|is|was) (successfully |now )?(issued|generated|renewed|confirmed)\b(?! (soon|shortly|later|once|after|on payment))|'
   r'\b(insurance|cover|policy|takaful)( no\.?| number)?\s*[:#]?\s*[a-z0-9/\-]*\d[a-z0-9/\-]*\s(has been |is |was )(successfully )?(issued|generated|renewed)\b(?! (soon|shortly|later|once|after|on payment))|'
+  // "Your ADNIC Travel Insurance policy **** 7954 is issued" (#758): a
+  // masked number between the cover and its verb.
+  r'\b(insurance|cover|policy|takaful|certificate)( no\.?| number)?\s*[:#]?\s*(?:[*x•]{2,}[\s\-]?)\d{3,6}\s(has been |is |was )(successfully )?(issued|generated|renewed)\b(?! (soon|shortly|later|once|after|on payment))|'
   r'\bcertificate of (travel )?insurance\b[^.\n]{0,40}\b(for|covering) (your |the )?(trip|travel|journey|visit|holiday|tour)\b|'
   // "Your Home Insurance policy, underwritten by Orient Insurance, has
   // been issued" (#745): a clause between the cover and its verb.
@@ -3378,6 +3446,11 @@ final _endedRe = RegExp(
   // "Policy P-1-2 ended on 23/11/2026 (cancelled)".
   r'(policy|plan|contract|certificate)( (no\.?|number)\s*[:#\-]?\s*\S+| \S*\d\S*)? (ended|terminated|cancel+ed|ceased) (on|from|w\.?e\.?f\.?|with effect)\b|'
   r'policy (has |had )?(now )?lapsed|policy stands lapsed|'
+  // An app digest's policy line (#758): "SBI General · Family Floater
+  // Health Insurance XXXXXX0339 lapsed · cover has ended", the cover and
+  // its masked number, then its state as a field of its own.
+  r'\b(policy|plan|insurance|cover|takaful)\s+[x*•]*\d{3,}\s+(lapsed|cancel+ed|terminated|surrendered)\s*(?:[·|;]|$)|'
+  r'(?<!\b(if|unless|until|once|when|or)\b[^.\n]{0,60})(?<!\b(trial|free|bonus|rider|add-?on|benefit|offer|promo|complimentary|extended|warranty)\s)\b(cover|coverage)\s+(has|had)\s+(now\s+)?ended\b|'
   // "Policy 4410098771 was not renewed after the grace period and has
   // lapsed" (#696).
   r'\b(policy|plan|contract)\b[^.\n]{0,80}?\band (has|had) (now )?lapsed\b|'
@@ -4487,6 +4560,9 @@ final _sumInsuredRe = RegExp(
   // "To continue your cover of ₹50,00,000", "insured for AED 500,000".
   r'\bcover(age)? (of|worth)\s*$|\binsured for\s*$|'
   r'cover(age)? (amount|limit)|basic sum|sum covered|vehicle value|value of (the )?vehicle|'
+  // "Limit of Cover : INR 720,841.00", "Limit of Indemnity" (#758); never
+  // a motor policy's third party limit.
+  r'(?<!third[ \-]party )(?<!\btp )\blimit of (cover|indemnity)\b|'
   r'annual (limit|benefit)|aggregate limit|death benefit|life cover\b|'
   // "Annual vet limit: AED 25,000.00" on a pet cover (#741).
   r'\bannual (vet|veterinary|treatment|medical|benefit|overall|policy|cover) (limit|benefit|cover)\b|'
@@ -4779,6 +4855,15 @@ final _medicalCoverRe = RegExp(
     if (s == 0 &&
         RegExp(r'^(was |has been |is )?(claimed|billed|requested)\b')
             .hasMatch(m.after)) {
+      s = 1;
+    }
+    // An app digest's claim line (#758): "Orient Insurance · claim RR-1
+    // rejected · AED26317.50", the figure in the field after the claim's
+    // number and news.
+    if (s == 0 &&
+        RegExp(
+          r'\bclaim\s*(no\.?|number|id|ref\.?)?\s*[:#]?\s*[a-z0-9/\-]*\d[a-z0-9/\-]*\b[^·|;\n]{0,40}[·|;]\s*$',
+        ).hasMatch(m.label)) {
       s = 1;
     }
     // "Status: settled" over "Amount: ₹ 40,075.00" in a claim update
@@ -5233,7 +5318,7 @@ CalDate? _pickPaidOn(List<_Date> dates) {
 
 final _kindWords = <PolicyKind, RegExp>{
   PolicyKind.motor: RegExp(
-    r'\bmotor\b|vehicle|car insurance|private car|\bcar\b|comprehensive (motor|cover|car)|third[- ]party|two[- ]wheeler|\bbike\b|'
+    r'\bmotor\b|vehicle|car insurance|private car|\bcar\b|comprehensive (motor|cover|car)\b|third[- ]party|two[- ]wheeler|\bbike\b|'
     r'(vehicle|car|motor) (registration|reg\.?)|reg(istration)?\.? (no|number)\.?\s*[:\-]?\s*[a-z]{1,3}[ \-]?\d|'
     r'plate (no|number)|chassis|\bidv\b|no claim (bonus|discount)|\bncb\b|own damage|سيارة|مركبة|'
     // "the driver did not hold a valid licence at the time of the
@@ -5302,6 +5387,17 @@ final _productLabelRe = RegExp(
   caseSensitive: false,
 );
 
+/// The printed type of cover (#758): "Cover: Two Wheeler Package
+/// Policy", "Policy Type: Individual Health Policy". It says what the
+/// policy is, over words inside a plan's name ("Long Term Comprehensive",
+/// "Comprehensive Care").
+final _coverTypeLabelRe = RegExp(
+  r'^[\-•*►▪·\s]*(?:cover(?:age)?(?: type)?|policy type|type of (?:policy|cover|insurance)|'
+  r'insurance type|product type|line of business|class of (?:insurance|business|policy))'
+  r'\s*(?::-|[:\-=])\s*(.+)$',
+  caseSensitive: false,
+);
+
 final _productInProseRe = RegExp(
   r'\byour ([a-z][a-z0-9 &+\-]{2,40}?) (policy|plan|cover|insurance)\b|'
   // "Your monthly premium of 1,069 INR for Saral Term Plan (policy 1)":
@@ -5360,6 +5456,17 @@ PolicyKind _policyKindOf(
       ).allMatches(l))
         m.group(1)!,
   ];
+  final types = [
+    for (final l in lines)
+      if (_coverTypeLabelRe.firstMatch(l) case final m?)
+        m.group(1)!.toLowerCase(),
+  ];
+  // The printed cover type names one kind: it wins over a plan's name.
+  final typed = {
+    for (final t in types)
+      for (final e in _kindWords.entries)
+        if (e.value.hasMatch(t)) e.key,
+  };
   final score = <PolicyKind, int>{};
   for (final e in _kindWords.entries) {
     var s =
@@ -5368,8 +5475,11 @@ PolicyKind _policyKindOf(
     for (final p in products) {
       s += 6 * e.value.allMatches(p).length;
       // A product called "... Term ..." is term life, one called
-      // "... Savings ..." or "... Pension ..." a savings plan.
-      if (e.key == PolicyKind.lifeTerm && RegExp(r'\bterm\b').hasMatch(p)) {
+      // "... Savings ..." or "... Pension ..." a savings plan. A "Long
+      // Term" motor or home plan is no term life (#758).
+      if (e.key == PolicyKind.lifeTerm &&
+          RegExp(r'(?<!\b(long|short|multi|3[- ]year|three[- ]year) )\bterm\b')
+              .hasMatch(p)) {
         s += 6;
       }
       if (e.key == PolicyKind.lifeSavings &&
@@ -5397,6 +5507,7 @@ PolicyKind _policyKindOf(
         s += 4;
       }
     }
+    if (typed.length == 1 && typed.contains(e.key)) s += 24;
     if (s > 0) score[e.key] = s;
   }
   // A pet's cover (#741): its vet and treatment words are the animal's,
@@ -5566,7 +5677,7 @@ ClaimStatus _claimStatusOf(String text) {
   // (#688): what the mail asks only on a condition is no request.
   final asked = t.split('\n').map(_withoutConditional).join('\n');
   if (RegExp(
-    r'(additional|pending|missing|following|below|further) (documents|information|info|details)|documents? (required|pending)|'
+    r'(additional|pending|missing|following|below|further) (documents|information|info|details)|documents? (required|pending|needed|awaited|requested)|'
     r'query (has been )?raised|deficiency',
   ).hasMatch(asked)) {
     return ClaimStatus.infoRequested;
