@@ -333,9 +333,10 @@ void main() {
 
     test('a phone updated from an older build has no mark yet', () async {
       final a = await _app();
-      await (a.f.db.delete(
-        a.f.db.appSettings,
-      )..where((t) => t.key.equals(GmailFillService.historyKey('me1@example.com')))).go();
+      await (a.f.db.delete(a.f.db.appSettings)..where(
+            (t) => t.key.equals(GmailFillService.historyKey('me1@example.com')),
+          ))
+          .go();
       a.box.add(_mail('n1', a.f.now, _alert(52, 'CARREFOUR')));
       await a.open();
       expect(await a.amounts(), [52]);
@@ -502,6 +503,31 @@ void main() {
       await a.fill.check(MailCheck.alert);
       a.f.refresh();
       expect(await a.amounts(), [52]);
+    });
+
+    test('how long the email took is kept, for Connections', () async {
+      final a = await _app();
+      a.box.add(
+        _mail(
+          'n1',
+          a.f.now.subtract(const Duration(seconds: 14)),
+          _alert(52, 'CARREFOUR'),
+        ),
+      );
+      await a.open(Duration.zero);
+      expect((await a.f.c.read(mailAlertStatusProvider.future)).last, isNull);
+      a.box.add(
+        _mail(
+          'n2',
+          a.f.now.subtract(const Duration(seconds: 14)),
+          _alert(18, 'ENOC'),
+        ),
+      );
+      await a.fill.check(MailCheck.alert);
+      a.f.c.invalidate(mailAlertStatusProvider);
+      final s = await a.f.c.read(mailAlertStatusProvider.future);
+      expect(s.last, isNotNull);
+      expect(s.delaySeconds, 14);
     });
 
     test('Gmail not showing the email yet is asked again', () async {

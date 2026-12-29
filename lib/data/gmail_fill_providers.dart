@@ -55,6 +55,12 @@ const mailLeaseWait = Duration(seconds: 15);
 /// the next open refreshes its screens even when no newer mail came.
 const mailChangedKey = 'mail.changedInBackground';
 
+/// When a mail alert last started a check, and how many seconds after Gmail
+/// got it the last new bank email was in Pulse that way. Shown in Connections
+/// so the person can see it works; kept on this phone only.
+const mailAlertLastKey = 'mail.alert.last';
+const mailAlertDelayKey = 'mail.alert.delay';
+
 /// Why a mailbox is looked at.
 enum MailCheck {
   /// The app was opened or came back to the front.
@@ -273,6 +279,9 @@ class GmailFillController extends Notifier<GmailFillProgress?> {
       return;
     }
     _lastQuick = now;
+    if (check == MailCheck.alert) {
+      await svc.db.putMark(mailAlertLastKey, now.toUtc().toIso8601String());
+    }
     final found = <EmailConnection, QuickMailCheck>{};
     for (final c in conns) {
       final q = await svc.quickCheck(
@@ -298,6 +307,12 @@ class GmailFillController extends Notifier<GmailFillProgress?> {
       }
       lastChanged += q.changed;
       found[c] = q;
+      final got = q.newest;
+      if (check == MailCheck.alert && got != null) {
+        final late = AppClock.now().difference(got).inSeconds;
+        // The phone's clock can run a little behind Google's.
+        await svc.db.putMark(mailAlertDelayKey, '${late < 0 ? 0 : late}');
+      }
     }
     final receipts = await _receipts(
       plan,
@@ -399,6 +414,20 @@ final gmailFillProvider =
     NotifierProvider<GmailFillController, GmailFillProgress?>(
       GmailFillController.new,
     );
+
+/// What the last mail alerts did (see [mailAlertLastKey]).
+typedef MailAlertStatus = ({DateTime? last, int? delaySeconds});
+
+final mailAlertStatusProvider = FutureProvider.autoDispose<MailAlertStatus>((
+  ref,
+) async {
+  final db = ref.watch(localDatabaseProvider);
+  if (db == null) return (last: null, delaySeconds: null);
+  return (
+    last: DateTime.tryParse(await db.setting(mailAlertLastKey) ?? ''),
+    delaySeconds: int.tryParse(await db.setting(mailAlertDelayKey) ?? ''),
+  );
+});
 
 /// The connected mailboxes [plan] reads: every one on Plus, the first on
 /// free (#576). A mailbox kept after Plus ended is not read again until the

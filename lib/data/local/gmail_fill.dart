@@ -160,6 +160,7 @@ class QuickMailCheck {
     this.newIds = const {},
     this.unread = const {},
     this.changed = 0,
+    this.newest,
     this.complete = true,
     this.mark,
   });
@@ -182,6 +183,9 @@ class QuickMailCheck {
 
   /// Payments added, or confirmed by the email.
   final int changed;
+
+  /// When Gmail got the newest bank email this check read.
+  final DateTime? newest;
 
   /// Every message this check wanted was read.
   final bool complete;
@@ -730,6 +734,7 @@ class GmailFillService {
         newIds: ids,
         unread: ids.difference(bank.toSet()),
         changed: changed,
+        newest: mails.isEmpty ? null : mails.last.receivedAt,
         complete: complete,
         mark: now,
       );

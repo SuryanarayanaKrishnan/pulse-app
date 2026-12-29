@@ -299,9 +299,13 @@ void main() {
           find.text(mailboxTitle('statements@example.com')),
           findsOneWidget,
         );
-        expect(
+        await tester.scrollUntilVisible(
           find.textContaining('You sign in to Pulse as surya@pulse.app.'),
-          findsOneWidget,
+          200,
+        );
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('connection_gmail_switch')),
+          -200,
         );
 
         // A different Gmail, while the sign-in stays as it is.

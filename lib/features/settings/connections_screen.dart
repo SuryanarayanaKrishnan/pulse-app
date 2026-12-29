@@ -13,11 +13,13 @@ import '../../core/network/cloud_access.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/gmail_fill_providers.dart' show mailAlertStatusProvider;
 import '../../data/providers.dart';
 import '../../data/statements.dart' show EmailConnection;
 import '../auth/session.dart' show signedInEmailProvider;
 import '../capture/capture_paths.dart';
 import '../capture/capture_setup_sheet.dart';
+import '../capture/live_mail_sheet.dart';
 import '../statements/statement_actions.dart';
 
 bool get _android => !kIsWeb && Platform.isAndroid;
@@ -127,6 +129,21 @@ class ConnectionsScreen extends ConsumerWidget {
                         'Your sign-in stays the same.',
                     chevron: true,
                     onTap: () => connectGmail(context, ref),
+                  ),
+                if (working)
+                  ListRow(
+                    key: const Key('connection_live_mail'),
+                    leading: const IconWell(Icons.bolt_rounded),
+                    title: 'New emails, sooner',
+                    subtitle: ref
+                        .watch(mailAlertStatusProvider)
+                        .maybeWhen(
+                          data: liveMailStatus,
+                          orElse: () => 'With Pulse closed too',
+                        ),
+                    subtitleMaxLines: null,
+                    chevron: true,
+                    onTap: () => showLiveMailSheet(context),
                   ),
               ],
               if (_android)

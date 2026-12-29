@@ -41,8 +41,8 @@ Android filter the next time the app opens.
 ## Gmail: filling the app from bank emails
 
 When Gmail is connected (Settings > Connections, or the first-run Connect step) the browser hands back to
-`pulse://gmail` and the **Filling Pulse from Gmail** screen starts reading. Afterwards new emails are read on app
-open, at most every 3 hours (`gmailRefillEvery`).
+`pulse://gmail` and the **Filling Pulse from Gmail** screen starts reading. Afterwards every app open asks for new
+emails (see "New emails between full reads"); the full read runs at most every 3 hours (`gmailRefillEvery`).
 
 * **On the phone only.** The server keeps the read-only Google sign-in (encrypted) and hands the phone a one-hour
   token (`POST /v1/email-connections/{id}/access-token`). The phone searches Gmail itself
@@ -60,9 +60,42 @@ open, at most every 3 hours (`gmailRefillEvery`).
   (`GmailLookback`, `bankAlertQuery(after, before:)`) on what is left of the 3,000-message budget. The mark
   `gmail.lookback.<email>` is the oldest day read to the end; a mailbox with more history goes further back on each
   fill. Mailboxes connected earlier read only the older half, once. The fill screen shows how far back it has read.
-* **Background read (#428):** while a mailbox is connected, `pulse.mail.refresh` (WorkManager on Android: network
-  and battery-not-low; BGAppRefresh on iOS, when iOS allows) runs the same incremental fill every 6 hours at most,
-  then the receipt scan (`lib/data/mail_background.dart`). The 3-hour throttle still applies.
+* **Background read (#428, #755):** while a mailbox is connected, `pulse.mail.refresh` (WorkManager on Android:
+  network and battery-not-low; BGAppRefresh on iOS, when iOS allows) runs the same read as an app open every 30
+  minutes at most (`lib/data/mail_background.dart`).
+
+### New emails between full reads (#753)
+
+`GmailFillService.quickCheck`, started by `GmailFillController`:
+
+1. Gmail's change list (`users.history.list`, 2 quota units) says which messages were added since the saved mark.
+   None: done. No search, nothing read.
+2. Otherwise the same bank search as a full read runs, and only emails that are both new and found by it are read.
+   On Pro the receipt search does the same. No other email is opened.
+3. The mark moves only when everything new was read. Offline or a failed message keeps it.
+
+The mark is Gmail's history id, taken before a full read searches (`gmail.history.<email>` in the ledger database).
+When Gmail no longer keeps it (404), one full read takes a new one. A new message no search finds yet is looked for
+again for 10 minutes, because search can trail the change list. The app and a background task never read at the same
+time (`mail.lease`).
+
+### What starts a check with Pulse closed (#754, #755)
+
+| Phone | Signal | Needs |
+| --- | --- | --- |
+| Android | A mail app's alert, seen through Notification access (`MailAlerts.kt`) | Notification access, and Gmail alerting for the label bank mail lands in |
+| iPhone, iOS 27 and later | A Shortcuts automation on the Gmail app's notification runs **Check for new mail** (`MailCheck.swift`) | The automation, set to run without asking |
+| iPhone, older iOS | The same action from an Email automation, when Apple Mail gets the email | Gmail in Apple Mail, which fetches on a timer |
+| Both | The 30-minute background read, when the phone allows | Nothing |
+
+The signal carries nothing: the alert's words are never read, and Pulse reads the mailbox itself, so the email keeps
+its Gmail id and cannot be counted twice. On iPhone the action uses the running app, or starts Dart without a screen
+(`mailCheckMain`) and stops within 25 seconds. Connections > **New emails, sooner** shows how long after its arrival
+the last new bank email was in Pulse this way: that is the number to measure on a real phone.
+
+**Not used:** Gmail's own push (`users.watch`). It needs Google Cloud Pub/Sub, whose free tier requires a billing
+account, and on iPhone it also needs Apple's Push Notifications capability, which comes with the paid developer
+program.
 
 ### Which source wins (one purchase, one row)
 
