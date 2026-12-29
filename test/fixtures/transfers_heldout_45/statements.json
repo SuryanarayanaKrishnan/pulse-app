@@ -9,7 +9,7 @@
     "kind": "bank_account",
     "last4": "3471",
     "currency": "AED",
-    "rows": [
+    "lines": [
      {
       "date": "2026-10-02",
       "amount_minor": 46536,
@@ -67,7 +67,7 @@
     "kind": "bank_account",
     "last4": "0001",
     "currency": "AED",
-    "rows": [
+    "lines": [
      {
       "date": "2026-09-01",
       "amount_minor": 520000,
@@ -120,7 +120,7 @@
     "kind": "bank_account",
     "last4": "6628",
     "currency": "AED",
-    "rows": [
+    "lines": [
      {
       "date": "2026-11-02",
       "amount_minor": 5775,
@@ -168,7 +168,7 @@
     "kind": "bank_account",
     "last4": "6155",
     "currency": "AED",
-    "rows": [
+    "lines": [
      {
       "date": "2026-11-30",
       "amount_minor": 6120,
@@ -241,7 +241,7 @@
     "kind": "bank_account",
     "last4": "5061",
     "currency": "AED",
-    "rows": [
+    "lines": [
      {
       "date": "2026-09-01",
       "amount_minor": 416666,
@@ -294,7 +294,7 @@
     "kind": "bank_account",
     "last4": "1801",
     "currency": "AED",
-    "rows": [
+    "lines": [
      {
       "date": "2026-10-01",
       "amount_minor": 3990,
@@ -347,7 +347,7 @@
     "kind": "bank_account",
     "last4": "7765",
     "currency": "AED",
-    "rows": [
+    "lines": [
      {
       "date": "2026-12-01",
       "amount_minor": 450000,
@@ -390,7 +390,7 @@
     "kind": "bank_account",
     "last4": "4502",
     "currency": "AED",
-    "rows": [
+    "lines": [
      {
       "date": "2026-10-31",
       "amount_minor": 5210,
@@ -448,7 +448,7 @@
     "kind": "bank_account",
     "last4": "0302",
     "currency": "AED",
-    "rows": [
+    "lines": [
      {
       "date": "2026-11-01",
       "amount_minor": 625000,
@@ -521,7 +521,7 @@
     "kind": "bank_account",
     "last4": "6009",
     "currency": "AED",
-    "rows": [
+    "lines": [
      {
       "date": "2026-12-02",
       "amount_minor": 16500,
@@ -564,7 +564,7 @@
     "kind": "bank_account",
     "last4": "8832",
     "currency": "AED",
-    "rows": [
+    "lines": [
      {
       "date": "2026-10-15",
       "amount_minor": 41000,
@@ -617,7 +617,7 @@
     "kind": "bank_account",
     "last4": "5020",
     "currency": "AED",
-    "rows": [
+    "lines": [
      {
       "date": "2026-09-02",
       "amount_minor": 1250000,
@@ -680,7 +680,7 @@
     "kind": "credit_card",
     "last4": "8816",
     "currency": "AED",
-    "rows": [
+    "lines": [
      {
       "date": "2026-09-14",
       "amount_minor": 18800,
@@ -738,7 +738,7 @@
     "kind": "credit_card",
     "last4": "3390",
     "currency": "AED",
-    "rows": [
+    "lines": [
      {
       "date": "2026-09-21",
       "amount_minor": 14325,
@@ -791,7 +791,7 @@
     "kind": "credit_card",
     "last4": "5502",
     "currency": "AED",
-    "rows": [
+    "lines": [
      {
       "date": "2026-10-26",
       "amount_minor": 5400,
@@ -849,7 +849,7 @@
     "kind": "credit_card",
     "last4": "0274",
     "currency": "AED",
-    "rows": [
+    "lines": [
      {
       "date": "2026-11-06",
       "amount_minor": 38900,
@@ -912,7 +912,7 @@
     "kind": "credit_card",
     "last4": "7129",
     "currency": "AED",
-    "rows": [
+    "lines": [
      {
       "date": "2026-09-20",
       "amount_minor": 165000,
@@ -970,7 +970,7 @@
     "kind": "credit_card",
     "last4": "6643",
     "currency": "AED",
-    "rows": [
+    "lines": [
      {
       "date": "2026-09-29",
       "amount_minor": 157500,
@@ -1018,7 +1018,7 @@
     "kind": "credit_card",
     "last4": "9058",
     "currency": "AED",
-    "rows": [
+    "lines": [
      {
       "date": "2026-12-14",
       "amount_minor": 999,
@@ -1071,7 +1071,7 @@
     "kind": "credit_card",
     "last4": "2447",
     "currency": "AED",
-    "rows": [
+    "lines": [
      {
       "date": "2026-11-01",
       "amount_minor": 29000,
@@ -1189,7 +1189,7 @@
     "kind": "bank_account",
     "last4": "0917",
     "currency": "INR",
-    "rows": [
+    "lines": [
      {
       "date": "2026-10-01",
       "amount_minor": 3200000,
@@ -1242,7 +1242,7 @@
     "kind": "bank_account",
     "last4": "8836",
     "currency": "INR",
-    "rows": [
+    "lines": [
      {
       "date": "2026-11-02",
       "amount_minor": 124900,
@@ -1295,7 +1295,7 @@
     "kind": "bank_account",
     "last4": "4473",
     "currency": "INR",
-    "rows": [
+    "lines": [
      {
       "date": "2026-09-03",
       "amount_minor": 24000,
@@ -1343,7 +1343,7 @@
     "kind": "bank_account",
     "last4": "8264",
     "currency": "INR",
-    "rows": [
+    "lines": [
      {
       "date": "2026-10-01",
       "amount_minor": 1200000,
@@ -1391,7 +1391,7 @@
     "kind": "bank_account",
     "last4": "3385",
     "currency": "INR",
-    "rows": [
+    "lines": [
      {
       "date": "2026-11-30",
       "amount_minor": 64000,
@@ -1449,7 +1449,7 @@
     "kind": "bank_account",
     "last4": "2196",
     "currency": "INR",
-    "rows": [
+    "lines": [
      {
       "date": "2026-09-01",
       "amount_minor": 11500000,
@@ -1507,7 +1507,7 @@
     "kind": "bank_account",
     "last4": "4519",
     "currency": "INR",
-    "rows": [
+    "lines": [
      {
       "date": "2026-12-01",
       "amount_minor": 2500000,
@@ -1555,7 +1555,7 @@
     "kind": "bank_account",
     "last4": "6071",
     "currency": "INR",
-    "rows": [
+    "lines": [
      {
       "date": "2026-10-01",
       "amount_minor": 3200000,
@@ -1603,7 +1603,7 @@
     "kind": "bank_account",
     "last4": "5812",
     "currency": "INR",
-    "rows": [
+    "lines": [
      {
       "date": "2026-11-29",
       "amount_minor": 2000000,
@@ -1651,7 +1651,7 @@
     "kind": "bank_account",
     "last4": "6604",
     "currency": "INR",
-    "rows": [
+    "lines": [
      {
       "date": "2026-09-02",
       "amount_minor": 199900,
@@ -1704,7 +1704,7 @@
     "kind": "bank_account",
     "last4": "0348",
     "currency": "INR",
-    "rows": [
+    "lines": [
      {
       "date": "2026-12-20",
       "amount_minor": 531000,
@@ -1757,7 +1757,7 @@
     "kind": "bank_account",
     "last4": "4527",
     "currency": "INR",
-    "rows": [
+    "lines": [
      {
       "date": "2026-10-03",
       "amount_minor": 220000,
@@ -1805,7 +1805,7 @@
     "kind": "credit_card",
     "last4": "4185",
     "currency": "INR",
-    "rows": [
+    "lines": [
      {
       "date": "2026-09-22",
       "amount_minor": 329900,
@@ -1863,7 +1863,7 @@
     "kind": "credit_card",
     "last4": "9026",
     "currency": "INR",
-    "rows": [
+    "lines": [
      {
       "date": "2026-10-16",
       "amount_minor": 45900,
@@ -1911,7 +1911,7 @@
     "kind": "credit_card",
     "last4": "6173",
     "currency": "INR",
-    "rows": [
+    "lines": [
      {
       "date": "2026-11-06",
       "amount_minor": 157500,
@@ -1969,7 +1969,7 @@
     "kind": "credit_card",
     "last4": "1508",
     "currency": "INR",
-    "rows": [
+    "lines": [
      {
       "date": "2026-10-24",
       "amount_minor": 472000,
@@ -2022,7 +2022,7 @@
     "kind": "credit_card",
     "last4": "7740",
     "currency": "INR",
-    "rows": [
+    "lines": [
      {
       "date": "2026-09-17",
       "amount_minor": 799900,
@@ -2085,7 +2085,7 @@
     "kind": "credit_card",
     "last4": "2853",
     "currency": "INR",
-    "rows": [
+    "lines": [
      {
       "date": "2026-12-09",
       "amount_minor": 10000,
@@ -2133,7 +2133,7 @@
     "kind": "credit_card",
     "last4": "7294",
     "currency": "INR",
-    "rows": [
+    "lines": [
      {
       "date": "2026-09-02",
       "amount_minor": 670000,
@@ -2181,7 +2181,7 @@
     "kind": "credit_card",
     "last4": "0639",
     "currency": "INR",
-    "rows": [
+    "lines": [
      {
       "date": "2026-09-19",
       "amount_minor": 24000,

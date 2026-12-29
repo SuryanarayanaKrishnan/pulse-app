@@ -8,7 +8,9 @@
 library;
 
 import 'dates.dart';
-import 'indian_banks.dart' show indianStatementHeading;
+import 'indian_banks.dart' show indianBankNamed, indianStatementHeading;
+import 'institutions.dart';
+import 'statement_any.dart';
 import 'statement_balance.dart';
 import 'statement_cells.dart';
 import 'statement_lines.dart';
@@ -1421,7 +1423,9 @@ List<ParsedStatement> parseStatements(
   String? institution,
   StatementKind? kind,
 }) {
-  if (_isSchedule(text)) return const [];
+  if (_isSchedule(text) || (institution == null && !_fromABank(text))) {
+    return const [];
+  }
   text = joinCellLines(dayFirstDates(text));
   text = _purchaseDayOnly(_plainDates(text));
   text = _withYears(withoutSideTables(text));
@@ -1451,8 +1455,8 @@ List<ParsedStatement> parseStatements(
       // "Opening Balance" printed again in a summary under the rows is the
       // same account, not a second one.
       final summaryOnly =
-          institution == null &&
-          out.where((p) => p.lines.isNotEmpty).length == 1;
+          out.where((p) => p.lines.isNotEmpty).length == 1 &&
+          (institution == null || out.every((p) => p.last4 == null));
       if (out.isNotEmpty && !summaryOnly) return out;
     }
   }
@@ -1614,7 +1618,37 @@ final _bookedFirst = RegExp(
 
 /// A hotel's folio, a fund's units: lists of dated amounts on no bank account.
 final _notABank = RegExp(
-  r'\b(?:guest folio|folio no\b|registration no\b[^\n]*\bguest\b|tax invoice|unit balance|nav on|itinerary|booking id|credit report|credit bureau|inpatient|outpatient|patient name|final bill|proforma|quotation|policy schedule|benefit illustration|sum assured|investor leaflet|hypothetical example)\b',
+  r'\b(?:guest folio|folio no\b|registration no\b[^\n]*\bguest\b|tax invoice|unit balance|nav on|itinerary|booking id|credit report|credit bureau|inpatient|outpatient|patient name|final bill|proforma|quotation|policy schedule|benefit illustration|sum assured|investor leaflet|hypothetical example|salary slip|pay ?slip|specimen|sample (?:account )?statement)\b',
+  caseSensitive: false,
+);
+
+/// A shop's ledger, a toll account and a school's fees have dates, amounts and
+/// even balances. Only a bank's paper says above its rows that it is one.
+bool _fromABank(String text) {
+  final top = text
+      .split('\n')
+      .where((l) => l.trim().isNotEmpty)
+      .takeWhile(
+        (l) => !(_datedRow.hasMatch(l) && RegExp(r'\d\.\d{2}\b').hasMatch(l)),
+      )
+      .take(40)
+      .join('\n');
+  return _bankish.hasMatch(top) ||
+      indianStatementHeading(text).isIndian ||
+      institutions.all.any(
+        (i) => [i.name, ...i.aliases].any(
+          (n) =>
+              n.length > 2 &&
+              RegExp(
+                '(?<![A-Za-z])${RegExp.escape(n)}(?![A-Za-z])',
+                caseSensitive: false,
+              ).hasMatch(top),
+        ),
+      );
+}
+
+final _bankish = RegExp(
+  r'\b(?:bank|banking|iban|ifsc|micr|swift|branch|(?:credit|covered|debit|charge) card|card (?:statement|account|number|no|ending|summary)|(?:account|card|bank|mini|e-?) ?statement|statement of (?:account|card)|(?:savings?|current|salary) account|a/c)\b',
   caseSensitive: false,
 );
 
@@ -1760,6 +1794,13 @@ bool _sameCardRows(
   return a.every((r) => left.remove(key(r.date, r.amountMinor, r.direction)));
 }
 
+bool _sameProven(List<ProvenRow> a, List<StatementLine> b) {
+  String key(CalDate d, int m, Direction x) => '${d.toIso()} $m ${x.name}';
+  final left = [for (final l in b) key(l.postedOn, l.amountMinor, l.direction)];
+  return a.length == b.length &&
+      a.every((r) => left.remove(key(r.date, r.amountMinor, r.direction)));
+}
+
 bool _sameRows(List<BalancedRow> a, List<StatementLine> b) {
   if (a.length != b.length) return false;
   for (var i = 0; i < a.length; i++) {
@@ -1798,7 +1839,7 @@ String? _headingDigits(String text) {
   );
   // "Account 1911 5520 7733 68 (AED)", "Account: 1002983154".
   final plain = RegExp(
-    r'\b(?:account|a/c)(?: (?:no\.?|number))?\s*:?\s*(?:[A-Z]{2}\d{2} )?(\d(?:[ \-]?\d){7,21})(?![\d,./\-]|\s*(?:to|-)\s*\d)',
+    r'\b(?:account|a/c|(?:transactions? list|statement)(?= -))(?: (?:no\.?|number))?\s*[:\-]?\s*(?:[A-Z]{2}\d{2} )?(\d(?:[ \-]?\d){7,21})(?![\d,./\-]|\s*(?:to|-)\s*\d)',
     caseSensitive: false,
   );
   final dashed = RegExp(r'\b\d{4}(?:[- ][xX*#]{4}){2}[- ](\d{4})(?!\d)');
@@ -1808,7 +1849,17 @@ String? _headingDigits(String text) {
     caseSensitive: false,
   );
   String? alone;
-  for (final l in text.split('\n').take(25)) {
+  final head = text.split('\n').take(25).toList();
+  for (var i = 0; i < head.length; i++) {
+    var l = head[i];
+    // "Account number" with the number on the next line.
+    if (i + 1 < head.length &&
+        RegExp(
+          r'^\s*(?:account|a/c|card)(?: (?:no\.?|number))?\s*:?\s*$',
+          caseSensitive: false,
+        ).hasMatch(l)) {
+      l = '${l.trim()} ${head[i + 1].trim()}';
+    }
     if (_datedRow.hasMatch(l) && RegExp(r'\d\.\d{2}\b').hasMatch(l)) {
       break;
     }
@@ -1971,6 +2022,7 @@ ParsedStatement? _parseOne(
   StatementKind? kind,
 }) {
   var k = kind ?? detectKind(text);
+  final whole = text;
   // The totals printed on a card statement settle its rows for certain.
   final byTotals =
       (k == StatementKind.creditCard ||
@@ -2027,10 +2079,12 @@ ParsedStatement? _parseOne(
   }
   // The running balance settles what a layout missed: used only when every
   // row adds up, and only when it differs from what was read (#699).
+  var proven = byTotals != null;
   if (kind != StatementKind.creditCard && byTotals == null) {
     final rows = _printsMinimum.hasMatch(text)
         ? null
         : rowsByRunningBalance(text);
+    proven = rows != null;
     if (rows != null && !_sameRows(rows, stmt.lines)) {
       final bank = stmt.kind == StatementKind.bankAccount
           ? stmt
@@ -2083,6 +2137,36 @@ ParsedStatement? _parseOne(
       ]);
     stmt.warnings.clear();
   }
+  // A shape nobody described, read by the bank's own figures.
+  if (!proven) {
+    final card =
+        kind == StatementKind.creditCard ||
+        stmt.kind == StatementKind.creditCard ||
+        _headedAsCard(whole);
+    final rows = provenRows(whole, card: card);
+    if (rows != null && !_sameProven(rows, stmt.lines)) {
+      final kept = stmt;
+      stmt = parseStatementText(
+        text,
+        card ? StatementKind.creditCard : StatementKind.bankAccount,
+        const Layout(),
+      );
+      stmt
+        ..last4 = kept.last4 ?? stmt.last4
+        ..warnings.clear()
+        ..lines.clear()
+        ..lines.addAll([
+          for (final r in rows)
+            StatementLine(
+              postedOn: r.date,
+              description: _cleanDescription(r.words),
+              amountMinor: r.amountMinor,
+              direction: r.direction,
+              balanceMinor: card ? null : r.balanceMinor,
+            ),
+        ]);
+    }
+  }
   stmt.last4 ??= _headingDigits(text);
   stmt.institution = institution;
   // No "Currency:" label, and the heading is an Indian bank's: rupees (#699).
@@ -2090,6 +2174,19 @@ ParsedStatement? _parseOne(
   final labelled = _ccyLabel
       .allMatches(text)
       .any((m) => _knownCcy.contains(m[1]!.toUpperCase()));
+  if (institution != null &&
+      !labelled &&
+      institutions.resolveKey(institution) == null &&
+      indianBankNamed(institution) != null) {
+    stmt.currency = 'INR';
+  }
+  if (institution != null &&
+      !labelled &&
+      !RegExp(r'\bAED\b').hasMatch(text) &&
+      (_rupeeColumn.hasMatch(text) ||
+          RegExp(r'(?<![A-Za-z])(?:Rs\b|₹|INR\b)').hasMatch(text))) {
+    stmt.currency = 'INR';
+  }
   if (institution == null && !labelled) {
     // "Amount (Rs.)" over the rows, and dirhams nowhere.
     if (!RegExp(r'\bAED\b').hasMatch(text) &&
