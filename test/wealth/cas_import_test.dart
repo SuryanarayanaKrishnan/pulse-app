@@ -60,6 +60,7 @@ CasImportService build(
   bool offline = false,
   String? password = 'secret',
   FakeCasExtractor? ex,
+  bool depositoryOn = true,
 }) {
   final http = _Http(File('test/fixtures/navall_sample.txt').readAsStringSync())
     ..fail = offline;
@@ -79,6 +80,7 @@ CasImportService build(
       fundLookup: FundLookup(null),
       clock: () => now,
     ),
+    depositoryOn: depositoryOn,
   );
 }
 
@@ -313,6 +315,27 @@ void main() {
         expect(await store.funds(), isEmpty);
       },
     );
+  });
+
+  test('a release built without the wealth readers reads no bonds from a '
+      'depository statement', () async {
+    final text = File('test/fixtures/depository_cas/cdsl_synthetic.txt')
+        .readAsStringSync();
+    final bytes = Uint8List.fromList([1, 2, 3]);
+    final on = await build(
+      MemoryWealthStore(),
+      text,
+      password: null,
+    ).read(bytes);
+    expect(on.status, CasReadStatus.demat);
+    expect(on.depository, isNotNull);
+    final off = await build(
+      MemoryWealthStore(),
+      text,
+      password: null,
+      depositoryOn: false,
+    ).read(bytes);
+    expect(off.depository, isNull);
   });
 }
 

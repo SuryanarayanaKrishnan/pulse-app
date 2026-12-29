@@ -34,7 +34,12 @@ enum MailSuggestionKind {
 
   /// "Mark Acme policy as surrendered?" after the insurer's mail says a
   /// policy ended (#627). Never applied by itself: the person confirms.
-  endPolicy;
+  endPolicy,
+
+  /// "Update Acme policy renewal date?" when the on-device AI helped read
+  /// a change to a saved policy or deposit (#762): opens its sheet with the
+  /// new figures; nothing changes until the person saves.
+  checkMail;
 
   /// A note only tells; nothing waits for an answer.
   bool get isNote =>

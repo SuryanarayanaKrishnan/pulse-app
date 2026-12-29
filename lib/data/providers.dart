@@ -1,3 +1,4 @@
+import '../core/engine/wealth_readers.dart';
 import '../core/engine/unread_message.dart';
 import '../core/ai/ai_providers.dart';
 import '../core/engine/dates.dart' show CalDate, toDubaiDate;
@@ -341,8 +342,12 @@ final casImportServiceProvider = Provider<CasImportService>(
     extractor: const PdfrxTextExtractor(),
     amfi: ref.watch(amfiServiceProvider),
     wealth: ref.watch(wealthServiceProvider),
+    depositoryOn: ref.watch(wealthReadersOnProvider),
   ),
 );
+
+/// Whether the wealth readers run in this build (see [kWealthReadersOn]).
+final wealthReadersOnProvider = Provider<bool>((ref) => kWealthReadersOn);
 
 final livePriceServiceProvider = Provider<LivePriceService>((ref) {
   final kv = SharedPrefsKvStore(prefix: 'pulse.prices.');
