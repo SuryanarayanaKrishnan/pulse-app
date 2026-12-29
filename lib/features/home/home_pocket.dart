@@ -81,8 +81,8 @@ class HomePocket extends StatelessWidget {
 
 /// Ask Pulse, in plain sight on Home (#498): its own full-width row on a
 /// soft green tint, with the AI sparkle and one line on what it is for,
-/// right under Review and above the Add / Which card chips. Free users see
-/// the Plus page, exactly as the floating button does.
+/// right under Review and above the Add / Which card chips. Free users
+/// get a few questions first, exactly as from the floating button (#730).
 class HomeAskPulse extends StatelessWidget {
   const HomeAskPulse({super.key});
 

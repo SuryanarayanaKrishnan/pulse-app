@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/ai/ask_trial.dart';
 import '../../core/ai/assistant_providers.dart';
 import '../../core/router/router.dart';
 import '../../core/router/app_shell.dart' show AppShellItems;
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
+import '../auth/session.dart' show sessionProvider;
 import '../coach/coach.dart' show coachOpen;
 import '../tour/tab_tip.dart' show tipControllerProvider;
 import '../transactions/scan_receipt_sheet.dart' show ScanReceiptSheet;
@@ -19,6 +21,7 @@ import '../voice/voice_sheet.dart' show showVoiceLog;
 import 'answers/answer_view.dart';
 import 'ask_chats.dart';
 import 'ask_start.dart';
+import 'ask_trial_bar.dart';
 import 'connect_mail_card.dart';
 import 'quick_button.dart';
 
@@ -89,10 +92,22 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
   void _send() {
     final t = _text.text;
     if (t.trim().isEmpty || ref.read(assistantChatProvider).busy) return;
+    // A follow-up tapped after the last free answer.
+    if (ref.read(assistantAccessProvider) == AssistantAccess.needsPlus &&
+        !ref.read(sessionProvider).demo &&
+        ref.read(freeAsksLeftProvider) == 0) {
+      _text.clear();
+      return _open(Routes.plus);
+    }
     HapticFeedback.selectionClick();
     _text.clear();
     setState(() => _showHistory = false);
     ref.read(assistantChatProvider.notifier).send(t);
+  }
+
+  void _ask(String question) {
+    _text.text = question;
+    _send();
   }
 
   void _toEnd() {
@@ -119,8 +134,18 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
     final access = ref.watch(assistantAccessProvider);
     final chat = ref.watch(assistantChatProvider);
     ref.listen(assistantChatProvider, (_, _) => _toEnd());
-    final ready = access == AssistantAccess.ready;
-    if (ready && _showHistory) {
+    // Without the paid plan a few questions are free (#730). Not counted in
+    // the demo: that money is not the person's own.
+    final counted =
+        access == AssistantAccess.needsPlus && !ref.watch(sessionProvider).demo;
+    final left = counted ? ref.watch(freeAsksLeftProvider) : null;
+    final usedUp = left == 0;
+    final ready = access == AssistantAccess.needsPlus
+        ? !counted || (left ?? 0) > 0
+        : access == AssistantAccess.ready;
+    // Answers already given stay readable after the last free one.
+    final chats = ready || (usedUp && chat.history.isNotEmpty);
+    if (chats && _showHistory) {
       // The chats list is its own page inside the sheet, with its own back
       // and new-chat buttons (#500).
       return AskChatsView(
@@ -154,7 +179,7 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     // Scales down rather than overflow at large text.
-                    child: ready
+                    child: chats
                         ? FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
@@ -189,27 +214,33 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
                     ),
                   ),
                 ),
+                // Shrinks rather than overflows at large text sizes (2x text
+                // with a chat open ran 12 px past the edge, #584).
                 Expanded(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      if (chat.lines.isNotEmpty)
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (chat.lines.isNotEmpty)
+                          IconButton(
+                            key: const Key('assistant_clear'),
+                            tooltip: 'New chat',
+                            icon: const Icon(Icons.edit_square),
+                            onPressed: _newChat,
+                          ),
                         IconButton(
-                          key: const Key('assistant_clear'),
-                          tooltip: 'New chat',
-                          icon: const Icon(Icons.edit_square),
-                          onPressed: _newChat,
+                          tooltip: 'Close',
+                          icon: const Icon(Icons.close_rounded),
+                          style: IconButton.styleFrom(
+                            backgroundColor: c.surface,
+                            side: BorderSide(color: c.border, width: 0.5),
+                          ),
+                          onPressed: () => Navigator.of(context).pop(),
                         ),
-                      IconButton(
-                        tooltip: 'Close',
-                        icon: const Icon(Icons.close_rounded),
-                        style: IconButton.styleFrom(
-                          backgroundColor: c.surface,
-                          side: BorderSide(color: c.border, width: 0.5),
-                        ),
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -218,17 +249,22 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
           if (!start) Divider(height: 1, color: c.border),
           Expanded(
             child: switch (access) {
-              AssistantAccess.needsPlus => _Gate(
-                key: const Key('assistant_needs_plus'),
-                title: 'Ask Pulse, on this phone',
-                text:
-                    'Ask Pulse is part of Pulse Plus. With Plus, Pulse downloads '
-                    'its on-device AI once, and your questions never leave your '
-                    'phone. In this beta the payment is a test and nothing is '
-                    'charged.',
-                label: 'See Plus',
-                onTap: () => _open(Routes.plus),
-              ),
+              // The count is still being read.
+              AssistantAccess.needsPlus when counted && left == null =>
+                const SizedBox.shrink(),
+              AssistantAccess.needsPlus when usedUp && chat.lines.isEmpty =>
+                _Gate(
+                  key: const Key('assistant_needs_plus'),
+                  title: 'Ask Pulse, on this phone',
+                  lead: freeAsksUsedText,
+                  text:
+                      'Ask Pulse is part of Pulse Plus. With Plus, Pulse downloads '
+                      'its on-device AI once, and your questions never leave your '
+                      'phone. In this beta the payment is a test and nothing is '
+                      'charged.',
+                  label: 'See Plus',
+                  onTap: () => _open(Routes.plus),
+                ),
               AssistantAccess.needsModel => _Gate(
                 key: const Key('assistant_needs_model'),
                 title: 'Turn on the on-device AI',
@@ -236,36 +272,38 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
                 label: 'Set up on-device AI',
                 onTap: () => _open(Routes.ai),
               ),
-              AssistantAccess.ready when start => AskStartView(
+              _ when start => AskStartView(
                 chat: chat,
-                onPick: (s) {
-                  _text.text = s;
-                  _send();
-                },
+                onPick: _ask,
                 onResume: (r) =>
                     ref.read(assistantChatProvider.notifier).restore(r),
                 onAllChats: () => setState(() => _showHistory = true),
               ),
-              AssistantAccess.ready => _Chat(
+              _ => _Chat(
                 chat: chat,
                 scroll: _scroll,
-                onPick: (s) {
-                  _text.text = s;
-                  _send();
-                },
+                onPick: _ask,
                 onCancel: ref.read(assistantChatProvider.notifier).cancelAsk,
-                onCorrect: () => _text.text = 'That is not right: ',
+                // Only the model can take a correction, so without it there
+                // is no button that leads nowhere.
+                onCorrect: access == AssistantAccess.ready
+                    ? () => _text.text = 'That is not right: '
+                    : null,
               ),
             },
           ),
+          // Also after the last free question: it may have been "add 50 at
+          // Carrefour", which still waits for its yes.
+          if (chat.pending.isNotEmpty && !chat.busy) const _ConfirmBar(),
+          if (usedUp && chat.lines.isNotEmpty)
+            FreeAsksUsedBar(onSeePlan: () => _open(Routes.plus)),
           if (ready) ...[
-            if (chat.pending.isNotEmpty && !chat.busy) const _ConfirmBar(),
             Padding(
-              padding: EdgeInsets.fromLTRB(
+              padding: const EdgeInsets.fromLTRB(
                 Space.lg,
                 Space.sm,
                 Space.lg,
-                MediaQuery.viewPaddingOf(context).bottom + Space.sm,
+                0,
               ),
               child: Container(
                 padding: const EdgeInsets.only(left: Space.lg, right: 6),
@@ -323,6 +361,10 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
                   ],
                 ),
               ),
+            ),
+            if (left != null) FreeAsksLine(left),
+            SizedBox(
+              height: MediaQuery.viewPaddingOf(context).bottom + Space.sm,
             ),
           ],
         ],
@@ -396,8 +438,12 @@ class _Gate extends StatelessWidget {
     required this.text,
     required this.label,
     required this.onTap,
+    this.lead,
   });
   final String title, text, label;
+
+  /// Why the gate is here now, above the rest.
+  final String? lead;
   final VoidCallback onTap;
 
   @override
@@ -431,6 +477,10 @@ class _Gate extends StatelessWidget {
             child: Text(title, style: context.tt.headlineMedium),
           ),
           const SizedBox(height: Space.sm),
+          if (lead != null) ...[
+            Text(lead!, style: context.tt.bodyLarge),
+            const SizedBox(height: Space.sm),
+          ],
           Text(
             text,
             style: context.tt.bodyLarge?.copyWith(color: c.textSecondary),
@@ -468,7 +518,7 @@ class _Chat extends ConsumerWidget {
   final ScrollController scroll;
   final void Function(String) onPick;
   final VoidCallback onCancel;
-  final VoidCallback onCorrect;
+  final VoidCallback? onCorrect;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -625,7 +675,7 @@ class _Bubble extends StatelessWidget {
   });
   final ChatLine line;
   final void Function(String) onPick;
-  final VoidCallback onCorrect;
+  final VoidCallback? onCorrect;
 
   @override
   Widget build(BuildContext context) {
@@ -679,11 +729,13 @@ class _Bubble extends StatelessWidget {
                 ],
               ),
             ],
-            if (!line.mine) _HowWorked(line: line),
+            if (!line.mine)
+              _HowWorked(line: line, canCorrect: onCorrect != null),
             // Plain answers get the correction chip too: "How I worked
             // this out" tells people to tap it, so it must exist here,
             // not only under structured cards.
             if (!line.mine &&
+                onCorrect != null &&
                 line.proposals.isEmpty &&
                 line.checks.isNotEmpty) ...[
               const SizedBox(height: Space.sm),
@@ -702,8 +754,9 @@ class _Bubble extends StatelessWidget {
 
 /// "How I worked this out · N checks · Ts" — expandable, real steps only.
 class _HowWorked extends StatelessWidget {
-  const _HowWorked({required this.line});
+  const _HowWorked({required this.line, required this.canCorrect});
   final ChatLine line;
+  final bool canCorrect;
 
   @override
   Widget build(BuildContext context) {
@@ -732,8 +785,8 @@ class _HowWorked extends StatelessWidget {
             ),
           ),
         Text(
-          'Numbers come from your records on this phone, not the model. '
-          'If a row looks wrong, tap “That’s not right”.',
+          'Numbers come from your records on this phone, not the model.'
+          '${canCorrect ? ' If a row looks wrong, tap “That’s not right”.' : ''}',
           style: context.tt.bodySmall?.copyWith(
             color: context.pc.textSecondary,
           ),
@@ -768,7 +821,16 @@ class _ConfirmBar extends ConsumerWidget {
             child: PrimaryButton(
               key: const Key('assistant_confirm'),
               label: n == 1 ? 'Do it' : 'Do all $n',
-              onPressed: ctl.confirm,
+              onPressed: () {
+                // Sample money is not changed; the person's own can be.
+                if (ref.read(sessionProvider).demo) {
+                  final root = rootNavigatorKey.currentContext ?? context;
+                  Navigator.of(context).pop();
+                  demoTakesOver(root, DemoAction.start);
+                  return;
+                }
+                ctl.confirm();
+              },
             ),
           ),
         ],

@@ -43,9 +43,15 @@ class AssistantTurn {
     this.proposals, {
     this.card,
     this.connectMail = false,
+    this.useful = true,
   });
   final String say;
   final List<ProposedChange> proposals;
+
+  /// False when the question got no real answer: small talk, "I am not
+  /// sure", or nothing on the phone to answer from. Such a question does not
+  /// use up a free one (#730).
+  final bool useful;
 
   /// The answer needed mail (statements, receipts) and none is connected:
   /// the sheet shows the "Add your email to check statements" card (#502).
@@ -504,18 +510,28 @@ String? plainReply(String reply) {
   return s.length > 400 ? s.substring(0, 400) : s;
 }
 
+/// The answer to a question the rules cannot read when there is no model.
+const rulesOnlyNoAnswer =
+    'I do not have an answer for that one. Try "how much did I spend on '
+    'food", "what can I spend today" or "what is due this week".';
+
 class Assistant {
   Assistant({
     required this.model,
     required this.env,
     this.maxSteps = 6,
     this.maxProposals = 6,
+    this.rulesOnly = false,
   });
 
   final LocalModel model;
   final AssistantEnv env;
   final int maxSteps;
   final int maxProposals;
+
+  /// No model to turn to (none downloaded, or no paid plan): what the rules
+  /// cannot answer gets a plain "not that one" with examples that work.
+  final bool rulesOnly;
 
   Future<AssistantTurn> ask(
     String userText, {
@@ -527,7 +543,7 @@ class Assistant {
     final proposals = <ProposedChange>[];
     env.pendingCategories.clear();
     final quick = smallTalkReply(userText);
-    if (quick != null) return AssistantTurn(quick, proposals);
+    if (quick != null) return AssistantTurn(quick, proposals, useful: false);
     // Everyday asks are answered by rules first, like bank texts.
     try {
       final r = await quickAnswer(userText, env, onStep: step, now: now);
@@ -538,6 +554,9 @@ class Assistant {
         print('assistant quick answer failed: $e');
         return true;
       }());
+    }
+    if (rulesOnly) {
+      return const AssistantTurn(rulesOnlyNoAnswer, [], useful: false);
     }
     final remembered = await env.memory.promptBlock();
     final asking = isQuestion(userText);

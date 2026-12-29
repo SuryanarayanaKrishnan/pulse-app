@@ -86,6 +86,7 @@ Future<AssistantTurn?> mailAsk(
         'Your email is already connected. Statements and receipts it finds '
         'show up in my answers.',
         [],
+        useful: false,
       );
     }
     return const AssistantTurn(
@@ -93,6 +94,7 @@ Future<AssistantTurn?> mailAsk(
       'receipts from it, read-only.',
       [],
       connectMail: true,
+      useful: false,
     );
   }
   if (_statementAsk.hasMatch(t) && !_statementChange.hasMatch(t)) {
@@ -130,6 +132,7 @@ Future<AssistantTurn> statementAnswer(
         'Your email is connected, but no statement has been read yet. New '
         'statements show up here once they arrive.',
         [],
+        useful: false,
       );
     }
     return const AssistantTurn(
@@ -137,6 +140,7 @@ Future<AssistantTurn> statementAnswer(
       'Files on the Statements screen.',
       [],
       connectMail: true,
+      useful: false,
     );
   }
   final from = st.periodStart, to = st.periodEnd;
@@ -250,6 +254,7 @@ Future<AssistantTurn> receiptsAnswer(
         '$addEmailLine',
         [],
         connectMail: true,
+        useful: false,
       );
     }
     return const AssistantTurn(
@@ -337,9 +342,14 @@ AssistantTurn cardsOweAnswer(
         'You have not added any cards yet. $addEmailLine',
         [],
         connectMail: true,
+        useful: false,
       );
     }
-    return const AssistantTurn('You have not added any cards yet.', []);
+    return const AssistantTurn(
+      'You have not added any cards yet.',
+      [],
+      useful: false,
+    );
   }
   final sources = <String>['your cards'];
   final lines = <String>[];
