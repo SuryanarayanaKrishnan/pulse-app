@@ -1817,7 +1817,8 @@ final _insuranceContextRe = RegExp(
 final _bankDepositRe = RegExp(
   r'\b(murabah?ah?|wakalah?|mudarabah?|tawarruq|qard)\b|'
   r'\b(fixed|term|time|investment|wakala|murabaha|mudaraba)\s+deposits?\b|'
-  r'\b(indicative |expected |anticipated )?profit rate\b|وديعة|مرابحة|وكالة',
+  r'\b(indicative |expected |anticipated )?profit rate\b|'
+  r'\b(indicative|expected|anticipated) profit\b|وديعة|مرابحة|وكالة',
 );
 
 /// Words that put a deposit mail back under insurance: takaful, insurance,
@@ -2406,7 +2407,10 @@ String? _bankSoldInsurer(String sender, List<String> lines, String? ownRef) {
     r'\b(corporate|insurance) agent (of|for)\b|\binsured (with|by)\b|'
     // A notice that names the insurer inside a sentence (#752): "The
     // insurance company is Axis Max Life."
-    r'\b(insurer|insurance company|insurance provider|underwriter)( name)? (is|was)\b',
+    r'\b(insurer|insurance company|insurance partner|insurance provider|underwriter)( name)?'
+    r'( (for|of) (this|your|the) (policy|plan|cover))? (is|was)\b|'
+    // "This policy was issued by HDFC Life."
+    r'\b(policy|plan|cover)\b[^.\n]{0,30}?\b(issued|underwritten|provided) by\b',
     caseSensitive: false,
   );
   final m = soldRe.firstMatch(text);
