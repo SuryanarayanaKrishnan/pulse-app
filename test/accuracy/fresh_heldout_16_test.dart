@@ -48,6 +48,20 @@
 // not scored.
 //
 // Label rules are in the generator's docstring.
+//
+// Label audit after the first run (Dec 29 2026): every missed field was
+// checked by hand against its mail or statement text. One label class was
+// wrong and was fixed in its own commit (33c318b): two Standard Chartered
+// USD deposit mails (fd16_017, fd16_038) never state the country, so their
+// 'AE' country label was removed (not scored). No other label changed.
+// Known generator quirks kept as they are (labels still right): six FD HTML
+// mails carry an insurance-worded hidden preheader ("Your policy update
+// inside", "Important information about your cover"); two insurance mails
+// carry a cross-sell line that does not fit the cover (a Zero Depreciation
+// add-on or "Expiring Premium" row on a non-motor policy). Four NSDL
+// statements show NSDL only through the IN30 DP ID and "DP ID / Client ID"
+// header, not by name. T-bills are labelled coupon 0 from their T-bill /
+// DTB name, as the result class documents.
 
 import 'dart:convert';
 import 'dart:io';
