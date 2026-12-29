@@ -3218,6 +3218,9 @@ final _refundClaimRe = RegExp(
 /// membership (#688).
 final _warrantyRe = RegExp(
   r'\bextended warranty\b|\bwarranty (certificate|plan|extension|card|registration|cover)\b|\bext\.? warranty\b|'
+  // "Your warranty claim WC-9077254 for iPhone 15 screen repair has been
+  // registered" (#760): a shop's or a maker's repair under its warranty.
+  r'\b(warranty|guarantee) (claim|repair|service|request|ticket|job)s?\b|\bclaim (under|against|on) (the |your )?(manufacturer\x27?s? |product |store )?warranty\b|'
   r'\b(device|mobile|phone|smartphone|gadget|appliance|laptop|screen|electronics?|tv|wearable)( damage)? (protection|protect|care|assist|secure|shield)( plan| pack| membership| program+e?)?\b(?! insurance)|'
   r'\bprotection (plan |pack )?membership\b|\b(applecare|samsung care|oneassist|onsitego)\b',
 );
@@ -4936,7 +4939,10 @@ final _sumInsuredRe = RegExp(
   r'\bannual (vet|veterinary|treatment|medical|benefit|overall|policy|cover) (limit|benefit|cover)\b|'
   // "Plan: Health Plus Floater | Cover: Rs. 15 Lakhs": a field named only
   // "Cover" is the amount the plan covers.
-  r'^[\-•*►▪·\s]*cover(age)?\s*$',
+  r'^[\-•*►▪·\s]*cover(age)?\s*$|'
+  // "SI Dh 510,000.00", "SI: Rs 5 lakh" (#760): sum insured cut short,
+  // as the label right before its figure.
+  r'(?:^|[\s,.;·|(])si\s*[:\-]?\s*$',
 );
 
 final _notPremiumRe = RegExp(
@@ -5625,6 +5631,9 @@ CalDate? _pickStart(List<_Date> dates, InsuranceMailKind kind) {
       r'(covers?|covered|insured|protected)( you)? (from|effective)\s*$|\beffective( on)?\s*[:\-]?\s*$|'
       // "Premium collected: AED 1,710.00 | Start 28/12/2026".
       r'^\s*(start|starts|from)\s*[:\-]?\s*$|'
+      // "Policy no. DXB/MOT/2026/250553 generated, start 07-Dec-2026"
+      // (#760): a digest line's own field after a comma.
+      r'[,;·|]\s*(start|starts|start date|starting)\s*[:\-]?\s*$|'
       // "Period from: 09/12/2026", "Cover start: 20th December 2026",
       // "Trip start date", "Risk commencing on" (#740): a period's or a
       // cover's own start, however it is labelled.
