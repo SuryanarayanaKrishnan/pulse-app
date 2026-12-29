@@ -1292,8 +1292,8 @@ DepositoryCas parseDepositoryCas(String text) {
   // block of "Key: value" lines.
   final entries = <(_Row, _Section, _Header, _Parsed?)>[
     for (final (row, sec, lay) in rows) (row, sec, lay, null),
-    for (final (isin, parsed) in _verticalBlocks(lines))
-      (_Row(isin, parsed.name), _Section.none, _verticalHeader, parsed),
+    for (final (isin, sec, parsed) in _verticalBlocks(lines))
+      (_Row(isin, parsed.name), sec, _verticalHeader, parsed),
     for (final (isin, sec, parsed) in labelledRows)
       (_Row(isin, parsed.name), sec, _verticalHeader, parsed),
   ];
@@ -1501,9 +1501,11 @@ _Parsed? _fromFields(Map<String, String> f) {
   if (units == null || value == null) return null;
   final price = f['price'] == null ? null : _num(money(f['price']!));
   final face = f['face'] == null ? null : _num(money(f['face']!));
+  // "7.75% p.a.", or a bare figure under a "Coupon (%)" label (#745).
   final c = f['coupon'] == null
       ? null
-      : RegExp(r'(\d{1,2}(?:\.\d{1,4})?)\s*%').firstMatch(f['coupon']!);
+      : RegExp(r'(\d{1,2}(?:\.\d{1,4})?)\s*%').firstMatch(f['coupon']!) ??
+            RegExp(r'^\s*(\d{1,2}(?:\.\d{1,4})?)\s*$').firstMatch(f['coupon']!);
   final cv = c == null ? null : double.parse(c[1]!);
   final mat = f['maturity'];
   final perp =
@@ -1593,14 +1595,22 @@ const _verticalHeader = _Header(_Layout.unknown, hasFace: false);
 /// Each block needs its units and value. The "Type" line goes into the
 /// classification, so "Equity shares" and "Mutual fund units" are skipped
 /// like a table's shares and funds.
-List<(String, _Parsed)> _verticalBlocks(List<String> lines) {
-  final out = <(String, _Parsed)>[];
+List<(String, _Section, _Parsed)> _verticalBlocks(List<String> lines) {
+  final out = <(String, _Section, _Parsed)>[];
+  // The heading the blocks sit under ("Government Securities", "Equities",
+  // #745), as for a table's rows.
+  var section = _Section.none;
+  var seen = 0;
   final isinLine = RegExp(
     r'^isin(?:\s+(?:code|no\.?))?\s*[:\-]\s*(IN[A-Z0-9]{10})\s*$',
     caseSensitive: false,
   );
-  final kv = RegExp(r"^([A-Za-z][A-Za-z ./()'&]{1,40}?)\s*[:\-]\s*(\S.*)$");
+  // "Coupon (%)", "Value (₹)" (#745): a unit in brackets in the label.
+  final kv = RegExp(r"^([A-Za-z][A-Za-z ./()'&%₹]{1,40}?)\s*[:\-]\s*(\S.*)$");
   for (var i = 0; i < lines.length; i++) {
+    for (; seen <= i; seen++) {
+      section = _sectionOf(lines[seen]) ?? section;
+    }
     final m = isinLine.firstMatch(lines[i]);
     if (m == null) continue;
     final isin = m[1]!.toUpperCase();
@@ -1625,7 +1635,7 @@ List<(String, _Parsed)> _verticalBlocks(List<String> lines) {
     }
     final parsed = _fromFields(f);
     if (parsed == null) continue;
-    out.add((isin, parsed));
+    out.add((isin, section, parsed));
     i = j - 1;
   }
   return out;

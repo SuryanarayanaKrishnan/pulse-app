@@ -869,7 +869,11 @@ List<String> _reflow(List<String> raw) {
           // An app digest's next event starts with its day ("3 Nov Your FD
           // ••8738 matured", #745): a line of its own, unless the line
           // before stops mid-sentence ("will mature on" over "3 Nov 2026").
-          !(!midSentence &&
+          !(!RegExp(
+                r'\b(for|at|on|of|and|to|the|a|an|with|from|by|is|was|been|'
+                r'in)$',
+                caseSensitive: false,
+              ).hasMatch(p) &&
               RegExp(
                 r'^\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|'
                 r'nov|dec)[a-z]*\.?\s+\S',
@@ -3406,10 +3410,12 @@ DepositAdvice? detectDepositAdvice({
   // A fintech app's notice that "your Federal Bank FD of ₹20,000 has been
   // withdrawn early" (#745) names no deposit number or date: the deposit
   // the user holds there, closed, by its bank and amount.
+  // The bank must be one the mail names, never an app's own name.
   final appClosure =
       kind == DepositAdviceKind.closed &&
       principal != null &&
       bank.isNotEmpty &&
+      depositBankInText(text)?.name == bank &&
       _ci(
         r'\byour\b[^\n.]{0,50}\b(FD|fixed deposit|term deposit|deposit)\b'
         r'(?:[^\n.]|\.(?=\d)){0,60}?\b(has been|was|is)\s+(successfully\s+)?'
