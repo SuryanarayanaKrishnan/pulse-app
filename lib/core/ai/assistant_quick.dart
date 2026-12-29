@@ -15,11 +15,13 @@ library;
 
 export 'answer_builders.dart';
 
+import '../utils/plural.dart';
 import '../source/payment_source.dart' show cardLabelOf;
 import '../../data/card_ranking.dart' show CardStanding, cardStandings;
 import '../../data/models.dart';
 import '../../data/splits_util.dart' show peopleBalances;
 import '../engine/benefits_wallet.dart';
+import '../engine/card_choice.dart';
 import '../engine/dates.dart';
 import '../engine/voice_entry.dart';
 import 'answer_builders.dart';
@@ -517,7 +519,7 @@ Future<AssistantTurn?> quickAnswer(
             .map((x) => x.category)
             .firstOrNull;
       }
-      if (cat != null) {
+      if (cat != null && isCardPurchase(category: cat.id, merchant: where)) {
         final picks = await env.repo.bestCard(cat, amount);
         final p = picks.firstOrNull;
         if (p != null && p.ratePct > 0) {
@@ -647,14 +649,14 @@ Future<AssistantTurn?> quickAnswer(
     if (s.available <= 0 || s.today <= 0) {
       return AssistantTurn(
         'Nothing is free to spend right now: bills and card dues coming '
-        'before payday (${s.daysLeft} days away) already take what is left. '
+        'before payday (${counted(s.daysLeft, 'day')} away) already take what is left. '
         'Open Budget to see where it goes.',
         const [],
       );
     }
     return AssistantTurn(
       'You can spend about ${_money(s.today)} today. '
-      '${_money(s.available)} is free until payday, ${s.daysLeft} days away, '
+      '${_money(s.available)} is free until payday, ${counted(s.daysLeft, 'day')} away, '
       'after bills and card dues.',
       const [],
       card: safeToSpendCard(s, q.now),
@@ -811,6 +813,12 @@ Future<AssistantTurn?> quickAnswer(
         .group(4)!
         .replaceAll(RegExp(r'\b(today|now)\b'), '')
         .trim();
+    const noCard = AssistantTurn(
+      'That is money moving, not a purchase, so there is no best card or '
+      'cashback for it.',
+      [],
+    );
+    if (!isCardPurchase(merchant: where)) return noCard;
     q.step('Comparing your cards');
     final cats = await env.repo.categories();
     var cat = matchCategories(where, cats).firstOrNull;
@@ -823,6 +831,7 @@ Future<AssistantTurn?> quickAnswer(
           .firstOrNull;
     }
     if (cat == null) return null;
+    if (!isCardPurchase(category: cat.id)) return noCard;
     final picks = await env.repo.bestCard(cat, 100);
     if (picks.isEmpty) {
       return const AssistantTurn(
@@ -970,7 +979,9 @@ Future<AssistantTurn?> quickAnswer(
     if (txs.isEmpty) return const AssistantTurn('No payments yet.', []);
     return AssistantTurn(
       [
-        'Your last ${txs.length} payments:',
+        txs.length == 1
+            ? 'Your last payment:'
+            : 'Your last ${txs.length} payments:',
         for (final x in txs)
           '${_date(x.date)}  ${x.merchant}  ${_money(x.spendAmount)}',
       ].join('\n'),
@@ -1020,7 +1031,7 @@ Future<AssistantTurn?> quickAnswer(
             '${_money(line.planned)}. It looks about right.';
       }
       return AssistantTurn(
-        '$name: ${_money(line.spent)} spent so far, ${o.daysLeft} days left. '
+        '$name: ${_money(line.spent)} spent so far, ${counted(o.daysLeft, 'day')} left. '
         '$advice Say "set $name budget to …" to change it.',
         const [],
       );
@@ -1136,7 +1147,7 @@ Future<AssistantTurn?> quickAnswer(
       ]..sort((a, b) => (b.spent - b.planned).compareTo(a.spent - a.planned));
       return AssistantTurn(
         'This month you have spent ${_money(o.spent)} of ${_money(o.planned)}, '
-        'with ${o.daysLeft} days left.'
+        'with ${counted(o.daysLeft, 'day')} left.'
         '${over.isEmpty ? ' Every category is within budget.' : ' Over budget: ${over.take(3).map((l) => '${l.category.label} by ${_money(l.spent - l.planned)}').join(', ')}.'}',
         const [],
         card: spendByCategoryCard(
@@ -1419,7 +1430,7 @@ String categoryLeftAnswer(
         'this month.';
   }
   final perDay = daysLeft > 0
-      ? ', about ${_money(left / daysLeft)} a day for the $daysLeft days left'
+      ? ', about ${_money(left / daysLeft)} a day for the ${counted(daysLeft, 'day')} left'
       : '';
   return 'You have ${_money(left)} left in $label: ${_money(spent)} of '
       '${_money(planned)} spent this month$perDay.';

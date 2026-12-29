@@ -125,7 +125,7 @@ MonthReview reviewMonth({
     if ((from != null && s.date < from) || (to != null && s.date > to)) {
       continue;
     }
-    if (cards.length >= 2) {
+    if (cards.length >= 2 && s.spend.isPurchase) {
       final ranked = rankCards(
         [
           for (final c in cards)

@@ -143,7 +143,7 @@ FoundMissed foundMissedCashback({
         state[c.id] = CycleResult();
       }
     }
-    if (s.date >= from && s.date <= to) {
+    if (s.spend.isPurchase && s.date >= from && s.date <= to) {
       final ranked = rankCards(
         [
           for (final c in cards)

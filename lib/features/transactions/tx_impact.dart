@@ -1,3 +1,4 @@
+import '../../core/engine/card_choice.dart';
 import '../../core/source/payment_source.dart' show cardSourceName;
 import '../../core/utils/money.dart';
 import '../../data/card_util.dart' show rewardFor;
@@ -123,7 +124,12 @@ List<TxImpactLine> txImpactLines(
   }
 
   // Card consequence, only for a known card on a real spend.
-  if (card != null && !tx.isIncome && !tx.excluded && tx.currency == 'AED') {
+  if (card != null &&
+      !tx.isIncome &&
+      !tx.excluded &&
+      !tx.isOwnTransfer &&
+      tx.currency == 'AED' &&
+      isCardPurchase(category: category.id, merchant: tx.merchant)) {
     final back = rewardFor(card, category, tx.amount);
     final cap = card.caps[category];
     final capWords = cap == null
@@ -163,6 +169,7 @@ String? addImpactLine({
   required DateTime date,
   BudgetOverview? budget,
   CreditCard? card,
+  String? merchant,
   required DateTime now,
 }) {
   if (amount == null || amount <= 0) return null;
@@ -181,7 +188,8 @@ String? addImpactLine({
   } else {
     parts.add('Counts toward ${category.label}');
   }
-  if (card != null) {
+  if (card != null &&
+      isCardPurchase(category: category.id, merchant: merchant)) {
     final back = rewardFor(card, category, amount);
     if (back >= 0.01) parts.add('about ${_aed(back)} back');
   }

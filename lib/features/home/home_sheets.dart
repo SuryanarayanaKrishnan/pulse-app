@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
@@ -101,7 +102,7 @@ class SafeToSpendSheet extends ConsumerWidget {
             const SizedBox(height: Space.md),
           ],
           Text(
-            'Spread over ${v.daysLeft} days${v.nextPayday == null ? '' : ' until payday'}, that is ${Money.aed(v.today, decimals: false)} a day. It updates with every purchase.',
+            'Spread over ${counted(v.daysLeft, 'day')}${v.nextPayday == null ? '' : ' until payday'}, that is ${Money.aed(v.today, decimals: false)} a day. It updates with every purchase.',
             style: context.tt.bodyMedium,
           ),
         ],

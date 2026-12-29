@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/engine/dates.dart';
 import '../../core/household/household_engine.dart';
 import '../../core/household/household_models.dart' show HLimit;
@@ -132,8 +133,8 @@ class JointBudgetView extends ConsumerWidget {
           label: 'Household spent this month',
           value: totalSpent / 100,
           caption: hasLimits
-              ? 'of ${aedMinor(b.plannedMinor)} in joint limits · $daysLeft days left'
-              : 'No joint limits yet · $daysLeft days left',
+              ? 'of ${aedMinor(b.plannedMinor)} in joint limits · ${counted(daysLeft, 'day')} left'
+              : 'No joint limits yet · ${counted(daysLeft, 'day')} left',
           footer: hasLimits
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,

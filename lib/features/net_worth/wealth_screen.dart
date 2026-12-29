@@ -17,6 +17,7 @@ import '../../data/models.dart';
 import '../../data/why_number.dart';
 import '../why/why_sheet.dart';
 import '../../data/wealth_service.dart' show FundView;
+import '../../data/net_worth_change.dart';
 import '../../data/providers.dart';
 import '../../core/household/household_engine.dart' show NwScope;
 import '../../household/household_providers.dart';
@@ -141,14 +142,12 @@ class WealthScreen extends ConsumerWidget {
                             label: 'Total worth',
                             value: nw.total,
                             onTap: () => showNetWorthWhy(context),
-                            caption: nw.changePct.abs() < 0.05
-                                ? 'No change this month'
-                                : '${nw.changePct > 0 ? '+' : ''}${nw.changePct.toStringAsFixed(1)}% this month',
-                            captionColor: nw.changePct.abs() < 0.05
-                                ? c.textSecondary
-                                : nw.changePct > 0
-                                ? c.positive
-                                : c.negative,
+                            caption: netWorthChangeLine(nw).text,
+                            captionColor: switch (netWorthChangeLine(nw).tone) {
+                              0 => c.textSecondary,
+                              > 0 => c.positive,
+                              _ => c.negative,
+                            },
                             footer: switch (wealthOwnOweLine(
                               assets.value ?? const [],
                             )) {

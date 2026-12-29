@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/engine/card_choice.dart';
 import '../../core/engine/which_card.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/theme.dart';
@@ -123,8 +124,10 @@ class _CheckoutViewState extends ConsumerState<CheckoutView> {
         ? const <MerchantChoice>[]
         : searchMerchants(typed, limit: 4);
 
+    // "Bank transfer to India", "ATM": nothing to suggest a card for.
+    final purchase = isCardPurchase(category: category, merchant: typed);
     CheckoutAdvice? advice;
-    if (snap != null && snap.held.isNotEmpty) {
+    if (purchase && snap != null && snap.held.isNotEmpty) {
       advice = adviseCheckout(
         held: snap.held,
         statuses: snap.cards,
@@ -227,7 +230,14 @@ class _CheckoutViewState extends ConsumerState<CheckoutView> {
           onChanged: (v) => setState(() => _channel = v),
         ),
         const SizedBox(height: Space.xl),
-        if (advice == null || advice.best == null)
+        if (!purchase)
+          Text(
+            'That is money moving, not a purchase, so there is no best card '
+            'or cashback for it.',
+            key: const Key('checkout_not_purchase'),
+            style: context.tt.bodyMedium,
+          )
+        else if (advice == null || advice.best == null)
           _NoCards(loading: snap == null)
         else
           AnimatedSwitcher(

@@ -6,6 +6,7 @@ import '../../core/engine/cap_tracker.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/merchants.dart';
 import '../../core/engine/next_best.dart' show LedgerSpend;
+import '../../core/engine/remittance.dart' show remittanceTag;
 import '../../core/engine/rewards.dart';
 import '../../core/engine/prices.dart' show PriceBook;
 import 'database.dart';
@@ -29,6 +30,14 @@ class OwnedCard {
 /// `other`).
 String rewardSlug(String? categoryId) =>
     (categoryId == null || categoryId.startsWith('c_')) ? 'other' : categoryId;
+
+/// [rewardSlug] for comparing cards: money sent abroad and moves between own
+/// accounts read as a transfer whatever category they are filed under, so no
+/// card is suggested for them (see `isCardPurchase`).
+String choiceSlug(TxRow t) =>
+    t.tags.contains('"$remittanceTag"') || isOwnTransfer(t)
+    ? 'transfer'
+    : rewardSlug(t.categoryId);
 
 /// Every non-deleted user card with a usable catalog entry, oldest first.
 ///

@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/engine/card_choice.dart';
+import '../../core/source/payment_source.dart' show sourceBankName;
 import '../../core/analytics/analytics.dart';
 import '../../core/engine/split_settle.dart' show Counterparty;
 import '../../core/engine/types.dart' show Direction;
@@ -238,12 +240,21 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
     try {
       final custom = await ref.read(repositoryProvider).categories();
       final card = _cards.where((c) => c.id == accountId).firstOrNull;
+      final bank = card != null || accountId == null
+          ? null
+          : (await repo.bankAccounts())
+                .where((b) => b.id == accountId)
+                .firstOrNull;
       final saved = await saveVoiceDraft(
         repo,
         d,
         categories: custom,
         accountId: accountId,
-        cardLabel: card == null ? null : cardLabel(card),
+        cardLabel: card != null
+            ? cardLabel(card)
+            : bank == null
+            ? null
+            : sourceBankName(bank: bank.bank, name: bank.name),
       );
       ref
           .read(analyticsProvider)
@@ -419,7 +430,9 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
 
   /// Tap chips, suggested best card first (cap-aware), with the cards the
   /// words could mean ahead of the rest when it was ambiguous.
+  /// A transfer or cash out ranks nothing: your cards as they are.
   List<CreditCard> _orderedCards(VoiceDraft d) {
+    if (!_isPurchase(d)) return _cards;
     final cat = SpendCategory.byId(d.categoryId) ?? SpendCategory.other;
     final ranked = rankCardsFor(_cards, cat);
     if (d.cardCandidates.isEmpty) return ranked;
@@ -442,6 +455,13 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       _Stage.askCard => _AskCard(
         draft: _draft!,
         cards: _orderedCards(_draft!),
+        banks: [
+          if (!_isPurchase(_draft!))
+            for (final b
+                in ref.watch(bankAccountsProvider).value ??
+                    const <BankAccount>[])
+              if (b.kind != BankAccountKind.cash) b,
+        ],
         onPick: (id) => unawaited(_save(_draft!, accountId: id)),
       ),
       _Stage.saved => _Recorded(
@@ -602,6 +622,10 @@ class _ListeningState extends State<_Listening>
   }
 }
 
+/// False for money sent, moved or taken out: no card is best for it.
+bool _isPurchase(VoiceDraft d) =>
+    isCardPurchase(category: d.categoryId, merchant: d.merchant);
+
 /// The animation that says it was saved, and what was saved.
 /// Card not said, or more than one fits: big colourful one-tap chips,
 /// suggested best card first. Never make the person say it again.
@@ -610,9 +634,13 @@ class _AskCard extends StatelessWidget {
     required this.draft,
     required this.cards,
     required this.onPick,
+    this.banks = const [],
   });
   final VoiceDraft draft;
   final List<CreditCard> cards;
+
+  /// Your accounts, offered first for money sent or taken out.
+  final List<BankAccount> banks;
 
   /// Chosen account id; null is cash.
   final ValueChanged<String?> onPick;
@@ -623,13 +651,14 @@ class _AskCard extends StatelessWidget {
     final cat = SpendCategory.byId(draft.categoryId) ?? SpendCategory.other;
     final amt = draft.amount ?? 0;
     final hint = draft.cardHint;
+    final purchase = _isPurchase(draft);
     return Column(
       key: const Key('voice_ask_card'),
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Which card?',
+          purchase ? 'Which card?' : 'Where did it come from?',
           textAlign: TextAlign.center,
           style: context.tt.headlineMedium,
         ),
@@ -642,20 +671,37 @@ class _AskCard extends StatelessWidget {
         const SizedBox(height: Space.xs),
         Text(
           hint == null || hint == 'card'
-              ? 'Tap the card you paid with'
+              ? (purchase
+                    ? 'Tap the card you paid with'
+                    : 'Tap the account it left')
               : 'You said “$hint” — tap the one you meant',
           textAlign: TextAlign.center,
           style: context.tt.bodyMedium?.copyWith(color: c.textSecondary),
         ),
         const SizedBox(height: Space.lg),
+        for (final b in banks) ...[
+          _cardChip(
+            context,
+            key: Key('voice_account_${b.id}'),
+            gradient: null,
+            icon: Icons.account_balance_outlined,
+            title: sourceBankName(bank: b.bank, name: b.name),
+            subtitle: b.last4 == null ? b.kind.label : '••${b.last4}',
+            best: false,
+            onTap: () => onPick(b.id),
+          ),
+          const SizedBox(height: Space.sm),
+        ],
         for (final (i, card) in cards.indexed) ...[
           _cardChip(
             context,
             key: Key('voice_card_${card.id}'),
             gradient: card.gradient,
             title: cardLabel(card),
-            subtitle: cashbackLine(card, cat, amt) ?? 'No cashback on this',
-            best: i == 0,
+            subtitle: purchase
+                ? cashbackLine(card, cat, amt) ?? 'No cashback on this'
+                : 'Card',
+            best: purchase && i == 0,
             onTap: () => onPick(card.id),
           ),
           const SizedBox(height: Space.sm),
@@ -665,7 +711,7 @@ class _AskCard extends StatelessWidget {
           key: const Key('voice_card_cash'),
           gradient: null,
           title: 'Cash',
-          subtitle: 'No card, no cashback',
+          subtitle: purchase ? 'No card, no cashback' : 'Cash in hand',
           best: false,
           onTap: () => onPick(null),
         ),
@@ -681,6 +727,7 @@ class _AskCard extends StatelessWidget {
     required String subtitle,
     required bool best,
     required VoidCallback onTap,
+    IconData icon = Icons.payments_outlined,
   }) {
     final c = context.pc;
     return Semantics(
@@ -719,7 +766,7 @@ class _AskCard extends StatelessWidget {
                       : null,
                 ),
                 child: gradient == null
-                    ? Icon(Icons.payments_outlined, size: 18, color: c.calm)
+                    ? Icon(icon, size: 18, color: c.calm)
                     : null,
               ),
               const SizedBox(width: Space.md),

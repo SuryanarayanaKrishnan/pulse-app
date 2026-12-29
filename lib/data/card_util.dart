@@ -1,9 +1,13 @@
 import 'models.dart';
+import '../core/engine/card_choice.dart';
 import '../core/utils/app_clock.dart';
 
-/// Advertised reward rate (percent) for [category].
+/// Advertised reward rate (percent) for [category]. Nothing for a category
+/// that is not a purchase (a transfer, savings, fees).
 double rateFor(CreditCard c, SpendCategory category) =>
-    c.categoryRates[category] ?? c.baseRate;
+    isCardPurchase(category: category.id)
+    ? c.categoryRates[category] ?? c.baseRate
+    : 0;
 
 /// The rate the next purchase actually earns: the base rate once the
 /// category's monthly cap is used up.
@@ -65,7 +69,7 @@ CardAdvice? adviseCard(
   SpendCategory category, {
   double? amount,
 }) {
-  if (cards.isEmpty) return null;
+  if (cards.isEmpty || !isCardPurchase(category: category.id)) return null;
   final ranked = rankCardsFor(cards, category);
   final best = ranked.first;
   final rate = effectiveRate(best, category);
@@ -144,7 +148,8 @@ RewardMoment rewardMoment({
       if (c.id != card.id) c,
   ];
   String? nudge;
-  if (others.isNotEmpty) {
+  if (others.isNotEmpty &&
+      isCardPurchase(category: category.id, merchant: merchant)) {
     final alt = rankCardsFor(others, category).first;
     final altRate = effectiveRate(alt, category);
     if (altRate > nextRate) {

@@ -71,7 +71,9 @@ CardCheck? checkCard({
   required Spend spend,
   Set<String> unverifiedCardIds = const {},
 }) {
-  if (before.length < 2 || spend.amountMinor <= 0) return null;
+  if (before.length < 2 || spend.amountMinor <= 0 || !spend.isPurchase) {
+    return null;
+  }
   final ranked = rankCards(
     before,
     category: spend.category,

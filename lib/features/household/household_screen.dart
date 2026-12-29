@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/utils/money.dart';
 import '../../core/household/household_models.dart';
 import '../../core/router/router.dart';
@@ -360,7 +361,7 @@ class _Home extends ConsumerWidget {
     if (d.inMinutes < 1) return 'Updated just now';
     if (d.inMinutes < 60) return 'Updated ${d.inMinutes} min ago';
     if (d.inHours < 24) return 'Updated ${d.inHours} h ago';
-    return 'Updated ${d.inDays} days ago';
+    return 'Updated ${counted(d.inDays, 'day')} ago';
   }
 
   Future<void> _confirmRemove(

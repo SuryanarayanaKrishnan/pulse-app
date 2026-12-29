@@ -196,7 +196,7 @@ SpendForecast forecastRemainingSpend({
       volatile: volatile,
       confidence: conf,
       note:
-          'Based on your last $n months of spending'
+          'Based on your last ${n == 1 ? 'month' : '$n months'} of spending'
           '${volatile ? ', which varies a lot, so this is a cautious figure' : ''}',
     );
   }

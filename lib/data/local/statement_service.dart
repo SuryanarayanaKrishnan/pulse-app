@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../core/utils/plural.dart';
 import '../../core/ai/local_model.dart';
 import '../../core/ai/statement_ai.dart';
 import '../../core/engine/dates.dart';
@@ -634,7 +635,9 @@ class LocalStatementService {
         first.lines
           ..addAll(extra)
           ..sort((a, b) => a.postedOn.compareTo(b.postedOn));
-        first.warnings.add('${extra.length} rows read by on-device AI');
+        first.warnings.add(
+          '${counted(extra.length, 'row')} read by on-device AI',
+        );
       }
     }
     for (final row in unreadMoneyRows(text, first)) {
