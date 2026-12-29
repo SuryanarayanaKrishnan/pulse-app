@@ -26,16 +26,31 @@ import 'upgrade_fixture.g.dart';
 const _dbKey =
     '0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0';
 
-void _say(String s) => debugPrint('UPGRADE-SEED $s');
+/// To the log (Android) and to a file the simulator script reads (iPhone,
+/// where a build started without a debugger does not print to the console).
+void _say(String s) {
+  debugPrint('UPGRADE-SEED $s');
+  try {
+    File('${Directory.systemTemp.path}/upgrade-log.txt').writeAsStringSync(
+      'UPGRADE-SEED $s\n',
+      mode: FileMode.append,
+      flush: true,
+    );
+  } on Object {
+    // The log line is enough.
+  }
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  _say('started');
   try {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool('upgrade.seeded') != true) {
       final keys = SecureStorageKeyStore();
       await keys.loadOrCreate();
       await keys.replace(_dbKey);
+      _say('database key saved');
       final support = await getApplicationSupportDirectory();
       await support.create(recursive: true);
       await File(p.join(support.path, 'pulse.db'))
@@ -76,6 +91,7 @@ Future<void> main() async {
       );
       await db.close();
 
+      _say('records and files saved');
       final kv = SharedPrefsKvStore();
       for (final e in fixtureKv.entries) {
         await kv.write(e.key, e.value);
@@ -122,7 +138,9 @@ Future<void> main() async {
       );
       await prefs.setBool('upgrade.seeded', true);
     }
+    _say('starting the app');
     await app.main();
+    _say('app started');
     await Future<void>.delayed(const Duration(seconds: 12));
     // What the previous build itself makes of the sign-in, for comparison.
     _say(

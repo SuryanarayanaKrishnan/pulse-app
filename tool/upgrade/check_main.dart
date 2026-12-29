@@ -25,7 +25,22 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'upgrade_fixture.g.dart';
 
 var _failed = 0;
-void _say(String s) => debugPrint('UPGRADE-CHECK $s');
+
+/// To the log (Android) and to a file the simulator script reads (iPhone,
+/// where a build started without a debugger does not print to the console).
+void _say(String s) {
+  debugPrint('UPGRADE-CHECK $s');
+  try {
+    File('${Directory.systemTemp.path}/upgrade-log.txt').writeAsStringSync(
+      'UPGRADE-CHECK $s\n',
+      mode: FileMode.append,
+      flush: true,
+    );
+  } on Object {
+    // The log line is enough.
+  }
+}
+
 void _check(String what, bool ok, [String detail = '']) {
   if (!ok) _failed++;
   _say(
@@ -107,6 +122,7 @@ Future<void> _file(
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  _say('started');
   try {
     final prefs = await SharedPreferences.getInstance();
     _check(
