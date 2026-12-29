@@ -235,7 +235,8 @@ void main() {
         find.text(
           'Spent today: ${inr(b.spentToday)}'
           '${b.paymentsToday > 1 ? ' across ${b.paymentsToday} payments' : ''}'
-          ', already taken off.',
+          // This demo month is over its budget, so Home says why it shows 0.
+          ', already taken off. This month\'s budget is used up.',
         ),
         findsOneWidget,
         reason: _rupees(tester).join(' | '),
