@@ -204,3 +204,142 @@ Rendered toSms(String from, String subject, String body, {String? brand}) {
   }
   return Rendered(smsSender(from), '', text);
 }
+
+/// The bank's short words for a field label, as a terse text message
+/// prints them (#758): "FD A/c", "Prin", "ROI", "w.e.f.", "Mat dt", "Mat
+/// amt", "Int". The value decides between labels that share words (a
+/// penalty rate is never a maturity date). Null for a label such a message
+/// leaves out.
+String? _shortLabel(String label, String value, String depWord) {
+  final l = label.toLowerCase().trim();
+  bool has(String re) => RegExp(re).hasMatch(l);
+  const month =
+      r'(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]{0,6}\.?';
+  final isRate =
+      RegExp(r'\d\s*%').hasMatch(value) ||
+      (has(r'rate|roi') && RegExp(r'^\d{1,2}(\.\d{1,3})?$').hasMatch(value));
+  final isMoney = _moneyRe.hasMatch(value);
+  final isDate = RegExp(
+    '\\d{1,4}[\\-/.]\\d{1,2}[\\-/.]\\d{2,4}|'
+    '\\b\\d{1,2}(st|nd|rd|th)?[ \\-]?$month[ \\-,]*\\d{2,4}\\b|'
+    '\\b$month \\d{1,2}(st|nd|rd|th)?,? \\d{4}\\b',
+    caseSensitive: false,
+  ).hasMatch(value);
+  // A forwarded mail's own headers and a time of day are no deposit date.
+  if (has(r'^(from|to|cc|sent|subject|date)$') &&
+      RegExp(r'\d{1,2}:\d{2}|@').hasMatch(value)) {
+    return null;
+  }
+  if (has(
+    r'penal|previous|old|original|earlier|tds|tax|nominee|branch|'
+    r'credit(ed)? to|debit|linked|payout account|savings|instruction|'
+    r'scheme|type|name',
+  )) {
+    return null;
+  }
+  if (isRate) return has(r'rate|roi|\bp\.?a\b') ? 'ROI' : null;
+  if (isMoney) {
+    if (has(r'interest|profit')) return 'Int';
+    if (has(
+      r'matur|amount (due|payable)|proceeds|payout amount|redemption|'
+      r'credited|paid|total',
+    )) {
+      return 'Mat amt';
+    }
+    if (has(r'principal|amount|deposit|invest')) return 'Prin';
+    return null;
+  }
+  if (isDate) {
+    if (has(r'matur|due date|^due on$|^till$')) return 'Mat dt';
+    if (has(
+      r'start|deposit|value|open|book|renew|roll|effective|invest|'
+      r'placement|issue|^date$',
+    )) {
+      return 'w.e.f.';
+    }
+    return null;
+  }
+  if (has(r'tenure|tenor|period|term')) return 'Tenure';
+  final isNumber = RegExp(r'[Xx*•]{2,}\s?-?\d{3,}|\d{6,}').hasMatch(value);
+  if (isNumber &&
+      has(
+        r'no\b|number|#|ref|account|a/c|deposit|receipt|contract|deal|'
+        r'certificate|fdr|tdr',
+      )) {
+    return '$depWord A/c';
+  }
+  return null;
+}
+
+/// One terse text message in the bank's short words (#758): the advice's
+/// own sentences (greetings and footers dropped), "Fixed Deposit" as "FD",
+/// then its known fields as "FD A/c XXXX1234 Prin Rs.50,000 ROI 7.25%
+/// w.e.f. 01/02/2027 Mat dt 01/02/2028 Mat amt Rs.53,625", then the bank's
+/// name. Only for an advice with at least three such fields; null
+/// otherwise.
+Rendered? toShortSms(
+  String from,
+  String subject,
+  String body, {
+  String? brand,
+}) {
+  final depWord =
+      RegExp(
+        r'term|time|\bTD\b',
+        caseSensitive: false,
+      ).hasMatch('$subject $body')
+      ? 'TD'
+      : 'FD';
+  final fields = <String>[];
+  final prose = <String>[];
+  final seen = <String>{};
+  for (final l in _lines(body)) {
+    final kv = _kvRe.firstMatch(l);
+    if (kv == null) {
+      // A text message keeps the advice's own sentence of what happened,
+      // never its greeting, footer, promotion or fine print.
+      if (prose.length >= 2 ||
+          _ruleRe.hasMatch(l) ||
+          RegExp(
+            r'^(dear|hi|hello|regards|warm regards|yours|thank|team|sincerely|'
+            r'please|kindly|note)\b|insured|dicgc|disclaimer|do not reply|'
+            r'unsubscribe|confidential|this (is an? )?(auto|system)|cin:|©|'
+            r'never share|otp|\btds\b|15g|regulated|charges|book now|'
+            r'rates? (up ?to|of)|earn|offer|senior citizen|not guaranteed|'
+            r'attached|forwarded|^(from|to|date|sent|subject):|platform|'
+            r'call\b|visit|www\.|https?:',
+            caseSensitive: false,
+          ).hasMatch(l) ||
+          !RegExp(
+            r'book|open|plac|renew|roll|matur|clos|credit|confirm|generat|'
+            r'acknowledg|receipt|accept|creat|withdr|paid|issued',
+            caseSensitive: false,
+          ).hasMatch(l)) {
+        continue;
+      }
+      prose.add(l);
+      continue;
+    }
+    final v = kv.group(2)!.trim();
+    final short = _shortLabel(kv.group(1)!, v, depWord);
+    if (short == null || !seen.add(short)) continue;
+    fields.add('$short $v');
+  }
+  if (fields.length < 3) return null;
+  // The subject leads, as a text message opens with what happened.
+  var h = [
+    if (subject.trim().isNotEmpty &&
+        !prose.any((p) => p.contains(subject.trim())))
+      subject.trim().endsWith('.') ? subject.trim() : '${subject.trim()}.',
+    ...prose,
+  ].join(' ').trim();
+  h = h
+      .replaceAll(RegExp(r'fixed deposit', caseSensitive: false), 'FD')
+      .replaceAll(RegExp(r'term deposit', caseSensitive: false), 'TD');
+  if (h.isNotEmpty && !RegExp(r'[.!:]$').hasMatch(h)) h = '$h.';
+  var text = [if (h.isNotEmpty) h, fields.join(' ')].join(' ');
+  if (brand != null && !text.toLowerCase().contains(brand.toLowerCase())) {
+    text = '$text -$brand';
+  }
+  return Rendered(smsSender(from), '', text);
+}

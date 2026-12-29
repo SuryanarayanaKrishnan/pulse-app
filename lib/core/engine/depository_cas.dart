@@ -1176,6 +1176,13 @@ DepositoryCas parseDepositoryCas(String text) {
   // Quantity;Rate;Market Value;Coupon (%);Maturity", #745): read like a
   // pipe table, its empty cells kept in place.
   var semicolons = false;
+  // A comma separated export with RFC 4180 quoting ("ISIN","Security",
+  // "Quantity","Market Value (INR)" over "INE0A5608795","IRFC TAX FREE
+  // BOND SR 1","564","592171.80", #758): its cells read like a pipe
+  // table's, any column order, empty cells kept in place, a comma or a
+  // doubled quote inside quotes part of the cell.
+  var csv = false;
+  String? csvCarry;
   // A table printed value first ("Value (Rs)  Qty  Rate  ISIN
   // Description", #745): each row's figures move after its name, so the
   // row starts with its ISIN like any other table.
@@ -1183,6 +1190,27 @@ DepositoryCas parseDepositoryCas(String text) {
   // A no-break space from the PDF's text is a space: column gaps are read
   // from runs of spaces.
   for (var l in text.replaceAll('\u00a0', ' ').split(RegExp(r'\r?\n'))) {
+    // A quoted cell that runs over a line break goes on to the next line.
+    if (csvCarry != null) {
+      l = '$csvCarry\n$l';
+      csvCarry = null;
+    }
+    final cells = _csvCells(l);
+    if (cells == null && csv && '"'.allMatches(l).length.isOdd) {
+      csvCarry = l;
+      continue;
+    }
+    if (cells != null &&
+        cells.any(
+          (c) => RegExp(r'^isin$', caseSensitive: false).hasMatch(c.trim()),
+        )) {
+      csv = true;
+    } else if (cells == null && l.trim().isNotEmpty) {
+      csv = false;
+    }
+    if (csv && cells != null) {
+      l = [for (final c in cells) c.replaceAll('\n', ' ').trim()].join(' | ');
+    }
     final semi = ';'.allMatches(l).length >= 3 && !l.contains('|');
     if (semi &&
         RegExp(r'(^|;)\s*ISIN\s*(;|$)', caseSensitive: false).hasMatch(l)) {
@@ -1225,33 +1253,59 @@ DepositoryCas parseDepositoryCas(String text) {
     rawLines.add(l);
   }
 
+  // The depository is the statement's issuer (#758): the one its title
+  // names, above the holder and the accounts. A CDSL statement lists the
+  // holder's NSDL account too ("NSDL Demat Account  DP ID: IN300222"), so a
+  // depository named on an account's own line never decides by itself.
+  final accountLineRe = RegExp(
+    r'\bdemat\s+a/?c|\bdemat\s+account|\bDP\s*ID\b|\bBO\s*ID\b|'
+    r'\bclient\s*ID\b|\bDP\s*name\b|\baccount\s+(?:no|number)\b',
+    caseSensitive: false,
+  );
+  Depository? issuer;
+  for (final l in lines.take(12)) {
+    if (accountLineRe.hasMatch(l)) break;
+    final m = RegExp(
+      r'\b(NSDL|CDSL)\b|(national securities depository)|'
+      r'(central depository services)',
+      caseSensitive: false,
+    ).firstMatch(l);
+    if (m == null) continue;
+    final w = m[0]!.toLowerCase();
+    issuer = w == 'nsdl' || w.startsWith('national')
+        ? Depository.nsdl
+        : Depository.cdsl;
+    break;
+  }
   final head = lines.take(12).join('\n');
   final cdslName = RegExp(
     r'central depository services',
     caseSensitive: false,
   ).hasMatch(head);
-  final depository = cdslName
-      ? Depository.cdsl
-      : RegExp(
-          r'\bNSDL\b|national securities depository',
-          caseSensitive: false,
-        ).hasMatch(head)
-      ? Depository.nsdl
-      : RegExp(r'\bCDSL\b', caseSensitive: false).hasMatch(head)
-      ? Depository.cdsl
-      // A statement that names neither (#752): an NSDL DP ID starts "IN"
-      // and six digits ("DP ID : IN302909"); a CDSL BO ID is sixteen digits.
-      : RegExp(
-          r'\bDP\s*ID\b[^\n]{0,20}?\bIN\d{6}\b|\bIN30\d{4}\b',
-          caseSensitive: false,
-        ).hasMatch(lines.take(30).join('\n'))
-      ? Depository.nsdl
-      : RegExp(
-          r'\bBO\s*ID\b\s*[:\-]?\s*\d{16}\b',
-          caseSensitive: false,
-        ).hasMatch(lines.take(30).join('\n'))
-      ? Depository.cdsl
-      : Depository.unknown;
+  final depository =
+      issuer ??
+      (cdslName
+          ? Depository.cdsl
+          : RegExp(
+              r'\bNSDL\b|national securities depository',
+              caseSensitive: false,
+            ).hasMatch(head)
+          ? Depository.nsdl
+          : RegExp(r'\bCDSL\b', caseSensitive: false).hasMatch(head)
+          ? Depository.cdsl
+          // A statement that names neither (#752): an NSDL DP ID starts "IN"
+          // and six digits ("DP ID : IN302909"); a CDSL BO ID is sixteen digits.
+          : RegExp(
+              r'\bDP\s*ID\b[^\n]{0,20}?\bIN\d{6}\b|\bIN30\d{4}\b',
+              caseSensitive: false,
+            ).hasMatch(lines.take(30).join('\n'))
+          ? Depository.nsdl
+          : RegExp(
+              r'\bBO\s*ID\b\s*[:\-]?\s*\d{16}\b',
+              caseSensitive: false,
+            ).hasMatch(lines.take(30).join('\n'))
+          ? Depository.cdsl
+          : Depository.unknown);
 
   CalDate? asOn, periodEnd, stated, valuedOn;
   for (final l in lines) {
@@ -1686,6 +1740,47 @@ DepositoryCas parseDepositoryCas(String text) {
   );
 }
 
+/// A comma separated line's cells, RFC 4180 style (#758): a cell in double
+/// quotes may hold commas and line breaks, and a doubled quote inside it is
+/// one quote. Null for a line with fewer than three commas between cells,
+/// or with a quote left open.
+List<String>? _csvCells(String line) {
+  if (!line.contains(',')) return null;
+  final cells = <String>[];
+  final cell = StringBuffer();
+  var quoted = false, wasQuoted = false;
+  for (var i = 0; i < line.length; i++) {
+    final ch = line[i];
+    if (quoted) {
+      if (ch == '"') {
+        if (i + 1 < line.length && line[i + 1] == '"') {
+          cell.write('"');
+          i++;
+        } else {
+          quoted = false;
+        }
+      } else {
+        cell.write(ch);
+      }
+      continue;
+    }
+    if (ch == '"' && cell.toString().trim().isEmpty) {
+      quoted = true;
+      wasQuoted = true;
+      cell.clear();
+    } else if (ch == ',') {
+      cells.add(cell.toString());
+      cell.clear();
+      wasQuoted = false;
+    } else if (!(wasQuoted && ch.trim().isEmpty)) {
+      cell.write(ch);
+    }
+  }
+  if (quoted) return null;
+  cells.add(cell.toString());
+  return cells.length >= 4 ? cells : null;
+}
+
 // ---- holdings read around their ISIN (#749) -------------------------------
 
 /// An ISIN anywhere in a line.
@@ -1846,6 +1941,7 @@ List<String>? _delimitedCells(String l) {
   // A delimited row under its heading row.
   final cells = _delimitedCells(line);
   if (cells != null) {
+    var headed = false;
     for (var j = i - 1; j >= 0 && j >= i - 80; j--) {
       if (_isinAnyRe.hasMatch(lines[j])) continue;
       final heads = _delimitedCells(lines[j]);
@@ -1856,6 +1952,7 @@ List<String>? _delimitedCells(String l) {
           )) {
         break;
       }
+      headed = true;
       for (var k = 0; k < heads.length; k++) {
         final key = _blockKey(heads[k].toLowerCase());
         if (key == null || cells[k].isEmpty) continue;
@@ -1869,17 +1966,31 @@ List<String>? _delimitedCells(String l) {
       final lab = _leadLabel(c);
       if (lab != null) f.putIfAbsent(lab.$1, () => lab.$2);
     }
-    name = f.remove('name') ?? '';
-    if (name.isEmpty) {
-      // The cell with the most words is the name.
-      for (final c in cells) {
-        if (_isinAnyRe.hasMatch(c)) continue;
-        if (RegExp('[A-Za-z]{3}').hasMatch(c) && c.length > name.length) {
-          name = c;
+    // A sentence that only uses semicolons ("(ISIN IN0020299077; coupon
+    // 7.26%; maturing on 14 Jan 2033) valued at ...", #758) has no heading
+    // row and no cell that labels its units or value: it is read as a
+    // sentence below.
+    final sentence =
+        !headed &&
+        f['units'] == null &&
+        f['value'] == null &&
+        RegExp(
+          r'\b(?:units?|shares?|grams?)\s+of\b|\b(?:valued at|worth)\b',
+          caseSensitive: false,
+        ).hasMatch(line);
+    if (!sentence) {
+      name = f.remove('name') ?? '';
+      if (name.isEmpty) {
+        // The cell with the most words is the name.
+        for (final c in cells) {
+          if (_isinAnyRe.hasMatch(c)) continue;
+          if (RegExp('[A-Za-z]{3}').hasMatch(c) && c.length > name.length) {
+            name = c;
+          }
         }
       }
+      return (name, f);
     }
-    return (name, f);
   }
 
   final before = line.substring(0, m.start).trim();
@@ -1932,13 +2043,15 @@ List<String>? _delimitedCells(String l) {
 
   // A sentence or a labelled line around the ISIN.
   final text = line
-      .replaceAll(
+      .replaceAllMapped(
         RegExp(
           r'[(\[]\s*(?:isin(?:\s+(?:code|no\.?))?\s*[:\-]?\s*)?'
-          r'IN[A-Z0-9]{10}\s*[)\]]',
+          // "(ISIN IN0020210350; coupon 7.30%, maturing on 19-04-2044)"
+          // (#758): the facts after the ISIN in its brackets stay, after it.
+          r'IN[A-Z0-9]{10}\s*(?:[;,]\s*([^()\[\]]{1,120}?))?\s*[)\]]',
           caseSensitive: false,
         ),
-        ' @ISIN@ ',
+        (m) => ' @ISIN@ ${m[1] == null ? '' : '; ${m[1]} ;'} ',
       )
       .replaceAll(
         RegExp(
@@ -1984,12 +2097,22 @@ List<String>? _delimitedCells(String l) {
   }
   // "Redemption: 23 January 2028", "Maturity 15-03-2029" after the
   // figures.
+  // "maturing on 19-04-2044", "matures on 2035-09-08" (#758) too.
   final mat = RegExp(
-    r'\b(?:redemption|maturity|matures on|mat\.?)(?:\s+date)?\s*[:\-]?\s*'
-    r'(perp(?:etual)?\b|\d{1,2}[ \-/.](?:\d{1,2}|[A-Za-z]{3,9})[ \-/.,]+\d{4})',
+    r'\b(?:redemption(?:\s+on)?|maturity(?:\s+on)?|matur(?:es|ing)(?:\s+on)?|'
+    r'redeemable on|mat\.?)(?:\s+date)?\s*[:\-]?\s*'
+    r'(perp(?:etual)?\b|\d{1,2}[ \-/.](?:\d{1,2}|[A-Za-z]{3,9})[ \-/.,]+\d{4}|'
+    r'\d{4}-\d{2}-\d{2})',
     caseSensitive: false,
   ).firstMatch(text);
   if (mat != null) f.putIfAbsent('maturity', () => mat[1]!);
+  // "coupon 7.30%", "coupon rate of 9.60% p.a." in the sentence (#758).
+  final coupon = RegExp(
+    r'\bcoupon(?:\s+rate)?(?:\s+(?:of|at|is))?\s*[:\-]?\s*'
+    r'(\d{1,2}(?:\.\d{1,4})?\s*%)',
+    caseSensitive: false,
+  ).firstMatch(text);
+  if (coupon != null) f.putIfAbsent('coupon', () => coupon[1]!);
   final named = RegExp(
     r'\b(?:units?|shares?|bonds?|debentures?|nos\.?|grams?|gms?)\s+'
     r'(?:of|in)\s+(.+?)\s*'

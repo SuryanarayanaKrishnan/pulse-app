@@ -1,7 +1,9 @@
 // FD channel re-render check (#752): every plain text FD positive of
 // held-out batches 3 to 16 is re-rendered as an HTML table mail, an HTML
-// definition list mail, a WhatsApp business message and a one-line SMS
-// (see fd_channel_rerender.dart), and each field the reader read right in
+// definition list mail, a WhatsApp business message, a one-line SMS and a
+// terse SMS in the bank's short words ("FD A/c XXXX1234 Prin Rs.50,000 ROI
+// 7.25% w.e.f. 01/02/2027 Mat dt 01/02/2028 Mat amt Rs.53,625", #758; see
+// fd_channel_rerender.dart), and each field the reader read right in
 // the plain text must still be read right in the other channel. Fields the
 // plain reading got wrong are not scored here (the batch reports score
 // them).
@@ -73,7 +75,7 @@ const _notPlainTags = {
 
 void main() {
   test('plain text FD positives read the same in HTML, WhatsApp and SMS', () {
-    final renders = <String, Rendered Function(Map<String, dynamic>)>{
+    final renders = <String, Rendered? Function(Map<String, dynamic>)>{
       'email_html_table': (c) => toHtmlTable(
         c['from'] as String,
         c['subject'] as String,
@@ -91,6 +93,14 @@ void main() {
         brand: (c['expect'] as Map)['bank'] as String?,
       ),
       'sms': (c) => toSms(
+        c['from'] as String,
+        c['subject'] as String,
+        c['body'] as String,
+        brand: (c['expect'] as Map)['bank'] as String?,
+      ),
+      // The same advice as a terse text message in the bank's short words
+      // (#758): "A/c ... Prin ... ROI ... w.e.f. ... Mat dt ... Mat amt".
+      'sms_short': (c) => toShortSms(
         c['from'] as String,
         c['subject'] as String,
         c['body'] as String,
@@ -137,6 +147,7 @@ void main() {
         for (final ch in renders.entries) {
           if (ch.key == 'sms' && !smsShaped(body)) continue;
           final r = ch.value(c);
+          if (r == null) continue;
           final got = _fields(
             detectDepositAdvice(from: r.from, subject: r.subject, body: r.body),
             e,
@@ -180,6 +191,10 @@ void main() {
       'email_html_dl': 99.0,
       'whatsapp': 99.5,
       'sms': 97.5,
+      // First measured Dec 29 2026 (#758) at 74.5%. The rest are mostly
+      // what the terse form leaves out (a label it can't shorten, an old
+      // and a new deposit number side by side).
+      'sms_short': 74.0,
     };
     for (final k in renders.keys) {
       final it = items[k]!;
