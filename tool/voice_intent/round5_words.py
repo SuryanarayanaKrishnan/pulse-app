@@ -64,6 +64,7 @@ def add(L):
         l = L.CUR.setdefault(k, []); l += [w for w in v.split('|') if w not in l]
     rows = L.SHOPS_RAW.strip().splitlines()
     L.SHOPS_RAW = '\n'.join(r + ''.join(',' + w for w in SHOP_MORE.get(r.split('|')[0], '').split(',') if w and w not in r.split('|')[2].split(',')) for r in rows)
+    L.THINGS_RAW += '\neducation|xerox,photocopy,photocopies,photostat\nother|glue sticks'
     L.HI_EN.clear(); L.MULT.pop('हंड्रेड', None); L.MULT.pop('थाउजेंड', None)
 # Ideas: who gave whom, a shop's takings, family money, Punjabi and dialect forms.
 CUE_MORE = dict(

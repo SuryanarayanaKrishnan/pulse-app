@@ -496,8 +496,10 @@ double _round2(double v) => (v * 100).roundToDouble() / 100;
   if (cur == null || j == i) return null;
   final val = total + cur;
   // Prices in two parts: "one fifty" is 150, "forty five fifty" 45.50.
+  // "Not fifty, forty five" are two.
   if (simple &&
       !digitsFirst &&
+      !(i > 0 && t[i - 1] == 'not') &&
       _en.containsKey(t[i]) &&
       j < n &&
       (_en[t[j]] ?? 0) >= 10 &&
@@ -574,6 +576,111 @@ String voiceOutline(String w) {
   }
   return b.toString();
 }
+
+// ---- how names sound ---------------------------------------------------------
+
+const _soundOf = {
+  'क': 'k', 'ख': 'k', 'ग': 'g', 'घ': 'g', 'ङ': 'n', 'च': 'c', 'छ': 'c', //
+  'ज': 'j', 'झ': 'j', 'ञ': 'n', 'ट': 't', 'ठ': 't', 'ड': 'd', 'ढ': 'd',
+  'ण': 'n', 'त': 't', 'थ': 't', 'द': 'd', 'ध': 'd', 'न': 'n', 'प': 'p',
+  'फ': 'f', 'ब': 'b', 'भ': 'b', 'म': 'm', 'य': 'i', 'र': 'r', 'ल': 'l',
+  'व': 'v', 'श': 's', 'ष': 's', 'स': 's', 'ळ': 'l', 'ं': 'n', 'ा': 'a',
+  'ि': 'i', 'ी': 'i', 'े': 'i', 'ै': 'i', 'ु': 'u', 'ू': 'u', 'ो': 'u',
+  'ौ': 'u', 'ॉ': 'u', 'ॅ': 'i', 'अ': 'a', 'आ': 'a', 'इ': 'i', 'ई': 'i',
+  'ए': 'i', 'ऐ': 'i', 'उ': 'u', 'ऊ': 'u', 'ओ': 'u', 'औ': 'u', 'ऑ': 'u',
+  'ب': 'b', 'ت': 't', 'ث': 's', 'ج': 'j', 'ح': 'h', 'خ': 'k', 'د': 'd',
+  'ذ': 'z', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 's', 'ص': 's', 'ض': 'd',
+  'ط': 't', 'ظ': 'z', 'غ': 'g', 'ف': 'f', 'ق': 'k', 'ك': 'k', 'ل': 'l',
+  'م': 'm', 'ن': 'n', 'و': 'u', 'ي': 'i', 'ا': 'a', 'b': 'b', 'd': 'd',
+  'f': 'f', 'g': 'g', 'j': 'j', 'k': 'k', 'l': 'l', 'm': 'm', 'n': 'n',
+  'p': 'p', 'q': 'k', 'r': 'r', 's': 's', 't': 't', 'v': 'v', 'w': 'v',
+  'x': 'ks', 'z': 'z', 'a': 'a', 'e': 'i', 'i': 'i', 'o': 'u', 'u': 'u',
+  'y': 'i',
+};
+
+/// How [w] sounds, in a few letters that are the same for every script.
+String voiceSound(String w) {
+  final b = StringBuffer();
+  var last = '';
+  for (var i = 0; i < w.length; i++) {
+    final next = i + 1 < w.length ? w[i + 1] : '';
+    final x = w[i] == 'c'
+        ? (next == 'h' ? 'c' : ('eiy'.contains(next) && next != '' ? 's' : 'k'))
+        : w[i] == 'p' && next == 'h'
+        ? 'f'
+        : _soundOf[w[i]] ?? '';
+    if (x.isEmpty || x == last) continue;
+    b.write(x);
+    last = x;
+  }
+  return b.toString();
+}
+
+bool _isVowel(String c) => c == 'a' || c == 'i' || c == 'u';
+const _nearSounds = ['bpfv', 'dtz', 'kg', 'zjsc', 'gj', 'lr', 'mn'];
+
+/// How differently two sounds of [voiceSound] go, for each consonant: 0 the
+/// same, about .3 one consonant misheard for a like one.
+double voiceSoundGap(String a, String b) {
+  double drop(String c) => _isVowel(c) ? .3 : .9;
+  double swap(String x, String y) => x == y
+      ? 0
+      : _isVowel(x) != _isVowel(y)
+      ? 1.2
+      : _isVowel(x)
+      ? .4
+      : _nearSounds.any((g) => g.contains(x) && g.contains(y))
+      ? .5
+      : 1;
+  var p = [0.0];
+  for (var j = 0; j < b.length; j++) {
+    p.add(p.last + drop(b[j]));
+  }
+  for (var i = 0; i < a.length; i++) {
+    final q = [p.first + drop(a[i])];
+    for (var j = 0; j < b.length; j++) {
+      q.add(
+        math.min(
+          p[j] + swap(a[i], b[j]),
+          math.min(p[j + 1] + drop(a[i]), q[j] + drop(b[j])),
+        ),
+      );
+    }
+    p = q;
+  }
+  return p.last / math.max(1, math.max(_solid(a), _solid(b)));
+}
+
+int _solid(String s) => s.split('').where((c) => !_isVowel(c)).length;
+
+/// The one of [names] that [heard] sounds like, or null when none is near or
+/// two are as near. Hindi and Arabic letters are only a recogniser's way of
+/// writing a name, so they may be further off than Latin ones.
+String? voiceSoundsLike(String heard, Iterable<String> names) {
+  final k = voiceKey(heard).replaceAll(' ', '');
+  if (k.length < 3) return null;
+  final s = voiceSound(k), n = _solid(s);
+  if (n < 2) return null;
+  final most = _nonLatin(k) ? (n > 2 ? .31 : .16) : (n > 2 ? .16 : .1);
+  String? best;
+  var gap = most + .001, second = 9.0;
+  for (final name in names) {
+    final o = _soundCache[name] ??= voiceSound(
+      voiceKey(name).replaceAll(' ', ''),
+    );
+    if ((o.length - s.length).abs() > 3 || _solid(o) < 2) continue;
+    final g = voiceSoundGap(s, o);
+    if (g < gap) {
+      if (best != null) second = gap;
+      (best, gap) = (name, g);
+    } else if (g < second) {
+      second = g;
+    }
+  }
+  return best != null && second - gap > .02 ? best : null;
+}
+
+final _soundCache = <String, String>{};
 
 /// Letters to change to make [a] into [b]; 3 when it is more than that.
 int voiceEdits(String a, String b) => _edits(a, b);
@@ -666,16 +773,28 @@ final _rupeeHeard = vxRupeeHeard.map(voiceKey).toSet();
 /// "durans", "deerham", "durrams": what is left of "dirhams" in one word.
 final _dirhamLike = RegExp(r'^d(rh?|h)[mn][sz]?$');
 
+/// "तिरह", "डरहम", "दुरम", "دلها" after a number: dirhams, one sound off.
+bool _dirhamSound(String p) {
+  if (_common.contains(p) || _cueWords.contains(p) || p.length < 3) {
+    return false;
+  }
+  final o = voiceOutline(p).replaceAll('t', 'd').replaceAll('l', 'r');
+  return o.length > 1 &&
+      o[0] == 'd' &&
+      (o == 'drh' || o == 'dhm' || o.length > 2 && _edits(o, 'drhm') <= 1);
+}
+
 /// The currency a word straight after a number stands for when it was
 /// misheard.
 String? _heardCurrency(String p) => _table.containsKey(p)
     ? null
     : _dirhamHeard.contains(p) ||
           !p.contains(' ') && p.endsWith('रहम') ||
-          const {'वीर हम', 'तिर हम', 'बीर हम', 'तिरह', 'درها'}.contains(p) ||
+          const {'वीर हम', 'तिर हम', 'बीर हम', 'गिरह', 'دولها'}.contains(p) ||
           !p.contains(' ') &&
               p.length >= 4 &&
-              _dirhamLike.hasMatch(voiceOutline(p))
+              _dirhamLike.hasMatch(voiceOutline(p)) ||
+          !p.contains(' ') && _nonLatin(p) && _dirhamSound(p)
     ? 'AED'
     : _rupeeHeard.contains(p) || p.startsWith('rupee') && !p.contains(' ')
     ? 'INR'

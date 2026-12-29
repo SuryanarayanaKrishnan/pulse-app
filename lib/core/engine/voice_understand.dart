@@ -37,6 +37,13 @@ VoiceCommand understandVoice(
   final reader = _Reader(s, scores);
   final bare = reader.bare();
   if (bare != null) return bare;
+  if (reader.vague) {
+    return _withAsk(
+      _plain(VoiceIntent.none, s, .5),
+      VoiceAsk.intent,
+      maybe: const [VoiceIntent.log, VoiceIntent.correctLast],
+    );
+  }
   final top = reader.meant(ranked.first);
   if (top == null) return _plain(VoiceIntent.none, s, .6);
   final p = math.max(scores.of(top), top == ranked.first ? 0.0 : .55);
@@ -811,7 +818,7 @@ final _stop = <String>{
     'back', 'me', 'i', 'gaveto', 'move', 'split', 'with', 'corr', 'no', 'del',
     'lastref', 'open', 'set', 'budgetw', 'cancel', 'future', 'cond', 'neg',
     'other3', 'afford', 'left', 'please', 'their', 'owe', 'payoff', 'full',
-    'to', 'from', 'time', 'subw', 'total',
+    'to', 'from', 'time', 'subw', 'total', 'negave', 'kogave',
   ])
     for (final w in vxCues[k]!.split('|'))
       if (!w.contains(' ')) voiceKey(w),
@@ -826,7 +833,9 @@ final _stop = <String>{
     'equally evenly between among everyone both us them him thanks '
     'office home work friend friends thing things stuff few lot bit '
     'today yesterday last week month year ago back went go going gone '
-    'child children kids baby car house '
+    'child children kids baby car house gaari gadi gaadi gari scooty staff '
+    'dukaan dukan dukandar husband wife गाड़ी स्कूटर स्कूटी स्टाफ दुकान पति पत्नी '
+    'glue sticks stick xerox photocopy السياره المحل '
     'came come took take spend spending again already yet too very '
     'literally obviously honestly basically probably finally shes hes its '
     'thats theyre were im ive ill site wee fresh regrets obsessed robbery '
@@ -936,6 +945,44 @@ class _Reader {
   );
   static const _towardsMe = {'ne', 'ने'};
 
+  /// "Woh kal wala kar do", "the thing with Omar, add it", "سوي هذاك الشي":
+  /// something is to be done and nothing says what.
+  bool get vague {
+    if (units.length < 2 || units.length > 9) return false;
+    var does = false, thing = false;
+    for (final u in units) {
+      final words = u.text.split(' ');
+      if (words.every(_doIt.contains)) {
+        does = true;
+      } else if (words.every(_whatsit.contains)) {
+        thing = true;
+      } else if (!words.every(_filler.contains) &&
+          !u.has(VoiceUnitKind.person) &&
+          !u.has(VoiceUnitKind.day) &&
+          !voiceFirstName(u.text)) {
+        return false;
+      }
+    }
+    return does && thing;
+  }
+
+  static final _doIt = _words(
+    'kar karo karde kardo karna daal daalo likh likho add do sort handle log '
+    'dekh dekho dekhna कर करो करना डाल डालो लिख लिखो देखो سوي سوو اعمل '
+    'اعملي سجل سجلي خلص ضيف اضف حط سوها اعملها',
+  );
+  static final _whatsit = _words(
+    'wala wali woh wo wahi thing stuff cheez kaam baat wahi jaisa वाला वाली '
+    'वो वह वही चीज काम बात जैसा هذاك هاذاك الشي الحاجه موضوع الموضوع نفس زي '
+    'الشغله',
+  );
+  static final _filler = _words(
+    'bhai yaar na zara ji ek ko de do dena dijiye lo the with that it this '
+    'my me for please isko usko jo bola tha kaha pichli baar kiya haan han '
+    'भाई यार ना जरा को दे दो देना जो कहा था बोला पिछली बार किया हां इसको '
+    'اللي قلت لك عليه المره فاتت دي ده مال حق مع لي هذا هذي',
+  );
+
   // ---- is it for me ----
 
   String get _said => ' ${s.tokens.join(' ')} ';
@@ -955,6 +1002,12 @@ class _Reader {
   /// sentence is not for the app at all.
   VoiceSense? meant(VoiceSense top) {
     final saves = _money.contains(top);
+    if (!saves &&
+        const {VoiceSense.correct, VoiceSense.ask}.contains(top) &&
+        s.of(VoiceUnitKind.number).isNotEmpty &&
+        (_talk.hasMatch(_said) || _news.hasMatch(_said))) {
+      return null;
+    }
     if (saves || top == VoiceSense.change) {
       final t = _said;
       if (_mayI.hasMatch(t) || t.contains(' i swing ')) return VoiceSense.ask;
@@ -997,6 +1050,39 @@ class _Reader {
         !s.tokens.any(const {'my', 'mera', 'mere', 'got'}.contains)) {
       return null;
     }
+    // "Husband ne diye do hazaar ghar kharch ke", "aaj dukaan ki sale": in.
+    if (top == VoiceSense.expense && !_hears(_iPaid)) {
+      if (_earned.hasMatch(_said) && !s.any(_staff)) return VoiceSense.income;
+      if (s.cue('household') &&
+          s.cue('negave') &&
+          (s.cue('family') || s.any(_relation))) {
+        return VoiceSense.income;
+      }
+    }
+    // "Bhai sahab ne do hazaar lautaye": paid back, not earned.
+    if (top == VoiceSense.income &&
+        (named > 0 || s.any(_relation)) &&
+        s.of(VoiceUnitKind.shop).isEmpty &&
+        !s.cue('household') &&
+        _gaveBack.hasMatch(_said)) {
+      return VoiceSense.settleIn;
+    }
+    final way = _whoGave(top);
+    if (way != null) return way;
+    // "عطيته خمسمية", "paid 340 to him", "usko do sau diye": to whom?
+    if (top == VoiceSense.expense &&
+        named == 0 &&
+        _toThem.hasMatch(_said) &&
+        !units.any(
+          (u) =>
+              u.has(VoiceUnitKind.thing) ||
+              u.kind == VoiceUnitKind.shop ||
+              u.kind == VoiceUnitKind.cardWord ||
+              _relation.contains(u.text) ||
+              _staff.contains(u.text),
+        )) {
+      return VoiceSense.settleOut;
+    }
     if (top == VoiceSense.expense &&
         !s.after &&
         !s.arabic &&
@@ -1029,6 +1115,39 @@ class _Reader {
   );
   static final _wasIt = RegExp(
     r'^ (have|has|did|was|were) (the|my|they|we|i|it|that) ',
+  );
+
+  /// "X ne diye the, use lauta diye" went out; "X ko jo diye the woh aa gaye"
+  /// came in. The last of the two says which.
+  VoiceSense? _whoGave(VoiceSense top) {
+    if (top != VoiceSense.settleIn && top != VoiceSense.settleOut) return null;
+    final t = _said;
+    if (_gaveBackAfter.hasMatch(t)) return VoiceSense.settleOut;
+    if (_inAfter.hasMatch(t)) return VoiceSense.settleIn;
+    return null;
+  }
+
+  static final _gaveBackAfter = RegExp(
+    r' (ne|ने) .* (the|tha|थे|था) .*(lauta|wapas|chuka|de diy|लौटा|वापस|चुका|दे दि)'
+    r'| (maine|मैंने) .*(lauta|wapas kar|wapas kiye|chuka|लौटा|वापस किए|वापस कर|चुका)'
+    r'| (ko|nu|को) (uske|uska|uski|unke|apne|उसके|उसका|उनके) .*(lauta|wapas|de diy|chuka|लौटा|वापस|दे दि|चुका)',
+  );
+  static final _inAfter = RegExp(
+    r' (ko|को) .* (the|tha|थे|था) .*(aa gaye|aa gaya|mil gaye|mil gaya|आ गए|मिल गए)'
+    r'| (ne|ने) (mere|mera|mujhe|मेरे|मेरा|मुझे) .*(lauta|wapas|de diy|लौटा|लौट|वापस|दे दि|दिए)',
+  );
+  static final _gaveBack = RegExp(
+    r' (lauta|lautaye|lautaya|wapas|vapas|wapis|chuka|chukaya|udhaar|udhar|लौटा|लौटाए|लौटाया|लौट|वापस|वापिस|चुकाया|उधार|رجع|رجعلي|رجعت|رد|ردلي|سدد|سددلي|وفاني|سلفه|السلفه|الدين) ',
+  );
+  static final _earned = RegExp(
+    r' ((dukaan|dukan|shop|store|दुकान|parlour|thele|stall) .*(sale|bikri|vikri|kamai|galla|galle|सेल|बिक्री|कमाई)|(ki|di|की) (sale|bikri|vikri|kamai|बिक्री|कमाई|सेल)|(مبيعات|المبيعات|دخل المحل|المحل دخل)|(customer|client|grahak|kirayedar|ग्राहक|किरायेदार) (ne|ने)|(الزبون|العميل|المستاجر) (دفع|حول|عطاني)) ',
+  );
+  static const _iPaid = [
+    'maine', 'मैंने', 'khareeda', 'kharida', 'se liya', 'sale mein', //
+    'sale se', 'सेल में', 'सेल से', 'liya', 'लिया', 'ख़रीदा', 'खरीदा',
+  ];
+  static final _toThem = RegExp(
+    r' (to (him|her|them)|(gave|paid|sent) (him|her|them)|(usko|unko|unhe|unhen|use|inko|isko|उसको|उनको|उन्हें|उसे|इनको|इसको) .*(diye|diya|de diye|de diya|bheje|bhej diye|दिए|दिया|भेजे|भेज दिए)|(ا?عطيت|اديت|دفعتل|حولتل|بعتل|سلمت)(ه|ها|هم)|(دفعت|حولت|ارسلت|بعت|سلمت) (له|لها|لهم)) ',
   );
   static final _toMe = RegExp(
     r' (finally |just |already )?(paid|sent|gave|transferred|wired) me ',
@@ -1070,7 +1189,7 @@ class _Reader {
     if (!mine) {
       final sale = _pitch.where((w) => t.contains(' $w ')).length;
       if (sale > 1) return true;
-      if (_market.hasMatch(t)) return true;
+      if (_market.hasMatch(t) || _news.hasMatch(t)) return true;
     }
     // "Rahul, has the generator been serviced?", "ya Rashid, you want?".
     var i = 0;
@@ -1103,7 +1222,11 @@ class _Reader {
     'would', 'what', 'when', 'where', 'why', 'how', 'please',
   };
   static final _talk = RegExp(
-    r' (you want or|do you want|would you like|did you|have you|can you check|can you bring|please bring|schedule (her|him|them)|twice daily|twice a day|times a day|three times daily|after meals) ',
+    r' (you want or|do you want|would you like|did you|have you|can you check|can you bring|please bring|schedule (her|him|them)|twice daily|twice a day|times a day|three times daily|after meals'
+    r'|din mein (ek|do|teen|char|chaar) (baar|bar)|(दिन में|रोज) (एक|दो|तीन|चार|1|2|3) बार|goli (subah|raat)|गोली (सुबह|रात|दिन)'
+    r'|(مرات|مرتين|مره) (في اليوم|باليوم|يوميا|كل يوم)|(تلات|ثلاث) مرات|حبه (الصبح|قبل|بعد|كل)'
+    r'|kaunsa (karwana|karna|chahiye|lena)|kya (karwaogi|karwaoge|karwana)|कौन सा (करवाना|करना|चाहिए|लेना)|क्या करवाना'
+    r'|kam nahi (hoga|hogi)|कम नहीं (होगा|होगी|करूंगा)|(اخر|احسن) سعر|(kilo|किलो) .*(dena|de do|देना|दे दो)|dena (bhaiya|bhai)) ',
   );
   static const _seller = [
     'cash or card', 'cash ya card', 'card or cash', 'your total is', //
@@ -1121,6 +1244,11 @@ class _Reader {
   );
   static final _market = RegExp(
     r' (index|sensex|nifty|the market|الموشر|سوق دبي|سوق ابوظبي|السوق المالي|सेंसेक्स|निफ्टी) .*(points|point|percent|نقطه|نقاط|अंक|ank) ',
+  );
+  static final _news = RegExp(
+    r' (khabron|samachar|समाचार|खबरें|ताजा खबर|मुख्य समाचार|نشره|نشره الاخبار|اخبار الساعه|interbank|इंटरबैंक) '
+    r'|(sona|sone|gold|chandi|petrol|dollar|dirham|rupaya|share|bazaar|सोना|सोने|चांदी|चाँदी|पेट्रोल|डॉलर|दिरहम|रुपया|बाजार|शेयर|الذهب|النفط|الدولار|الموشر) .*(sasta|sasti|mehnga|mehngi|mahanga|gira|girkar|badh gaya|badh gaye|band hua|ke paar|pahunch|सस्ता|सस्ती|महंगा|महंगी|गिरा|गिरावट|बढ़ गए|बढ गए|बढ गया|बंद हुआ|के पार|पहुंच) '
+    r'|(ارتفع|انخفض|هبط|صعد|نزل) (سعر|الذهب|النفط|الدولار|الموشر|اسعار) ',
   );
   static const _pitch = [
     'only', 'sirf', 'free', 'muft', 'offer', 'offers', 'hurry', 'jaldi', //
@@ -1318,6 +1446,36 @@ class _Reader {
   /// "50 no wait 60": the last one said is meant.
   List<_Money> _settled(List<_Money> all) {
     if (all.length < 2) return all;
+    // "190 each for the two of us, so 380": the last one is the whole.
+    if (all.length == 2 && all[1].value > all[0].value) {
+      final before = all[1].at > 0 ? units[all[1].at - 1].text : '';
+      if (const {
+            'so',
+            'total',
+            'toh',
+            'to',
+            'yaani',
+            'matlab',
+            'kul',
+            'यानी',
+            'तो',
+            'कुल',
+            'يعني',
+            'المجموع',
+          }.contains(before) &&
+          (all[1].value % all[0].value).abs() < .01) {
+        return [
+          all[1].currency == null
+              ? (
+                  value: all[1].value,
+                  currency: all[0].currency,
+                  at: all[1].at,
+                  end: all[1].end,
+                )
+              : all[1],
+        ];
+      }
+    }
     final out = <_Money>[all.first];
     for (final m in all.skip(1)) {
       final from = units[out.last.end - 1].end, to = units[m.at].start;
@@ -1812,7 +1970,12 @@ class _Reader {
   /// "Zora" for Sara, "Dipak" for Deepak: a known person whose name differs
   /// only in its vowels.
   String _soundsLike(String n) {
-    if (ctx.people.contains(n) || n.codeUnitAt(0) > 0x300) return n;
+    if (ctx.people.contains(n)) return n;
+    if (n.codeUnitAt(0) > 0x300) {
+      return voiceFirstName(voiceKey(n)) || _relation.contains(voiceKey(n))
+          ? n
+          : voiceSoundsLike(n, ctx.people) ?? n;
+    }
     final k = voiceKey(n), o = voiceOutline(k).replaceAll('z', 's');
     for (final p in ctx.people) {
       final f = voiceKey(p).split(' ').first;
@@ -1936,6 +2099,9 @@ class _Reader {
         u.text.length > 1;
     final u = us[i];
     if (_relation.contains(u.text)) {
+      final next = i + 1 < us.length ? us[i + 1].text : '';
+      if (_respect.contains(next))
+        return ('${_asSaid(u.text)} ${_asSaid(next)}', i + 2);
       final mine =
           i > 0 &&
           const {'my', 'mere', 'mera', 'मेरे', 'मेरी'}.contains(us[i - 1].text);
@@ -1955,12 +2121,26 @@ class _Reader {
     return (_show(u.text), i + 1);
   }
 
+  static const _respect = {
+    'sahab',
+    'saheb',
+    'sahib',
+    'ji',
+    'साहब',
+    'साहेब',
+    'जी',
+  };
+
   static final _relation = _words(
     'brother sister mom mum dad mother father wife husband cousin uncle '
     'aunt roommate flatmate colleague boss neighbour bhai behen mama nephew '
     'niece grandma grandpa tenant landlord girlfriend boyfriend partner '
     'fiance neighbor bhaiya didi behan saheli shohar biwi amma abba '
     'सहेली अम्मा अब्बा भैया दीदी बीवी شوهر سهيلي صاحبي صديقتي خويي ولد '
+    'bhabhi chacha chachu mama mami nana nani dada dadi saas sasur abbu ammi '
+    'miyan shauhar husband भाभी चाचा मामा दादा दादी नाना नानी ससुर सास माँ मां '
+    'पिताजी बेटे बेटी जीजा साले ابني بنتي اخوي زوجي ريلي جوزي بابا ماما عمي '
+    'خالي جدي جدتي صاحبتي رفيجي رفيجتي '
     'papa mummy भाई बहन पापा मम्मी पत्नी पति रूममेट اخوي اختي ابوي '
     'امي زوجتي زوجي',
   );
@@ -2410,11 +2590,28 @@ class _Reader {
     // The dictionary knows card slips, which are cut short; a spoken name has
     // to look like the shop ("domain" is not Domino's).
     final hit = matchEntry(r.toUpperCase(), Direction.debit)?.name;
-    if (hit == null) return _show(r);
+    if (hit == null) {
+      return voiceKnownShop(r) == null && !_generic2(r)
+          ? voiceSoundsLike(r, [...ctx.merchants, ...voiceShopCategory.keys]) ??
+                _show(r)
+          : _show(r);
+    }
     if (r.codeUnitAt(0) > 0x300) return hit;
     final a = voiceKey(hit).replaceAll(' ', ''), b = r.replaceAll(' ', '');
     return a.contains(b) || b.contains(a) ? hit : _show(r);
   }
+
+  /// Whether any word of [r] is an everyday one: then it is no misheard name.
+  bool _generic2(String r) => r
+      .split(' ')
+      .any(
+        (w) =>
+            _stop.contains(w) ||
+            _anyPlace.contains(w) ||
+            voicePlaceEnds.containsKey(w) ||
+            voiceKnownThing(w) != null ||
+            voiceFirstName(w),
+      );
 
   static const _soldAt = {
     'barbeque': 'dining', 'bbq': 'dining', 'tandoor': 'dining', //
@@ -2751,6 +2948,15 @@ class _Reader {
   /// words of its own.
   bool _twoThings(List<_Money> all) {
     if (all.length != 2 || all[1].end < units.length) return false;
+    // "Chai twelve, bus twenty".
+    bool bought(VoiceUnit u) =>
+        u.has(VoiceUnitKind.thing) || u.kind == VoiceUnitKind.shop;
+    if (all[0].at == 1 &&
+        all[1].at == all[0].end + 1 &&
+        bought(units.first) &&
+        bought(units[all[0].end])) {
+      return true;
+    }
     bool own(VoiceUnit u) =>
         (u.kind == VoiceUnitKind.word || u.has(VoiceUnitKind.thing)) &&
             !_stop.contains(u.text) ||
@@ -3091,6 +3297,19 @@ class _Reader {
           )) {
         continue;
       }
+      // "ويا عمر وعلي، دفعت": the speaker paid. A woman's name alone before
+      // it, "سارة دفعت", is she.
+      if (next == 'دفعت' || next == 'حاسبت') {
+        final she =
+            RegExp(r'[ahه]$').hasMatch(voiceKey(n)) || us[i].text.endsWith('ا');
+        if (!she ||
+            who.length > 1 ||
+            units
+                .take(units.indexOf(us[i]))
+                .any((u) => _together.contains(u.text))) {
+          continue;
+        }
+      }
       if (const {'got', 'bought'}.contains(next) &&
           i > 0 &&
           const {'and', 'me'}.contains(us[i - 1].text)) {
@@ -3113,6 +3332,7 @@ class _Reader {
     return null;
   }
 
+  static const _together = {'مع', 'ويا', 'وياي', 'انا', 'معاي'};
   static const _theyPaid = [
     'he paid', 'she paid', 'he covered', 'she covered', 'usne diye', //
     'usne diya', 'usne pay', 'उसने दिए', 'उसने दिया', 'هو دفع', 'هي دفعت',
@@ -3124,7 +3344,7 @@ class _Reader {
     'pension': 'pension|पेंशन|تقاعد',
     'tips': 'tip|tips|baksheesh|bakshish|बख्शीश|बख़्शीश|بقشيش|اكراميه',
     'incentive': 'incentive|incentives|इंसेंटिव',
-    'sale': 'sold|bikri|takings|बिक्री|selling|sale|offloaded|becha|bech|bechi|bechke|bik|bika|biki|बेचा|बेच|बेची|बेचके|बिक|بعت|بيع|بعته|بعتها',
+    'sale': 'sold|bikri|vikri|dukaan ki sale|galla|galle|مبيعات|المبيعات|بعنا|सेल|गल्ला|गल्ले|takings|बिक्री|selling|sale|offloaded|becha|bech|bechi|bechke|bik|bika|biki|बेचा|बेच|बेची|बेचके|बिक|بعت|بيع|بعته|بعتها',
     'overtime': 'overtime|over time|ओवरटाइम|اوفرتايم',
     'expenses': 'expenses|reimbursement|reimbursed|reimburse|تعويض',
     'commission': 'commission|कमीशन|عموله|كوميشن',
@@ -3299,7 +3519,14 @@ class _Reader {
       ask: who.isEmpty
           ? VoiceAsk.person
           // "Sent some cash to Deepak", against "Priya has squared up".
-          : m == null && (who.length > 1 || !s.cue('full') && !s.any(_allOfIt))
+          : m == null &&
+                (who.length > 1 ||
+                    !s.cue('full') &&
+                        !units.any(
+                          (u) =>
+                              !u.has(VoiceUnitKind.person) &&
+                              u.text.split(' ').any(_allOfIt.contains),
+                        ))
           ? VoiceAsk.amount
           : null,
       amount: m?.value,
@@ -3579,7 +3806,9 @@ class _Reader {
     final cat = _meant(
       (u) =>
           (u.has(VoiceUnitKind.thing) || u.has(VoiceUnitKind.categoryName)) &&
-          !u.has(VoiceUnitKind.shop),
+          !u.has(VoiceUnitKind.shop) &&
+          // "Daal do" is "put it", not lentils.
+          !const {'daal', 'dal', 'डाल'}.contains(u.text),
     );
     if (cat != null) {
       category =
@@ -3712,6 +3941,23 @@ class _Reader {
     'sunday',
   ];
 
+  /// "Kitne paise bache hain", "how much is left to spend".
+  bool get _leftToSpend =>
+      const {
+        'owed',
+        'spend',
+        'net_worth',
+        'other',
+      }.contains(scores?.bestTopic) &&
+      s.of(VoiceUnitKind.person).isEmpty &&
+      s.of(VoiceUnitKind.account).isEmpty &&
+      s.of(VoiceUnitKind.bank).isEmpty &&
+      _left.hasMatch(_said);
+  static final _left = RegExp(
+    r' (paise|paisa|kitna|kitne|पैसे|कितना|कितने) .*(bache|bacha|bachi|bache hain|reh gaye|बचे|बचा|बची|रह गए) '
+    r'|(left|hand|remaining) to spend |(باقي|باجي|فاضل|ظل) لي .*(اصرف|الشهر|الميزانيه) ',
+  );
+
   VoiceCommand _ask(double p) {
     String? period, merchant, category;
     for (final u in units) {
@@ -3760,6 +4006,8 @@ class _Reader {
       confidence: p,
       topic: _mayI.hasMatch(_said) && s.of(VoiceUnitKind.number).isNotEmpty
           ? 'afford'
+          : _leftToSpend
+          ? 'budget'
           : scores?.bestTopic ?? 'other',
       merchant: merchant,
       categoryId: category,
@@ -3813,6 +4061,11 @@ class _Reader {
     } else if (s.any(_subWords)) {
       what = 'subscription';
       name = shop ?? _thingSaid() ?? _madeUpName(_subWords);
+      final words = [
+        for (final w in (name ?? '').split(' '))
+          if (!_subWords.contains(voiceKey(w))) w,
+      ];
+      if (words.isNotEmpty) name = words.join(' ');
     } else if (m != null &&
         !s.cue('budgetw') &&
         !s.cue('set') &&
@@ -3962,11 +4215,16 @@ class _Reader {
     final called = _calledName();
     if (called != null) return called;
     var best = <String>[], run = <String>[];
-    void close() {
+    var whose = false;
+    void close([bool forWhom = false]) {
       while (run.isNotEmpty && _stop.contains(run.last)) {
         run.removeLast();
       }
-      if (run.length > best.length) best = run;
+      // "Bacche ke liye goal banao, college fund": the fund is the name.
+      if (run.length > best.length || run.isNotEmpty && whose) {
+        best = run;
+        whose = forWhom && run.length == 1;
+      }
       run = [];
     }
 
@@ -3975,11 +4233,16 @@ class _Reader {
           u.number == null &&
           u.kind != VoiceUnitKind.currency &&
           (!_nameStop.contains(u.text) ||
-              run.isNotEmpty && const {'and', 'down'}.contains(u.text));
+              run.isNotEmpty && const {'and', 'down', 'fund'}.contains(u.text));
       if (plain) {
         run.addAll(u.text.split(' '));
       } else {
-        close();
+        final next = u.end < s.tokens.length ? s.tokens[u.end] : '';
+        close(
+          const {'ke', 'के'}.contains(u.text) &&
+                  const {'liye', 'लिए'}.contains(next) ||
+              const {'ke liye', 'के लिए'}.contains(u.text),
+        );
       }
     }
     close();
