@@ -462,11 +462,28 @@ void main() {
   });
 
   group('a cover limit in another currency', () {
-    test('a travel limit in dollars is not the sum insured', () {
+    // Changed by #761: the nineteenth held-out batch's audit settled that
+    // a travel cover's "medical expenses limit" is its sum insured, in
+    // whatever currency it is printed. The premium keeps its own currency,
+    // and a limit that is no medical cover still is no sum insured.
+    test('a travel medical limit in dollars is the sum insured', () {
       final r = _read(
         _uae,
         'Travel renewal',
         'Policy number: TRV-6612093\nMedical expenses limit: USD 100,000\n'
+            'Renewal premium: AED 310\nRenewal date: 01/02/2027',
+      );
+      expect(r?.premiumMinor, 31000);
+      expect(r?.currency, 'AED');
+      expect(r?.sumInsuredMinor, 10000000);
+      expect(r?.sumInsuredCurrency, 'USD');
+    });
+
+    test('a travel limit in dollars that is no medical cover is not', () {
+      final r = _read(
+        _uae,
+        'Travel renewal',
+        'Policy number: TRV-6612094\nTrip cancellation limit: USD 5,000\n'
             'Renewal premium: AED 310\nRenewal date: 01/02/2027',
       );
       expect(r?.premiumMinor, 31000);

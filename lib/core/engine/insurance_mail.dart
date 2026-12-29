@@ -259,8 +259,7 @@ const _smsDateAhead =
 /// A text message's short words, written out once so every rule after
 /// reads one spelling (#761): "Pol" is "Policy", "Prem" "Premium", "SI"
 /// before a figure "Sum Insured", "Clm" "Claim", "Appr"/"Apprvd"
-/// "approved", "Amt" "Amount", "Dt" "Date", "Recd" "received", "Ins"
-/// "insurance", "exp"/"ends" before a date "expires on", "Exp dt" "Expiry
+/// "approved", "Amt" "Amount", "Dt" "Date", "Ins" "insurance", "exp"/"ends" before a date "expires on", "Exp dt" "Expiry
 /// Date", "@ Rs" "for Rs", "w.e.f." "with effect from", "TPA" stays. A
 /// short word's dot that ends its sentence stays ("Your home Ins Pol.
 /// Pol D5407 ...").
@@ -316,13 +315,7 @@ final _smsShortWords = <(RegExp, String)>[
     ),
     'Date',
   ),
-  (
-    RegExp(
-      r'\b(?:recd|rcvd)\b(?:\.(?!\s*$|\s+(?!No\b|Rs\b|Dt\b|Amt\b|Date\b)[A-Z][a-z]))?',
-      caseSensitive: false,
-    ),
-    'received',
-  ),
+
   (
     RegExp(r'\bins\b(?:\.(?!\s*$|\s+[A-Z][a-z]))?(?=\s)', caseSensitive: false),
     'insurance',
@@ -334,7 +327,16 @@ final _smsShortWords = <(RegExp, String)>[
     ),
     'expires on',
   ),
-  (RegExp(r'@\s*(?=' + _smsCur + r'\s*\d)', caseSensitive: false), 'for '),
+  // "Renew @ Rs22,905": a renewal's price. "Pay @ Rs" stays as it is.
+  (
+    RegExp(
+      r'(?<=\brenew\w*(?:\s+(?:now|today|online|it))?\s*)@\s*(?=' +
+          _smsCur +
+          r'\s*\d)',
+      caseSensitive: false,
+    ),
+    'for ',
+  ),
 ];
 
 /// [t] as the reader reads a text message (#761): short words written
