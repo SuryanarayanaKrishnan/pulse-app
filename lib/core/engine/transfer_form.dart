@@ -1,0 +1,94 @@
+/// A transfer or card payment confirmation laid out as a form, one field after
+/// another and often with no colons: "Transfer type Local From account
+/// ****5678 ... Beneficiary account RAVI KUMAR ****9012 Transfer amount INR
+/// 20,000.00 Debit amount AED 842.40 Status Success".
+///
+/// Sentence rules misread these: the rate and the fee are amounts too, and the
+/// only sentences are about the request. The labels say everything, so they
+/// are read first (#706).
+///
+/// Pure Dart, no Flutter and no I/O.
+library;
+
+import 'alert_fields.dart' show currencyCode;
+import 'types.dart';
+
+class TransferForm {
+  const TransferForm({
+    required this.amountMinor,
+    required this.currency,
+    required this.fromDigits,
+    required this.toDigits,
+    required this.toName,
+    required this.toCard,
+  });
+
+  /// What left the account.
+  final int amountMinor;
+  final String currency, fromDigits, toDigits;
+  final String? toName;
+
+  /// The other end is a credit card: this pays its bill.
+  final bool toCard;
+}
+
+const _mask = r'[*xX•]{2,}\s?';
+final _from = RegExp(
+  r'\bfrom(?:\s+(?:account|a/c|acct|acc))?(?:\s+(?:no\.?|number))?\s*:?\s*'
+  '$_mask'
+  r'\d{0,4}?(?<d>\d{4})(?!\d)',
+  caseSensitive: false,
+);
+final _to = RegExp(
+  r'\b(?:to|beneficiary)(?<kind>(?:\s+(?:own|other|another|beneficiary|account|a/c|acct|credit|covered|card))*)(?:\s+(?:no\.?|number|name))?\s*:?\s*'
+  r'(?<name>[^*•:|]{0,60}?)\s*\|?\s*'
+  '$_mask'
+  r'\d{0,4}?(?<d>\d{4})(?!\d)',
+  caseSensitive: false,
+);
+const _ccy =
+    r'AED|Dhs?|INR|Rs|USD|EUR|GBP|SAR|QAR|KWD|OMR|BHD|CAD|AUD|SGD|PKR|PHP|EGP|LKR';
+final _left = RegExp(
+  '\\b(?:amount (?:to be |being )?(?:debited|deducted)|(?:total )?debit(?:ed)? amount|total (?:amount )?(?:debited|deducted))\\s*:?\\s*(?<c>$_ccy)\\.?\\s?(?<n>\\d[\\d,]*(?:\\.\\d{1,2})?)',
+  caseSensitive: false,
+);
+final _amount = RegExp(
+  '\\b(?:transfer |payment |transaction )?amount\\s*:?\\s*(?:(?<c>$_ccy)\\.?\\s?)?(?<n>\\d[\\d,]*(?:\\.\\d{1,2})?)(?!\\s?%)',
+  caseSensitive: false,
+);
+final _done = RegExp(
+  r'\b(?:was|is|has been|have been) (?:processed |completed |executed |initiated )?success(?:ful(?:ly)?)?\b|\b(?:processed|completed|executed|initiated) successfully\b|\bsuccessfully (?:processed|completed|executed|initiated|sent)\b|\bended with success\b|\bstatus\s*:?\s*(?:success(?:ful)?|completed|processed|executed|initiated)\b',
+  caseSensitive: false,
+);
+final _undone = RegExp(
+  r'\b(?:fail(?:ed|ure)|reject(?:ed|ion)|declined|unsuccessful|cancell?ed|could not|unable|not (?:been )?(?:processed|completed|successful)|pending|awaiting|on hold|scheduled|future dated|reversed|returned)\b',
+  caseSensitive: false,
+);
+
+/// Null unless the text names both ends by their digits, a labelled amount and
+/// a result that is not a failure. [homeCurrency] is used when the form prints
+/// a bare figure.
+TransferForm? parseTransferForm(String text, {String homeCurrency = 'AED'}) {
+  final t = text.replaceAll(RegExp(r'\s+'), ' ');
+  final f = _from.firstMatch(t);
+  if (f == null || !_done.hasMatch(t) || _undone.hasMatch(t)) return null;
+  final to = _to.allMatches(t, f.end).firstOrNull;
+  if (to == null) return null;
+  final a = _left.firstMatch(t) ?? _amount.firstMatch(t);
+  if (a == null) return null;
+  final minor = parseMinorUnits(a.namedGroup('n')!);
+  if (minor == null || minor <= 0) return null;
+  final c = a.namedGroup('c');
+  final name = to.namedGroup('name')!.trim();
+  final said = '${to.namedGroup('kind')} $name';
+  return TransferForm(
+    amountMinor: minor,
+    currency: c == null ? homeCurrency : currencyCode(c),
+    fromDigits: f.namedGroup('d')!,
+    toDigits: to.namedGroup('d')!,
+    toName: name.length < 2 || !RegExp('[A-Za-z]{2}').hasMatch(name)
+        ? null
+        : name,
+    toCard: RegExp(r'\bcard\b', caseSensitive: false).hasMatch(said),
+  );
+}

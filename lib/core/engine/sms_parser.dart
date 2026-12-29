@@ -16,6 +16,7 @@ import 'dates.dart';
 import 'indian_banks.dart';
 import 'institutions.dart';
 import 'tabby_parser.dart';
+import 'transfer_form.dart';
 import 'types.dart';
 import 'wallet_parser.dart';
 
@@ -53,6 +54,7 @@ class ParsedTransaction {
   ParsedTransaction copyWith({
     String? institution,
     bool clearInstitution = false,
+    bool clearMerchant = false,
     double? confidence,
     String? last4,
     int? amountMinor,
@@ -66,7 +68,7 @@ class ParsedTransaction {
     amountMinor: amountMinor ?? this.amountMinor,
     currency: currency ?? this.currency,
     direction: direction ?? this.direction,
-    merchantRaw: merchantRaw ?? this.merchantRaw,
+    merchantRaw: clearMerchant ? null : (merchantRaw ?? this.merchantRaw),
     last4: last4 ?? this.last4,
     postedAt: postedAt ?? this.postedAt,
     institution: clearInstitution ? null : (institution ?? this.institution),
@@ -456,7 +458,8 @@ bool isOtpMessage(String text) {
 }
 
 final _shareWarning = RegExp(
-  r'\b(?:never|do not|don.?t|pls do not|please do not)\s+(?:ever\s+)?(?:share|disclose|reveal)\b[^.\n]{0,80}',
+  r'\b(?:never|do not|don.?t|pls do not|please do not)\s+(?:ever\s+)?(?:share|disclose|reveal)\b[^.\n]{0,80}'
+  r'|\b(?:we|our staff|[a-z]{2,10} bank|the bank)(?: will)? never ask\b[^.\n]{0,80}',
   caseSensitive: false,
 );
 
@@ -467,7 +470,7 @@ final _loneNumber = RegExp(
   caseSensitive: false,
 );
 final _accountMoved = RegExp(
-  r'\b(?:a\s?/\s?c|acct?|account|card)\b[^\n]{0,40}?\b(?:credited|debited|charged)\b|\b(?:credited|debited|withdrawal|withdrawn|deposited|spent|charged|purchase of)\b[^\n]{0,60}?\b(?:a\s?/\s?c|acct?|account|card|atm)\b',
+  r'\b(?:a\s?/\s?c|acct?|account|card)\b[^\n]{0,40}?\b(?:credited|debited|charged)\b|\b(?:credited|debited|withdrawal|withdrawn|deposited|spent|charged|purchase of)\b[^\n]{0,60}?\b(?:a\s?/\s?c|acct?|account|card|atm)\b|\b(?:transaction|purchase|payment) amount\b[^\n]{0,40}?\bcard\b[^\n]{0,30}?\d{4}\b',
   caseSensitive: false,
 );
 final _handsCode = RegExp(
@@ -558,7 +561,7 @@ final List<Template> commonTemplates = [
       r'^(?=.*?\b(?:purchase|transaction|payment|withdrawal|withdrawn|debit(?:ed)?|spent)\b)'
       r'(?!.*?\b(?:refund(?:ed)?|reversal|reversed|credited|received|cashback)\b)'
       '(?=.*?\\bamount:? ?${_placeholders['{AMT}']})'
-      '(?=.*?\\bcard(?: ending| no\\.?| number| last 4(?: digits)?)?: ?${_placeholders['{L4}']})'
+      '(?=.*?\\bcard(?: ending(?: with| in)?| no\\.?| number| last 4(?: digits)?)?: ?${_placeholders['{L4}']})'
       '(?=(?:.*?\\b(?:at|merchant|location|atm|terminal|where|description): ?$_labelMerchant)?)',
       caseSensitive: false,
     ),
@@ -1072,13 +1075,20 @@ class ParserRegistry {
   }) {
     final sent = text;
     text = withoutFooter(text);
-    if (isOtpMessage(text) ||
-        isPaymentReminder(text) ||
-        isNonTransactionNotice(text) ||
-        isNoMoneyMoved(text)) {
+    if (isOtpMessage(text)) return null;
+    if (_otp.hasMatch(text) || _otpLoose.hasMatch(text)) {
+      text = text.replaceAll(_shareWarning, ' ').trim();
+    }
+    // A confirmation laid out as a form says all of it in its labels.
+    final form = parseTransferForm(text);
+    if (form == null &&
+        (isPaymentReminder(text) ||
+            isNonTransactionNotice(text) ||
+            isNoMoneyMoved(text) ||
+            _amountLeftOut.hasMatch(text))) {
       return null;
     }
-    text = withoutOfferSentences(text)!;
+    text = withoutOfferSentences(text) ?? text;
     if (institution == null &&
         isStrangerSender(sender) &&
         indianBankFromHeader(sender, text) == null) {
@@ -1093,6 +1103,8 @@ class ParserRegistry {
     final asSent = text;
     // "5243 XXXX XXXX 4473": the last four are the card's, not the first.
     text = text.replaceAllMapped(_longMask, (m) => 'XXXX${m[1]}');
+    // "is debited with AED -250.00".
+    text = text.replaceAllMapped(_signedDebit, (m) => '${m[1]} ');
     text = normaliseAmountOrder(
       normaliseArabicAlert(text).replaceAllMapped(
         _amountInLabel,
@@ -1110,6 +1122,24 @@ class ParserRegistry {
     // UAE wordings must not guess at them (#699).
     if (parser is IndianBankParser) {
       return parser.parse(asSent, receivedAt: receivedAt);
+    }
+    if (form != null && trusted) {
+      return _dated(
+        ParsedTransaction(
+          amountMinor: form.amountMinor,
+          currency: form.currency,
+          direction: Direction.debit,
+          merchantRaw: form.toCard ? 'Card payment' : form.toName,
+          last4: form.fromDigits,
+          postedAt: receivedAt,
+          institution: parser.institution == 'generic'
+              ? null
+              : parser.institution,
+          confidence: 0.85,
+        ),
+        text,
+        receivedAt,
+      );
     }
     final fb = fallback;
     var parsed = identical(parser, fb) && fb is GenericParser
@@ -1151,6 +1181,19 @@ class ParserRegistry {
     // Whatever wording matched, a sentence has to say that money moved.
     if (parsed != null && !saysMoneyMoved(text)) {
       return null;
+    }
+    // A keyword guess that names no card or account needs a sentence with the
+    // amount in it that says the movement is over. An advert has prices and
+    // the words of a payment, never that.
+    if (parsed != null &&
+        parsed.confidence <= 0.4 &&
+        parsed.last4 == null &&
+        ownAccountDigits(text, parsed.direction) == null &&
+        !_saysItWhole(text)) {
+      return null;
+    }
+    if (parsed != null && _noName.hasMatch(parsed.merchantRaw ?? '')) {
+      parsed = parsed.copyWith(clearMerchant: true);
     }
     // A card bill paid from an account is a debit on the account, not on the
     // card the text also names ("Payment towards Credit Card / Card: XXXX4521
@@ -1209,19 +1252,7 @@ class ParserRegistry {
         );
       }
     }
-    // "Value Date 30/11/2026", "Date: 31/10/2026" on a mail sent a day later.
-    if (parsed != null && !parsed.dateOnly && receivedAt != null) {
-      final d = parseDate(_dateField.firstMatch(text)?.group(1) ?? '');
-      if (d != null) {
-        final days = toDubaiDate(receivedAt).daysSince(d);
-        if (days > 0 && days <= 5) {
-          parsed = parsed.copyWith(
-            postedAt: atDate(d, receivedAt),
-            dateOnly: true,
-          );
-        }
-      }
-    }
+    if (parsed != null) parsed = _dated(parsed, text, receivedAt);
     // "on 16/12/2026 23:58", sent a few minutes later on the next day.
     if (parsed != null && !parsed.dateOnly && parsed.postedAt == receivedAt) {
       final m = SmsParser._onDate.firstMatch(text);
@@ -1277,6 +1308,51 @@ class ParserRegistry {
     return parsed;
   }
 }
+
+/// "Value Date 30/11/2026", "Date: 31/10/2026" on a mail sent a day later.
+ParsedTransaction _dated(ParsedTransaction p, String text, DateTime? at) {
+  if (p.dateOnly || at == null) return p;
+  final d = parseDate(_dateField.firstMatch(text)?.group(1) ?? '');
+  if (d == null) return p;
+  final days = toDubaiDate(at).daysSince(d);
+  return days > 0 && days <= 5
+      ? p.copyWith(postedAt: atDate(d, at), dateOnly: true)
+      : p;
+}
+
+/// "Amount: USD At: NOON": the bank left the figure out, and the only number
+/// in the message is the balance.
+final _amountLeftOut = RegExp(
+  '\\bamount\\s*:\\s*(?:$_currencies)\\s+(?:at|merchant|date|card|location|time)\\b',
+  caseSensitive: false,
+);
+final _signedDebit = RegExp(
+  '(\\bdebited (?:with|by|for) (?:$_currencies|Dhs?\\.?)) ?-(?=\\d)',
+  caseSensitive: false,
+);
+
+bool _saysItWhole(String text) =>
+    normaliseAmountOrder(text)
+        .split(_sentenceEnd)
+        .any(
+          (s) =>
+              _genAmount.hasMatch(s) &&
+              (_cameToYou.hasMatch(s) ||
+                  _finished.hasMatch(s) ||
+                  _yoursMoved.hasMatch(s)),
+        );
+
+/// "You transferred AED 250", "AED 3,000 received in your account".
+final _yoursMoved = RegExp(
+  r'\byou (?:transferred|moved|deposited|topped up|refunded)\b|\b(?:received|credited|debited|deposited|deducted|withdrawn|paid|landed|arrived) (?:in|into|to|from|on|at) (?:your|a/c|account|card)\b',
+  caseSensitive: false,
+);
+
+/// What a "log in to" footer or a label leaves where a payee should be.
+final _noName = RegExp(
+  r'^(?:view (?:details|more)|(?:[a-z]+ )?(?:mobile|online|internet)(?: or online)?(?: mobile)? (?:banking|app)|has been (?:initiated|processed)|ref\.?(?:no)?|inform you\b.*)$',
+  caseSensitive: false,
+);
 
 final _arabic = RegExp('[\u0600-\u06FF]');
 final _cardWord = RegExp(r'\bcard\b', caseSensitive: false);
@@ -1400,7 +1476,7 @@ final _condition = RegExp(r'\b(?:if|unless|when)\b', caseSensitive: false);
 
 /// A subject line of a mail in which nothing moved.
 final _aboutNoMove = RegExp(
-  r'\b(?:created|set ?up|registered|amended|future|scheduled|upcoming|reminder|unpaid|bounced|stop(?:ped)?|low balance|minimum balance|delivered|cheque ?book|code|otp|did you|was this you|is this you|instead|cheque returned|returned cheque|for collection|pre-?authori[sz]ation|month in review|summary|survey|feedback|maintenance|points|miles|rate alert|upgrade|invitation|certificate|welcome|card (?:is )?(?:out for delivery|on its way|dispatched)|replacement card|card bill(?=\W*$)|card balance|balance transfer|authori[sz]ation hold|coming up|locked|blocked|your query|your enquiry|attempt|action (?:needed|required)|security advice|spread the cost|instal?l?ments? plan|split|offer|limit|beneficiary added|new beneficiary|dispute|maturing|maturity|statement|kyc|update your|declined|failed|unsuccessful|on hold|paused|request received|link request|money request|payment request)\b',
+  r'\b(?:created|set ?up|registered|amended|future|scheduled|upcoming|reminder|unpaid|bounced|stop(?:ped)?|low balance|minimum balance|delivered|cheque ?book|code|otp|did you|was this you|is this you|instead|cheque returned|returned cheque|for collection|pre-?authori[sz]ation|month in review|summary|survey|feedback|maintenance(?! (?:fee|charge))|points|miles|rate alert|upgrade|invitation|certificate|welcome|card (?:is )?(?:out for delivery|on its way|dispatched)|replacement card|card bill(?=\W*$)|card balance|balance transfer|authori[sz]ation hold|coming up|locked|blocked|your query|your enquiry|attempt|action (?:needed|required)|security advice|spread the cost|instal?l?ments? plan|split|offer|limit|beneficiary added|new beneficiary|dispute|maturing|maturity|statement|kyc|update your|declined|failed|unsuccessful|on hold|paused|request received|link request|money request|payment request)\b',
   caseSensitive: false,
 );
 
@@ -1550,10 +1626,10 @@ final SmsParser mashreqParser = SmsParser(
     tpl(r'card ending (?:with )?{L4} was used for a purchase of {AMT} at {M}'),
     // Mashreq NEO account emails ("Transaction notification on your Mashreq NEO Account").
     tpl(
-      r"(?:ac|a/c) no[:.]? ?{L4} is debited with {AMT} (?:for|as) (?<merchant>[A-Za-z0-9&' \-]+?)(?= \(|\.|\s+login|\s+to view|$)",
+      r"(?:ac no|a/c no|account number|account no)[:.]? ?{L4} is debited with {AMT} (?:for|as) (?<merchant>[A-Za-z0-9&' \-]+?)(?= \(|\.|\s+login|\s+to view|$)",
     ),
     tpl(
-      r"(?:ac|a/c) no[:.]? ?{L4} is credited with {AMT} (?:for|as) (?<merchant>[A-Za-z0-9&' \-]+?)(?= \(|\.|\s+login|\s+to view|$)",
+      r"(?:ac no|a/c no|account number|account no)[:.]? ?{L4} is credited with {AMT} (?:for|as)(?: a)? (?<merchant>[A-Za-z0-9&' \-]+?)(?= \(|\.|\s+login|\s+to view|$)",
       _cr,
     ),
     tpl(

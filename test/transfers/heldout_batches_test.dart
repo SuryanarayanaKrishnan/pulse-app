@@ -12,25 +12,7 @@ import 'package:pulse/core/engine/statement_parser.dart';
 /// run results are in #706. Each has been fixed against since, so this only
 /// guards against going back. It is not a measure of accuracy.
 void main() {
-  for (final batch in [
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8,
-    9,
-    10,
-    11,
-    12,
-    13,
-    14,
-    15,
-    16,
-    17,
-  ]) {
+  for (var batch = 1; batch <= 22; batch++) {
     group(
       'batch $batch',
       () => _batch('test/fixtures/transfers_heldout_$batch'),
@@ -44,7 +26,8 @@ List<Map> _cases(String path) =>
 
 void _batch(String dir) {
   final bySource = <String, List<Map>>{};
-  for (final c in _cases('$dir/alerts.json')) {
+  final alerts = File('$dir/alerts.json').existsSync();
+  for (final c in alerts ? _cases('$dir/alerts.json') : const <Map>[]) {
     (bySource['${c['source']}'] ??= []).add(c);
   }
 
@@ -108,11 +91,16 @@ void _batch(String dir) {
   if (!File('$dir/statements.json').existsSync()) return;
   test('statements: every row right, none made up', () {
     for (final c in _cases('$dir/statements.json')) {
-      final e = c['expect'] as Map;
+      final e = c['expect'] as Map?;
       final s = parseStatement(
         '${c['text']}',
         institution: c['bank'] as String?,
       );
+      // A paper that is no statement at all.
+      if (e == null) {
+        expect(s?.lines ?? const [], isEmpty, reason: '${c['id']}');
+        continue;
+      }
       expect(s, isNotNull, reason: '${c['id']}');
       expect(
         [

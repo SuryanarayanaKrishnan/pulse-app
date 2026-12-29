@@ -41,7 +41,7 @@ final _dirhams = RegExp(
   caseSensitive: false,
 );
 final _otherDirhams = RegExp(
-  r'\b(?:bal(?:ance)?|limit|available|avail|avl|outstanding|due|minimum|charges?|fees?|vat|tax|above|over|exceeding|up to|worth|have)\b[^\d]{0,24}$',
+  r'\b(?:bal(?:ance)?|limit|available|avail|avl|outstanding|due|minimum|charges?|fees?|vat|tax|above|over|exceeding|up to|worth|have)\b[^\d]{0,24}$|(?:الحد|الرصيد|المتاح|المتوفر)[^\d]{0,24}$',
   caseSensitive: false,
 );
 
