@@ -10,6 +10,7 @@
 /// Pure Dart, no Flutter and no I/O.
 library;
 
+import 'account_digits.dart' show tidyMasks;
 import 'alert_fields.dart' show currencyCode;
 import 'types.dart';
 
@@ -76,6 +77,17 @@ final _cardPayment = RegExp(
   r'\bcredit card payment (?:was|is|has been|request)\b',
   caseSensitive: false,
 );
+
+/// "Your credit card payment of AED 615.00 to FAB card ending 3349 is
+/// successful": told by the bank that paid, which names no account.
+final _paidCardSaid = RegExp(
+  r'\bcredit card (?:bill )?payment of [A-Z]{3} ?[\d,.]+ (?:to|for|towards) (?:your )?(?:[\w&]+ ){0,4}?card (?:ending |no\.? |number )?(?:with |in )?[xX*•]*(?<d>\d{4})\b[^.]{0,20}?\b(?:is|was|has been) (?:success|processed|completed|initiated)',
+  caseSensitive: false,
+);
+final _namedFrom = RegExp(
+  r'\bfrom (?:your )?(?:[a-z]+ ){0,2}?(?:account|a/c|acct)\b',
+  caseSensitive: false,
+);
 final _paidCard = RegExp(
   r'\bcard (?:number|no\.?)\s*:?\s*'
   '$_mask'
@@ -87,7 +99,11 @@ final _paidCard = RegExp(
 /// no paying account: "Your credit card payment has been initiated ... Card
 /// number: ****5108". Those digits are never the account the money left.
 String? paidCardDigits(String text) {
-  final t = text.replaceAll(RegExp(r'\s+'), ' ');
+  final t = tidyMasks(text.replaceAll(RegExp(r'\s+'), ' '));
+  final said = _paidCardSaid.firstMatch(t);
+  if (said != null && !_from.hasMatch(t) && !_namedFrom.hasMatch(t)) {
+    return said.namedGroup('d');
+  }
   if (!_cardPayment.hasMatch(t) || _from.hasMatch(t)) return null;
   return _paidCard.firstMatch(t)?.namedGroup('d');
 }
@@ -126,7 +142,8 @@ final _atShop = RegExp(
 );
 
 final _booked = RegExp(
-  r'\b(?:is|was|has been|have been) debited\b|\bdebited (?:from|with|by|for)\b',
+  r'\b(?:is|was|has been|have been) debited\b|\bdebited (?:from|with|by|for)\b'
+  r'|^\s*debit\b(?! card)|\b(?:a )?debit transaction\b|\bdebit alert\b|\b(?:has|just) left your\b|\btransfer out\b',
   caseSensitive: false,
 );
 
@@ -171,7 +188,7 @@ bool withTransferFee(int asked, int alert, {required bool abroad}) =>
 /// a result that is not a failure. [homeCurrency] is used when the form prints
 /// a bare figure.
 TransferForm? parseTransferForm(String text, {String homeCurrency = 'AED'}) {
-  final t = text.replaceAll(RegExp(r'\s+'), ' ');
+  final t = tidyMasks(text.replaceAll(RegExp(r'\s+'), ' '));
   final f = _from.firstMatch(t);
   if (f == null || !_done.hasMatch(t) || _undone.hasMatch(t)) return null;
   final to = _to.allMatches(t, f.end).firstOrNull;

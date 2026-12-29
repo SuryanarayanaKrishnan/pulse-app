@@ -17,7 +17,7 @@ final _figure = RegExp(
 
 /// The whole of what left, fee and all.
 final _total = RegExp(
-  r'\btotal (?:amount(?! due| payable| outstanding)|(?:amount )?(?:debit(?:ed)?|deducted|charged|paid)(?: from (?:your )?(?:account|a/c|card)[^:.]{0,20})?)(?: amount)?(?: \([^)]{0,20}\))?\s*:?\s*$',
+  r'\btotal (?:cost|amount(?! due| payable| outstanding)|(?:amount )?(?:debit(?:ed)?|deducted|charged|paid)(?: from (?:your )?(?:account|a/c|card)[^:.]{0,20})?)(?: amount)?(?: \([^)]{0,20}\))?\s*:?\s*$',
   caseSensitive: false,
 );
 
@@ -38,6 +38,12 @@ final _homeBeside = RegExp(
 
 final _dirhams = RegExp(
   r'\b(?:AED|Dhs?)\s?[.:]?\s?(?:equivalent\s*:?\s?(?:of )?)?(?<n>\d[\d,]*(?:\.\d{1,2})?)',
+  caseSensitive: false,
+);
+
+/// "Exchange rate GBP 1 = AED 4.8890".
+final _aRate = RegExp(
+  r'(?:\b1(?:\.0+)?\s*(?:[A-Z]{3}\s*)?=|\b[A-Z]{3}\s*1(?:\.0+)?\s*=|\brate\b[^\d]{0,12})\s*$',
   caseSensitive: false,
 );
 final _otherDirhams = RegExp(
@@ -63,7 +69,7 @@ int? homeAmount(String text) {
   final t = text.replaceAll(RegExp(r'\s+'), ' ');
   for (final m in _dirhams.allMatches(t)) {
     final before = t.substring(m.start < 40 ? 0 : m.start - 40, m.start);
-    if (_otherDirhams.hasMatch(before)) continue;
+    if (_otherDirhams.hasMatch(before) || _aRate.hasMatch(before)) continue;
     final minor = parseMinorUnits(m.namedGroup('n')!);
     if (minor != null && minor > 0) return minor;
   }
@@ -115,7 +121,8 @@ final _type = RegExp(
   caseSensitive: false,
 );
 final _cameIn = RegExp(
-  r'\b(?:has|have) (?:just |now )?(?:arrived|landed)\b|\bjust (?:arrived|landed)\b'
+  r'\byou got paid\b|\bsent [A-Z]{3} ?[\d,.]+ to your\b'
+  r'|\b(?:has|have) (?:just |now )?(?:arrived|landed)\b|\bjust (?:arrived|landed)\b'
   r'|\b(?:has been|have been|was|were|is|just) credited (?:(?:to|in|into) (?:your|ur)|with|by|on)\b'
   r'|\bcredit transaction\b|\bcredited to your\b|\btransferred to your (?:account|a/c)\b'
   r'|\brefunded\b(?:[^.]|\.(?=\d)){0,40}?\b(?:to|on) your\b',

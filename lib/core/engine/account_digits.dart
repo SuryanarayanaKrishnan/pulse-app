@@ -83,6 +83,29 @@ String? ownAccountDigits(
   );
 }
 
+final _maskedNumber = RegExp(
+  r'(?<![\w*•])(?:\d{1,6}|[Xx*•]{4}(?=[ \-]))(?:[ \-]?[\dXx*•]{1,8}){0,4}?[ \-]?[Xx*•]{2,12}[ \-]?(?:[Xx*•]{2,8}[ \-])?(\d{4})(?![\dXx*•])',
+);
+
+/// "101-XXX-5520", "4567 12XX XXXX 8093", "0127-XXXX-4408" as "XXXX5520": the
+/// digits before the mask are the branch or the card's maker, never the
+/// account's own last four.
+String tidyMasks(String text) => text.replaceAllMapped(
+  _maskedNumber,
+  // "5268********9273" already reads right, and its shape says card.
+  (m) => m[0]!.contains(RegExp(r'[ \-]')) ? 'XXXX${m[1]}' : m[0]!,
+);
+
+final _payee = RegExp(
+  r'\bto\s+(?!your\b)[^.;:]{2,70}?\(?(?:[^().;]{0,40}?\b(?:iban|a/c|acct?|account)\b[^().;\d]{0,12}?)(?:ending |no\.? |[xX*•]+)?(\d{4})\)',
+  caseSensitive: false,
+);
+
+/// The digits of the account money was sent to, given in brackets after the
+/// payee: "to OMAR HADDAD (IBAN ending 9917)".
+String? payeeDigits(String text) =>
+    _payee.firstMatch(text.replaceAll(RegExp(r'\s+'), ' '))?.group(1);
+
 /// The digits of [a], or the clearer ones right after it: "A/C 024-XXX631-0
 /// ending 6310".
 String? _digits(String t, RegExpMatch? a) {
