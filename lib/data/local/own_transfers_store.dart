@@ -116,8 +116,17 @@ Future<void> learnRemittanceSlip(
       if (s.currency == 'AED') s.minor,
   };
   if (sums.isEmpty) return;
+  // What arrived, in the money of the account it went to.
+  final got = {
+    for (final s in movedSums(text))
+      if (s.currency != 'AED') '${s.currency} ${s.minor}',
+  };
   final all = [
-    {'at': at.toUtc().toIso8601String(), 'aed': sums.toList()},
+    {
+      'at': at.toUtc().toIso8601String(),
+      'aed': sums.toList(),
+      'got': got.toList(),
+    },
     ...await _slips(db),
   ];
   await db.putSetting(_slipsKey, jsonEncode(all.take(20).toList()));
@@ -125,9 +134,11 @@ Future<void> learnRemittanceSlip(
       await (db.select(db.transactions)..where(
             (t) =>
                 t.deletedAt.isNull() &
-                t.direction.equals('debit') &
-                t.currency.equals('AED') &
-                t.amountMinor.isIn(sums) &
+                (t.direction.equals('debit') &
+                        t.currency.equals('AED') &
+                        t.amountMinor.isIn(sums) |
+                    t.direction.equals('credit') &
+                        t.currency.equals('AED').not()) &
                 t.postedAt.isBetweenValues(
                   at.subtract(_slipWindow),
                   at.add(_slipWindow),
@@ -136,6 +147,10 @@ Future<void> learnRemittanceSlip(
           .get();
   for (final t in near) {
     if (t.reviewed && !isOwnTransfer(t)) continue;
+    if (t.direction == 'credit' &&
+        !got.contains('${t.currency} ${t.amountMinor}')) {
+      continue;
+    }
     final told = await (db.select(
       db.rawIngests,
     )..where((r) => r.transactionId.equals(t.id))).get();
@@ -162,13 +177,21 @@ Future<List<Map<String, Object?>>> _slips(PulseDatabase db) async {
 }
 
 Future<bool> _sentHome(PulseDatabase db, TxRow t, String? text) async {
-  if (text == null || t.currency != 'AED' || !viaRemittanceFirm(text)) {
+  final came = t.direction == 'credit';
+  if (text == null ||
+      came == (t.currency == 'AED') ||
+      !viaRemittanceFirm(text)) {
     return false;
   }
   for (final s in await _slips(db)) {
     final at = DateTime.tryParse('${s['at']}');
     if (at == null || at.difference(t.postedAt).abs() > _slipWindow) continue;
-    if ((s['aed'] as List? ?? const []).contains(t.amountMinor)) return true;
+    final hit = came
+        ? (s['got'] as List? ?? const []).contains(
+            '${t.currency} ${t.amountMinor}',
+          )
+        : (s['aed'] as List? ?? const []).contains(t.amountMinor);
+    if (hit) return true;
   }
   return false;
 }
@@ -218,7 +241,6 @@ Future<OwnTransferVerdict?> detectOwnTransfer(
     ownerNames: await ownerNames(db),
   );
   if (verdict == null &&
-      direction == Direction.debit &&
       (toSelf || await _sentHome(db, t, text))) {
     verdict = const OwnTransferVerdict(
       OwnTransferKind.ownAccount,

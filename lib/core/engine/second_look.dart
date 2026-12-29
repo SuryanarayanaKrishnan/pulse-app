@@ -45,6 +45,38 @@ ParsedTransaction? secondLook(
   required DateTime? receivedAt,
   required bool knownSender,
 }) {
+  final p = _look(
+    read,
+    text,
+    sender: sender,
+    own: own,
+    receivedAt: receivedAt,
+    knownSender: knownSender,
+  );
+  if (p == null || p.currency != 'AED') return p;
+  // "You received USD 1,000.00 … Original amount AED 3,672.50": a dollar
+  // account got the dollars.
+  final at = own.where((e) => e.digits == p.last4).toList();
+  if (at.length != 1 || at.single.isCard || at.single.currency == 'AED') {
+    return p;
+  }
+  final sums = {
+    for (final s in movedSums(text))
+      if (s.currency == at.single.currency) s.minor,
+  };
+  return sums.length == 1
+      ? p.copyWith(amountMinor: sums.single, currency: at.single.currency)
+      : p;
+}
+
+ParsedTransaction? _look(
+  ParsedTransaction? read,
+  String text, {
+  required String? sender,
+  required List<OwnEnd> own,
+  required DateTime? receivedAt,
+  required bool knownSender,
+}) {
   final seen = ownEndsIn(text, own);
   if (read == null) {
     return knownSender ? _anew(text, sender, own, seen, receivedAt) : null;

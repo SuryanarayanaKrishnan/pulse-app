@@ -158,7 +158,7 @@ bool saysOwnAccounts(String text) => RegExp(
 ).hasMatch(text);
 
 final _billWords = RegExp(
-  r'\b(?:CREDIT\s*CARD\s*(?:PAYMENT|PMT|BILL|SETTLEMENT|REPAYMENT)|CARD\s*(?:PAYMENT|PMT|BILL|SETTLEMENT|REPAYMENT)|CC\s*(?:PAYMENT|PMT|BILL(?:\s?PAY)?)|UAEFTS\s*[:\-]?\s*(?:[A-Z&]+\s+){0,4}?CREDIT\s+CARD|PAYMENT\s+TO\s+(?:MY\s+)?(?:CREDIT\s+)?CARD|PAY(?:ING)?\s+(?:CREDIT\s+)?CARD\s+BILL|BILL\s+PAYMENT\s+(?:TO\s+)?(?:CREDIT\s+)?CARD'
+  r'\b(?:CREDIT\s*CARD\s*(?:AUTO\s?-?PAY|DUES|PAYMENT|PMT|BILL|SETTLEMENT|REPAYMENT)|CARD\s*(?:PAYMENT|PMT|BILL|SETTLEMENT|REPAYMENT)|CC\s*(?:PAYMENT|PMT|BILL(?:\s?PAY)?)|UAEFTS\s*[:\-]?\s*(?:[A-Z&]+\s+){0,4}?CREDIT\s+CARD|PAYMENT\s+TO\s+(?:MY\s+)?(?:CREDIT\s+)?CARD|PAY(?:ING)?\s+(?:CREDIT\s+)?CARD\s+BILL|BILL\s+PAYMENT\s+(?:TO\s+)?(?:CREDIT\s+)?CARD'
   // "Payment towards Credit Card", "payment towards ADCB Credit Card XXX4321",
   // "paid to your Mashreq Credit Card", "for ADCB Credit Card XXX4321 payment".
   r'|TOWARDS\s+(?:THE\s+)?(?:PAYMENT|SETTLEMENT)\s+OF\s+(?:YOUR\s+)?(?:[A-Z]+\s+){0,3}?CARD'
@@ -201,6 +201,12 @@ final _toCard = RegExp(
 );
 final _shopping = RegExp(
   r'\b(?:purchase|spent|pos|using your|used (?:at|for)|merchant)\b',
+  caseSensitive: false,
+);
+
+/// What the bank itself takes: spending, whatever it is charged to.
+final _aFee = RegExp(
+  r'\b(?:fees?|interest|finance charges?|penalty)\b(?: (?:of|for)\b(?:[^.]|\.(?=\d)){0,40}?)? (?:has been |have been |was |were |is )?(?:charged|levied|applied|billed)\b',
   caseSensitive: false,
 );
 
@@ -272,6 +278,8 @@ OwnTransferVerdict? classifyOwnTransfer({
   ];
   final body = '${merchant ?? ''} ${text ?? ''}'.trim();
   if (body.isEmpty) return null;
+  // "A late payment fee of AED 241.50 has been charged to your Credit Card".
+  if (direction == Direction.debit && _aFee.hasMatch(body)) return null;
   final up = _norm(body);
 
   // The other end, when the text names one of the user's own cards by its last

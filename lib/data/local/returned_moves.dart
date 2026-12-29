@@ -31,7 +31,7 @@ bool saysCameBack(String text) =>
         _backAgain.hasMatch(text));
 
 final _aMove = RegExp(
-  r'\b(?:transfer|payment|remittance|neft|rtgs|imps|aani|ipp|swift|sent)\b',
+  r'\b(?:transfer|payment|remittance|neft|rtgs|imps|aani|ipp|swift|sent|(?:beneficiary|receiving|recipient|other) bank)\b',
   caseSensitive: false,
 );
 final _refused = RegExp(

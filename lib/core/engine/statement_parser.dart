@@ -1426,6 +1426,8 @@ List<ParsedStatement> parseStatements(
   if (_isSchedule(text) || (institution == null && !_fromABank(text))) {
     return const [];
   }
+  // A tax number is masked like a card's.
+  text = text.replaceAll(RegExp(r'\bGSTIN\b[^\n]*'), 'GSTIN');
   text = joinCellLines(dayFirstDates(text));
   text = _purchaseDayOnly(_plainDates(text));
   final full = _withYears(text);
@@ -1619,7 +1621,7 @@ final _bookedFirst = RegExp(
 
 /// A hotel's folio, a fund's units: lists of dated amounts on no bank account.
 final _notABank = RegExp(
-  r'\b(?:guest folio|folio no\b|registration no\b[^\n]*\bguest\b|tax invoice|unit balance|nav on|itinerary|booking id|credit report|credit bureau|inpatient|outpatient|patient name|final bill|proforma|quotation|policy schedule|benefit illustration|sum assured|investor leaflet|hypothetical example|salary slip|pay ?slip|specimen|(?:customer|member|vendor|supplier|tenant) ledger|cust(?:omer|\.)? code|amount receivable|ageing\b|sample (?:account )?statement)\b',
+  r'\b(?:guest folio|folio no\b|registration no\b[^\n]*\bguest\b|tax invoice|unit balance|nav on|itinerary|booking id|credit report|credit bureau|inpatient|outpatient|patient name|final bill|proforma|quotation|policy schedule|benefit illustration|sum assured|investor leaflet|hypothetical example|salary slip|pay ?slip|specimen|tenancy|landlord|post-? ?dated cheques?|wallet (?:id|transaction|summary|statement)|not a (?:bank|card)|(?:customer|member|vendor|supplier|tenant) ledger|cust(?:omer|\.)? code|amount receivable|ageing\b|sample (?:account )?statement)\b',
   caseSensitive: false,
 );
 
@@ -1849,6 +1851,9 @@ String? _headingDigits(String text) {
     r'\b(?:list|account|statement)\b[^\n]* - (\d{9,18})\s*$',
     caseSensitive: false,
   );
+  final sixShown = RegExp(
+    r'\b\d{4}[ \-]\d{2}[xX*]{2}[ \-][xX*]{4}[ \-](\d{4})\b',
+  );
   final amex = RegExp(r'\b[xX*]{4}-[xX*]{6}-\d(\d{4})\b');
   final person = RegExp(
     r'\b(?:customer|cust\.?|cif|pan|mobile|phone|crn|user) ?(?:id|no\.?|number)?\s*:',
@@ -1858,6 +1863,8 @@ String? _headingDigits(String text) {
   final head = text.split('\n').take(45).toList();
   for (var i = 0; i < head.length; i++) {
     var l = head[i];
+    // Tax and identity numbers are masked too.
+    if (RegExp(r'\bGST(?:IN)?\b|\bPAN\b').hasMatch(l)) continue;
     // "Account number" with the number on the next line.
     if (i + 1 < head.length &&
         RegExp(
@@ -1874,6 +1881,7 @@ String? _headingDigits(String text) {
         masked.firstMatch(l) ??
         whole.firstMatch(l) ??
         dashed.firstMatch(l) ??
+        sixShown.firstMatch(l) ??
         amex.firstMatch(l);
     if (m != null) return m[1];
     final p = person.hasMatch(l)
@@ -2156,7 +2164,9 @@ ParsedStatement? _parseOne(
     final rows =
         provenRows(whole, card: card) ??
         (full == null ? null : provenRows(full, card: card));
-    if (rows != null && !_sameProven(rows, stmt.lines)) {
+    if (rows != null &&
+        (!_sameProven(rows, stmt.lines) ||
+            card != (stmt.kind == StatementKind.creditCard))) {
       final kept = stmt;
       stmt = parseStatementText(
         text,

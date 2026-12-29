@@ -45,7 +45,7 @@ final _yourself = RegExp(
 /// A slip with one name on both ends: "Sender: NOOR TESTA Receiver: NOOR TESTA",
 /// "Customer name NOOR TESTA Receiver name NOOR TESTA".
 final _slip = RegExp(
-  r'\b(?:sender|remitter|customer)(?: name)?\s*:?\s*(?<n>[A-Za-z][A-Za-z .\x27\-]{4,40}?)\s+(?:receiver|beneficiary|recipient)(?: name)?\s*:?\s*\k<n>\b',
+  r'\b(?:sender|remitter|customer)(?: name)?\s*[:\-]?\s*(?<n>[A-Za-z][A-Za-z .\x27\-]{4,40}?)\s+(?:receiver|beneficiary|recipient)(?: name)?\s*[:\-]?\s*\k<n>\b',
   caseSensitive: false,
 );
 
@@ -82,6 +82,17 @@ bool namesOwnPayee(String text) {
 bool paysTheGreeted(String text) {
   final me = greetedName(text);
   if (me == null) return false;
+  // Named as the sender only: "Dear JOEL FERNANDO … Sender JOEL FERNANDO
+  // Beneficiary RUWAN JAYASEKARA" goes to somebody else.
+  text = text
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .replaceAll(
+        RegExp(
+          '\\b(?:sender|remitter|customer|ordering customer)(?: name)?\\s*[:\\-]?\\s*${me.split(' ').map(RegExp.escape).join(r'[ .\-]+(?:[A-Za-z]\.?[ ]+)?')}\\b',
+          caseSensitive: false,
+        ),
+        '',
+      );
   if (otherEndIs(text, me) ||
       RegExp(
         r'\b(?:in|under) (?:the same|your own) name\b',

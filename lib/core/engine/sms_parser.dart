@@ -161,7 +161,16 @@ final _spentWords = RegExp(
 /// iPhone Message automation fires on every text containing AED, so these
 /// reach the parser far more often than before.
 bool isPaymentReminder(String text) =>
-    _dueReminder.hasMatch(text) && !_spentWords.hasMatch(text);
+    _dueReminder.hasMatch(text) &&
+    !_spentWords.hasMatch(text) &&
+    !_bookedForm.hasMatch(text);
+
+/// "Debit AED 1,077.15 / Account XXXX2563 / Available Balance AED 8,206.00":
+/// a form with what is left afterwards is a movement, whatever it is for.
+final _bookedForm = RegExp(
+  r'\b(?:debit|credit)(?: amount)?\s*:?\s*(?:AED|INR|Rs\.?|₹|Dhs?\.?)\s?\d[\s\S]{0,160}?\b(?:available|avl\.?|avail\.?|current|new) bal(?:ance)?\b',
+  caseSensitive: false,
+);
 
 final _noticeWords = RegExp(
   r'\bbeneficiar(?:y|ies)\b[^.]{0,60}?\b(?:added|registered|activated|approved|deleted|removed|modified|updated|is now active)\b|\b(?:added|registered) (?:a |as a |as )?(?:new )?beneficiary\b|\b(?:you can|you may|able to|allowed to)(?: now)? (?:transfer|send|spend|withdraw|pay)\b[^.]{0,30}?\bup ?to\b|(?<!\b(?:available|avail\.?|avl\.?) )\b(?:daily|monthly|transaction|transfer|spending|cash|atm|withdrawal|card|credit|payment|payments) limit\b[^.]{0,90}?\b(?:is|of|set|changed|updated|increased|decreased|reduced|reached|exceeded)\b|'

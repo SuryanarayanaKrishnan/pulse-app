@@ -28,6 +28,7 @@ void main() {
     (42, 0),
     (44, 0),
     (46, 0),
+    (48, 0),
   ]) {
     final cases =
         ((jsonDecode(

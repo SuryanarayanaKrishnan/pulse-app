@@ -50,13 +50,13 @@ final _clock = RegExp(
 
 /// A sum in the statement's own money.
 final _sum = RegExp(
-  r'(?<![\w.])(?<w>(?:debit|credit|withdrawal|deposit)\s+)?(?<o>\()?(?<s>[+\-−])?\s*(?:(?:AED|INR|Rs\.?|₹|`)\s*)?(?<s2>[+\-−])?\s?(?<n>\d{1,3}(?:,\d{2,3})+\.\d{2}|\d+\.\d{2})(?<c>\))?(?![\d%])(?:\s*(?<m>cr|dr|c|d)(?![\w.]))?',
+  r'(?<![\w.])(?<w>(?:debit|credit|withdrawal|deposit)\s+)?(?<o>\()?(?<s>[+\-−])?\s*(?:(?:AED|INR|Rs\.?|₹|`)\s*)?(?<s2>[+\-−])?\s?(?<n>\d{1,3}(?:,\d{2,3})+\.\d{2}|\d+\.\d{2})(?<c>\))?(?![\d%])(?:(?<t>-)(?=\s|$)|\s*(?<m>cr|dr|c|d)(?![\w.]))?',
   caseSensitive: false,
 );
 
 /// The shop's money, a rate, a share.
 final _otherMoney = RegExp(
-  r'(?<![A-Za-z])(?:USD|EUR|GBP|SAR|TRY|CHF|JPY|THB|SGD|QAR|OMR|KWD|BHD|PKR|LKR|PHP|EGP|CAD|AUD|NZD|HKD|MYR|IDR|ZAR|CNY|GEL|AZN|JOD|SEK|NOK|DKK) ?[+\-]?\d[\d,]*(?:\.\d+)?(?!\d)|\d[\d,]*(?:\.\d+)? (?:USD|EUR|GBP|SAR|TRY|CHF|JPY|THB|SGD|QAR|OMR|KWD|BHD|PKR|LKR|PHP|EGP)\b|@ ?\d+\.\d+|\brate:? ?\d+\.\d+|\b\d+\.\d+ ?%',
+  r'(?<![A-Za-z])(?:USD|EUR|GBP|SAR|TRY|CHF|JPY|THB|SGD|QAR|OMR|KWD|BHD|PKR|LKR|PHP|EGP|CAD|AUD|NZD|HKD|MYR|IDR|ZAR|CNY|GEL|AZN|JOD|SEK|NOK|DKK) ?[+\-]?\d[\d,]*(?:\.\d+)?(?!\d)|\d[\d,]*(?:\.\d+)? (?:POUNDS?|US DOLLARS?|EUROS?|UAE DIRHAMS?|USD|EUR|GBP|SAR|TRY|CHF|JPY|THB|SGD|QAR|OMR|KWD|BHD|PKR|LKR|PHP|EGP)\b|@ ?\d+\.\d+|\brate:? ?\d+\.\d+|\b\d+\.\d+ ?%',
 );
 final _between = RegExp(
   r'^[\s|,;:.\-–]*(?:(?:balance|bal|debit|credit|amount|running|aed|inr|rs|nil|available|avl|cr|dr)[\s|,;:.\-–]*)*$',
@@ -130,7 +130,14 @@ CalDate? _closes(String text) {
     }
     if (last != null) return last;
   }
-  return last;
+  // "Statement Date : 28OCT", and the year somewhere else.
+  final year = RegExp(r'\b20\d{2}\b').firstMatch(text)?[0];
+  if (year == null) return null;
+  final day = RegExp(
+    '\\b(?:statement|bill|closing) date\\b\\W*(\\d{1,2})[ \\-]?($_mon)',
+    caseSensitive: false,
+  ).firstMatch(text);
+  return parseDate(day == null ? '31 Dec $year' : '${day[1]} ${day[2]} $year');
 }
 
 CalDate? _dated(String s, CalDate? close) {
@@ -164,6 +171,14 @@ CalDate? _dated(String s, CalDate? close) {
 }
 
 List<_Item> _items(String text) {
+  // "DR" or "CR" on the line under its amount.
+  text = text.replaceAllMapped(
+    RegExp(
+      r'(\d\.\d{2})[ \t]*\n[ \t]*(cr|dr)\.?[ \t]*(?=\n|$)',
+      caseSensitive: false,
+    ),
+    (m) => '${m[1]} ${m[2]}',
+  );
   final close = _closes(text);
   final out = <_Item>[];
   for (final raw in text.split('\n')) {
@@ -222,7 +237,9 @@ List<_Item> _items(String text) {
       if (mark.isEmpty) {
         mark = sign == '+'
             ? '+'
-            : sign != null || f.namedGroup('o') != null
+            : sign != null ||
+                  f.namedGroup('o') != null ||
+                  f.namedGroup('t') != null
             ? '-'
             : '';
       }
@@ -254,7 +271,11 @@ class _Page {
 
 /// [underDays]: a date stands over all of that day's rows, and each sum ends a
 /// row. Otherwise every row has its own date.
-_Page _split(List<_Item> items, {required bool underDays}) {
+_Page _split(
+  List<_Item> items, {
+  required bool underDays,
+  bool loose = false,
+}) {
   final page = _Page();
   _Row? row;
   CalDate? day;
@@ -281,7 +302,7 @@ _Page _split(List<_Item> items, {required bool underDays}) {
       final w = it.words;
       if (row != null && row.sums.isNotEmpty) {
         if (!_between.hasMatch(w)) {
-          closed = true;
+          closed = !loose || row.sums.length > 7;
           if (underDays) {
             row = _Row(day!)..words = w;
             closed = false;
@@ -328,12 +349,22 @@ _Page _split(List<_Item> items, {required bool underDays}) {
 /// [card]: a balance is what is owed, so it grows with what is spent.
 List<ProvenRow>? provenRows(String text, {required bool card}) {
   final items = _items(text);
-  for (final underDays in [false, true]) {
-    if (underDays && !items.any((i) => i.alone)) continue;
-    final page = _split(items, underDays: underDays);
-    if (page.rows.length < 3) continue;
-    // A summary under the last row can be taken for rows: the rows come first.
-    for (var n = page.rows.length; n >= 3 && n >= page.rows.length - 3; n--) {
+  // Loose: sums in what a row was for ("CHARGES 30.00 VAT 1.50") too.
+  final pages = [
+    for (final (underDays, loose) in [
+      (false, false),
+      (true, false),
+      (false, true),
+    ])
+      if (!underDays || items.any((i) => i.alone))
+        (_split(items, underDays: underDays, loose: loose), loose),
+  ];
+  // A summary under the last row can be taken for rows, so up to three can
+  // go, but only once no way of reading them all adds up.
+  for (var less = 0; less <= 3; less++) {
+    for (final (page, loose) in pages) {
+      final n = page.rows.length - less;
+      if (n < 3) continue;
       final rows = page.rows.sublist(0, n);
       final outside = [
         ...page.outside,
@@ -341,7 +372,9 @@ List<ProvenRow>? provenRows(String text, {required bool card}) {
           for (final s in r.sums) (s.value, r.words),
       ];
       final read =
-          _byBalance(rows, outside, card: card) ??
+          (loose
+              ? _byLooseBalance(rows, outside, card: card)
+              : _byBalance(rows, outside, card: card)) ??
           _byCells(rows, outside, card: card) ??
           _byTotals(rows, outside, card: card);
       if (read != null) return read;
@@ -428,6 +461,37 @@ Direction? _said(_Row r, _Sum s) {
       : into
       ? Direction.credit
       : Direction.debit;
+}
+
+/// Rows with other sums among their words: in each, the first that is what the
+/// balance before comes to with an earlier sum of that row.
+List<ProvenRow>? _byLooseBalance(
+  List<_Row> rows,
+  List<(int, String)> outside, {
+  required bool card,
+}) {
+  final starts = {
+    for (final (v, l) in outside)
+      if (_beforeLabel.hasMatch(l)) v,
+  };
+  for (final start in starts) {
+    var at = start;
+    final out = <ProvenRow>[];
+    for (final r in rows) {
+      ProvenRow? hit;
+      for (var j = 1; j < r.sums.length && hit == null; j++) {
+        final step = r.sums[j].value - at;
+        if (step != 0 && r.sums.take(j).any((s) => s.value == step.abs())) {
+          hit = _made(r, step.abs(), (step > 0) != card, r.sums[j].value);
+        }
+      }
+      if (hit == null) break;
+      out.add(hit);
+      at = hit.balanceMinor!;
+    }
+    if (out.length == rows.length) return out;
+  }
+  return null;
 }
 
 /// Money in and money out in cells of their own, between bars.
