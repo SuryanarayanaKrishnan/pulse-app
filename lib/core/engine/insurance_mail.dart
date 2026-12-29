@@ -248,6 +248,42 @@ final _policyEndingRe = RegExp(
   caseSensitive: false,
 );
 
+/// A short reply over a quoted mail ("Received, thank you." over "On
+/// 21/12/2026, Orient Insurance `<care@orient.example>` wrote:"), read as
+/// the mail it quotes (#760), the way a forward is: its sender wrote
+/// what the reply carries. Only when the person's own lines above the
+/// quote are few.
+String? _quotedSender(String body) {
+  final text = body
+      .replaceAll(
+        RegExp(r'<\s*(br|/p|/div|/tr)\b[^>]*>', caseSensitive: false),
+        '\n',
+      )
+      .replaceAll(
+        RegExp(
+          r'</?(p|div|br|span|a|b|strong|i|em|td|tr|th|table|tbody|blockquote|font|html|body|head|meta|style)\b[^>]*>',
+          caseSensitive: false,
+        ),
+        ' ',
+      )
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&nbsp;', ' ');
+  var own = 0;
+  for (final raw in text.split(RegExp(r'\r?\n')).take(40)) {
+    final t = raw.trim();
+    if (t.isEmpty) continue;
+    final m = RegExp(
+      r'^on\s.{4,120}?,\s*([^,<>]{2,80}?<[^<>\s@]+@[^<>\s]+>)\s*wrote\s*:?$',
+      caseSensitive: false,
+    ).firstMatch(t);
+    if (m != null) return own <= 3 ? m.group(1) : null;
+    if (t.startsWith('>')) return null;
+    if (++own > 3) return null;
+  }
+  return null;
+}
+
 InsuranceMailResult? _detect({
   required String from,
   required String subject,
@@ -258,7 +294,15 @@ InsuranceMailResult? _detect({
   // A forwarded mail is read as the mail it forwards: its sender, not the
   // person who forwarded it, says who wrote it.
   final fwd = _unforward(prep.lines);
-  final sender = fwd.from ?? from;
+  // A reply quotes the insurer only when the reply itself is not the
+  // insurer's: an insurer answering the person quotes the person.
+  final sender =
+      fwd.from ??
+      (_insurerBySender(from) == null &&
+              !_brokerDomains.any(_domainOf(from).contains)
+          ? _quotedSender(body)
+          : null) ??
+      from;
   // A bank's mail is read only when it is about a policy the bank sold for
   // a named insurer (#688); see [_bankSoldInsurer].
   final bankSender =
@@ -678,10 +722,29 @@ InsuranceMailResult? _detect({
     if (promo >= 4 && facts < 2) return null;
     // With no policy number, only the insurer's own mail with the facts of
     // a policy (what to pay and by when, or what was paid) counts.
+    // The insurer's own mail with no figure to pay still carries a
+    // policy's facts when it prints its period (an issued policy's start
+    // and end) or its labelled due day and cover (#760), and sells
+    // nothing.
     if (policyRef == null) {
-      if (promo > (viaBroker ? 0 : 2) || premium == null) return null;
+      final own = _insurerBySender(sender) != null && promo == 0;
+      final ownFacts =
+          own &&
+          ((kind == InsuranceMailKind.policyIssued &&
+                  startOn != null &&
+                  renewsOn != null) ||
+              (kind == InsuranceMailKind.renewalDue &&
+                  dateLabelled &&
+                  sumInsured != null));
+      if (promo > (viaBroker ? 0 : 2) || (premium == null && !ownFacts)) {
+        return null;
+      }
       if (kind == InsuranceMailKind.renewalDue && !dateLabelled) return null;
-      if (kind == InsuranceMailKind.policyIssued && startOn == null) {
+      // An issued policy's papers with its premium and its end date, from
+      // the insurer itself, need no printed start.
+      if (kind == InsuranceMailKind.policyIssued &&
+          startOn == null &&
+          !(own && premium != null && dateLabelled)) {
         return null;
       }
     }
@@ -2917,7 +2980,7 @@ final _endingRefRe = RegExp(
 /// a masked number right after the cover's name, with no "policy no."
 /// label.
 final _coverMaskRefRe = RegExp(
-  r'(?<![a-z])(?:insurance|policy|plan|cover|takaful)\s*(?:no\.?|number|#)?\s*[:\-]?\s*((?:[*•]{2,}|[xX]{3,}|\.{3,}|…)\s?\d{3,8})(?![\dA-Z])',
+  r'(?<![a-z])(?:insurance|policy|plan|cover|takaful|ulip|mediclaim)\s*(?:no\.?|number|#)?\s*[:\-]?\s*((?:[*•]{2,}|[xX]{3,}|[xX]{2}(?=\d)|\.{3,}|…)\s?\d{3,8})(?![\dA-Z])',
   caseSensitive: false,
 );
 
@@ -3204,6 +3267,8 @@ final _issuedStrongRe = RegExp(
   // "We are delighted to confirm your Family Takaful (term) with Takaful
   // Emarat" (#749): the cover itself confirmed, never a claim, a payment,
   // a quote or a request.
+  // "We are pleased to issue your group mediclaim" (#760).
+  r'\b(delighted|pleased|happy|glad) to (issue|enclose|attach|send you|share) (your|the) ((?!(claim|payment|premium|contribution|refund|quote|quotation|request|application|proposal|renewal (notice|reminder)|receipt|invoice|statement)\b)[a-z\-()]+ ){0,4}(takaful|insurance|policy|cover|plan|certificate|mediclaim|schedule)\b|'
   r'\b(delighted|pleased|happy|glad) to confirm (your|the) ((?!(claim|payment|premium|contribution|refund|quote|quotation|request|application|proposal|appointment|booking|order|receipt|cancel\w*|surrender)\b)[a-z\-()]+ ){0,4}(takaful|insurance|policy|cover|plan|certificate)\b|'
   // "Al Sagr National Insurance has issued your car insurance policy"
   // (#749): the insurer as the subject of "issued".
@@ -3235,6 +3300,10 @@ final _issuedStrongRe = RegExp(
   // travel insurance policy for Georgia is confirmed" (#741): the cover's
   // vehicle, trip or person named between the cover and its verb.
   r'\b(policy|insurance|cover|plan|certificate|takaful)\b( (no\.?|number|#))?\s*[:#]?\s*([a-z0-9/\-]*\d[a-z0-9/\-]*\s)?(for|of|on|covering) (?!(renewal|payment|the premium|premium)\b)[^.\n]{1,40}? (has been|is|was) (successfully |now )?(issued|generated|renewed|confirmed)\b(?! (soon|shortly|later|once|after|on payment))|'
+  // "Your Health Insurance with Royal Sundaram General Insurance has been
+  // issued successfully" (#760): the insurer named between the cover and
+  // its verb.
+  r'\byour ((?!(quote|quotation|claim|refund|payment|request|application|proposal|card|invoice|receipt)\b)[a-z\-]+ ){0,3}(policy|insurance|cover|plan|takaful)\b (with|from|by|through|via|under) [^.\n]{2,60}? (has been|is|was) (successfully |now )?(issued|generated|renewed|confirmed)\b(?! (soon|shortly|later|once|after|on payment))|'
   r'\b(insurance|cover|policy|takaful)( no\.?| number)?\s*[:#]?\s*[a-z0-9/\-]*\d[a-z0-9/\-]*\s(has been |is |was )(successfully )?(issued|generated|renewed)\b(?! (soon|shortly|later|once|after|on payment))|'
   // "Your ADNIC Travel Insurance policy **** 7954 is issued" (#758): a
   // masked number between the cover and its verb.
@@ -3498,7 +3567,10 @@ final _endedRe = RegExp(
   // "We have cancelled your car insurance policy 7432MT64233681" (#688).
   r'(we have |we\x27ve |we )(now )?(cancel+ed|terminated|surrendered) (your |the )((?!(for|of|on|under|towards|against|auto|mandate|standing)\b)[a-z\-]+ ){1,3}(policy|plan|contract|cover)\b(?!\s+(loan|mandate|endorsement|rider|add-?on|top-?up|request|change|renewal reminder))|'
   // "Policy status: Lapsed" on a line of its own (a table row).
-  r'(?<![^\n])\s*(policy |plan |current |contract )?status\s*(:-|[:=\-])?\s*(lapsed|terminated|surrendered|cancel+ed|foreclosed|discontinued)\b|'
+  r'(?<![^\n])\s*[•▪►·*\-]*\s*(policy |plan |current |contract )?status\s*(:-|[:=\-])?\s*(lapsed|terminated|surrendered|cancel+ed|foreclosed|discontinued)\b|'
+  // "As the renewal premium was not paid, the ULIP has lapsed" (#760):
+  // a cover named by its product word.
+  r'\b(the|your|this) (ulip|unit[- ]linked (insurance )?plan|insurance|takaful|mediclaim|cover|life cover)( (no\.?|number)\s*[:#\-]?\s*\S+| \S*\d\S*)? (has |had )(now )?lapsed\b|'
   // A life policy that ran its term (#696); see [_maturedRe].
   '${_maturedRe.pattern}',
 );
@@ -3694,6 +3766,9 @@ final _renewalStrongRe = RegExp(
   // "Premium Rs.23,017.00 for Pol No 308851045 due on 07-01-27" (LIC's
   // one-line reminder, #696): the premium's own figure, then its due day.
   r'\bpremium\s*(of\s*)?(rs\.?|inr|₹|aed|dhs?\.?)\s*\d[\d,]*(\.\d+)?(?:[^.\n]|(?<=\bno)\.){0,60}?\bdue\s+(on|by|date)\b|'
+  // "Reminder: Premium for Pol 52T740156835 due on 15-Dec-2026" (#760):
+  // the premium, its policy, then its due day, with no figure.
+  r'\b(premium|prem|contribution|instal+ment)\b\.?\s+(for|of|on|under|towards|against)\s+(your\s+)?(pol(icy)?|plan|contract|certificate)\b(?:[^.\n]|(?<=\b(no|pol))\.|(?<=\d)\.(?=\d)){0,60}?\b(is\s+|falls\s+)?due\s+(on|by|date)\b|'
   // "Your policy 94763907571528 is set to auto-renew on 29 Dec 2026",
   // "Auto-renewal scheduled for your policy": a renewal coming up, paid by
   // a charge the insurer will make (#696).
