@@ -1168,6 +1168,8 @@ DepositoryCas parseDepositoryCas(String text) {
   var layout = _Header.none;
   // Fund rows printed with the scheme name first ("SCHEME | INF... | ...").
   var fundRows = 0;
+  // The ISINs of those fund rows.
+  final fundIsins = <String>{};
   final rows = <(_Row, _Section, _Header)>[];
   final labelledRows = <(String, _Section, _Parsed)>[];
   _Row? open;
@@ -1233,6 +1235,7 @@ DepositoryCas parseDepositoryCas(String text) {
           RegExp(r'^INF[A-Z0-9]{9}$').hasMatch(cells[at])) {
         close();
         fundRows++;
+        fundIsins.add(cells[at]);
         continue;
       }
     }
@@ -1326,10 +1329,12 @@ DepositoryCas parseDepositoryCas(String text) {
   // debt ISIN is read.
   final taken = {for (final e in entries) e.$1.isin};
   // A share or fund is counted only as a holding read in full (its units
-  // and value), never from an ISIN named in passing.
-  final known = entries.isNotEmpty || fundRows > 0;
+  // and value), never from an ISIN named in passing, and never twice (a
+  // fund row or folio counted above).
   for (final (isin, sec, name, parsed) in _anchoredRecords(lines, taken)) {
-    if ((known || parsed == null) &&
+    if ((parsed == null ||
+            fundIsins.contains(isin) ||
+            (sec == _Section.funds && fundRows > 0)) &&
         (isin.startsWith('INF') || _isinSaysEquity(isin))) {
       continue;
     }
