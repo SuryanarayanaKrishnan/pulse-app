@@ -367,18 +367,21 @@ List<ProvenRow>? provenRows(String text, {required bool card}) {
         for (final r in page.rows.skip(n))
           for (final s in r.sums) (s.value, r.words),
       ];
-      final read =
-          (loose
-              ? _byLooseBalance(rows, outside, card: card)
-              : _byBalance(rows, outside, card: card)) ??
-          _byCells(rows, outside, card: card) ??
-          _byTotals(rows, outside, card: card);
+      // Loose rows hold sums of any kind: only a running balance settles them.
+      final read = loose
+          ? _byLooseBalance(rows, outside, card: card)
+          : _byBalance(rows, outside, card: card) ??
+                _byCells(rows, outside, card: card) ??
+                // With rows left out, the two totals alone can fit by chance.
+                _byTotals(rows, outside, card: card, balancesOnly: less > 0);
       if (read != null) return read;
     }
   }
   // "01/11/2026 19,784.67 989.23" over the rows: the day a bill is due.
-  for (final (page, _) in pages) {
-    if (page.rows.length < 4 || page.rows.first.words.trim().isNotEmpty) {
+  for (final (page, loose) in pages) {
+    if (loose ||
+        page.rows.length < 4 ||
+        page.rows.first.words.trim().isNotEmpty) {
       continue;
     }
     final read = _byTotals(page.rows.sublist(1), [
@@ -541,6 +544,7 @@ List<ProvenRow>? _byTotals(
   List<_Row> rows,
   List<(int, String)> outside, {
   required bool card,
+  bool balancesOnly = false,
 }) {
   final all = {for (final (v, _) in outside) v};
   final before = {
@@ -553,7 +557,7 @@ List<ProvenRow>? _byTotals(
   };
   // The balances before and after say which way is which; the two totals alone
   // fit either way round, so they come second.
-  for (final byBalances in [true, false])
+  for (final byBalances in [true, if (!balancesOnly) false])
     for (var i = 0; i < 3; i++) {
       for (final fromEnd in [true, false]) {
         _Sum? at(_Row r) => i < r.sums.length
