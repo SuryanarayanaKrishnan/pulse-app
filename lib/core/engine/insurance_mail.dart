@@ -448,7 +448,10 @@ InsuranceMailResult? _detect({
           payee != null &&
           (!bankSender ||
               _payeeNoteRef(all, payee) != null ||
-              _premiumNoteRe.hasMatch(text))
+              _premiumNoteRe.hasMatch(text) ||
+              // A government insurance scheme's yearly debit is its
+              // premium (#749).
+              _schemeDebitRe.hasMatch(text))
       ? payee
       : null;
   final bankSold = bankSender
@@ -2909,6 +2912,9 @@ final _claimCueRe = RegExp(
   // "Status update on your claim", "Net Amount Transferred".
   r'claim amount (was |has been |is )?(credited|paid|transferred|approved|settled|released|remitted)|'
   r'reimbursement (has been |was )?(processed|approved|paid|credited|settled)|claim payment (has been |was )?(processed|made|released|credited)|'
+  // "Your claim on policy 2311..." over "Status: approved and settled"
+  // (#749): a status line of its own under the claim.
+  r'(?<![^\n])\s*(claim )?status\s*(:-|[:=\-])\s*((?!not\b)[a-z]+ ){0,2}(approved|settled|paid|rejected|repudiated|declined|registered|sanctioned|under review|on hold)\b|'
   r'update on your claim|credited (to your account )?via (neft|imps|rtgs|bank transfer)|net amount (transferred|paid|credited|payable)|'
   // "We have settled your claim CLM123", "your claim CLM/9 under policy
   // P-1 for AED 500 has been rejected": the claim's own news, with its
@@ -3019,6 +3025,9 @@ final _issuedStrongRe = RegExp(
   // Emarat" (#749): the cover itself confirmed, never a claim, a payment,
   // a quote or a request.
   r'\b(delighted|pleased|happy|glad) to confirm (your|the) ((?!(claim|payment|premium|contribution|refund|quote|quotation|request|application|proposal|appointment|booking|order|receipt|cancel\w*|surrender)\b)[a-z\-()]+ ){0,4}(takaful|insurance|policy|cover|plan|certificate)\b|'
+  // "Al Sagr National Insurance has issued your car insurance policy"
+  // (#749): the insurer as the subject of "issued".
+  r'\b(has|have) (now )?issued (your|the) ((?!(refund|invoice|receipt|cheque|ticket|card|statement|quote|quotation|letter|certificate of (tax|premium))\b)[a-z\-]+ ){0,3}(policy|cover|certificate|plan|takaful)\b|'
   // "Your car insurance is ready!" in a WhatsApp message (#749): the
   // cover itself, never a quote, renewal or payment that is ready.
   r'\byour ((?!(quote|quotation|offer|renewal|payment|proposal|application|claim|refund|estimate)\b)[a-z\-]+ ){0,2}(insurance|takaful|cover)( policy)? is (now )?ready\b(?! (for|to) (renew|renewal|pay|payment|review|buy|purchase))|'
@@ -3102,6 +3111,8 @@ final _paidCueRe = RegExp(
   // AED 9,555.87", "Auto debit successful", "The standing instruction for
   // your policy was processed successfully".
   r'\breceived (inr|rs\.?|aed|dhs?\.?|₹|usd|us\$)\s*\d|'
+  // "Thanks! We got ₹ 12,480.00 towards your policy" (#749).
+  r"\bwe(\x27ve| have)? got (inr|rs\.?|aed|dhs?\.?|₹|usd|us\$)\s*\d|"
   r'^(total )?(premium|contribution|instal+ment|amount|renewal premium)( amount)? (received|collected|debited|realised|realized)\b|'
   r'(auto[- ]?debit|debit|deduction|transaction|payment|standing instruction|nach|e-?mandate|si)\b(?:(?!regist|activat|set ?up|cancel|modif|revok|deactiv)[^.\n]){0,40}\b(was |is |has been )?(processed |executed )?successful(ly)?\b|'
   r'we have (debited|charged|collected)|'
@@ -5307,8 +5318,11 @@ ClaimStatus? _claimStatusField(String t) {
     ).hasMatch(v)) {
       return ClaimStatus.rejected;
     }
-    if (RegExp(r'^(paid|settled|credited|transferred|remitted|reimbursed)\b')
-        .hasMatch(v)) {
+    // "Approved and settled" (#749): the furthest step the value names.
+    if (RegExp(
+      r'^(paid|settled|credited|transferred|remitted|reimbursed)\b|'
+      r'^(approved|authori[sz]ed|sanctioned)( and| &|,) (paid|settled|credited|transferred|remitted|reimbursed)\b',
+    ).hasMatch(v)) {
       return ClaimStatus.paid;
     }
     if (RegExp(r'^(approved|authori[sz]ed|sanctioned)\b').hasMatch(v)) {
