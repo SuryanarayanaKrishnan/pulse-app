@@ -1,0 +1,36 @@
+                        NSDL Consolidated Account Statement (CAS)
+
+Statement for the period from 01-10-2026 to 31-10-2026
+FAISAL SHARMA
+Flat 260, Business Bay Tower B
+PAN: XXXXX2856X
+
+Summary of value of holdings
+Total portfolio value: 29,39,484.40
+Equity: 50,121.18   Debt: 23,35,915.06   Mutual Funds: 5,53,448.16
+
+NSDL Demat Account  DP ID: IN307333  Client ID: 32157847
+
+Equities (E)
+ISIN          Company Name                             No. of Shares  Market Price     Value (Rs.)
+INE511D01954  SUN PHARMACEUTICAL INDUSTRIES LTD               18.000      2,784.51       50,121.18
+
+Corporate Bonds (CB)
+ISIN          Security                                        Coupon     Maturity  Face Value     Units           Value
+INE860L083C0  SBI 7.79% INFRA BONDS 2038                       7.79%   26-09-2038 1,00,000.00         9     8,98,701.66
+INE029F08TN8  SBI Perpetual Bond 8.45% (AT1)                   8.45%    Perpetual 1,00,000.00         6     6,01,827.24
+INE463L07GH8  PFC TF 8.27% 17SEP2028                           8.27%   17-09-2028    1,000.00   558.000     6,19,134.48
+
+Government Securities (GS)
+ISIN          Security                                        Coupon     Maturity  Face Value     Units           Value
+IN002027Z100  GOI TBILL 364D 12MAY27                               -   12-05-2027      100.00  1807.000     1,77,067.93
+IN1920268068  7.10% KARNATAKA SDL 2039                         7.10%   08-02-2039      100.00       387       39,183.75
+
+Mutual Fund Units held in demat (M)
+ISIN          Scheme                                                     Units       NAV           Value
+INF833P011W6  MOTILAL OSWAL NASDAQ 100 ETF                             783.511    361.09     2,82,917.99
+INF033L01T53  HDFC LIQUID FUND - DIRECT GROWTH                         431.381    256.06     1,10,459.42
+INF845K013V5  ICICI PRUDENTIAL NIFTY NEXT 50 INDEX FUND                447.125    358.00     1,60,070.75
+
+Note: Values are based on closing prices on the statement date.
+National Securities Depository Limited

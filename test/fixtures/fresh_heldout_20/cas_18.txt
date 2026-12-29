@@ -1,0 +1,24 @@
+                           CDSL Consolidated Account Statement
+
+Statement for the period from 01/11/2026 to 30/11/2026
+ANJALI HEGDE
+Flat 603, Tower 3, One Central
+PAN: XXXXX6479X
+
+Summary of value of holdings
+Total portfolio value: 28,29,392.11
+Equity: 16,36,178.12   Debt: 11,93,213.99   Mutual Funds: 0.00
+
+CDSL Demat Account  DP ID: 72792589  Client ID: 69233000
+
+Value (INR)        Units        ISIN            Description
+     1,44,621.40           11   IN0020207471    SGBMAY32 VIII
+     2,22,075.04         2204   IN0020314806    GOI FRB 2031
+     5,13,065.60            5   INE706L08305    SBI Perpetual Bond 8.20% (AT1)
+     2,85,391.12         2908   IN002027Z860    GOI TBILL 364D 27JUL27
+       28,060.83        27.00   INE726C08TH8    KOSAMATTAM FINANCE 9.90% NCD SR IV 19MAR28
+    10,25,712.73       331.00   INE168L01287    LARSEN AND TOUBRO LTD
+     6,10,465.39          337   INE992J01524    INFOSYS LIMITED
+
+Market value of debt securities is indicative.
+Central Depository Services (India) Limited

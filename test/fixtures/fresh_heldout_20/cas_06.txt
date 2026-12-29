@@ -1,0 +1,59 @@
+                           CDSL Consolidated Account Statement
+
+CAS for the month ending 30-NOV-2026
+ZAINAB AL MANSOORI
+Flat 425, Tower 3, One Central
+PAN: XXXXX7250X
+
+Summary of value of holdings
+Total portfolio value: 3882090.80
+Equity: 3052587.60   Debt: 829503.20   Mutual Funds: 0.00
+
+CDSL Demat Account  DP ID: 46700051  Client ID: 31326895
+
+ISIN : INE509M08Q72
+Security Name : CANARA BANK 8.55% BASEL III AT1 PERPETUAL BONDS SR I
+Type : Debt
+Quantity : 3
+Market Value : 299312.88
+
+ISIN : IN0020300631
+Security Name : 6.49% GS 29 AUG 2030
+Type : Debt
+Quantity : 1044.00
+Market Value : 107406.72
+
+ISIN : INE130N08SW1
+Security Name : BANK OF BARODA 7.40% INFRA BONDS 2034
+Type : Debt
+Quantity : 1
+Market Value : 99770.36
+Redemption Date : 16-AUG-2034
+
+ISIN : IN002027Z019
+Security Name : GOI TBILL 364D 26JAN27
+Type : Debt
+Quantity : 1,912
+Market Value : 186764.16
+
+ISIN : INE883L08GC6
+Security Name : PIRAMAL CAPITAL 9.45% NCD SR III 06JUN27
+Type : Debt
+Quantity : 132
+Market Value : 136249.08
+
+ISIN : INE200B01495
+Security Name : BHARTI AIRTEL LIMITED
+Type : Equity
+Quantity : 651.000
+Market Value : 2106818.28
+
+ISIN : INE382A01519
+Security Name : ASIAN PAINTS LIMITED
+Type : Equity
+Quantity : 804
+Market Value : 945769.32
+
+
+Market value of debt securities is indicative.
+Central Depository Services (India) Limited

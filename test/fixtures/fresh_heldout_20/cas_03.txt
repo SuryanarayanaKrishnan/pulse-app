@@ -1,0 +1,27 @@
+                        NSDL Consolidated Account Statement (CAS)
+
+CAS for the month ending 28-Nov-2026
+SHREYA SIDDIQUI
+Flat 1032, Al Wasl Road, Jumeirah
+PAN: XXXXX8064X
+
+Summary of value of holdings
+Total portfolio value: 15,82,058.94
+Equity: 0.00   Debt: 12,00,374.83   Mutual Funds: 3,81,684.11
+
+NSDL Demat Account  DP ID: IN305740  Client ID: 60012050
+
+Sr  ISIN / Security Name                         Quantity        Rate          Amount
+----------------------------------------------------------------------------------------
+1   INE028A07YT0 Mahindra Finance Limited            544.00      1,021.41     5,55,647.04
+                 Secured NCD
+                 Maturity: 17-Aug-2028
+2   IN0020241934 SGB 2.50% 2029 SR-IX                 49.00     13,157.71     6,44,727.79
+3   INF754L01HM0 PARAG PARIKH FLEXI CAP FUND        183.926        825.71     1,51,869.54
+                 - DIRECT PLAN GROWTH
+4   INF887K013G5 ICICI PRUDENTIAL NIFTY NEXT        114.941        532.91       61,254.36
+                 50 INDEX FUND
+5   INF322N010J5 SBI NIFTY 50 ETF                   260.917        646.03     1,68,560.21
+
+Note: Values are based on closing prices on the statement date.
+National Securities Depository Limited

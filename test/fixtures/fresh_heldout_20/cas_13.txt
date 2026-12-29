@@ -1,0 +1,41 @@
+                        NSDL Consolidated Account Statement (CAS)
+
+CAS for the month ending 30 Nov 2026
+ARJUN KHAN
+Flat 581, Infopark Phase 2, Kakkanad
+PAN: XXXXX0822X
+
+Summary of value of holdings
+Total portfolio value: 6045497.69
+Equity: 1840077.46   Debt: 3350698.09   Mutual Funds: 854722.14
+
+NSDL Demat Account  DP ID: IN306226  Client ID: 95954978
+
+Page 1
+ISIN          Security                                     Units           Value
+IN0020235977  SGB 2.50% 2030 SR-XII                           90      1195687.80
+IN0020542562  7.41% GS 30 APR 2054                          7723       806744.58
+INF054L01734  MOTILAL OSWAL NASDAQ 100 ETF               733.944       411104.05
+INE451K25015  BROOKFIELD INDIA REAL ESTATE TRUST        1896.000       242157.12
+
+contd. on next page
+
+Page 2
+ISIN          Security                                     Units           Value
+IN0020160167  SGB 2.50% 2034 SR-IV                         20.00       252253.00
+IN0020546464  GOI LOAN 6.73% 2054                       7267.000       704390.31
+INE845L01157  SUN PHARMACEUTICAL INDUSTRIES LTD              823      1597920.34
+INF328L01SN8  NIPPON INDIA ETF GOLD BEES                 840.536       443618.09
+
+contd. on next page
+
+Page 3
+ISIN          Security                                     Units           Value
+INE029B07U89  INDIABULLS HOUSING 8.60% NCD SR I          390.000       391622.40
+              19JUL28
+
+End of holdings
+
+
+Market value of debt securities is indicative.
+National Securities Depository Limited

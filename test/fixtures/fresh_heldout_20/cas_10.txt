@@ -1,0 +1,34 @@
+                           CDSL Consolidated Account Statement
+
+CAS for the month ending 30-Nov-2026
+LEENA NAIR
+Flat 1021, Kanakia Wall Street, Andheri East
+PAN: XXXXX9686X
+
+Summary of value of holdings
+Total portfolio value: 6803381.86
+Equity: 3764647.37   Debt: 2794326.57   Mutual Funds: 244407.92
+
+CDSL Demat Account  DP ID: 38904844  Client ID: 13633896
+
+CDSL account 38904844 / 13633896
+ISIN          Security                                           Balance           Value
+INF143P013Q9  SBI NIFTY 50 ETF                                   752.279       244407.92
+INE915B23070  EMBASSY OFFICE PARKS REIT                             1142       221205.40
+INE252D23017  BROOKFIELD INDIA REAL ESTATE TRUST                  458.00        58972.08
+IN0020317270  GOI FRB 2031                                         2,650       269478.50
+INE631J073Y7  NHAI 7.30% TAX FREE BONDS 2032 SR-1A                460.00       499256.40
+
+NSDL account 46398473 / 22052562
+ISIN          Security                                           Balance           Value
+INE532E01818  TITAN COMPANY LIMITED                               739.00      2525325.58
+INE491K01590  BHARTI AIRTEL LIMITED                                  607       198118.73
+INE723C01676  TATA CONSULTANCY SERVICES LTD                       147.00       138374.04
+INE572J01771  LARSEN AND TOUBRO LTD                                  259       622651.54
+IN1320199152  SDL GJ 7.18% 2040                                     2812       275238.56
+IN0020175645  SGB 2.50% 2032 SR-XII                                87.00      1143356.61
+IN0020470061  6.84% GS 2 MAR 2047                                  6,050       606996.50
+
+
+
+Central Depository Services (India) Limited

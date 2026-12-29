@@ -1,0 +1,38 @@
+                        NSDL Consolidated Account Statement (CAS)
+
+CAS for the month ending 31-10-2026
+SANJAY BHAT
+Flat 330, Al Wasl Road, Jumeirah
+PAN: XXXXX0294X
+
+Summary of value of holdings
+Total portfolio value: 4,135,192.80
+Equity: 1,382,822.81   Debt: 2,187,516.48   Mutual Funds: 564,853.51
+
+NSDL Demat Account  DP ID: IN305887  Client ID: 65459009
+
+6.58% Government of India Stock 2051
+   ISIN IN0020514678    Qty 6,545    Value 656,659.85
+SOVEREIGN GOLD BOND 2.50% 2031
+   ISIN IN0020222363    Qty 44    Value 590,501.56
+SGBJUL33 VIII
+   ISIN IN0020203611    Qty 8    Value 96,093.92
+GOI FRB 2031
+   ISIN IN0020314137    Qty 999.00    Value 102,877.02
+GOI LOAN 7.36% 2053
+   ISIN IN0020535863    Qty 4,471    Value 451,928.68
+182 DAY T-BILL 24APR2027
+   ISIN IN002027Y749    Qty 2985.00    Value 289,455.45
+PARAG PARIKH FLEXI CAP FUND - DIRECT PLAN GROWTH
+   ISIN INF990L01F50    Qty 406.577    Value 116,305.42
+SUN PHARMACEUTICAL INDUSTRIES LTD
+   ISIN INE428A01981    Qty 201    Value 602,382.93
+ICICI PRUDENTIAL NIFTY NEXT 50 INDEX FUND
+   ISIN INF736K01X41    Qty 767.221    Value 448,548.09
+BROOKFIELD INDIA REAL ESTATE TRUST
+   ISIN INE244L25053    Qty 1011.000    Value 318,626.76
+TITAN COMPANY LIMITED
+   ISIN INE825H01439    Qty 692.00    Value 461,813.12
+
+Note: Values are based on closing prices on the statement date.
+National Securities Depository Limited

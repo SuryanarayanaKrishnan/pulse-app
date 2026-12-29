@@ -1,0 +1,36 @@
+                           CDSL Consolidated Account Statement
+
+Holding Statement as on 26-Dec-2026
+REEM KULKARNI
+Flat 611, Kanakia Wall Street, Andheri East
+PAN: XXXXX6486X
+
+Summary of value of holdings
+Total portfolio value: 4836364.53
+Equity: 297572.66   Debt: 3767211.96   Mutual Funds: 771579.91
+
+CDSL Demat Account  DP ID: 21491338  Client ID: 79842294
+
+Page 1
+ISIN          Security                                     Units           Value
+INF864L01XP7  SBI NIFTY 50 ETF                           552.510       202942.45
+IN0020245638  SGB 2.50% 2029 SR-XII                           93      1200940.62
+INE417N01805  LARSEN AND TOUBRO LTD                          398       297572.66
+INE333F08TQ7  Union Bank of India Perpetual Bond           4.000       397668.28
+              7.55% (AT1)
+
+contd. on next page
+
+Page 2
+ISIN          Security                                     Units           Value
+INF815N01CW5  PARAG PARIKH FLEXI CAP FUND - DIRECT       685.998       568637.46
+              PLAN GROWTH
+INE971D08VC5  SBI 7.78% INFRA BONDS 2034                       6       615305.52
+IN0020183714  SOVEREIGN GOLD BOND 2.50% 2033               89.00      1205065.34
+IN0020305473  7.23% Government of India Stock 2030         3,326       348232.20
+
+End of holdings
+
+
+Note: Values are based on closing prices on the statement date.
+Central Depository Services (India) Limited

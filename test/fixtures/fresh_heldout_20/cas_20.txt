@@ -1,0 +1,36 @@
+                           CDSL Consolidated Account Statement
+
+Holding Statement as on 15/12/2026
+LAKSHMI FERNANDES
+Flat 1026, Tower 3, One Central
+PAN: XXXXX1447X
+
+Summary of value of holdings
+Total portfolio value: 28,05,086.86
+Equity: 1,26,393.12   Debt: 18,01,463.15   Mutual Funds: 8,77,230.59
+
+CDSL Demat Account  DP ID: 80253267  Client ID: 66923611
+
+Transaction details for the period
+Date        ISIN          Security                                  Debit   Credit   Closing Bal
+13/12/2026  INE564H081G0  INDIABULLS HOUSING 10.90% NCD SR I 30SEP28     71                     0
+05/12/2026  INE269H07BB1  PIRAMAL CAPITAL 10.80% NCD SR IV 22AUG31               460      460.000
+03/12/2026  IN0020509447  GOI LOAN 7.03% 2050                                   3365      3365.00
+
+Holdings as on 15/12/2026
+ISIN          Security                                          Closing Bal          Value
+INE269H07BB1  PIRAMAL CAPITAL 10.80% NCD SR IV 22AUG31                   460    4,75,078.80
+IN0020509447  GOI LOAN 7.03% 2050                                       3365    3,48,142.90
+IN2220252554  Maharashtra State Development Loan 7.42% 2035            2,398    2,46,898.08
+INE148M089L1  SEC RED NCD 8.55% IIFL Finance 2028                        182    1,87,181.54
+INE234A08LP7  UNION BANK OF INDIA 7.90% BASEL III AT1 PERPETUAL BONDS SR I           3    3,04,233.48
+IN002027Y921  GOI TBILL 182D 03FEB27                                2447.000    2,39,928.35
+INF256N01SA4  ICICI PRUDENTIAL NIFTY NEXT 50 INDEX FUND              619.387      38,594.00
+INF311M01VS5  NIPPON INDIA ETF GOLD BEES                             226.471      73,011.99
+INF471K01LH5  HDFC LIQUID FUND - DIRECT GROWTH                       879.344      99,875.89
+INE810K25020  BROOKFIELD INDIA REAL ESTATE TRUST                         504    1,26,393.12
+INF122K01QB6  SBI NIFTY 50 ETF                                       451.940    1,55,539.67
+INF583N01CK4  PARAG PARIKH FLEXI CAP FUND - DIRECT PLAN GROWTH       688.244    5,10,209.04
+
+Market value of debt securities is indicative.
+Central Depository Services (India) Limited

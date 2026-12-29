@@ -1,0 +1,32 @@
+                           CDSL Consolidated Account Statement
+
+Statement for the period from 1 Dec 2026 to 15 Dec 2026
+DIVYA IYER
+Flat 385, Infopark Phase 2, Kakkanad
+PAN: XXXXX1642X
+
+Summary of value of holdings
+Total portfolio value: 5386845.89
+Equity: 3240276.86   Debt: 2146569.03   Mutual Funds: 0.00
+
+CDSL Demat Account  DP ID: 87359526  Client ID: 86458121
+
+Transaction details for the period
+Date        ISIN          Security                                  Debit   Credit   Closing Bal
+29 Nov 2026 INE956D07HX3  IIFL FINANCE 8.05% NCD SR III 08JAN28     262.000                     0
+7 Dec 2026  INE830N08LK6  Bank of Baroda Perpetual Bond 8.35% (AT1)             3.00         3.00
+1 Dec 2026  IN002027Y582  182 DAY T-BILL 05MAR2027                          2131.000         2131
+
+Holdings as on 15 Dec 2026
+ISIN          Security                                          Closing Bal          Value
+INE830N08LK6  Bank of Baroda Perpetual Bond 8.35% (AT1)                3.000      305669.67
+IN002027Y582  182 DAY T-BILL 05MAR2027                                 2,131      208710.14
+IN0020376763  7.06% GS 20 JUL 2037                                  3654.000      356228.46
+IN0020360361  GOI FRB 2036                                             1,168      120070.40
+INE575G081Y1  BANK OF BARODA 7.00% INFRA BONDS 2032                    2.000      205817.36
+IN0020247436  SGBNOV30 VIII                                            75.00      950073.00
+INE153J01309  LARSEN AND TOUBRO LTD                                   586.00     1019141.90
+INE887A01327  BHARTI AIRTEL LIMITED                                   836.00     2221134.96
+
+Note: Values are based on closing prices on the statement date.
+Central Depository Services (India) Limited

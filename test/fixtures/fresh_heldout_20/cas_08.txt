@@ -1,0 +1,30 @@
+                           CDSL Consolidated Account Statement
+
+CAS for the month ending 15-Dec-2026
+DEEPA IYER
+Flat 1083, Al Wasl Road, Jumeirah
+PAN: XXXXX9660X
+
+Summary of value of holdings
+Total portfolio value: 7,128,812.11
+Equity: 3,084,601.81   Debt: 3,094,233.98   Mutual Funds: 949,976.32
+
+CDSL Demat Account  DP ID: 22354838  Client ID: 99174739
+
+Value (INR)        Units        ISIN            Description
+      191,913.30     1935.000   IN0020497353    6.45% Government of India Stock 2049
+      509,734.80        5.000   INE531G08S96    BANK OF BARODA 8.40% BASEL III AT1 PERPETUAL BONDS SR I
+      434,889.35       35.000   IN0020162965    SGBMAR28 II
+      323,017.52     3236.000   IN3320192559    SDL UP 7.79% 2040
+    1,121,896.61      1073.00   INE495M07QH7    NHAI 8.88% TAX FREE BONDS 2034 SR-IIA
+      512,782.40         5.00   INE286C08C46    SBI 8.13% INFRA BONDS 2038
+    1,258,307.38          794   INE503N01042    ITC LIMITED
+      167,751.35      692.272   INF003P01DB5    ICICI PRUDENTIAL NIFTY NEXT 50 INDEX FUND
+      262,119.54      297.154   INF805P01763    SBI NIFTY 50 ETF
+    1,533,969.28       496.00   INE464J01615    SUN PHARMACEUTICAL INDUSTRIES LTD
+      249,232.43      602.258   INF770M016Q5    NIPPON INDIA ETF GOLD BEES
+      292,325.15          835   INE048M01172    INFOSYS LIMITED
+      270,873.00      395.487   INF661K011L1    PARAG PARIKH FLEXI CAP FUND - DIRECT PLAN GROWTH
+
+Note: Values are based on closing prices on the statement date.
+Central Depository Services (India) Limited

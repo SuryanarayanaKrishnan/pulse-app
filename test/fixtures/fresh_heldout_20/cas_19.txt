@@ -1,0 +1,30 @@
+                        NSDL Consolidated Account Statement (CAS)
+
+CAS for the month ending 30-09-2026
+RAVI HEGDE
+Flat 219, Business Bay Tower B
+PAN: XXXXX2744X
+
+Summary of value of holdings
+Total portfolio value: 1946054.21
+Equity: 261617.24   Debt: 602741.46   Mutual Funds: 1081695.51
+
+NSDL Demat Account  DP ID: IN308327  Client ID: 73230902
+
+NSDL account IN308327 / 73230902
+ISIN          Security                                           Balance           Value
+INE313F01729  TITAN COMPANY LIMITED                                   12        16121.64
+INE081H24035  INDIA GRID TRUST (InvIT)                               860       245495.60
+INF816K01QJ6  SBI NIFTY 50 ETF                                   854.135       545442.07
+INE471F07R67  KOSAMATTAM FINANCE 9.60% NCD SR II 24JUL28         236.000       240904.08
+
+CDSL account 15341809 / 69440864
+ISIN          Security                                           Balance           Value
+INF641L018K2  ICICI PRUDENTIAL NIFTY NEXT 50 INDEX FUND          366.617       221169.04
+INF674L01H10  MOTILAL OSWAL NASDAQ 100 ETF                        21.153         4426.69
+INF769M015G1  NIPPON INDIA ETF GOLD BEES                         615.042       310657.71
+IN0020305168  GOI LOAN 6.43% 2030                                   3634       361837.38
+
+
+Note: Values are based on closing prices on the statement date.
+National Securities Depository Limited

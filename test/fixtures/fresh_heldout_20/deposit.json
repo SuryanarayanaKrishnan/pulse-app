@@ -1,0 +1,3411 @@
+{
+ "seed": 200261229,
+ "generator": "tool/gen_fresh_heldout_20.py",
+ "cases": [
+  {
+   "id": "fd-001",
+   "source": "pdf_text",
+   "channel": "pdf_text",
+   "tags": [
+    "coop",
+    "pdf_text"
+   ],
+   "from": "The Cosmos Co-operative Bank <donotreply@cosmosbank.com>",
+   "subject": "Term Deposit Advice",
+   "body": "                               The Cosmos Co-operative Bank\n                                 Lodha Excelus, Mahalaxmi\n                                      Branch: Karama\n\n                                TERM DEPOSIT CONFIRMATION\n\nDeposit No.                       XX9448\nInvestment Amount                 ₹1,90,000\nRate (p.a.)                       6.60% p.a.\nTenure                            36 Months\nStart Date                        17 November 2026\nMaturity Date                     17.11.2029\nAmount on Maturity                ₹2,31,270.42\nInterest Payout                   On maturity\nLinked Account                    XXXX1069\n\nWe are pleased to confirm that your Term Deposit of ₹1,90,000 has been booked on 17 November 2026 at 6.60% p.a..\nIt will mature on 17.11.2029.\n\nThis is a system generated e-mail. Please do not reply to this e-mail.\nDeposits are insured by DICGC up to Rs 5 lakh per depositor per bank.\n\n                                                                               Page 1 of 1",
+   "received_at": "2026-11-17T14:38:00+05:30",
+   "expect": {
+    "kind": "opened",
+    "bank": "The Cosmos Co-operative Bank",
+    "bank_aliases": [
+     "cosmos"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 19000000,
+    "rate_bps": 660,
+    "start_on": "2026-11-17",
+    "matures_on": "2029-11-17",
+    "maturity_amount_minor": 23127042,
+    "last4": "9448"
+   },
+   "evidence": {
+    "bank": "The Cosmos Co-operative Bank",
+    "last4": "XX9448",
+    "principal_minor": "₹1,90,000",
+    "start_on": "17 November 2026",
+    "rate_bps": "6.60% p.a.",
+    "matures_on": "17.11.2029",
+    "kind": "booked",
+    "maturity_amount_minor": "₹2,31,270.42"
+   }
+  },
+  {
+   "id": "fd-002",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "ae",
+    "email_html"
+   ],
+   "from": "Emirates NBD <customercare@emiratesnbd.com>",
+   "subject": "Confirmation of Time Deposit No. XX9565",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Confirmation of Time Deposit No. XX9565</title></head><body style=\"font-family:Helvetica;font-size:13px\"><div style=\"display:none;max-height:0;overflow:hidden\">Dear Valued Customer,</div><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#5a2d82;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"Emirates NBD\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear Valued Customer,</p><p style=\"margin:0 0 12px\">We are pleased to confirm that your Time Deposit of 278,000 AED has been booked on 25-10-26 at 3.95% p.a..</p><p style=\"margin:0 0 12px\">It will mature on 25-04-27.</p><p style=\"margin:0 0 12px\">Warm regards,</p><p style=\"margin:0 0 12px\">Emirates NBD</p><table border=\"1\" cellspacing=\"0\"><thead><tr><th style=\"background:#f2f2f2;padding:4px\">FD Number</th><th style=\"background:#f2f2f2;padding:4px\">Amount</th><th style=\"background:#f2f2f2;padding:4px\">Rate of Interest</th><th style=\"background:#f2f2f2;padding:4px\">Tenure</th><th style=\"background:#f2f2f2;padding:4px\">Date of Deposit</th><th style=\"background:#f2f2f2;padding:4px\">Maturity Date</th><th style=\"background:#f2f2f2;padding:4px\">Maturity Amount</th></tr></thead><tbody><tr><td style=\"padding:4px\">XX9565</td><td style=\"padding:4px\">278,000 AED</td><td style=\"padding:4px\">3.95% p.a.</td><td style=\"padding:4px\">6 Months</td><td style=\"padding:4px\">25-10-26</td><td style=\"padding:4px\">25-04-27</td><td style=\"padding:4px\">AED&nbsp;283,475.46</td></tr></tbody></table></div><p style=\"font-size:11px;color:#888\">Head office: Lodha Excelus, Mahalaxmi, Dubai, United Arab Emirates. P.O. Box 934607.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-10-25T09:26:00+05:30",
+   "expect": {
+    "kind": "opened",
+    "bank": "Emirates NBD",
+    "bank_aliases": [
+     "emirates nbd",
+     "enbd"
+    ],
+    "country": "AE",
+    "currency": "AED",
+    "principal_minor": 27800000,
+    "rate_bps": 395,
+    "start_on": "2026-10-25",
+    "matures_on": "2027-04-25",
+    "maturity_amount_minor": 28347546,
+    "last4": "9565"
+   },
+   "evidence": {
+    "bank": "Emirates NBD",
+    "last4": "XX9565",
+    "principal_minor": "278,000 AED",
+    "start_on": "25-10-26",
+    "rate_bps": "3.95% p.a.",
+    "matures_on": "25-04-27",
+    "kind": "booked",
+    "maturity_amount_minor": "AED 283,475.46"
+   }
+  },
+  {
+   "id": "fd-003",
+   "source": "app_digest",
+   "channel": "app_digest",
+   "tags": [
+    "fintech",
+    "malayalam",
+    "app_digest"
+   ],
+   "from": "Stable Money <updates@stablemoney.in>",
+   "subject": "Your Stable Money updates",
+   "body": "Stable Money updates\n\n• New: 9.1% FD from a partner bank\n• Your FD of Rs. 1,25,000.00 with AU Small Finance Bank at 8.05% per annum is booked. Maturity on 22.11.2027.\n• DICGC insures deposits up to Rs 5 lakh per bank\n\nOpen the app for details.",
+   "received_at": "2026-11-22T20:06:00+05:30",
+   "expect": {
+    "kind": "opened",
+    "bank": "AU Small Finance Bank",
+    "bank_aliases": [
+     "au small finance",
+     "au bank",
+     "au sfb"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 12500000,
+    "rate_bps": 805,
+    "matures_on": "2027-11-22"
+   },
+   "evidence": {
+    "bank": "AU Small Finance Bank",
+    "principal_minor": "Rs. 1,25,000.00",
+    "rate_bps": "8.05% per annum",
+    "kind": "booked",
+    "matures_on": "22.11.2027"
+   }
+  },
+  {
+   "id": "fd-004",
+   "source": "whatsapp",
+   "channel": "whatsapp",
+   "tags": [
+    "ae",
+    "whatsapp"
+   ],
+   "from": "Wio Bank WhatsApp Banking <+971 2 1556909>",
+   "subject": "",
+   "body": "*FD Booked ✅*\n\nHi Shreya,\nBank: Wio Bank\nFD No: 151-264701-524\nAmount: *Dhs 1,312,000.00*\nRate: 4.3% per annum\nMatures on: 05.12.2027\n\n_This is an automated message. Do not share OTP with anyone._",
+   "received_at": "2026-12-05T15:06:00+05:30",
+   "expect": {
+    "kind": "opened",
+    "bank": "Wio Bank",
+    "bank_aliases": [
+     "wio"
+    ],
+    "country": "AE",
+    "currency": "AED",
+    "principal_minor": 131200000,
+    "rate_bps": 430,
+    "matures_on": "2027-12-05",
+    "last4": "1524"
+   },
+   "evidence": {
+    "kind": "Booked",
+    "bank": "Wio Bank",
+    "last4": "151-264701-524",
+    "principal_minor": "Dhs 1,312,000.00",
+    "rate_bps": "4.3% per annum",
+    "matures_on": "05.12.2027"
+   }
+  },
+  {
+   "id": "fd-005",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "in",
+    "email_html"
+   ],
+   "from": "SBI <customercare@sbi.co.in>",
+   "subject": "Fixed Deposit Advice",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Fixed Deposit Advice</title></head><body style=\"font-family:'Segoe UI',Tahoma;color:#222\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#e31837;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"SBI\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear Valued Customer,</p><p style=\"margin:0 0 12px\">Thank you for choosing SBI. Your Fixed Deposit has been opened successfully. The details are below.</p><p style=\"margin:0 0 12px\">Warm regards,</p><p style=\"margin:0 0 12px\">SBI</p><table style=\"border-collapse:collapse;width:100%\"><tr><td style=\"padding:6px;border:1px solid #ddd\">Deposit Account No.</td><td style=\"padding:6px;border:1px solid #ddd\"><b>****7725</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Deposit Amount</td><td style=\"padding:6px;border:1px solid #ddd\"><b>&#x20b9;1,795,000.00</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">ROI</td><td style=\"padding:6px;border:1px solid #ddd\"><b>6.950% p.a.</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Tenure</td><td style=\"padding:6px;border:1px solid #ddd\"><b>444 days</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Start Date</td><td style=\"padding:6px;border:1px solid #ddd\"><b>06/09/26</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Maturity Date</td><td style=\"padding:6px;border:1px solid #ddd\"><b>24/11/27</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Maturity Value</td><td style=\"padding:6px;border:1px solid #ddd\"><b>Rs 17,95,000</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Interest Payout</td><td style=\"padding:6px;border:1px solid #ddd\"><b>Monthly payout</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Linked Account</td><td style=\"padding:6px;border:1px solid #ddd\"><b>XXXX2245</b></td></tr></table></div><p style=\"font-size:11px;color:#888\">Toll free: 1800 890 5383 (24x7)</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-09-06T06:44:00+05:30",
+   "expect": {
+    "kind": "opened",
+    "bank": "SBI",
+    "bank_aliases": [
+     "state bank of india",
+     "sbi"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 179500000,
+    "rate_bps": 695,
+    "start_on": "2026-09-06",
+    "matures_on": "2027-11-24",
+    "maturity_amount_minor": 179500000,
+    "last4": "7725"
+   },
+   "evidence": {
+    "bank": "SBI",
+    "last4": "****7725",
+    "kind": "opened",
+    "principal_minor": "₹1,795,000.00",
+    "rate_bps": "6.950% p.a.",
+    "start_on": "06/09/26",
+    "matures_on": "24/11/27",
+    "maturity_amount_minor": "Rs 17,95,000"
+   }
+  },
+  {
+   "id": "fd-006",
+   "source": "email_plain",
+   "channel": "email_plain",
+   "tags": [
+    "in",
+    "malayalam",
+    "email_plain"
+   ],
+   "from": "Axis Bank <deposits@axisbank.com>",
+   "subject": "Your Fixed Deposit booking confirmation",
+   "body": "Having trouble viewing? Click here\n\nDear Valued Customer,\n\nYour request for a new Fixed Deposit has been processed and the deposit is now active in your Axis Bank account.\n\nപ്രിയ ഉപഭോക്താവേ,\n\nReceipt No.           : XXXXXXXX0174                Principal Amount: Rs 34,03,144\nROI                   : 6.6% per annum              Tenure: 60 Months\nDate of Deposit       : 06.10.2026                  Maturity Date: 06.10.2031\nMaturity Value        : Rs. 34,03,144.00            Interest Payout: Quarterly payout\nNominee               : Yes\n\nWarm regards,\nAxis Bank\n\n------------------------------------\nDeposits are insured by DICGC up to Rs 5 lakh per depositor per bank.\nTo unsubscribe from promotional mails, click here.",
+   "received_at": "2026-10-06T14:57:00+05:30",
+   "expect": {
+    "kind": "opened",
+    "bank": "Axis Bank",
+    "bank_aliases": [
+     "axis bank",
+     "axis"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 340314400,
+    "rate_bps": 660,
+    "start_on": "2026-10-06",
+    "matures_on": "2031-10-06",
+    "maturity_amount_minor": 340314400,
+    "last4": "0174"
+   },
+   "evidence": {
+    "bank": "Axis Bank",
+    "last4": "XXXXXXXX0174",
+    "kind": "confirmation",
+    "principal_minor": "Rs 34,03,144",
+    "rate_bps": "6.6% per annum",
+    "start_on": "06.10.2026",
+    "matures_on": "06.10.2031",
+    "maturity_amount_minor": "Rs. 34,03,144.00"
+   }
+  },
+  {
+   "id": "fd-007",
+   "source": "whatsapp",
+   "channel": "whatsapp",
+   "tags": [
+    "fintech",
+    "whatsapp"
+   ],
+   "from": "Equitas WhatsApp Banking <+91 55888 28451>",
+   "subject": "",
+   "body": "*FD Booked ✅*\n\nHi Nikhil,\nBank: Equitas\nFD No: XXXXXXXX4693\nAmount: *INR 62,939*\nRate: 8.45%\nMatures on: 2028-12-26\n\n_This is an automated message. Do not share OTP with anyone._",
+   "received_at": "2026-12-26T17:02:00+00:00",
+   "expect": {
+    "kind": "opened",
+    "bank": "Equitas Small Finance Bank",
+    "bank_aliases": [
+     "equitas"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 6293900,
+    "rate_bps": 845,
+    "matures_on": "2028-12-26",
+    "last4": "4693"
+   },
+   "evidence": {
+    "kind": "Booked",
+    "bank": "Equitas",
+    "last4": "XXXXXXXX4693",
+    "principal_minor": "INR 62,939",
+    "rate_bps": "8.45%",
+    "matures_on": "2028-12-26"
+   }
+  },
+  {
+   "id": "fd-008",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "fintech",
+    "fintech_app",
+    "email_html"
+   ],
+   "from": "Upswing <hello@upswing.one>",
+   "subject": "Your Fixed Deposit booking confirmation",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Your Fixed Deposit booking confirmation</title></head><body style=\"font-family:'Segoe UI',Tahoma;color:#222\"><div style=\"display:none;max-height:0;overflow:hidden\">Dear Valued Customer,</div><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#e31837;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"Ujjivan Small Finance Bank\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear Valued Customer,</p><p style=\"margin:0 0 12px\">Your FD on Upswing is with our partner bank Ujjivan Small Finance Bank.</p><p style=\"margin:0 0 12px\">This advice confirms the Fixed Deposit placed with Ujjivan Small Finance Bank. Please preserve this mail for your records.</p><p style=\"margin:0 0 12px\">Warm regards,</p><p style=\"margin:0 0 12px\">Ujjivan Small Finance Bank</p><table border=\"1\" cellspacing=\"0\"><thead><tr><th style=\"background:#f2f2f2;padding:4px\">Account Number</th><th style=\"background:#f2f2f2;padding:4px\">Principal Amount</th><th style=\"background:#f2f2f2;padding:4px\">Rate (p.a.)</th><th style=\"background:#f2f2f2;padding:4px\">Tenure</th><th style=\"background:#f2f2f2;padding:4px\">Deposit Date</th><th style=\"background:#f2f2f2;padding:4px\">Maturity Date</th><th style=\"background:#f2f2f2;padding:4px\">Maturity Value</th></tr></thead><tbody><tr><td style=\"padding:4px\">2253987324930488</td><td style=\"padding:4px\">Rs 439000</td><td style=\"padding:4px\">8.150% p.a.</td><td style=\"padding:4px\">12 months</td><td style=\"padding:4px\">4 Jul 2026</td><td style=\"padding:4px\">4 Jul 2027</td><td style=\"padding:4px\">Rs 439000.00</td></tr></tbody></table></div><p style=\"font-size:11px;color:#888\">This is a system generated e-mail. Please do not reply to this e-mail.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-07-04T07:03:00+00:00",
+   "expect": {
+    "kind": "opened",
+    "bank": "Ujjivan Small Finance Bank",
+    "bank_aliases": [
+     "ujjivan"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 43900000,
+    "rate_bps": 815,
+    "start_on": "2026-07-04",
+    "matures_on": "2027-07-04",
+    "maturity_amount_minor": 43900000,
+    "last4": "0488"
+   },
+   "evidence": {
+    "bank": "Ujjivan Small Finance Bank",
+    "last4": "2253987324930488",
+    "kind": "confirms",
+    "principal_minor": "Rs 439000",
+    "rate_bps": "8.150% p.a.",
+    "start_on": "4 Jul 2026",
+    "matures_on": "4 Jul 2027",
+    "maturity_amount_minor": "Rs 439000.00"
+   }
+  },
+  {
+   "id": "fd-009",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "nre",
+    "email_html"
+   ],
+   "from": "Kotak <customercare@kotak.com>",
+   "subject": "Your NRE Term Deposit booking confirmation",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Your NRE Term Deposit booking confirmation</title></head><body style=\"font-family:Arial,sans-serif;font-size:14px;color:#333\"><div style=\"display:none;max-height:0;overflow:hidden\">Dear KHAN SURESH,</div><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#5a2d82;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"Kotak\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear KHAN SURESH,</p><p style=\"margin:0 0 12px\">Thank you for choosing Kotak Mahindra Bank. Your NRE Term Deposit has been opened successfully. The details are below.</p><p style=\"margin:0 0 12px\">Yours sincerely,</p><p style=\"margin:0 0 12px\">Kotak</p><table style=\"border-collapse:collapse;width:100%\"><tr><td style=\"padding:6px;border:1px solid #ddd\">Account Number</td><td style=\"padding:6px;border:1px solid #ddd\"><b>XXXXXXX7561</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Deposit Amount</td><td style=\"padding:6px;border:1px solid #ddd\"><b>Rs 11,58,000.00</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Rate (p.a.)</td><td style=\"padding:6px;border:1px solid #ddd\"><b>6.750% p.a.</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Tenure</td><td style=\"padding:6px;border:1px solid #ddd\"><b>180 Days</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Value Date</td><td style=\"padding:6px;border:1px solid #ddd\"><b>17-10-26</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Maturity Date</td><td style=\"padding:6px;border:1px solid #ddd\"><b>15-04-27</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Maturity Amount</td><td style=\"padding:6px;border:1px solid #ddd\"><b>Rs 11,96,547.12</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Interest Payout</td><td style=\"padding:6px;border:1px solid #ddd\"><b>Reinvestment</b></td></tr></table></div><p style=\"font-size:11px;color:#888\">Deposits are insured by DICGC up to Rs 5 lakh per depositor per bank.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-10-17T13:54:00+04:00",
+   "expect": {
+    "kind": "opened",
+    "bank": "Kotak Mahindra Bank",
+    "bank_aliases": [
+     "kotak mahindra",
+     "kotak"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 115800000,
+    "rate_bps": 675,
+    "start_on": "2026-10-17",
+    "matures_on": "2027-04-15",
+    "maturity_amount_minor": 119654712,
+    "last4": "7561"
+   },
+   "evidence": {
+    "bank": "Kotak Mahindra Bank",
+    "last4": "XXXXXXX7561",
+    "kind": "opened",
+    "principal_minor": "Rs 11,58,000.00",
+    "rate_bps": "6.750% p.a.",
+    "start_on": "17-10-26",
+    "matures_on": "15-04-27",
+    "maturity_amount_minor": "Rs 11,96,547.12"
+   }
+  },
+  {
+   "id": "fd-010",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "ae_isl",
+    "email_html"
+   ],
+   "from": "Ajman Bank <donotreply@ajmanbank.ae>",
+   "subject": "Wakala Deposit Advice",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Wakala Deposit Advice</title></head><body style=\"font-family:Helvetica;font-size:13px\"><div style=\"display:none;max-height:0;overflow:hidden\">Dear Valued Customer,</div><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#5a2d82;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"Ajman Bank\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear Valued Customer,</p><p style=\"margin:0 0 12px\">Your request for a new Wakala Deposit has been processed and the deposit is now active in your Ajman Bank account.</p><p style=\"margin:0 0 12px\">Regards,</p><p style=\"margin:0 0 12px\">Ajman Bank</p><table style=\"border-collapse:collapse;width:100%\"><tr><td style=\"padding:6px;border:1px solid #ddd\">FD Number</td><td style=\"padding:6px;border:1px solid #ddd\"><b>26284843550718</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Principal Amount</td><td style=\"padding:6px;border:1px solid #ddd\"><b>USD 45,000.00</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Anticipated Profit Rate</td><td style=\"padding:6px;border:1px solid #ddd\"><b>4.30% p.a.</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Tenure</td><td style=\"padding:6px;border:1px solid #ddd\"><b>1 months</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Value Date</td><td style=\"padding:6px;border:1px solid #ddd\"><b>20/10/26</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Maturity Date</td><td style=\"padding:6px;border:1px solid #ddd\"><b>20/11/26</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Maturity Amount</td><td style=\"padding:6px;border:1px solid #ddd\"><b>45,164.34 USD</b></td></tr></table></div><p style=\"font-size:11px;color:#888\">Head office: Business Bay Tower B, Dubai, United Arab Emirates. P.O. Box 885211.</p><p style=\"font-size:11px;color:#888\">Please do not reply to this automated message.</p><p style=\"font-size:11px;color:#888\">Regulated by the Central Bank of the UAE.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-10-20T14:21:00+00:00",
+   "expect": {
+    "kind": "opened",
+    "bank": "Ajman Bank",
+    "bank_aliases": [
+     "ajman bank"
+    ],
+    "country": "AE",
+    "currency": "USD",
+    "principal_minor": 4500000,
+    "rate_bps": 430,
+    "start_on": "2026-10-20",
+    "matures_on": "2026-11-20",
+    "maturity_amount_minor": 4516434,
+    "last4": "0718"
+   },
+   "evidence": {
+    "bank": "Ajman Bank",
+    "last4": "26284843550718",
+    "kind": "new",
+    "principal_minor": "USD 45,000.00",
+    "rate_bps": "4.30% p.a.",
+    "start_on": "20/10/26",
+    "matures_on": "20/11/26",
+    "maturity_amount_minor": "45,164.34 USD"
+   }
+  },
+  {
+   "id": "fd-011",
+   "source": "email_plain",
+   "channel": "email_plain",
+   "tags": [
+    "sfb",
+    "email_plain"
+   ],
+   "from": "Jana Small Finance Bank <donotreply@janabank.com>",
+   "subject": "Fixed Deposit Advice",
+   "body": "Dear Ravi Mathew,\n\nYour request for a new Fixed Deposit has been processed and the deposit is now active in your Jana Small Finance Bank account.\n\nRECEIPT NO. : xxxxxx8199\nDEPOSIT AMOUNT : INR 12,80,000.00\nINTEREST RATE : 8.65%\nTENURE : 6 months\nEFFECTIVE DATE : 20-OCT-26\nMATURITY DATE : 20-APR-27\nINTEREST PAYOUT : Quarterly interest payout\n\nWarm regards,\nJana Small Finance Bank\n\n------------------------\nRegistered office: Kanakia Wall Street, Andheri East, Mumbai 400 066.\nDeposits are insured by DICGC up to Rs 5 lakh per depositor per bank.\nThis is a system generated e-mail. Please do not reply to this e-mail.",
+   "received_at": "2026-10-20T06:02:00+05:30",
+   "expect": {
+    "kind": "opened",
+    "bank": "Jana Small Finance Bank",
+    "bank_aliases": [
+     "jana small finance",
+     "jana"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 128000000,
+    "rate_bps": 865,
+    "start_on": "2026-10-20",
+    "matures_on": "2027-04-20",
+    "last4": "8199"
+   },
+   "evidence": {
+    "bank": "Jana Small Finance Bank",
+    "last4": "xxxxxx8199",
+    "kind": "new",
+    "principal_minor": "INR 12,80,000.00",
+    "rate_bps": "8.65%",
+    "start_on": "20-OCT-26",
+    "matures_on": "20-APR-27"
+   }
+  },
+  {
+   "id": "fd-012",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "fintech",
+    "fintech_app",
+    "email_html"
+   ],
+   "from": "Upswing <hello@upswing.one>",
+   "subject": "FD Advice",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>FD Advice</title></head><body style=\"font-family:Arial,sans-serif;font-size:14px;color:#333\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#003366;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"Ujjivan Small Finance Bank\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear Kavya Mathew,</p><p style=\"margin:0 0 12px\">Your FD on Upswing is with our partner bank Ujjivan Small Finance Bank.</p><p style=\"margin:0 0 12px\">We are pleased to confirm that your FD of INR&nbsp;183,000.00 has been booked on Jul 7, 2026 at 8.20 % p.a..</p><p style=\"margin:0 0 12px\">It will mature on Jan 7, 2028.</p><p style=\"margin:0 0 12px\">Regards,</p><p style=\"margin:0 0 12px\">Ujjivan Small Finance Bank</p><table style=\"border-collapse:collapse;width:100%\"><tr><td style=\"padding:6px;border:1px solid #ddd\">FD Number</td><td style=\"padding:6px;border:1px solid #ddd\"><b>XXXXXXXX1957</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Deposit Amount</td><td style=\"padding:6px;border:1px solid #ddd\"><b>INR&nbsp;183,000.00</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Interest Rate</td><td style=\"padding:6px;border:1px solid #ddd\"><b>8.20 % p.a.</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Tenure</td><td style=\"padding:6px;border:1px solid #ddd\"><b>18M</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Value Date</td><td style=\"padding:6px;border:1px solid #ddd\"><b>Jul 7, 2026</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Maturity Date</td><td style=\"padding:6px;border:1px solid #ddd\"><b>Jan 7, 2028</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Maturity Amount</td><td style=\"padding:6px;border:1px solid #ddd\"><b>INR&nbsp;183,000</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Interest Payout</td><td style=\"padding:6px;border:1px solid #ddd\"><b>Monthly payout</b></td></tr></table></div><p style=\"font-size:11px;color:#888\">Never share your OTP, PIN or CVV with anyone. The bank never asks for these details.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-07-07T21:34:00+04:00",
+   "expect": {
+    "kind": "opened",
+    "bank": "Ujjivan Small Finance Bank",
+    "bank_aliases": [
+     "ujjivan"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 18300000,
+    "rate_bps": 820,
+    "start_on": "2026-07-07",
+    "matures_on": "2028-01-07",
+    "maturity_amount_minor": 18300000,
+    "last4": "1957"
+   },
+   "evidence": {
+    "bank": "Ujjivan Small Finance Bank",
+    "last4": "XXXXXXXX1957",
+    "principal_minor": "INR 183,000.00",
+    "start_on": "Jul 7, 2026",
+    "rate_bps": "8.20 % p.a.",
+    "matures_on": "Jan 7, 2028",
+    "kind": "booked",
+    "maturity_amount_minor": "INR 183,000"
+   }
+  },
+  {
+   "id": "fd-013",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "in",
+    "email_html"
+   ],
+   "from": "South Indian Bank <deposits@sib.bank.in>",
+   "subject": "Term Deposit opened successfully",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Term Deposit opened successfully</title></head><body style=\"font-family:Helvetica;font-size:13px\"><div style=\"display:none;max-height:0;overflow:hidden\">Hi Reem,</div><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#5a2d82;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"South Indian Bank\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Hi Reem,</p><p style=\"margin:0 0 12px\">This advice confirms the Term Deposit placed with South Indian Bank. Please preserve this mail for your records.</p><p style=\"margin:0 0 12px\">Yours sincerely,</p><p style=\"margin:0 0 12px\">South Indian Bank</p><table style=\"border-collapse:collapse;width:100%\"><tr><td style=\"padding:6px;border:1px solid #ddd\">Deposit No.</td><td style=\"padding:6px;border:1px solid #ddd\"><b>XX5394</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Deposit Amount</td><td style=\"padding:6px;border:1px solid #ddd\"><b>Rs 34,98,505</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Interest rate p.a.</td><td style=\"padding:6px;border:1px solid #ddd\"><b>7.1% p.a.</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Tenure</td><td style=\"padding:6px;border:1px solid #ddd\"><b>222 Days</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Effective Date</td><td style=\"padding:6px;border:1px solid #ddd\"><b>28 July 2026</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Maturity Date</td><td style=\"padding:6px;border:1px solid #ddd\"><b>7 March 2027</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Amount on Maturity</td><td style=\"padding:6px;border:1px solid #ddd\"><b>Rs 36,51,509.04</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Linked Account</td><td style=\"padding:6px;border:1px solid #ddd\"><b>XXXX1826</b></td></tr></table></div><p style=\"font-size:11px;color:#888\">Registered office: Infopark Phase 2, Kakkanad, Mumbai 400 037.</p><p style=\"font-size:11px;color:#888\">Deposits are insured by DICGC up to Rs 5 lakh per depositor per bank.</p><p style=\"font-size:11px;color:#888\">Toll free: 1800 963 9754 (24x7)</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-07-28T20:11:00+05:30",
+   "expect": {
+    "kind": "opened",
+    "bank": "South Indian Bank",
+    "bank_aliases": [
+     "south indian bank"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 349850500,
+    "rate_bps": 710,
+    "start_on": "2026-07-28",
+    "matures_on": "2027-03-07",
+    "maturity_amount_minor": 365150904,
+    "last4": "5394"
+   },
+   "evidence": {
+    "bank": "South Indian Bank",
+    "last4": "XX5394",
+    "kind": "opened",
+    "principal_minor": "Rs 34,98,505",
+    "rate_bps": "7.1% p.a.",
+    "start_on": "28 July 2026",
+    "matures_on": "7 March 2027",
+    "maturity_amount_minor": "Rs 36,51,509.04"
+   }
+  },
+  {
+   "id": "fd-014",
+   "source": "whatsapp",
+   "channel": "whatsapp",
+   "tags": [
+    "ae_isl",
+    "whatsapp"
+   ],
+   "from": "Emirates Islamic WhatsApp Banking <+971 9 6085333>",
+   "subject": "",
+   "body": "*FD Booked ✅*\n\nHi Hari,\nBank: Emirates Islamic\nFD No: TD-5019822310\nAmount: *AED 815,000.00*\nRate: 3.70% p.a.\nMatures on: 2027-10-31\n\n_This is an automated message. Do not share OTP with anyone._",
+   "received_at": "2026-10-31T14:08:00+04:00",
+   "expect": {
+    "kind": "opened",
+    "bank": "Emirates Islamic",
+    "bank_aliases": [
+     "emirates islamic"
+    ],
+    "country": "AE",
+    "currency": "AED",
+    "principal_minor": 81500000,
+    "rate_bps": 370,
+    "matures_on": "2027-10-31",
+    "last4": "2310"
+   },
+   "evidence": {
+    "kind": "Booked",
+    "bank": "Emirates Islamic",
+    "last4": "TD-5019822310",
+    "principal_minor": "AED 815,000.00",
+    "rate_bps": "3.70% p.a.",
+    "matures_on": "2027-10-31"
+   }
+  },
+  {
+   "id": "fd-015",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "ae",
+    "email_html"
+   ],
+   "from": "HSBC UAE <customercare@hsbc.ae>",
+   "subject": "Fixed Deposit opened successfully",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Fixed Deposit opened successfully</title></head><body style=\"font-family:Arial,sans-serif;font-size:14px;color:#333\"><div style=\"display:none;max-height:0;overflow:hidden\">Dear Anil Bhat,</div><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#5a2d82;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"HSBC UAE\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear Anil Bhat,</p><p style=\"margin:0 0 12px\">We are pleased to confirm that your Fixed Deposit of AED 570,000.00 has been booked on 09-SEP-26 at 4.45% p.a..</p><p style=\"margin:0 0 12px\">It will mature on 2027-03-09.</p><p style=\"margin:0 0 12px\">Regards,</p><p style=\"margin:0 0 12px\">HSBC UAE</p><table style=\"border-collapse:collapse;width:100%\"><tr><td style=\"padding:6px;border:1px solid #ddd\">Receipt No.</td><td style=\"padding:6px;border:1px solid #ddd\"><b>TD-9516864963</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Investment Amount</td><td style=\"padding:6px;border:1px solid #ddd\"><b>AED&nbsp;570,000.00</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Interest rate p.a.</td><td style=\"padding:6px;border:1px solid #ddd\"><b>4.45% p.a.</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Tenure</td><td style=\"padding:6px;border:1px solid #ddd\"><b>6 months</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Effective Date</td><td style=\"padding:6px;border:1px solid #ddd\"><b>09-SEP-26</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Maturity Date</td><td style=\"padding:6px;border:1px solid #ddd\"><b>2027-03-09</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Amount on Maturity</td><td style=\"padding:6px;border:1px solid #ddd\"><b>582,578.26 Dirhams</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Interest Payout</td><td style=\"padding:6px;border:1px solid #ddd\"><b>On maturity</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Nominee</td><td style=\"padding:6px;border:1px solid #ddd\"><b>Yes</b></td></tr></table></div><p style=\"font-size:11px;color:#888\">Never share your card details, OTP or online banking password with anyone.</p><p style=\"font-size:11px;color:#888\">Please do not reply to this automated message.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-09-09T20:12:00+04:00",
+   "expect": {
+    "kind": "opened",
+    "bank": "HSBC UAE",
+    "bank_aliases": [
+     "hsbc"
+    ],
+    "country": "AE",
+    "currency": "AED",
+    "principal_minor": 57000000,
+    "rate_bps": 445,
+    "start_on": "2026-09-09",
+    "matures_on": "2027-03-09",
+    "maturity_amount_minor": 58257826,
+    "last4": "4963"
+   },
+   "evidence": {
+    "bank": "HSBC UAE",
+    "last4": "TD-9516864963",
+    "principal_minor": "AED 570,000.00",
+    "start_on": "09-SEP-26",
+    "rate_bps": "4.45% p.a.",
+    "matures_on": "2027-03-09",
+    "kind": "opened",
+    "maturity_amount_minor": "582,578.26 Dirhams"
+   }
+  },
+  {
+   "id": "fd-016",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "in",
+    "hindi",
+    "email_html"
+   ],
+   "from": "Indian Bank <customercare@indianbank.in>",
+   "subject": "FD opened successfully",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>FD opened successfully</title></head><body style=\"font-family:'Segoe UI',Tahoma;color:#222\"><div style=\"display:none;max-height:0;overflow:hidden\">Dear Valued Customer,</div><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#e31837;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"Indian Bank\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear Valued Customer,</p><p style=\"margin:0 0 12px\">Thank you for choosing Indian Bank. Your FD has been opened successfully. The details are below.</p><p style=\"margin:0 0 12px\">अधिक जानकारी के लिए हमारे टोल फ्री नंबर पर कॉल करें।</p><p style=\"margin:0 0 12px\">Warm regards,</p><p style=\"margin:0 0 12px\">Indian Bank</p><table style=\"border-collapse:collapse;width:100%\"><tr><td style=\"padding:6px;border:1px solid #ddd\">Deposit No.</td><td style=\"padding:6px;border:1px solid #ddd\"><b>134835305171</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Investment Amount</td><td style=\"padding:6px;border:1px solid #ddd\"><b>2042000 INR</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Rate (p.a.)</td><td style=\"padding:6px;border:1px solid #ddd\"><b>7.150% per annum</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Tenure</td><td style=\"padding:6px;border:1px solid #ddd\"><b>1000 Days</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Value Date</td><td style=\"padding:6px;border:1px solid #ddd\"><b>11-09-2026</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Maturity Date</td><td style=\"padding:6px;border:1px solid #ddd\"><b>7th June 2029</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Maturity Amount</td><td style=\"padding:6px;border:1px solid #ddd\"><b>2479581.88 INR</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Interest Payout</td><td style=\"padding:6px;border:1px solid #ddd\"><b>Reinvestment</b></td></tr></table></div><p style=\"font-size:11px;color:#888\">Registered office: Lodha Excelus, Mahalaxmi, Mumbai 400 022.</p><p style=\"font-size:11px;color:#888\">Deposits are insured by DICGC up to Rs 5 lakh per depositor per bank.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-09-11T14:28:00+05:30",
+   "expect": {
+    "kind": "opened",
+    "bank": "Indian Bank",
+    "bank_aliases": [
+     "indian bank"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 204200000,
+    "rate_bps": 715,
+    "start_on": "2026-09-11",
+    "matures_on": "2029-06-07",
+    "maturity_amount_minor": 247958188,
+    "last4": "5171"
+   },
+   "evidence": {
+    "bank": "Indian Bank",
+    "last4": "134835305171",
+    "kind": "opened",
+    "principal_minor": "2042000 INR",
+    "rate_bps": "7.150% per annum",
+    "start_on": "11-09-2026",
+    "matures_on": "7th June 2029",
+    "maturity_amount_minor": "2479581.88 INR"
+   }
+  },
+  {
+   "id": "fd-017",
+   "source": "email_plain",
+   "channel": "email_plain",
+   "tags": [
+    "ae",
+    "arabic",
+    "email_plain"
+   ],
+   "from": "HSBC UAE <donotreply@hsbc.ae>",
+   "subject": "Your Fixed Deposit booking confirmation",
+   "body": "Hi Meera,\n\nWe are pleased to confirm that your Fixed Deposit of AED 1,268,976 has been booked on 07/08/2026 at 3.4% per annum.\n\nشكراً لاختياركم خدماتنا.\n\nIt will mature on 07/11/2026.\n\n- Deposit Account No. - TD-1136742347\n- Amount - AED 1,268,976\n- Interest rate p.a. - 3.4% per annum\n- Tenure - 3M\n- Start Date - 07/08/2026\n- Maturity Date - 07/11/2026\n- Maturity Value - AED 1,279,850.95\n- Interest Payout - On maturity\n\nRegards,\nHSBC UAE\n\n-------------------------\nNever share your card details, OTP or online banking password with anyone.\nRegulated by the Central Bank of the UAE.",
+   "received_at": "2026-08-07T11:45:00+05:30",
+   "expect": {
+    "kind": "opened",
+    "bank": "HSBC UAE",
+    "bank_aliases": [
+     "hsbc"
+    ],
+    "country": "AE",
+    "currency": "AED",
+    "principal_minor": 126897600,
+    "rate_bps": 340,
+    "start_on": "2026-08-07",
+    "matures_on": "2026-11-07",
+    "maturity_amount_minor": 127985095,
+    "last4": "2347"
+   },
+   "evidence": {
+    "bank": "HSBC UAE",
+    "last4": "TD-1136742347",
+    "principal_minor": "AED 1,268,976",
+    "start_on": "07/08/2026",
+    "rate_bps": "3.4% per annum",
+    "matures_on": "07/11/2026",
+    "kind": "booked",
+    "maturity_amount_minor": "AED 1,279,850.95"
+   }
+  },
+  {
+   "id": "fd-018",
+   "source": "email_plain",
+   "channel": "email_plain",
+   "tags": [
+    "in",
+    "email_plain"
+   ],
+   "from": "HDFC Bank <deposits@hdfcbank.net>",
+   "subject": "Term Deposit Advice",
+   "body": "Dear KULKARNI LEENA,\n\nWe are pleased to confirm that your Term Deposit of ₹46,19,000 has been booked on 19-JUL-26 at 6.15%.\n\nIt will mature on 15-JAN-27.\n\nACCOUNT NUMBER : ****1070\nPRINCIPAL AMOUNT : ₹46,19,000\nRATE OF INTEREST : 6.15%\nTENURE : 180 Days\nSTART DATE : 19-JUL-26\nMATURITY DATE : 15-JAN-27\n\nRegards,\nHDFC Bank\n\n---------------------------------------------------------\nTo unsubscribe from promotional mails, click here.",
+   "received_at": "2026-07-19T19:39:00+00:00",
+   "expect": {
+    "kind": "opened",
+    "bank": "HDFC Bank",
+    "bank_aliases": [
+     "hdfc bank",
+     "hdfc"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 461900000,
+    "rate_bps": 615,
+    "start_on": "2026-07-19",
+    "matures_on": "2027-01-15",
+    "last4": "1070"
+   },
+   "evidence": {
+    "bank": "HDFC Bank",
+    "last4": "****1070",
+    "principal_minor": "₹46,19,000",
+    "start_on": "19-JUL-26",
+    "rate_bps": "6.15%",
+    "matures_on": "15-JAN-27",
+    "kind": "booked"
+   }
+  },
+  {
+   "id": "fd-019",
+   "source": "pdf_text",
+   "channel": "pdf_text",
+   "tags": [
+    "ae_isl",
+    "arabic",
+    "pdf_text"
+   ],
+   "from": "Sharjah Islamic Bank <deposits@sib.ae>",
+   "subject": "Murabaha Deposit opened successfully",
+   "body": "                                   Sharjah Islamic Bank\n                                  Al Wasl Road, Jumeirah\n                                     Branch: Kakkanad\n\n                               DEPOSIT CONFIRMATION RECEIPT\n\nDeposit No.               10551227323090         Deposit Amount        177,948.00 AED\nExpected Profit Rate      3.60%                  Tenure                1 Yr\nEffective Date            11th September 2026    Maturity Date         11th September 2027\nExpected Maturity Amount  184,354.13 AED         Profit Distribution   Reinvestment\nLinked Account            XXXX1920               Nominee               Registered\n\nThis advice confirms the Murabaha Deposit placed with Sharjah Islamic Bank. Please preserve this mail for your records.\n\nRegulated by the Central Bank of the UAE.\nPlease do not reply to this automated message.\n\n                                                                               Page 1 of 4",
+   "received_at": "2026-09-11T06:05:00+00:00",
+   "expect": {
+    "kind": "opened",
+    "bank": "Sharjah Islamic Bank",
+    "bank_aliases": [
+     "sharjah islamic bank"
+    ],
+    "country": "AE",
+    "currency": "AED",
+    "principal_minor": 17794800,
+    "rate_bps": 360,
+    "start_on": "2026-09-11",
+    "matures_on": "2027-09-11",
+    "maturity_amount_minor": 18435413,
+    "last4": "3090"
+   },
+   "evidence": {
+    "bank": "Sharjah Islamic Bank",
+    "last4": "10551227323090",
+    "kind": "opened",
+    "principal_minor": "177,948.00 AED",
+    "rate_bps": "3.60%",
+    "start_on": "11th September 2026",
+    "matures_on": "11th September 2027",
+    "maturity_amount_minor": "184,354.13 AED"
+   }
+  },
+  {
+   "id": "fd-020",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "in",
+    "hindi",
+    "email_html"
+   ],
+   "from": "IDFC FIRST Bank <customercare@idfcfirstbank.com>",
+   "subject": "Term Deposit Advice",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Term Deposit Advice</title></head><body style=\"font-family:Helvetica;font-size:13px\"><div style=\"display:none;max-height:0;overflow:hidden\">Dear PILLAI PRIYA,</div><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#0a7c3e;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"IDFC FIRST Bank\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear PILLAI PRIYA,</p><p style=\"margin:0 0 12px\">Your request for a new Term Deposit has been processed and the deposit is now active in your IDFC FIRST Bank account.</p><p style=\"margin:0 0 12px\">यह एक स्वचालित संदेश है।</p><p style=\"margin:0 0 12px\">यह एक स्वचालित संदेश है।</p><p style=\"margin:0 0 12px\">Regards,</p><p style=\"margin:0 0 12px\">IDFC FIRST Bank</p><table style=\"border-collapse:collapse;width:100%\"><tr><td style=\"padding:6px;border:1px solid #ddd\">Receipt No.</td><td style=\"padding:6px;border:1px solid #ddd\"><b>XXXXXXXX7130</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Principal Amount</td><td style=\"padding:6px;border:1px solid #ddd\"><b>&#x20b9; 21,49,000.00</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Rate of Interest</td><td style=\"padding:6px;border:1px solid #ddd\"><b>6.80 % p.a.</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Tenure</td><td style=\"padding:6px;border:1px solid #ddd\"><b>36 months</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Start Date</td><td style=\"padding:6px;border:1px solid #ddd\"><b>2026-07-20</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Maturity Date</td><td style=\"padding:6px;border:1px solid #ddd\"><b>2029-07-20</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Maturity Amount</td><td style=\"padding:6px;border:1px solid #ddd\"><b>₹ 26,31,286.15</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Nominee</td><td style=\"padding:6px;border:1px solid #ddd\"><b>Registered</b></td></tr></table></div><p style=\"font-size:11px;color:#888\">Registered office: Lodha Excelus, Mahalaxmi, Mumbai 400 093.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-07-20T21:37:00+05:30",
+   "expect": {
+    "kind": "opened",
+    "bank": "IDFC FIRST Bank",
+    "bank_aliases": [
+     "idfc first",
+     "idfc"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 214900000,
+    "rate_bps": 680,
+    "start_on": "2026-07-20",
+    "matures_on": "2029-07-20",
+    "maturity_amount_minor": 263128615,
+    "last4": "7130"
+   },
+   "evidence": {
+    "bank": "IDFC FIRST Bank",
+    "last4": "XXXXXXXX7130",
+    "kind": "new",
+    "principal_minor": "₹ 21,49,000.00",
+    "rate_bps": "6.80 % p.a.",
+    "start_on": "2026-07-20",
+    "matures_on": "2029-07-20",
+    "maturity_amount_minor": "₹ 26,31,286.15"
+   }
+  },
+  {
+   "id": "fd-021",
+   "source": "email_plain",
+   "channel": "email_plain",
+   "tags": [
+    "ae_isl",
+    "email_plain"
+   ],
+   "from": "ADIB <noreply@adib.ae>",
+   "subject": "Auto renewal of Mudaraba Term Deposit",
+   "body": "Dear Valued Customer,\n\nYour Mudaraba Term Deposit has been auto-renewed on maturity as per your standing instructions.\n\nRenewed principal: USD 393,200. New Anticipated Profit Rate: 3.65% per annum\n\nRenewed on 14/07/2026 for 3 Months; new maturity date 14/10/2026.\n\n- ADIB\n\nDeposit No.\txxxxxx9478\nMaturity Value\t$396,817.44\n\nRegards,\nADIB\n\n-------------------------------------------------------\nRegulated by the Central Bank of the UAE.\nHead office: Business Bay Tower B, Dubai, United Arab Emirates. P.O. Box 738492.\nPlease do not reply to this automated message.",
+   "received_at": "2026-07-14T14:15:00+05:30",
+   "expect": {
+    "kind": "renewed",
+    "bank": "ADIB",
+    "bank_aliases": [
+     "abu dhabi islamic bank",
+     "adib"
+    ],
+    "country": "AE",
+    "currency": "USD",
+    "principal_minor": 39320000,
+    "rate_bps": 365,
+    "start_on": "2026-07-14",
+    "matures_on": "2026-10-14",
+    "maturity_amount_minor": 39681744,
+    "last4": "9478"
+   },
+   "evidence": {
+    "bank": "ADIB",
+    "kind": "Auto renewal",
+    "principal_minor": "USD 393,200",
+    "rate_bps": "3.65% per annum",
+    "start_on": "14/07/2026",
+    "matures_on": "14/10/2026",
+    "last4": "xxxxxx9478",
+    "maturity_amount_minor": "$396,817.44"
+   }
+  },
+  {
+   "id": "fd-022",
+   "source": "sms",
+   "channel": "sms",
+   "tags": [
+    "in",
+    "sms"
+   ],
+   "from": "BZ-SBIINB",
+   "subject": "",
+   "body": "Your Fixed Deposit 95862750123318 has been renewed for 2521000.00 INR @ 7.05% till 01-01-2027. -SBI",
+   "received_at": "2026-07-01T12:54:00+04:00",
+   "expect": {
+    "kind": "renewed",
+    "bank": "SBI",
+    "bank_aliases": [
+     "state bank of india",
+     "sbi"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 252100000,
+    "rate_bps": 705,
+    "matures_on": "2027-01-01",
+    "last4": "3318"
+   },
+   "evidence": {
+    "last4": "95862750123318",
+    "kind": "renewed",
+    "principal_minor": "2521000.00 INR",
+    "rate_bps": "7.05%",
+    "matures_on": "01-01-2027",
+    "bank": "SBI"
+   }
+  },
+  {
+   "id": "fd-023",
+   "source": "sms",
+   "channel": "sms",
+   "tags": [
+    "in",
+    "sms"
+   ],
+   "from": "VK-INDBNK",
+   "subject": "",
+   "body": "Your Term Deposit ****5331 has been renewed for Rs.39,43,500 @ 7.25 % p.a. till 10th September 2031. -Indian Bank",
+   "received_at": "2026-09-10T18:43:00+00:00",
+   "expect": {
+    "kind": "renewed",
+    "bank": "Indian Bank",
+    "bank_aliases": [
+     "indian bank"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 394350000,
+    "rate_bps": 725,
+    "matures_on": "2031-09-10",
+    "last4": "5331"
+   },
+   "evidence": {
+    "last4": "****5331",
+    "kind": "renewed",
+    "principal_minor": "Rs.39,43,500",
+    "rate_bps": "7.25 % p.a.",
+    "matures_on": "10th September 2031",
+    "bank": "Indian Bank"
+   }
+  },
+  {
+   "id": "fd-024",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "nbfc",
+    "email_html"
+   ],
+   "from": "Bajaj Finance <alerts@bajajfinserv.in>",
+   "subject": "Your Fixed Deposit has been renewed",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Your Fixed Deposit has been renewed</title></head><body style=\"font-family:'Segoe UI',Tahoma;color:#222\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#e31837;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"Bajaj Finance\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear Valued Customer,</p><p style=\"margin:0 0 12px\">Your Fixed Deposit no. xxxxxx3075 has been auto-renewed on maturity as per your standing instructions.</p><p style=\"margin:0 0 12px\">Renewed principal: 2204000.00 INR. New Interest Rate: 7.9%</p><p style=\"margin:0 0 12px\">Renewed on 15-Aug-2026 for 18M; new maturity date 15-Feb-2028.</p><p style=\"margin:0 0 12px\">New deposit number: 8697/879899.</p><p style=\"margin:0 0 12px\">- Bajaj Finance</p><p style=\"margin:0 0 12px\">Yours sincerely,</p><p style=\"margin:0 0 12px\">Bajaj Finance</p></div><p style=\"font-size:11px;color:#888\">Never share your OTP, PIN or CVV with anyone. The bank never asks for these details.</p><p style=\"font-size:11px;color:#888\">Deposits are insured by DICGC up to Rs 5 lakh per depositor per bank.</p><p style=\"font-size:11px;color:#888\">Registered office: Al Wasl Road, Jumeirah, Mumbai 400 042.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-08-15T15:53:00+04:00",
+   "expect": {
+    "kind": "renewed",
+    "bank": "Bajaj Finance",
+    "bank_aliases": [
+     "bajaj finance"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 220400000,
+    "rate_bps": 790,
+    "start_on": "2026-08-15",
+    "matures_on": "2028-02-15",
+    "last4": "9899"
+   },
+   "evidence": {
+    "bank": "Bajaj Finance",
+    "kind": "renewed",
+    "principal_minor": "2204000.00 INR",
+    "rate_bps": "7.9%",
+    "start_on": "15-Aug-2026",
+    "matures_on": "15-Feb-2028",
+    "last4": "8697/879899"
+   }
+  },
+  {
+   "id": "fd-025",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "in",
+    "email_html"
+   ],
+   "from": "Federal Bank <deposits@federalbank.co.in>",
+   "subject": "Your Fixed Deposit has been renewed",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Your Fixed Deposit has been renewed</title></head><body style=\"font-family:Arial,sans-serif;font-size:14px;color:#333\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#e31837;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"Federal Bank\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear Valued Customer,</p><p style=\"margin:0 0 12px\">Your Fixed Deposit has been auto-renewed on maturity as per your standing instructions.</p><p style=\"margin:0 0 12px\">Renewed principal: Rs. 38,90,000. New Interest rate p.a.: 6.55% p.a.</p><p style=\"margin:0 0 12px\">Renewed on 3 Jul 2026 for 10 Yr; new maturity date 3 Jul 2036.</p><p style=\"margin:0 0 12px\">- The Federal Bank Ltd</p><p style=\"margin:0 0 12px\">Regards,</p><p style=\"margin:0 0 12px\">Federal Bank</p></div><p style=\"font-size:11px;color:#888\">This is a system generated e-mail. Please do not reply to this e-mail.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-07-03T22:15:00+00:00",
+   "expect": {
+    "kind": "renewed",
+    "bank": "The Federal Bank Ltd",
+    "bank_aliases": [
+     "federal bank"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 389000000,
+    "rate_bps": 655,
+    "start_on": "2026-07-03",
+    "matures_on": "2036-07-03"
+   },
+   "evidence": {
+    "bank": "The Federal Bank Ltd",
+    "kind": "renewed",
+    "principal_minor": "Rs. 38,90,000",
+    "rate_bps": "6.55% p.a.",
+    "start_on": "3 Jul 2026",
+    "matures_on": "3 Jul 2036"
+   }
+  },
+  {
+   "id": "fd-026",
+   "source": "email_plain",
+   "channel": "email_plain",
+   "tags": [
+    "post",
+    "email_plain"
+   ],
+   "from": "India Post <donotreply@indiapost.gov.in>",
+   "subject": "Time Deposit renewal advice",
+   "body": "View this e-mail in your browser\n\nDear AL MANSOORI RAVI,\n\nYour Time Deposit has been renewed on maturity as per your standing instructions.\n\nRenewed principal: Rs.4,20,004/-. New Interest Rate: 7.5%\n\nRenewed on 6 December 2026 for 5 Years; new maturity date 6 December 2031.\n\n- India Post\n\nWarm regards,\nIndia Post\n\n---------------------\nThis is a system generated e-mail. Please do not reply to this e-mail.",
+   "received_at": "2026-12-06T12:09:00+04:00",
+   "expect": {
+    "kind": "renewed",
+    "bank": "India Post",
+    "bank_aliases": [
+     "india post",
+     "post office",
+     "department of posts"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 42000400,
+    "rate_bps": 750,
+    "start_on": "2026-12-06",
+    "matures_on": "2031-12-06"
+   },
+   "evidence": {
+    "bank": "India Post",
+    "kind": "renewal",
+    "principal_minor": "Rs.4,20,004/-",
+    "rate_bps": "7.5%",
+    "start_on": "6 December 2026",
+    "matures_on": "6 December 2031"
+   }
+  },
+  {
+   "id": "fd-027",
+   "source": "sms",
+   "channel": "sms",
+   "tags": [
+    "fintech",
+    "sms"
+   ],
+   "from": "VM-SURYOD",
+   "subject": "",
+   "body": "Your FD XXXXXXXX2916 has been renewed for Rs.4,35,000/- @ 7.95% till 27-SEP-27. -Suryoday Small Finance Bank",
+   "received_at": "2026-08-23T21:43:00+00:00",
+   "expect": {
+    "kind": "renewed",
+    "bank": "Suryoday Small Finance Bank",
+    "bank_aliases": [
+     "suryoday"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 43500000,
+    "rate_bps": 795,
+    "matures_on": "2027-09-27",
+    "last4": "2916"
+   },
+   "evidence": {
+    "last4": "XXXXXXXX2916",
+    "kind": "renewed",
+    "principal_minor": "Rs.4,35,000/-",
+    "rate_bps": "7.95%",
+    "matures_on": "27-SEP-27",
+    "bank": "Suryoday Small Finance Bank"
+   }
+  },
+  {
+   "id": "fd-028",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "ae_isl",
+    "email_html"
+   ],
+   "from": "ADIB <deposits@adib.ae>",
+   "subject": "Deposit rolled over",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Deposit rolled over</title></head><body style=\"font-family:Arial,sans-serif;font-size:14px;color:#333\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#e31837;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"ADIB\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear MENON VIKRAM,</p><p style=\"margin:0 0 12px\">Your Wakala Deposit has been auto renewed on maturity as per your standing instructions.</p><p style=\"margin:0 0 12px\">Renewed principal: AED 1,253,300. New Expected profit rate (p.a.): 3.1 % p.a.</p><p style=\"margin:0 0 12px\">Renewed on 14th November 2026 for 6 months; new maturity date 14-05-2027.</p><p style=\"margin:0 0 12px\">- ADIB</p><p style=\"margin:0 0 12px\">Yours sincerely,</p><p style=\"margin:0 0 12px\">ADIB</p></div><p style=\"font-size:11px;color:#888\">Call us 24/7 on 600 54 2856 or +971 4 112 2856.</p><p style=\"font-size:11px;color:#888\">Head office: Lodha Excelus, Mahalaxmi, Dubai, United Arab Emirates. P.O. Box 976532.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-11-14T15:01:00+00:00",
+   "expect": {
+    "kind": "renewed",
+    "bank": "ADIB",
+    "bank_aliases": [
+     "abu dhabi islamic bank",
+     "adib"
+    ],
+    "country": "AE",
+    "currency": "AED",
+    "principal_minor": 125330000,
+    "rate_bps": 310,
+    "start_on": "2026-11-14",
+    "matures_on": "2027-05-14"
+   },
+   "evidence": {
+    "bank": "ADIB",
+    "kind": "rolled over",
+    "principal_minor": "AED 1,253,300",
+    "rate_bps": "3.1 % p.a.",
+    "start_on": "14th November 2026",
+    "matures_on": "14-05-2027"
+   }
+  },
+  {
+   "id": "fd-029",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "ae_isl",
+    "email_html"
+   ],
+   "from": "ADIB <deposits@adib.ae>",
+   "subject": "Auto renewal of Term Investment Deposit",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Auto renewal of Term Investment Deposit</title></head><body style=\"font-family:Arial,sans-serif;font-size:14px;color:#333\"><div style=\"display:none;max-height:0;overflow:hidden\">Dear Valued Customer,</div><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#e31837;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"ADIB\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear Valued Customer,</p><p style=\"margin:0 0 12px\">Your Term Investment Deposit has been auto-renewed on maturity as per your standing instructions.</p><p style=\"margin:0 0 12px\">Renewed principal: 46,000.00 AED. New Anticipated Profit Rate: 3.30%</p><p style=\"margin:0 0 12px\">Renewed on 19 Dec 2026 for 24M; new maturity date 19 Dec 2028.</p><p style=\"margin:0 0 12px\">- Abu Dhabi Islamic Bank</p><p style=\"margin:0 0 12px\">Regards,</p><p style=\"margin:0 0 12px\">ADIB</p><table border=\"1\" cellspacing=\"0\"><thead><tr><th style=\"background:#f2f2f2;padding:4px\">Deposit No.</th><th style=\"background:#f2f2f2;padding:4px\">Maturity Value</th></tr></thead><tbody><tr><td style=\"padding:4px\">45129686366470</td><td style=\"padding:4px\">Dhs 49,040.16</td></tr></tbody></table></div><p style=\"font-size:11px;color:#888\">Call us 24/7 on 600 54 5372 or +971 4 243 5372.</p><p style=\"font-size:11px;color:#888\">Never share your card details, OTP or online banking password with anyone.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-12-19T07:07:00+04:00",
+   "expect": {
+    "kind": "renewed",
+    "bank": "Abu Dhabi Islamic Bank",
+    "bank_aliases": [
+     "abu dhabi islamic bank",
+     "adib"
+    ],
+    "country": "AE",
+    "currency": "AED",
+    "principal_minor": 4600000,
+    "rate_bps": 330,
+    "start_on": "2026-12-19",
+    "matures_on": "2028-12-19",
+    "maturity_amount_minor": 4904016,
+    "last4": "6470"
+   },
+   "evidence": {
+    "bank": "Abu Dhabi Islamic Bank",
+    "kind": "Auto renewal",
+    "principal_minor": "46,000.00 AED",
+    "rate_bps": "3.30%",
+    "start_on": "19 Dec 2026",
+    "matures_on": "19 Dec 2028",
+    "last4": "45129686366470",
+    "maturity_amount_minor": "Dhs 49,040.16"
+   }
+  },
+  {
+   "id": "fd-030",
+   "source": "email_plain",
+   "channel": "email_plain",
+   "tags": [
+    "in",
+    "email_plain"
+   ],
+   "from": "Kotak <customercare@kotak.com>",
+   "subject": "Your Fixed Deposit has been renewed",
+   "body": "Dear Ayesha Kurian,\n\nYour Fixed Deposit has been renewed on maturity as per your standing instructions.\n\nRenewed principal: Rs.31,52,000. New Rate of Interest: 7.15 % p.a.\n\nRenewed on 25.07.2026 for 1 Yr; new maturity date 25.07.2027.\n\n- Kotak\n\nYours sincerely,\nKotak\n\n------------------------------------------\nToll free: 1800 661 4011 (24x7)\nNever share your OTP, PIN or CVV with anyone. The bank never asks for these details.",
+   "received_at": "2026-07-25T10:26:00+05:30",
+   "expect": {
+    "kind": "renewed",
+    "bank": "Kotak",
+    "bank_aliases": [
+     "kotak mahindra",
+     "kotak"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 315200000,
+    "rate_bps": 715,
+    "start_on": "2026-07-25",
+    "matures_on": "2027-07-25"
+   },
+   "evidence": {
+    "bank": "Kotak",
+    "kind": "renewed",
+    "principal_minor": "Rs.31,52,000",
+    "rate_bps": "7.15 % p.a.",
+    "start_on": "25.07.2026",
+    "matures_on": "25.07.2027"
+   }
+  },
+  {
+   "id": "fd-031",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "ae_isl",
+    "email_html"
+   ],
+   "from": "Emirates Islamic <estatement@emiratesislamic.ae>",
+   "subject": "Mudaraba Term Deposit renewal advice",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Mudaraba Term Deposit renewal advice</title></head><body style=\"font-family:'Segoe UI',Tahoma;color:#222\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#5a2d82;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"Emirates Islamic\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear Valued Customer,</p><p style=\"margin:0 0 12px\">Your Mudaraba Term Deposit no. xxxxxx4776 has been renewed on maturity as per your standing instructions.</p><p style=\"margin:0 0 12px\">Renewed principal: AED 366271.00. New Expected Profit Rate: 4.00%</p><p style=\"margin:0 0 12px\">Renewed on 10 September 2026 for 12 Months; new maturity date 10 September 2027.</p><p style=\"margin:0 0 12px\">New deposit number: XXXXXXXX5891.</p><p style=\"margin:0 0 12px\">- Emirates Islamic</p><p style=\"margin:0 0 12px\">Regards,</p><p style=\"margin:0 0 12px\">Emirates Islamic</p><table border=\"1\" cellspacing=\"0\"><thead><tr><th style=\"background:#f2f2f2;padding:4px\">Deposit No.</th><th style=\"background:#f2f2f2;padding:4px\">Maturity Value</th></tr></thead><tbody><tr><td style=\"padding:4px\">XXXXXXXX5891</td><td style=\"padding:4px\">AED&nbsp;380921.84</td></tr></tbody></table></div><p style=\"font-size:11px;color:#888\">Regulated by the Central Bank of the UAE.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-09-10T07:41:00+05:30",
+   "expect": {
+    "kind": "renewed",
+    "bank": "Emirates Islamic",
+    "bank_aliases": [
+     "emirates islamic"
+    ],
+    "country": "AE",
+    "currency": "AED",
+    "principal_minor": 36627100,
+    "rate_bps": 400,
+    "start_on": "2026-09-10",
+    "matures_on": "2027-09-10",
+    "maturity_amount_minor": 38092184,
+    "last4": "5891"
+   },
+   "evidence": {
+    "bank": "Emirates Islamic",
+    "kind": "renewal",
+    "principal_minor": "AED 366271.00",
+    "rate_bps": "4.00%",
+    "start_on": "10 September 2026",
+    "matures_on": "10 September 2027",
+    "last4": "XXXXXXXX5891",
+    "maturity_amount_minor": "AED 380921.84"
+   }
+  },
+  {
+   "id": "fd-032",
+   "source": "whatsapp",
+   "channel": "whatsapp",
+   "tags": [
+    "in",
+    "whatsapp"
+   ],
+   "from": "Kotak WhatsApp Banking <+91 58153 49859>",
+   "subject": "",
+   "body": "*FD Renewed 🔁*\n\nHi Vikram,\nBank: Kotak\nFD No: xxxxxx2315\nAmount: *₹ 33,18,800*\nRate: 6.8%\nMatures on: 11 Nov 2028\n\n_This is an automated message. Do not share OTP with anyone._",
+   "received_at": "2026-11-11T12:46:00+04:00",
+   "expect": {
+    "kind": "renewed",
+    "bank": "Kotak Mahindra Bank",
+    "bank_aliases": [
+     "kotak mahindra",
+     "kotak"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 331880000,
+    "rate_bps": 680,
+    "matures_on": "2028-11-11",
+    "last4": "2315"
+   },
+   "evidence": {
+    "kind": "Renewed",
+    "bank": "Kotak",
+    "last4": "xxxxxx2315",
+    "principal_minor": "₹ 33,18,800",
+    "rate_bps": "6.8%",
+    "matures_on": "11 Nov 2028"
+   }
+  },
+  {
+   "id": "fd-033",
+   "source": "pdf_text",
+   "channel": "pdf_text",
+   "tags": [
+    "ae",
+    "pdf_text"
+   ],
+   "from": "Mashreq <noreply@mashreq.com>",
+   "subject": "Deposit rolled over",
+   "body": "                                 Mashreq Bank\n                            Al Wasl Road, Jumeirah\n                                Branch: Karama\n\n                            DEPOSIT RENEWAL ADVICE\n\nReceipt No.               XXXXXXXX7892     Principal Amount      USD 285,000.00\nInterest rate p.a.        4.45%            Tenure                24M\nEffective Date            30-09-2026       Maturity Date         30-09-2028\nMaturity Value            $310,399.75\n\nYour Term Deposit no. xxxxxx8889 has been renewed on maturity as per your standing instructions.\nRenewed principal: USD 285,000.00. New Interest rate p.a.: 4.45%\nRenewed on 30-09-2026 for 2 Years; new maturity date 30-09-2028.\nNew deposit number: XXXXXXXX7892.\n- Mashreq Bank\n\nCall us 24/7 on 600 54 6709 or +971 4 443 6709.\nPlease do not reply to this automated message.\n\n                                                                   Page 1 of 3",
+   "received_at": "2026-09-30T18:27:00+00:00",
+   "expect": {
+    "kind": "renewed",
+    "bank": "Mashreq Bank",
+    "bank_aliases": [
+     "mashreq"
+    ],
+    "country": "AE",
+    "currency": "USD",
+    "principal_minor": 28500000,
+    "rate_bps": 445,
+    "start_on": "2026-09-30",
+    "matures_on": "2028-09-30",
+    "maturity_amount_minor": 31039975,
+    "last4": "7892"
+   },
+   "evidence": {
+    "bank": "Mashreq Bank",
+    "kind": "rolled over",
+    "principal_minor": "USD 285,000.00",
+    "rate_bps": "4.45%",
+    "start_on": "30-09-2026",
+    "matures_on": "30-09-2028",
+    "last4": "XXXXXXXX7892",
+    "maturity_amount_minor": "$310,399.75"
+   }
+  },
+  {
+   "id": "fd-034",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "sfb",
+    "email_html"
+   ],
+   "from": "ESAF Small Finance Bank <deposits@esafbank.com>",
+   "subject": "Auto renewal of Term Deposit",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Auto renewal of Term Deposit</title></head><body style=\"font-family:Helvetica;font-size:13px\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#003366;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"ESAF Small Finance Bank\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear Customer,</p><p style=\"margin:0 0 12px\">Your Term Deposit has been renewed on maturity as per your standing instructions.</p><p style=\"margin:0 0 12px\">Renewed principal: Rs. 10,43,900.00. New Interest Rate: 8.75% per annum</p><p style=\"margin:0 0 12px\">Renewed on 19.08.2026 for 36 Months; new maturity date 19.08.2029.</p><p style=\"margin:0 0 12px\">- ESAF Small Finance Bank</p><p style=\"margin:0 0 12px\">Yours sincerely,</p><p style=\"margin:0 0 12px\">ESAF Small Finance Bank</p><table style=\"border-collapse:collapse;width:100%\"><tr><td style=\"padding:6px;border:1px solid #ddd\">Deposit No.</td><td style=\"padding:6px;border:1px solid #ddd\"><b>524039363644</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Maturity Value</td><td style=\"padding:6px;border:1px solid #ddd\"><b>Rs.&nbsp;13,53,739.74</b></td></tr></table></div><p style=\"font-size:11px;color:#888\">Never share your OTP, PIN or CVV with anyone. The bank never asks for these details.</p><p style=\"font-size:11px;color:#888\">This is a system generated e-mail. Please do not reply to this e-mail.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-08-19T11:43:00+00:00",
+   "expect": {
+    "kind": "renewed",
+    "bank": "ESAF Small Finance Bank",
+    "bank_aliases": [
+     "esaf"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 104390000,
+    "rate_bps": 875,
+    "start_on": "2026-08-19",
+    "matures_on": "2029-08-19",
+    "maturity_amount_minor": 135373974,
+    "last4": "3644"
+   },
+   "evidence": {
+    "bank": "ESAF Small Finance Bank",
+    "kind": "Auto renewal",
+    "principal_minor": "Rs. 10,43,900.00",
+    "rate_bps": "8.75% per annum",
+    "start_on": "19.08.2026",
+    "matures_on": "19.08.2029",
+    "last4": "524039363644",
+    "maturity_amount_minor": "Rs. 13,53,739.74"
+   }
+  },
+  {
+   "id": "fd-035",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "fintech",
+    "fintech_app",
+    "email_html"
+   ],
+   "from": "Groww <hello@groww.in>",
+   "subject": "Auto renewal of Fixed Deposit",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Auto renewal of Fixed Deposit</title></head><body style=\"font-family:Arial,sans-serif;font-size:14px;color:#333\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#003366;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"Equitas\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear Valued Customer,</p><p style=\"margin:0 0 12px\">Your FD on Groww is with our partner bank Equitas.</p><p style=\"margin:0 0 12px\">Your Fixed Deposit has been renewed on maturity as per your standing instructions.</p><p style=\"margin:0 0 12px\">Renewed principal: Rs.1,06,000/-. New ROI: 7.90%</p><p style=\"margin:0 0 12px\">Renewed on 26-Dec-2026 for 444 Days; new maturity date 14.03.2028.</p><p style=\"margin:0 0 12px\">- Equitas</p><p style=\"margin:0 0 12px\">Regards,</p><p style=\"margin:0 0 12px\">Equitas</p><table style=\"border-collapse:collapse;width:100%\"><tr><td style=\"padding:6px;border:1px solid #ddd\">Deposit No.</td><td style=\"padding:6px;border:1px solid #ddd\"><b>XXXXXXX9345</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Maturity Value</td><td style=\"padding:6px;border:1px solid #ddd\"><b>Rs.1,06,000/-</b></td></tr></table></div><p style=\"font-size:11px;color:#888\">This is a system generated e-mail. Please do not reply to this e-mail.</p><p style=\"font-size:11px;color:#888\">Toll free: 1800 448 3077 (24x7)</p><p style=\"font-size:11px;color:#888\">Deposits are insured by DICGC up to Rs 5 lakh per depositor per bank.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-12-26T19:49:00+00:00",
+   "expect": {
+    "kind": "renewed",
+    "bank": "Equitas",
+    "bank_aliases": [
+     "equitas"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 10600000,
+    "rate_bps": 790,
+    "start_on": "2026-12-26",
+    "matures_on": "2028-03-14",
+    "maturity_amount_minor": 10600000,
+    "last4": "9345"
+   },
+   "evidence": {
+    "bank": "Equitas",
+    "kind": "Auto renewal",
+    "principal_minor": "Rs.1,06,000/-",
+    "rate_bps": "7.90%",
+    "start_on": "26-Dec-2026",
+    "matures_on": "14.03.2028",
+    "last4": "XXXXXXX9345",
+    "maturity_amount_minor": "Rs.1,06,000/-"
+   }
+  },
+  {
+   "id": "fd-036",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "ae_isl",
+    "email_html"
+   ],
+   "from": "DIB <estatement@dib.ae>",
+   "subject": "Deposit rolled over",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Deposit rolled over</title></head><body style=\"font-family:Arial,sans-serif;font-size:14px;color:#333\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#0a7c3e;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"DIB\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Hi Kiran,</p><p style=\"margin:0 0 12px\">Your Term Investment Deposit has been renewed on maturity as per your standing instructions.</p><p style=\"margin:0 0 12px\">Renewed principal: AED30,716.00. New Anticipated Profit Rate: 4.15 % p.a.</p><p style=\"margin:0 0 12px\">Renewed on 24.10.2026 for 1 Months; new maturity date 24.11.2026.</p><p style=\"margin:0 0 12px\">- Dubai Islamic Bank</p><p style=\"margin:0 0 12px\">Warm regards,</p><p style=\"margin:0 0 12px\">DIB</p><table style=\"border-collapse:collapse;width:100%\"><tr><td style=\"padding:6px;border:1px solid #ddd\">Deposit No.</td><td style=\"padding:6px;border:1px solid #ddd\"><b>16102684014992</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Maturity Value</td><td style=\"padding:6px;border:1px solid #ddd\"><b>AED30,824.26</b></td></tr></table></div><p style=\"font-size:11px;color:#888\">Never share your card details, OTP or online banking password with anyone.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-10-24T13:14:00+00:00",
+   "expect": {
+    "kind": "renewed",
+    "bank": "Dubai Islamic Bank",
+    "bank_aliases": [
+     "dubai islamic bank",
+     "dib"
+    ],
+    "country": "AE",
+    "currency": "AED",
+    "principal_minor": 3071600,
+    "rate_bps": 415,
+    "start_on": "2026-10-24",
+    "matures_on": "2026-11-24",
+    "maturity_amount_minor": 3082426,
+    "last4": "4992"
+   },
+   "evidence": {
+    "bank": "Dubai Islamic Bank",
+    "kind": "rolled over",
+    "principal_minor": "AED30,716.00",
+    "rate_bps": "4.15 % p.a.",
+    "start_on": "24.10.2026",
+    "matures_on": "24.11.2026",
+    "last4": "16102684014992",
+    "maturity_amount_minor": "AED30,824.26"
+   }
+  },
+  {
+   "id": "fd-037",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "fcnr",
+    "email_html"
+   ],
+   "from": "HDFC Bank <customercare@hdfcbank.net>",
+   "subject": "FCNR Deposit maturity advice",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>FCNR Deposit maturity advice</title></head><body style=\"font-family:Arial,sans-serif;font-size:14px;color:#333\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#5a2d82;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"HDFC Bank\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear Valued Customer,</p><p style=\"margin:0 0 12px\">Your FCNR Deposit 5486998467714262 matured on 07/12/26.</p><p style=\"margin:0 0 12px\">The maturity proceeds of USD&nbsp;171,937.81 have been credited to your savings account XXXX9442.</p><p style=\"margin:0 0 12px\">Thank you for banking with HDFC Bank Ltd..</p><p style=\"margin:0 0 12px\">Regards,</p><p style=\"margin:0 0 12px\">HDFC Bank</p><table border=\"1\" cellspacing=\"0\"><thead><tr><th style=\"background:#f2f2f2;padding:4px\">Original Principal</th><th style=\"background:#f2f2f2;padding:4px\">Deposit Date</th></tr></thead><tbody><tr><td style=\"padding:4px\">USD&nbsp;167,651</td><td style=\"padding:4px\">07/06/26</td></tr></tbody></table></div><p style=\"font-size:11px;color:#888\">Registered office: Sector 21, Level 4, Mumbai 400 085.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-12-07T16:54:00+05:30",
+   "expect": {
+    "kind": "matured",
+    "bank": "HDFC Bank Ltd.",
+    "bank_aliases": [
+     "hdfc bank",
+     "hdfc"
+    ],
+    "country": "IN",
+    "currency": "USD",
+    "principal_minor": 16765100,
+    "start_on": "2026-06-07",
+    "matures_on": "2026-12-07",
+    "maturity_amount_minor": 17193781,
+    "last4": "4262"
+   },
+   "evidence": {
+    "bank": "HDFC Bank Ltd.",
+    "kind": "Maturity",
+    "last4": "5486998467714262",
+    "matures_on": "07/12/26",
+    "maturity_amount_minor": "USD 171,937.81",
+    "principal_minor": "USD 167,651",
+    "start_on": "07/06/26"
+   }
+  },
+  {
+   "id": "fd-038",
+   "source": "whatsapp",
+   "channel": "whatsapp",
+   "tags": [
+    "nre",
+    "whatsapp"
+   ],
+   "from": "IDFC FIRST Bank WhatsApp Banking <+91 12612 53721>",
+   "subject": "",
+   "body": "*FD Matured 💰*\n\nHi Neha,\nBank: IDFC FIRST Bank\nFD No: xxxxxx6951\nMaturity date: 08-OCT-26\nMaturity amount: *Rs.24,37,721.80*\n\n_This is an automated message. Do not share OTP with anyone._",
+   "received_at": "2026-10-08T18:10:00+05:30",
+   "expect": {
+    "kind": "matured",
+    "bank": "IDFC FIRST Bank",
+    "bank_aliases": [
+     "idfc first",
+     "idfc"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "matures_on": "2026-10-08",
+    "maturity_amount_minor": 243772180,
+    "last4": "6951"
+   },
+   "evidence": {
+    "kind": "Matured",
+    "bank": "IDFC FIRST Bank",
+    "last4": "xxxxxx6951",
+    "matures_on": "08-OCT-26",
+    "maturity_amount_minor": "Rs.24,37,721.80"
+   }
+  },
+  {
+   "id": "fd-039",
+   "source": "email_plain",
+   "channel": "email_plain",
+   "tags": [
+    "sfb",
+    "email_plain"
+   ],
+   "from": "Utkarsh Small Finance Bank <noreply@utkarsh.bank>",
+   "subject": "Your FD has matured",
+   "body": "Dear BHAT LEENA,\n\nYour FD XX0059 matured on 2026-09-07.\n\nThe maturity proceeds of 929846 INR have been credited to your savings account XXXX5730.\n\nThank you for banking with Utkarsh Small Finance Bank.\n\nWarm regards,\nUtkarsh Small Finance Bank\n\nThis is a system generated e-mail. Please do not reply to this e-mail.\nTo unsubscribe from promotional mails, click here.\nNever share your OTP, PIN or CVV with anyone. The bank never asks for these details.",
+   "received_at": "2026-09-07T16:16:00+04:00",
+   "expect": {
+    "kind": "matured",
+    "bank": "Utkarsh Small Finance Bank",
+    "bank_aliases": [
+     "utkarsh"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "matures_on": "2026-09-07",
+    "maturity_amount_minor": 92984600,
+    "last4": "0059"
+   },
+   "evidence": {
+    "bank": "Utkarsh Small Finance Bank",
+    "kind": "matured",
+    "last4": "XX0059",
+    "matures_on": "2026-09-07",
+    "maturity_amount_minor": "929846 INR"
+   }
+  },
+  {
+   "id": "fd-040",
+   "source": "whatsapp",
+   "channel": "whatsapp",
+   "tags": [
+    "ae",
+    "whatsapp"
+   ],
+   "from": "Wio Bank WhatsApp Banking <+971 5 6497628>",
+   "subject": "",
+   "body": "*FD Matured 💰*\n\nHi Nikhil,\nBank: Wio Bank\nFD No: ****0745\nMaturity date: 16 Jul 2026\nMaturity amount: *AED 722,536.07*\n\n_This is an automated message. Do not share OTP with anyone._",
+   "received_at": "2026-07-16T09:05:00+04:00",
+   "expect": {
+    "kind": "matured",
+    "bank": "Wio Bank",
+    "bank_aliases": [
+     "wio"
+    ],
+    "country": "AE",
+    "currency": "AED",
+    "matures_on": "2026-07-16",
+    "maturity_amount_minor": 72253607,
+    "last4": "0745"
+   },
+   "evidence": {
+    "kind": "Matured",
+    "bank": "Wio Bank",
+    "last4": "****0745",
+    "matures_on": "16 Jul 2026",
+    "maturity_amount_minor": "AED 722,536.07"
+   }
+  },
+  {
+   "id": "fd-041",
+   "source": "pdf_text",
+   "channel": "pdf_text",
+   "tags": [
+    "in",
+    "pdf_text"
+   ],
+   "from": "South Indian Bank <alerts@sib.bank.in>",
+   "subject": "Fixed Deposit maturity advice",
+   "body": "                              South Indian Bank\n                              Sector 21, Level 4\n                             Branch: Andheri West\n\n                               MATURITY ADVICE\n\nOriginal Principal        INR 3,78,000     Deposit Date          19th September 2025\n\nYour Fixed Deposit ****6863 matured on 19th September 2026.\nThe maturity proceeds of INR 4,05,162.71 have been credited to your savings account XXXX6997.\nThank you for banking with South Indian Bank.\n\nThis is a system generated e-mail. Please do not reply to this e-mail.\nToll free: 1800 503 2790 (24x7)\n\n                                                                   Page 1 of 2",
+   "received_at": "2026-09-19T19:06:00+04:00",
+   "expect": {
+    "kind": "matured",
+    "bank": "South Indian Bank",
+    "bank_aliases": [
+     "south indian bank"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 37800000,
+    "start_on": "2025-09-19",
+    "matures_on": "2026-09-19",
+    "maturity_amount_minor": 40516271,
+    "last4": "6863"
+   },
+   "evidence": {
+    "bank": "South Indian Bank",
+    "kind": "Maturity",
+    "last4": "****6863",
+    "matures_on": "19th September 2026",
+    "maturity_amount_minor": "INR 4,05,162.71",
+    "principal_minor": "INR 3,78,000",
+    "start_on": "19th September 2025"
+   }
+  },
+  {
+   "id": "fd-042",
+   "source": "sms",
+   "channel": "sms",
+   "tags": [
+    "in",
+    "hindi",
+    "sms"
+   ],
+   "from": "AD-INDBNK",
+   "subject": "",
+   "body": "Indian Bank: Term Deposit FD A/c XXXXXXX1788 matured on 10-12-2026. Amt Rs. 2,54,746.90 credited to your SB a/c.",
+   "received_at": "2026-12-10T07:14:00+05:30",
+   "expect": {
+    "kind": "matured",
+    "bank": "Indian Bank",
+    "bank_aliases": [
+     "indian bank"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "matures_on": "2026-12-10",
+    "maturity_amount_minor": 25474690,
+    "last4": "1788"
+   },
+   "evidence": {
+    "bank": "Indian Bank",
+    "last4": "XXXXXXX1788",
+    "kind": "matured",
+    "matures_on": "10-12-2026",
+    "maturity_amount_minor": "Rs. 2,54,746.90"
+   }
+  },
+  {
+   "id": "fd-043",
+   "source": "email_plain",
+   "channel": "email_plain",
+   "tags": [
+    "ae",
+    "email_plain"
+   ],
+   "from": "HSBC UAE <donotreply@hsbc.ae>",
+   "subject": "Maturity proceeds credited",
+   "body": "Dear Ayesha Nair,\n\nYour Term Deposit XXXXXXX9411 matured on 2026-08-03.\n\nThe maturity proceeds of $310,009.33 have been credited to your savings account XXXX4638.\n\nThank you for banking with HSBC Bank Middle East.\n\nYours sincerely,\nHSBC UAE\n\n--------------------------------------------\nPlease do not reply to this automated message.",
+   "received_at": "2026-08-03T06:05:00+05:30",
+   "expect": {
+    "kind": "matured",
+    "bank": "HSBC Bank Middle East",
+    "bank_aliases": [
+     "hsbc"
+    ],
+    "country": "AE",
+    "currency": "USD",
+    "matures_on": "2026-08-03",
+    "maturity_amount_minor": 31000933,
+    "last4": "9411"
+   },
+   "evidence": {
+    "bank": "HSBC Bank Middle East",
+    "kind": "Maturity",
+    "last4": "XXXXXXX9411",
+    "matures_on": "2026-08-03",
+    "maturity_amount_minor": "$310,009.33"
+   }
+  },
+  {
+   "id": "fd-044",
+   "source": "app_digest",
+   "channel": "app_digest",
+   "tags": [
+    "fintech",
+    "app_digest"
+   ],
+   "from": "Bajaj Markets <updates@bajajmarkets.in>",
+   "subject": "Your Bajaj Markets updates",
+   "body": "Bajaj Markets updates\n\n• New: 9.1% FD from a partner bank\n• FD 43082833750 with Utkarsh Small Finance Bank matured on 02-10-26; Rs. 4,11,170.57 paid to your bank account.\n• Refer a friend and get a reward\n\nOpen the app for details.",
+   "received_at": "2026-10-02T08:04:00+05:30",
+   "expect": {
+    "kind": "matured",
+    "bank": "Utkarsh Small Finance Bank",
+    "bank_aliases": [
+     "utkarsh"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "matures_on": "2026-10-02",
+    "maturity_amount_minor": 41117057,
+    "last4": "3750"
+   },
+   "evidence": {
+    "bank": "Utkarsh Small Finance Bank",
+    "last4": "43082833750",
+    "kind": "matured",
+    "matures_on": "02-10-26",
+    "maturity_amount_minor": "Rs. 4,11,170.57"
+   }
+  },
+  {
+   "id": "fd-045",
+   "source": "sms",
+   "channel": "sms",
+   "tags": [
+    "sfb",
+    "sms"
+   ],
+   "from": "JD-SURYOD",
+   "subject": "",
+   "body": "Suryoday Small Finance Bank: Fixed Deposit TD A/c 52845314638416 matured on 02-Sep-2026. Amt 171658 INR credited to your SB a/c.",
+   "received_at": "2026-09-02T14:59:00+05:30",
+   "expect": {
+    "kind": "matured",
+    "bank": "Suryoday Small Finance Bank",
+    "bank_aliases": [
+     "suryoday"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "matures_on": "2026-09-02",
+    "maturity_amount_minor": 17165800,
+    "last4": "8416"
+   },
+   "evidence": {
+    "bank": "Suryoday Small Finance Bank",
+    "last4": "52845314638416",
+    "kind": "matured",
+    "matures_on": "02-Sep-2026",
+    "maturity_amount_minor": "171658 INR"
+   }
+  },
+  {
+   "id": "fd-046",
+   "source": "sms",
+   "channel": "sms",
+   "tags": [
+    "fcnr",
+    "hindi",
+    "sms"
+   ],
+   "from": "JD-HDFCBK",
+   "subject": "",
+   "body": "HDFC Bank: FCNR Deposit Deposit ****8675 matured on 01/10/2026. Amt 41.459,87 EUR credited to your SB a/c.",
+   "received_at": "2026-10-01T10:42:00+00:00",
+   "expect": {
+    "kind": "matured",
+    "bank": "HDFC Bank",
+    "bank_aliases": [
+     "hdfc bank",
+     "hdfc"
+    ],
+    "country": "IN",
+    "currency": "EUR",
+    "matures_on": "2026-10-01",
+    "maturity_amount_minor": 4145987,
+    "last4": "8675"
+   },
+   "evidence": {
+    "bank": "HDFC Bank",
+    "last4": "****8675",
+    "kind": "matured",
+    "matures_on": "01/10/2026",
+    "maturity_amount_minor": "41.459,87 EUR"
+   }
+  },
+  {
+   "id": "fd-047",
+   "source": "email_plain",
+   "channel": "email_plain",
+   "tags": [
+    "ae_isl",
+    "email_plain"
+   ],
+   "from": "Sharjah Islamic Bank <customercare@sib.ae>",
+   "subject": "Your Term Investment Deposit has matured",
+   "body": "View this e-mail in your browser\n\nHi Sanjay,\n\nYour Term Investment Deposit XXXXXXX5506 matured on 19/12/2026.\n\nThe maturity proceeds of AED 1009817.73 have been credited to your savings account XXXX9329.\n\nThank you for banking with Sharjah Islamic Bank.\n\nORIGINAL PRINCIPAL : AED 988992\nDEPOSIT DATE : 19/06/2026\n\nYours sincerely,\nSharjah Islamic Bank\n\n--------------------------------\nHead office: Infopark Phase 2, Kakkanad, Dubai, United Arab Emirates. P.O. Box 431254.\nPlease do not reply to this automated message.\nRegulated by the Central Bank of the UAE.",
+   "received_at": "2026-12-19T09:47:00+05:30",
+   "expect": {
+    "kind": "matured",
+    "bank": "Sharjah Islamic Bank",
+    "bank_aliases": [
+     "sharjah islamic bank"
+    ],
+    "country": "AE",
+    "currency": "AED",
+    "principal_minor": 98899200,
+    "start_on": "2026-06-19",
+    "matures_on": "2026-12-19",
+    "maturity_amount_minor": 100981773,
+    "last4": "5506"
+   },
+   "evidence": {
+    "bank": "Sharjah Islamic Bank",
+    "kind": "matured",
+    "last4": "XXXXXXX5506",
+    "matures_on": "19/12/2026",
+    "maturity_amount_minor": "AED 1009817.73",
+    "principal_minor": "AED 988992",
+    "start_on": "19/06/2026"
+   }
+  },
+  {
+   "id": "fd-048",
+   "source": "email_plain",
+   "channel": "email_plain",
+   "tags": [
+    "in",
+    "email_plain"
+   ],
+   "from": "Federal Bank <donotreply@federalbank.co.in>",
+   "subject": "Maturity proceeds credited",
+   "body": "Dear RAO THOMAS,\n\nYour Fixed Deposit 791847595426 matured on 03/12/26.\n\nThe maturity proceeds of INR 1,758,075.00 have been credited to your savings account XXXX4779.\n\nThank you for banking with Federal Bank.\n\nOriginal Principal: INR 1,758,075\nDeposit Date: 03/09/25\n\nWarm regards,\nFederal Bank\n\nDeposits are insured by DICGC up to Rs 5 lakh per depositor per bank.\nToll free: 1800 428 1474 (24x7)",
+   "received_at": "2026-12-03T09:50:00+05:30",
+   "expect": {
+    "kind": "matured",
+    "bank": "Federal Bank",
+    "bank_aliases": [
+     "federal bank"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 175807500,
+    "start_on": "2025-09-03",
+    "matures_on": "2026-12-03",
+    "maturity_amount_minor": 175807500,
+    "last4": "5426"
+   },
+   "evidence": {
+    "bank": "Federal Bank",
+    "kind": "Maturity",
+    "last4": "791847595426",
+    "matures_on": "03/12/26",
+    "maturity_amount_minor": "INR 1,758,075.00",
+    "principal_minor": "INR 1,758,075",
+    "start_on": "03/09/25"
+   }
+  },
+  {
+   "id": "fd-049",
+   "source": "email_plain",
+   "channel": "email_plain",
+   "tags": [
+    "nre",
+    "kannada",
+    "email_plain"
+   ],
+   "from": "Bank of Baroda <noreply@bankofbaroda.co.in>",
+   "subject": "Your NRE Fixed Deposit has matured",
+   "body": "Having trouble viewing? Click here\n\nDear DAS NOURA,\n\nಆತ್ಮೀಯ ಗ್ರಾಹಕರೇ,\n\nYour NRE Fixed Deposit 120948594836 matured on Jul 10, 2026.\n\nThe maturity proceeds of INR 25,58,240 have been credited to your savings account XXXX2909.\n\nThank you for banking with Bank of Baroda.\n\n- Original Principal - INR 25,58,240\n- Deposit Date - 10-Jul-2025\n\nRegards,\nBank of Baroda\n\nDeposits are insured by DICGC up to Rs 5 lakh per depositor per bank.",
+   "received_at": "2026-07-10T19:21:00+05:30",
+   "expect": {
+    "kind": "matured",
+    "bank": "Bank of Baroda",
+    "bank_aliases": [
+     "bank of baroda",
+     "bob"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 255824000,
+    "start_on": "2025-07-10",
+    "matures_on": "2026-07-10",
+    "maturity_amount_minor": 255824000,
+    "last4": "4836"
+   },
+   "evidence": {
+    "bank": "Bank of Baroda",
+    "kind": "matured",
+    "last4": "120948594836",
+    "matures_on": "Jul 10, 2026",
+    "maturity_amount_minor": "INR 25,58,240",
+    "principal_minor": "INR 25,58,240",
+    "start_on": "10-Jul-2025"
+   }
+  },
+  {
+   "id": "fd-050",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "post",
+    "email_html"
+   ],
+   "from": "India Post <alerts@indiapost.gov.in>",
+   "subject": "Maturity proceeds credited",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Maturity proceeds credited</title></head><body style=\"font-family:Arial,sans-serif;font-size:14px;color:#333\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#003366;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"India Post\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Hi Anil,</p><p style=\"margin:0 0 12px\">Your Time Deposit 3916334135 matured on 12/09/2026.</p><p style=\"margin:0 0 12px\">The maturity proceeds of ₹1,95,700.00 have been credited to your savings account XXXX7283.</p><p style=\"margin:0 0 12px\">Thank you for banking with India Post.</p><p style=\"margin:0 0 12px\">Warm regards,</p><p style=\"margin:0 0 12px\">India Post</p><table style=\"border-collapse:collapse;width:100%\"><tr><td style=\"padding:6px;border:1px solid #ddd\">Original Principal</td><td style=\"padding:6px;border:1px solid #ddd\"><b>INR 1,95,700</b></td></tr><tr><td style=\"padding:6px;border:1px solid #ddd\">Deposit Date</td><td style=\"padding:6px;border:1px solid #ddd\"><b>12/09/2024</b></td></tr></table></div><p style=\"font-size:11px;color:#888\">CIN: L66595MH1912PLC035821</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-09-12T12:17:00+05:30",
+   "expect": {
+    "kind": "matured",
+    "bank": "India Post",
+    "bank_aliases": [
+     "india post",
+     "post office",
+     "department of posts"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 19570000,
+    "start_on": "2024-09-12",
+    "matures_on": "2026-09-12",
+    "maturity_amount_minor": 19570000,
+    "last4": "4135"
+   },
+   "evidence": {
+    "bank": "India Post",
+    "kind": "Maturity",
+    "last4": "3916334135",
+    "matures_on": "12/09/2026",
+    "maturity_amount_minor": "₹1,95,700.00",
+    "principal_minor": "INR 1,95,700",
+    "start_on": "12/09/2024"
+   }
+  },
+  {
+   "id": "fd-051",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "in",
+    "email_html"
+   ],
+   "from": "Indian Bank <estatement@indianbank.in>",
+   "subject": "Your Term Deposit has matured",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Your Term Deposit has matured</title></head><body style=\"font-family:'Segoe UI',Tahoma;color:#222\"><div style=\"display:none;max-height:0;overflow:hidden\">Dear QURESHI LEENA,</div><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#5a2d82;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"Indian Bank\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear QURESHI LEENA,</p><p style=\"margin:0 0 12px\">Your Term Deposit 65143987802737 matured on Sep 28, 2026.</p><p style=\"margin:0 0 12px\">The maturity proceeds of INR&nbsp;27,96,000.00 have been credited to your savings account XXXX0448.</p><p style=\"margin:0 0 12px\">Thank you for banking with Indian Bank.</p><p style=\"margin:0 0 12px\">Yours sincerely,</p><p style=\"margin:0 0 12px\">Indian Bank</p></div><p style=\"font-size:11px;color:#888\">Never share your OTP, PIN or CVV with anyone. The bank never asks for these details.</p><p style=\"font-size:11px;color:#888\">This is a system generated e-mail. Please do not reply to this e-mail.</p><p style=\"font-size:11px;color:#888\">CIN: L91185MH1920PLC248885</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-09-28T20:31:00+05:30",
+   "expect": {
+    "kind": "matured",
+    "bank": "Indian Bank",
+    "bank_aliases": [
+     "indian bank"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "matures_on": "2026-09-28",
+    "maturity_amount_minor": 279600000,
+    "last4": "2737"
+   },
+   "evidence": {
+    "bank": "Indian Bank",
+    "kind": "matured",
+    "last4": "65143987802737",
+    "matures_on": "Sep 28, 2026",
+    "maturity_amount_minor": "INR 27,96,000.00"
+   }
+  },
+  {
+   "id": "fd-052",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "ae_isl",
+    "arabic",
+    "email_html"
+   ],
+   "from": "DIB <customercare@dib.ae>",
+   "subject": "Mudaraba Term Deposit maturity advice",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Mudaraba Term Deposit maturity advice</title></head><body style=\"font-family:Helvetica;font-size:13px\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#5a2d82;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"DIB\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear NAIR GEORGE,</p><p style=\"margin:0 0 12px\">هذه رسالة آلية، يرجى عدم الرد عليها.</p><p style=\"margin:0 0 12px\">Your Mudaraba Term Deposit XXXXXXX2809 matured on 11 August 2026.</p><p style=\"margin:0 0 12px\">The maturity proceeds of US$473,778.96 have been credited to your savings account XXXX1576.</p><p style=\"margin:0 0 12px\">Thank you for banking with DIB.</p><p style=\"margin:0 0 12px\">Yours sincerely,</p><p style=\"margin:0 0 12px\">DIB</p><table border=\"1\" cellspacing=\"0\"><thead><tr><th style=\"background:#f2f2f2;padding:4px\">Original Principal</th><th style=\"background:#f2f2f2;padding:4px\">Deposit Date</th></tr></thead><tbody><tr><td style=\"padding:4px\">US$464,000.00</td><td style=\"padding:4px\">11 February 2026</td></tr></tbody></table></div><p style=\"font-size:11px;color:#888\">Call us 24/7 on 600 54 6216 or +971 4 795 6216.</p><p style=\"font-size:11px;color:#888\">Head office: Al Wasl Road, Jumeirah, Dubai, United Arab Emirates. P.O. Box 016270.</p><p style=\"font-size:11px;color:#888\">Never share your card details, OTP or online banking password with anyone.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-08-11T09:32:00+04:00",
+   "expect": {
+    "kind": "matured",
+    "bank": "DIB",
+    "bank_aliases": [
+     "dubai islamic bank",
+     "dib"
+    ],
+    "country": "AE",
+    "currency": "USD",
+    "principal_minor": 46400000,
+    "start_on": "2026-02-11",
+    "matures_on": "2026-08-11",
+    "maturity_amount_minor": 47377896,
+    "last4": "2809"
+   },
+   "evidence": {
+    "bank": "DIB",
+    "kind": "Maturity",
+    "last4": "XXXXXXX2809",
+    "matures_on": "11 August 2026",
+    "maturity_amount_minor": "US$473,778.96",
+    "principal_minor": "US$464,000.00",
+    "start_on": "11 February 2026"
+   }
+  },
+  {
+   "id": "fd-053",
+   "source": "email_plain",
+   "channel": "email_plain",
+   "tags": [
+    "in",
+    "forward",
+    "email_plain"
+   ],
+   "from": "Meera Shetty <meera.shetty50@gmail.com>",
+   "subject": "Fwd: Premature closure of your FD",
+   "body": "FYI\n\n-------- Original Message --------\nFrom: Kotak <alerts@kotak.com>\nDate: Mon, 30 Mar 2026\nSubject: Premature closure of your FD\nTo: meera.shetty50@gmail.com\n\nDear Customer,\n\nAs requested, your FD 9215748963871899 has been closed prematurely on 30 March 2026.\n\nPrincipal: Rs 38,48,000. Penalty on premature withdrawal: Nil.\n\nAmount credited: Rs. 38,81,640.62.\n\nKotak\n\nWarm regards,\nKotak\n\nNever share your OTP, PIN or CVV with anyone. The bank never asks for these details.\nThis is a system generated e-mail. Please do not reply to this e-mail.\nTo unsubscribe from promotional mails, click here.",
+   "received_at": "2026-03-30T08:08:00+00:00",
+   "expect": {
+    "kind": "closed",
+    "bank": "Kotak",
+    "bank_aliases": [
+     "kotak mahindra",
+     "kotak"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 384800000,
+    "last4": "1899"
+   },
+   "evidence": {
+    "bank": "Kotak",
+    "kind": "closure",
+    "last4": "9215748963871899",
+    "principal_minor": "Rs 38,48,000"
+   }
+  },
+  {
+   "id": "fd-054",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "in",
+    "email_html"
+   ],
+   "from": "IDFC FIRST Bank <deposits@idfcfirstbank.com>",
+   "subject": "Your deposit has been closed",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Your deposit has been closed</title></head><body style=\"font-family:'Segoe UI',Tahoma;color:#222\"><div style=\"display:none;max-height:0;overflow:hidden\">Dear AL MANSOORI SURESH,</div><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#0a7c3e;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"IDFC FIRST Bank\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear AL MANSOORI SURESH,</p><p style=\"margin:0 0 12px\">As requested, your FD 392757601876 has been closed prematurely on 2026-07-14.</p><p style=\"margin:0 0 12px\">Principal: ₹ 40,91,800.00. Penalty on premature withdrawal: 1%.</p><p style=\"margin:0 0 12px\">Amount credited: ₹ 41,81,871.97.</p><p style=\"margin:0 0 12px\">IDFC FIRST Bank</p><p style=\"margin:0 0 12px\">Yours sincerely,</p><p style=\"margin:0 0 12px\">IDFC FIRST Bank</p></div><p style=\"font-size:11px;color:#888\">CIN: L03703MH1915PLC499874</p><p style=\"font-size:11px;color:#888\">Registered office: Lodha Excelus, Mahalaxmi, Mumbai 400 081.</p><p style=\"font-size:11px;color:#888\">This is a system generated e-mail. Please do not reply to this e-mail.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-07-14T06:55:00+04:00",
+   "expect": {
+    "kind": "closed",
+    "bank": "IDFC FIRST Bank",
+    "bank_aliases": [
+     "idfc first",
+     "idfc"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 409180000,
+    "last4": "1876"
+   },
+   "evidence": {
+    "bank": "IDFC FIRST Bank",
+    "kind": "closed",
+    "last4": "392757601876",
+    "principal_minor": "₹ 40,91,800.00"
+   }
+  },
+  {
+   "id": "fd-055",
+   "source": "whatsapp",
+   "channel": "whatsapp",
+   "tags": [
+    "fcnr",
+    "whatsapp"
+   ],
+   "from": "IDFC FIRST Bank WhatsApp Banking <+91 61303 46111>",
+   "subject": "",
+   "body": "*FD Closed*\n\nHi Sanjay,\nBank: IDFC FIRST Bank\nFD No: XXXXXXX7914\nPrincipal: £138,000\n\n_This is an automated message. Do not share OTP with anyone._",
+   "received_at": "2026-02-22T20:49:00+00:00",
+   "expect": {
+    "kind": "closed",
+    "bank": "IDFC FIRST Bank",
+    "bank_aliases": [
+     "idfc first",
+     "idfc"
+    ],
+    "country": "IN",
+    "currency": "GBP",
+    "principal_minor": 13800000,
+    "last4": "7914"
+   },
+   "evidence": {
+    "kind": "Closed",
+    "bank": "IDFC FIRST Bank",
+    "last4": "XXXXXXX7914",
+    "principal_minor": "£138,000"
+   }
+  },
+  {
+   "id": "fd-056",
+   "source": "sms",
+   "channel": "sms",
+   "tags": [
+    "ae",
+    "sms"
+   ],
+   "from": "EmiratesNBD",
+   "subject": "",
+   "body": "Term Deposit A/c WKL421896583 closed prematurely. Principal AED 1,962,497.00. Proceeds credited to linked a/c. -Emirates NBD",
+   "received_at": "2026-10-28T15:31:00+00:00",
+   "expect": {
+    "kind": "closed",
+    "bank": "Emirates NBD",
+    "bank_aliases": [
+     "emirates nbd",
+     "enbd"
+    ],
+    "country": "AE",
+    "currency": "AED",
+    "principal_minor": 196249700,
+    "last4": "6583"
+   },
+   "evidence": {
+    "last4": "WKL421896583",
+    "kind": "closed",
+    "principal_minor": "AED 1,962,497.00",
+    "bank": "Emirates NBD"
+   }
+  },
+  {
+   "id": "fd-057",
+   "source": "sms",
+   "channel": "sms",
+   "tags": [
+    "in",
+    "sms"
+   ],
+   "from": "AD-CBSSBI",
+   "subject": "",
+   "body": "Term Deposit Deposit XX5732 closed prematurely. Principal 2323000 INR. Proceeds credited to linked a/c. -SBI",
+   "received_at": "2026-11-05T12:43:00+04:00",
+   "expect": {
+    "kind": "closed",
+    "bank": "State Bank of India",
+    "bank_aliases": [
+     "state bank of india",
+     "sbi"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 232300000,
+    "last4": "5732"
+   },
+   "evidence": {
+    "last4": "XX5732",
+    "kind": "closed",
+    "principal_minor": "2323000 INR",
+    "bank": "SBI"
+   }
+  },
+  {
+   "id": "fd-058",
+   "source": "whatsapp",
+   "channel": "whatsapp",
+   "tags": [
+    "in",
+    "hindi",
+    "whatsapp"
+   ],
+   "from": "SBI WhatsApp Banking <+91 99385 94076>",
+   "subject": "",
+   "body": "*FD Closed*\n\nHi Lakshmi,\nBank: SBI\nFD No: XXXXXXXX4851\nPrincipal: Rs. 15,07,556.00\n\n_This is an automated message. Do not share OTP with anyone._",
+   "received_at": "2026-11-02T11:11:00+04:00",
+   "expect": {
+    "kind": "closed",
+    "bank": "State Bank of India",
+    "bank_aliases": [
+     "state bank of india",
+     "sbi"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 150755600,
+    "last4": "4851"
+   },
+   "evidence": {
+    "kind": "Closed",
+    "bank": "SBI",
+    "last4": "XXXXXXXX4851",
+    "principal_minor": "Rs. 15,07,556.00"
+   }
+  },
+  {
+   "id": "fd-059",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "post",
+    "email_html"
+   ],
+   "from": "India Post <customercare@indiapost.gov.in>",
+   "subject": "Your deposit has been closed",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Your deposit has been closed</title></head><body style=\"font-family:Helvetica;font-size:13px\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#e31837;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"India Post\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear Valued Customer,</p><p style=\"margin:0 0 12px\">As requested, your Time Deposit XXXXXXXX3363 has been closed prematurely on 13/01/2026.</p><p style=\"margin:0 0 12px\">Principal: 700000 INR. Penalty on premature withdrawal: 1%.</p><p style=\"margin:0 0 12px\">Amount credited: Rs 705083.84.</p><p style=\"margin:0 0 12px\">Booked on July 16, 2025 at 7.15%, original maturity 2026-07-16.</p><p style=\"margin:0 0 12px\">India Post</p><p style=\"margin:0 0 12px\">Warm regards,</p><p style=\"margin:0 0 12px\">India Post</p></div><p style=\"font-size:11px;color:#888\">To unsubscribe from promotional mails, click here.</p><p style=\"font-size:11px;color:#888\">Deposits are insured by DICGC up to Rs 5 lakh per depositor per bank.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-01-13T16:54:00+04:00",
+   "expect": {
+    "kind": "closed",
+    "bank": "India Post",
+    "bank_aliases": [
+     "india post",
+     "post office",
+     "department of posts"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 70000000,
+    "rate_bps": 715,
+    "start_on": "2025-07-16",
+    "matures_on": "2026-07-16",
+    "last4": "3363"
+   },
+   "evidence": {
+    "bank": "India Post",
+    "kind": "closed",
+    "last4": "XXXXXXXX3363",
+    "principal_minor": "700000 INR",
+    "start_on": "July 16, 2025",
+    "rate_bps": "7.15%",
+    "matures_on": "2026-07-16"
+   }
+  },
+  {
+   "id": "fd-060",
+   "source": "sms",
+   "channel": "sms",
+   "tags": [
+    "fintech",
+    "sms"
+   ],
+   "from": "AD-UTKSFB",
+   "subject": "",
+   "body": "Fixed Deposit FD A/c 88956919380021 closed prematurely. Principal Rs. 75,000.00. Proceeds credited to linked a/c. -Utkarsh Small Finance Bank",
+   "received_at": "2026-01-15T21:56:00+05:30",
+   "expect": {
+    "kind": "closed",
+    "bank": "Utkarsh Small Finance Bank",
+    "bank_aliases": [
+     "utkarsh"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 7500000,
+    "last4": "0021"
+   },
+   "evidence": {
+    "last4": "88956919380021",
+    "kind": "closed",
+    "principal_minor": "Rs. 75,000.00",
+    "bank": "Utkarsh Small Finance Bank"
+   }
+  },
+  {
+   "id": "fd-061",
+   "source": "sms",
+   "channel": "sms",
+   "tags": [
+    "nbfc",
+    "sms"
+   ],
+   "from": "AD-SUNFIN",
+   "subject": "",
+   "body": "Corporate Fixed Deposit FD A/c xxxxxx8901 closed prematurely. Principal INR 8,05,000.00. Proceeds credited to linked a/c. -Sundaram Finance",
+   "received_at": "2026-11-23T06:14:00+05:30",
+   "expect": {
+    "kind": "closed",
+    "bank": "Sundaram Finance",
+    "bank_aliases": [
+     "sundaram finance"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 80500000,
+    "last4": "8901"
+   },
+   "evidence": {
+    "last4": "xxxxxx8901",
+    "kind": "closed",
+    "principal_minor": "INR 8,05,000.00",
+    "bank": "Sundaram Finance"
+   }
+  },
+  {
+   "id": "fd-062",
+   "source": "email_plain",
+   "channel": "email_plain",
+   "tags": [
+    "nbfc",
+    "kannada",
+    "email_plain"
+   ],
+   "from": "Shriram Finance <noreply@shriramfinance.in>",
+   "subject": "Fixed Deposit closed",
+   "body": "Hi Suresh,\n\nAs requested, your Fixed Deposit XX0130 has been closed prematurely on 31-May-2026.\n\nPrincipal: Rs.12,74,000/-. Penalty on premature withdrawal: 1%.\n\nAmount credited: Rs.12,84,716.83.\n\nವಿವರಗಳು ಕೆಳಗಿವೆ.\n\nShriram Finance\n\nRegards,\nShriram Finance\n\n-------------------------------------------------\nRegistered office: Al Wasl Road, Jumeirah, Mumbai 400 094.\nCIN: L46579MH1917PLC109115",
+   "received_at": "2026-05-31T20:03:00+04:00",
+   "expect": {
+    "kind": "closed",
+    "bank": "Shriram Finance",
+    "bank_aliases": [
+     "shriram finance",
+     "shriram"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 127400000,
+    "last4": "0130"
+   },
+   "evidence": {
+    "bank": "Shriram Finance",
+    "kind": "closed",
+    "last4": "XX0130",
+    "principal_minor": "Rs.12,74,000/-"
+   }
+  },
+  {
+   "id": "fd-063",
+   "source": "sms",
+   "channel": "sms",
+   "tags": [
+    "in",
+    "sms"
+   ],
+   "from": "JM-ICICIB",
+   "subject": "",
+   "body": "Term Deposit Deposit 358336439624 closed prematurely. Principal ₹ 25,20,000.00. Proceeds credited to linked a/c. -ICICI Bank",
+   "received_at": "2026-05-27T11:26:00+05:30",
+   "expect": {
+    "kind": "closed",
+    "bank": "ICICI Bank",
+    "bank_aliases": [
+     "icici bank",
+     "icici"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 252000000,
+    "last4": "9624"
+   },
+   "evidence": {
+    "last4": "358336439624",
+    "kind": "closed",
+    "principal_minor": "₹ 25,20,000.00",
+    "bank": "ICICI Bank"
+   }
+  },
+  {
+   "id": "fd-064",
+   "source": "email_plain",
+   "channel": "email_plain",
+   "tags": [
+    "nbfc",
+    "email_plain"
+   ],
+   "from": "Sundaram Finance <donotreply@sundaramfinance.in>",
+   "subject": "Fixed Deposit liquidation confirmation",
+   "body": "Dear FERNANDES DIVYA,\n\nAs requested, your Fixed Deposit 3529988569 has been closed prematurely on Nov 28, 2026.\n\nPrincipal: Rs 15,91,000.00. Penalty on premature withdrawal: 1%.\n\nAmount credited: Rs.16,09,357.27.\n\nBooked on 15 Apr 2026 at 8.450% p.a., original maturity 15-Apr-2027.\n\nSundaram Finance Limited\n\nYours sincerely,\nSundaram Finance\n\n-------------------------\nNever share your OTP, PIN or CVV with anyone. The bank never asks for these details.",
+   "received_at": "2026-11-28T17:01:00+05:30",
+   "expect": {
+    "kind": "closed",
+    "bank": "Sundaram Finance Limited",
+    "bank_aliases": [
+     "sundaram finance"
+    ],
+    "country": "IN",
+    "currency": "INR",
+    "principal_minor": 159100000,
+    "rate_bps": 845,
+    "start_on": "2026-04-15",
+    "matures_on": "2027-04-15",
+    "last4": "8569"
+   },
+   "evidence": {
+    "bank": "Sundaram Finance Limited",
+    "kind": "liquidation",
+    "last4": "3529988569",
+    "principal_minor": "Rs 15,91,000.00",
+    "start_on": "15 Apr 2026",
+    "rate_bps": "8.450% p.a.",
+    "matures_on": "15-Apr-2027"
+   }
+  },
+  {
+   "id": "fd-065",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "ae",
+    "arabic",
+    "email_html"
+   ],
+   "from": "Mashreq <alerts@mashreq.com>",
+   "subject": "Fixed Deposit closed",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Fixed Deposit closed</title></head><body style=\"font-family:'Segoe UI',Tahoma;color:#222\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#0a7c3e;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"Mashreq\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear Mariam Pillai,</p><p style=\"margin:0 0 12px\">As requested, your Fixed Deposit XXXXXXXX3707 has been closed prematurely on 07-Feb-2026.</p><p style=\"margin:0 0 12px\">Principal: $1,892,043.00. Penalty on premature withdrawal: 1%.</p><p style=\"margin:0 0 12px\">Amount credited: USD 1,922,670.28.</p><p style=\"margin:0 0 12px\">عزيزي العميل،</p><p style=\"margin:0 0 12px\">Booked on Feb 12, 2025 at 3.65%, original maturity Feb 12, 2026.</p><p style=\"margin:0 0 12px\">Mashreq</p><p style=\"margin:0 0 12px\">Warm regards,</p><p style=\"margin:0 0 12px\">Mashreq</p></div><p style=\"font-size:11px;color:#888\">Call us 24/7 on 600 54 3319 or +971 4 743 3319.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-02-07T21:48:00+00:00",
+   "expect": {
+    "kind": "closed",
+    "bank": "Mashreq",
+    "bank_aliases": [
+     "mashreq"
+    ],
+    "country": "AE",
+    "currency": "USD",
+    "principal_minor": 189204300,
+    "rate_bps": 365,
+    "start_on": "2025-02-12",
+    "matures_on": "2026-02-12",
+    "last4": "3707"
+   },
+   "evidence": {
+    "bank": "Mashreq",
+    "kind": "closed",
+    "last4": "XXXXXXXX3707",
+    "principal_minor": "$1,892,043.00",
+    "start_on": "Feb 12, 2025",
+    "rate_bps": "3.65%",
+    "matures_on": "Feb 12, 2026"
+   }
+  },
+  {
+   "id": "fd-066",
+   "source": "pdf_text",
+   "channel": "pdf_text",
+   "tags": [
+    "ae",
+    "pdf_text"
+   ],
+   "from": "FAB <noreply@bankfab.com>",
+   "subject": "Time Deposit closed",
+   "body": "                             First Abu Dhabi Bank\n                          Infopark Phase 2, Kakkanad\n                             Branch: Andheri West\n\n                            DEPOSIT CLOSURE ADVICE\n\nAccount Number            XX9279           Amount                Dh 140,700.00\nROI                       4.50%            Tenure                1 Yr\nEffective Date            10-JUN-2026      Maturity Date         10-JUN-2027\n\nAs requested, your Time Deposit XX9279 has been closed prematurely on Wed, 09 Dec 2026.\nPrincipal: Dh 140,700.00. Penalty on premature withdrawal: 0.50%.\nAmount credited: Dhs 144,393.98.\nBooked on 10-JUN-2026 at 4.50%, original maturity 10-JUN-2027.\nFirst Abu Dhabi Bank\n\nCall us 24/7 on 600 54 1118 or +971 4 316 1118.\nNever share your card details, OTP or online banking password with anyone.\n\n                                                                   Page 1 of 1",
+   "received_at": "2026-12-09T09:41:00+05:30",
+   "expect": {
+    "kind": "closed",
+    "bank": "First Abu Dhabi Bank",
+    "bank_aliases": [
+     "first abu dhabi bank",
+     "fab"
+    ],
+    "country": "AE",
+    "currency": "AED",
+    "principal_minor": 14070000,
+    "rate_bps": 450,
+    "start_on": "2026-06-10",
+    "matures_on": "2027-06-10",
+    "last4": "9279"
+   },
+   "evidence": {
+    "bank": "First Abu Dhabi Bank",
+    "kind": "closed",
+    "last4": "XX9279",
+    "principal_minor": "Dh 140,700.00",
+    "start_on": "10-JUN-2026",
+    "rate_bps": "4.50%",
+    "matures_on": "10-JUN-2027"
+   }
+  },
+  {
+   "id": "fd-067",
+   "source": "sms",
+   "channel": "sms",
+   "tags": [
+    "in",
+    "notice",
+    "sms"
+   ],
+   "from": "AD-UNIONB",
+   "subject": "",
+   "body": "Dear Customer, your Fixed Deposit 80518701254484 is due for maturity on 04.01.2027. Maturity amt 1210369.54 INR. -Union Bank of India",
+   "received_at": "2026-12-28T20:12:00+00:00",
+   "expect": {
+    "kind": "matured",
+    "bank": "Union Bank of India",
+    "bank_aliases": [
+     "union bank of india",
+     "union bank"
+    ],
+    "country": "IN",
+    "kind_alt": "renewed",
+    "currency": "INR",
+    "matures_on": "2027-01-04",
+    "maturity_amount_minor": 121036954,
+    "last4": "4484"
+   },
+   "evidence": {
+    "last4": "80518701254484",
+    "kind": "maturity",
+    "matures_on": "04.01.2027",
+    "maturity_amount_minor": "1210369.54 INR",
+    "bank": "Union Bank of India"
+   }
+  },
+  {
+   "id": "fd-068",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "ae_isl",
+    "notice",
+    "email_html"
+   ],
+   "from": "ADIB <donotreply@adib.ae>",
+   "subject": "Term Investment Deposit maturing on 2027-02-18",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Term Investment Deposit maturing on 2027-02-18</title></head><body style=\"font-family:Helvetica;font-size:13px\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#5a2d82;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"ADIB\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear Valued Customer,</p><p style=\"margin:0 0 12px\">This is to inform you that your Term Investment Deposit ****8461 with ADIB will mature on 2027-02-18.</p><p style=\"margin:0 0 12px\">Maturity value: 659,895 USD&nbsp;(principal 615,000 USD).</p><p style=\"margin:0 0 12px\">The proceeds will be credited to your linked account. To renew, visit any branch or use net banking before the maturity date.</p><p style=\"margin:0 0 12px\">Regards,</p><p style=\"margin:0 0 12px\">ADIB</p></div><p style=\"font-size:11px;color:#888\">Please do not reply to this automated message.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-12-28T17:28:00+04:00",
+   "expect": {
+    "kind": "matured",
+    "bank": "ADIB",
+    "bank_aliases": [
+     "abu dhabi islamic bank",
+     "adib"
+    ],
+    "country": "AE",
+    "kind_alt": "renewed",
+    "currency": "USD",
+    "principal_minor": 61500000,
+    "matures_on": "2027-02-18",
+    "maturity_amount_minor": 65989500,
+    "last4": "8461"
+   },
+   "evidence": {
+    "bank": "ADIB",
+    "matures_on": "2027-02-18",
+    "kind": "maturing",
+    "last4": "****8461",
+    "maturity_amount_minor": "659,895 USD",
+    "principal_minor": "615,000 USD"
+   }
+  },
+  {
+   "id": "fd-069",
+   "source": "app_digest",
+   "channel": "app_digest",
+   "tags": [
+    "sfb",
+    "notice",
+    "app_digest"
+   ],
+   "from": "Ujjivan Small Finance Bank mobile <updates@ujjivansfb.in>",
+   "subject": "Your Ujjivan Small Finance Bank mobile updates",
+   "body": "Ujjivan Small Finance Bank mobile updates\n\n• Your portfolio grew 0.6% this week\n• FD XX8765 with Ujjivan Small Finance Bank matures on 05-FEB-2027 (INR 685,863.87).\n• Refer a friend and get a reward\n\nOpen the app for details.",
+   "received_at": "2026-12-28T09:59:00+05:30",
+   "expect": {
+    "kind": "matured",
+    "bank": "Ujjivan Small Finance Bank",
+    "bank_aliases": [
+     "ujjivan"
+    ],
+    "country": "IN",
+    "kind_alt": "renewed",
+    "currency": "INR",
+    "matures_on": "2027-02-05",
+    "maturity_amount_minor": 68586387,
+    "last4": "8765"
+   },
+   "evidence": {
+    "bank": "Ujjivan Small Finance Bank",
+    "last4": "XX8765",
+    "kind": "matures",
+    "matures_on": "05-FEB-2027",
+    "maturity_amount_minor": "INR 685,863.87"
+   }
+  },
+  {
+   "id": "fd-070",
+   "source": "email_plain",
+   "channel": "email_plain",
+   "tags": [
+    "in",
+    "notice",
+    "hindi",
+    "forward",
+    "email_plain"
+   ],
+   "from": "Ravi Shetty <ravi.shetty65@gmail.com>",
+   "subject": "Fwd: Maturity intimation",
+   "body": "FYI\n\nBegin forwarded message:\nFrom: HDFC Bank <estatement@hdfcbank.net>\nDate: Mon, 28 Dec 2026\nSubject: Maturity intimation\nTo: ravi.shetty65@gmail.com\n\nHaving trouble viewing? Click here\n\nDear SIDDIQUI SNEHA,\n\nThis is to inform you that your Fixed Deposit XX9040 with HDFC Bank will mature on 18 Jan 2027.\n\nExpected maturity value: Rs.15,88,860.89.\n\nAs per your instructions the principal and interest will be renewed for the same period at the prevailing rate.\n\nअधिक जानकारी के लिए हमारे टोल फ्री नंबर पर कॉल करें।\n\nअधिक जानकारी के लिए हमारे टोल फ्री नंबर पर कॉल करें।\n\nRegards,\nHDFC Bank\n\nToll free: 1800 099 6507 (24x7)\nCIN: L00245MH1910PLC312720\nDeposits are insured by DICGC up to Rs 5 lakh per depositor per bank.",
+   "received_at": "2026-12-28T22:07:00+04:00",
+   "expect": {
+    "kind": "matured",
+    "bank": "HDFC Bank",
+    "bank_aliases": [
+     "hdfc bank",
+     "hdfc"
+    ],
+    "country": "IN",
+    "kind_alt": "renewed",
+    "currency": "INR",
+    "matures_on": "2027-01-18",
+    "maturity_amount_minor": 158886089,
+    "last4": "9040"
+   },
+   "evidence": {
+    "bank": "HDFC Bank",
+    "matures_on": "18 Jan 2027",
+    "kind": "Maturity",
+    "last4": "XX9040",
+    "maturity_amount_minor": "Rs.15,88,860.89"
+   }
+  },
+  {
+   "id": "fd-071",
+   "source": "email_plain",
+   "channel": "email_plain",
+   "tags": [
+    "fintech",
+    "notice",
+    "fintech_app",
+    "email_plain"
+   ],
+   "from": "Groww <hello@groww.in>",
+   "subject": "Your Fixed Deposit is maturing soon",
+   "body": "Hi Fatima,\n\nYour FD on Groww is with our partner bank Utkarsh Small Finance Bank.\n\nThis is to inform you that your Fixed Deposit ****0520 with Utkarsh Small Finance Bank will mature on 28-02-2027.\n\nExpected maturity value: ₹1,01,359.\n\nAs per your instructions the principal and interest will be renewed for the same period at the prevailing rate.\n\nYours sincerely,\nUtkarsh Small Finance Bank\n\nDeposits are insured by DICGC up to Rs 5 lakh per depositor per bank.",
+   "received_at": "2026-12-28T12:38:00+05:30",
+   "expect": {
+    "kind": "matured",
+    "bank": "Utkarsh Small Finance Bank",
+    "bank_aliases": [
+     "utkarsh"
+    ],
+    "country": "IN",
+    "kind_alt": "renewed",
+    "currency": "INR",
+    "matures_on": "2027-02-28",
+    "maturity_amount_minor": 10135900,
+    "last4": "0520"
+   },
+   "evidence": {
+    "bank": "Utkarsh Small Finance Bank",
+    "matures_on": "28-02-2027",
+    "kind": "maturing",
+    "last4": "****0520",
+    "maturity_amount_minor": "₹1,01,359"
+   }
+  },
+  {
+   "id": "fd-072",
+   "source": "email_plain",
+   "channel": "email_plain",
+   "tags": [
+    "nbfc",
+    "notice",
+    "email_plain"
+   ],
+   "from": "PNB Housing <deposits@pnbhousing.com>",
+   "subject": "Maturity intimation",
+   "body": "Hi Faisal,\n\nThis is to inform you that your Corporate Fixed Deposit 3349/134802 with PNB Housing will mature on 19.02.2027.\n\nMaturity value: Rs.14,93,674 (principal Rs.14,93,674).\n\nAs per your instructions the principal and interest will be renewed for the same period at the prevailing rate.\n\nRegards,\nPNB Housing\n\n----------------------------------\nDeposits are insured by DICGC up to Rs 5 lakh per depositor per bank.\nNever share your OTP, PIN or CVV with anyone. The bank never asks for these details.\nRegistered office: Infopark Phase 2, Kakkanad, Mumbai 400 001.",
+   "received_at": "2026-12-28T12:04:00+05:30",
+   "expect": {
+    "kind": "matured",
+    "bank": "PNB Housing",
+    "bank_aliases": [
+     "pnb housing"
+    ],
+    "country": "IN",
+    "kind_alt": "renewed",
+    "currency": "INR",
+    "principal_minor": 149367400,
+    "matures_on": "2027-02-19",
+    "maturity_amount_minor": 149367400,
+    "last4": "4802"
+   },
+   "evidence": {
+    "bank": "PNB Housing",
+    "matures_on": "19.02.2027",
+    "kind": "Maturity",
+    "last4": "3349/134802",
+    "maturity_amount_minor": "Rs.14,93,674",
+    "principal_minor": "Rs.14,93,674"
+   }
+  },
+  {
+   "id": "fd-073",
+   "source": "whatsapp",
+   "channel": "whatsapp",
+   "tags": [
+    "nbfc",
+    "notice",
+    "whatsapp"
+   ],
+   "from": "LIC HFL WhatsApp Banking <+91 57851 99955>",
+   "subject": "",
+   "body": "*FD maturing soon ⏰*\n\nHi Arjun,\nBank: LIC HFL\nFD No: XXXXXXXX7814\nMaturity date: 04-Feb-2027\nMaturity amount: *Rs. 10,09,704.98*\n\n_This is an automated message. Do not share OTP with anyone._",
+   "received_at": "2026-12-28T21:15:00+04:00",
+   "expect": {
+    "kind": "matured",
+    "bank": "LIC Housing Finance Ltd",
+    "bank_aliases": [
+     "lic housing",
+     "lic hfl"
+    ],
+    "country": "IN",
+    "kind_alt": "renewed",
+    "currency": "INR",
+    "matures_on": "2027-02-04",
+    "maturity_amount_minor": 100970498,
+    "last4": "7814"
+   },
+   "evidence": {
+    "kind": "maturing",
+    "bank": "LIC HFL",
+    "last4": "XXXXXXXX7814",
+    "matures_on": "04-Feb-2027",
+    "maturity_amount_minor": "Rs. 10,09,704.98"
+   }
+  },
+  {
+   "id": "fd-074",
+   "source": "email_plain",
+   "channel": "email_plain",
+   "tags": [
+    "in",
+    "notice",
+    "email_plain"
+   ],
+   "from": "Federal Bank <donotreply@federalbank.co.in>",
+   "subject": "Your Term Deposit is maturing soon",
+   "body": "Dear Divya Siddiqui,\n\nThis is to inform you that your Term Deposit xxxxxx1526 with The Federal Bank Ltd will mature on 10-01-2027.\n\nExpected maturity value: ₹ 25,38,592.50.\n\nThe proceeds will be credited to your linked account. To renew, visit any branch or use net banking before the maturity date.\n\nWarm regards,\nFederal Bank\n\nThis is a system generated e-mail. Please do not reply to this e-mail.\nDeposits are insured by DICGC up to Rs 5 lakh per depositor per bank.",
+   "received_at": "2026-12-28T11:41:00+04:00",
+   "expect": {
+    "kind": "matured",
+    "bank": "The Federal Bank Ltd",
+    "bank_aliases": [
+     "federal bank"
+    ],
+    "country": "IN",
+    "kind_alt": "renewed",
+    "currency": "INR",
+    "matures_on": "2027-01-10",
+    "maturity_amount_minor": 253859250,
+    "last4": "1526"
+   },
+   "evidence": {
+    "bank": "The Federal Bank Ltd",
+    "matures_on": "10-01-2027",
+    "kind": "maturing",
+    "last4": "xxxxxx1526",
+    "maturity_amount_minor": "₹ 25,38,592.50"
+   }
+  },
+  {
+   "id": "fd-075",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "ae_isl",
+    "notice",
+    "arabic",
+    "email_html"
+   ],
+   "from": "ADIB <noreply@adib.ae>",
+   "subject": "Your Murabaha Deposit is maturing soon",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Your Murabaha Deposit is maturing soon</title></head><body style=\"font-family:Helvetica;font-size:13px\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#5a2d82;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"ADIB\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear MENON NEHA,</p><p style=\"margin:0 0 12px\">This is to inform you that your Murabaha Deposit xxxxxx2613 with Abu Dhabi Islamic Bank will mature on 29-01-27.</p><p style=\"margin:0 0 12px\">Expected maturity value: AED 1,557,710.</p><p style=\"margin:0 0 12px\">As per your instructions the principal and interest will be renewed for the same period at the prevailing rate.</p><p style=\"margin:0 0 12px\">للاستفسار يرجى الاتصال بنا.</p><p style=\"margin:0 0 12px\">تفاصيل الوثيقة أدناه.</p><p style=\"margin:0 0 12px\">Yours sincerely,</p><p style=\"margin:0 0 12px\">ADIB</p></div><p style=\"font-size:11px;color:#888\">Please do not reply to this automated message.</p><p style=\"font-size:11px;color:#888\">Regulated by the Central Bank of the UAE.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-12-28T07:43:00+04:00",
+   "expect": {
+    "kind": "matured",
+    "bank": "Abu Dhabi Islamic Bank",
+    "bank_aliases": [
+     "abu dhabi islamic bank",
+     "adib"
+    ],
+    "country": "AE",
+    "kind_alt": "renewed",
+    "currency": "AED",
+    "matures_on": "2027-01-29",
+    "maturity_amount_minor": 155771000,
+    "last4": "2613"
+   },
+   "evidence": {
+    "bank": "Abu Dhabi Islamic Bank",
+    "matures_on": "29-01-27",
+    "kind": "maturing",
+    "last4": "xxxxxx2613",
+    "maturity_amount_minor": "AED 1,557,710"
+   }
+  },
+  {
+   "id": "fd-076",
+   "source": "email_plain",
+   "channel": "email_plain",
+   "tags": [
+    "in",
+    "notice",
+    "forward",
+    "email_plain"
+   ],
+   "from": "Priya Varghese <priya.varghese63@yahoo.co.in>",
+   "subject": "Fwd: Fixed Deposit maturing on 13.02.2027",
+   "body": "see below, can you add this to Pulse\n\nBegin forwarded message:\nFrom: Karnataka Bank <noreply@karnatakabank.com>\nDate: Mon, 28 Dec 2026\nSubject: Fixed Deposit maturing on 13.02.2027\nTo: priya.varghese63@yahoo.co.in\n\nDear SIDDIQUI NEHA,\n\nThis is to inform you that your Fixed Deposit 2793893009528124 with Karnataka Bank will mature on 13.02.2027.\n\nMaturity value: Rs. 29,58,414 (principal Rs.29,58,414/-).\n\nAs per your instructions the principal and interest will be renewed for the same period at the prevailing rate.\n\nWarm regards,\nKarnataka Bank\n\nCIN: L39978MH1916PLC460945\nDeposits are insured by DICGC up to Rs 5 lakh per depositor per bank.",
+   "received_at": "2026-12-28T10:53:00+04:00",
+   "expect": {
+    "kind": "matured",
+    "bank": "Karnataka Bank",
+    "bank_aliases": [
+     "karnataka bank"
+    ],
+    "country": "IN",
+    "kind_alt": "renewed",
+    "currency": "INR",
+    "principal_minor": 295841400,
+    "matures_on": "2027-02-13",
+    "maturity_amount_minor": 295841400,
+    "last4": "8124"
+   },
+   "evidence": {
+    "bank": "Karnataka Bank",
+    "matures_on": "13.02.2027",
+    "kind": "maturing",
+    "last4": "2793893009528124",
+    "maturity_amount_minor": "Rs. 29,58,414",
+    "principal_minor": "Rs.29,58,414/-"
+   }
+  },
+  {
+   "id": "fd-077",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "nbfc",
+    "notice",
+    "email_html"
+   ],
+   "from": "Bajaj Finance <customercare@bajajfinserv.in>",
+   "subject": "Maturity intimation",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Maturity intimation</title></head><body style=\"font-family:'Segoe UI',Tahoma;color:#222\"><div style=\"display:none;max-height:0;overflow:hidden\">Dear Valued Customer,</div><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#5a2d82;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"Bajaj Finance\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear Valued Customer,</p><p style=\"margin:0 0 12px\">This is to inform you that your FD 1582/713225 with Bajaj Finance will mature on 09/02/27.</p><p style=\"margin:0 0 12px\">Maturity value: &#8377; 10,41,047.78 (principal &#8377; 8,79,000.00).</p><p style=\"margin:0 0 12px\">As per your instructions the principal and interest will be renewed for the same period at the prevailing rate.</p><p style=\"margin:0 0 12px\">Warm regards,</p><p style=\"margin:0 0 12px\">Bajaj Finance</p></div><p style=\"font-size:11px;color:#888\">CIN: L51296MH1915PLC280607</p><p style=\"font-size:11px;color:#888\">Never share your OTP, PIN or CVV with anyone. The bank never asks for these details.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-12-28T19:22:00+04:00",
+   "expect": {
+    "kind": "matured",
+    "bank": "Bajaj Finance",
+    "bank_aliases": [
+     "bajaj finance"
+    ],
+    "country": "IN",
+    "kind_alt": "renewed",
+    "currency": "INR",
+    "principal_minor": 87900000,
+    "matures_on": "2027-02-09",
+    "maturity_amount_minor": 104104778,
+    "last4": "3225"
+   },
+   "evidence": {
+    "bank": "Bajaj Finance",
+    "matures_on": "09/02/27",
+    "kind": "Maturity",
+    "last4": "1582/713225",
+    "maturity_amount_minor": "₹ 10,41,047.78",
+    "principal_minor": "₹ 8,79,000.00"
+   }
+  },
+  {
+   "id": "fd-078",
+   "source": "sms",
+   "channel": "sms",
+   "tags": [
+    "coop",
+    "notice",
+    "sms"
+   ],
+   "from": "VK-SARSWT",
+   "subject": "",
+   "body": "Dear Customer, your FD xxxxxx5575 is due for maturity on 15-FEB-2027. Maturity amt INR 1,67,120.22. -Saraswat Co-operative Bank",
+   "received_at": "2026-12-28T20:14:00+05:30",
+   "expect": {
+    "kind": "matured",
+    "bank": "Saraswat Co-operative Bank",
+    "bank_aliases": [
+     "saraswat"
+    ],
+    "country": "IN",
+    "kind_alt": "renewed",
+    "currency": "INR",
+    "matures_on": "2027-02-15",
+    "maturity_amount_minor": 16712022,
+    "last4": "5575"
+   },
+   "evidence": {
+    "last4": "xxxxxx5575",
+    "kind": "maturity",
+    "matures_on": "15-FEB-2027",
+    "maturity_amount_minor": "INR 1,67,120.22",
+    "bank": "Saraswat Co-operative Bank"
+   }
+  },
+  {
+   "id": "fd-079",
+   "source": "sms",
+   "channel": "sms",
+   "tags": [
+    "sfb",
+    "notice",
+    "sms"
+   ],
+   "from": "VM-EQUTAS",
+   "subject": "",
+   "body": "Dear Customer, your Fixed Deposit 906254603906 is due for maturity on 20 Jan 2027. Maturity amt ₹495,605.60. -Equitas",
+   "received_at": "2026-12-28T17:02:00+05:30",
+   "expect": {
+    "kind": "matured",
+    "bank": "Equitas Small Finance Bank",
+    "bank_aliases": [
+     "equitas"
+    ],
+    "country": "IN",
+    "kind_alt": "renewed",
+    "currency": "INR",
+    "matures_on": "2027-01-20",
+    "maturity_amount_minor": 49560560,
+    "last4": "3906"
+   },
+   "evidence": {
+    "last4": "906254603906",
+    "kind": "maturity",
+    "matures_on": "20 Jan 2027",
+    "maturity_amount_minor": "₹495,605.60",
+    "bank": "Equitas"
+   }
+  },
+  {
+   "id": "fd-080",
+   "source": "email_html",
+   "channel": "email_html",
+   "tags": [
+    "nbfc",
+    "notice",
+    "hindi",
+    "email_html"
+   ],
+   "from": "LIC HFL <estatement@lichousing.com>",
+   "subject": "FD maturing on 28-JAN-2027",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>FD maturing on 28-JAN-2027</title></head><body style=\"font-family:Arial,sans-serif;font-size:14px;color:#333\"><div style=\"display:none;max-height:0;overflow:hidden\">Dear Customer,</div><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#5a2d82;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"LIC HFL\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Dear Customer,</p><p style=\"margin:0 0 12px\">This is to inform you that your FD 1017272190 with LIC HFL will mature on 28-JAN-2027.</p><p style=\"margin:0 0 12px\">Expected maturity value: Rs.&nbsp;3,90,000.00.</p><p style=\"margin:0 0 12px\">अधिक जानकारी के लिए हमारे टोल फ्री नंबर पर कॉल करें।</p><p style=\"margin:0 0 12px\">The proceeds will be credited to your linked account. To renew, visit any branch or use net banking before the maturity date.</p><p style=\"margin:0 0 12px\">धन्यवाद।</p><p style=\"margin:0 0 12px\">Warm regards,</p><p style=\"margin:0 0 12px\">LIC HFL</p></div><p style=\"font-size:11px;color:#888\">Toll free: 1800 633 1759 (24x7)</p><p style=\"font-size:11px;color:#888\">To unsubscribe from promotional mails, click here.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-12-28T16:58:00+04:00",
+   "expect": {
+    "kind": "matured",
+    "bank": "LIC HFL",
+    "bank_aliases": [
+     "lic housing",
+     "lic hfl"
+    ],
+    "country": "IN",
+    "kind_alt": "renewed",
+    "currency": "INR",
+    "matures_on": "2027-01-28",
+    "maturity_amount_minor": 39000000,
+    "last4": "2190"
+   },
+   "evidence": {
+    "bank": "LIC HFL",
+    "matures_on": "28-JAN-2027",
+    "kind": "maturing",
+    "last4": "1017272190",
+    "maturity_amount_minor": "Rs. 3,90,000.00"
+   }
+  },
+  {
+   "id": "fd-neg-01",
+   "source": "fd_rate_promo",
+   "channel": "sms",
+   "tags": [
+    "fd_rate_promo",
+    "sms"
+   ],
+   "from": "VM-IDFCFB",
+   "subject": "",
+   "body": "Book a Fixed Deposit with IDFC FIRST Bank and earn up to 8.00% p.a. for 444 days. Example: Rs 1,00,000 grows to 108000.00 INR on maturity. Senior citizens get an additional 0.50%. Book in 2 minutes on the app.",
+   "received_at": "2026-11-09T19:32:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-02",
+   "source": "fd_rate_promo",
+   "channel": "email_html",
+   "tags": [
+    "fd_rate_promo",
+    "email_html"
+   ],
+   "from": "Yes Bank <offers@yesbank.in>",
+   "subject": "Limited period deposit offer",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Limited period deposit offer</title></head><body style=\"font-family:'Segoe UI',Tahoma;color:#222\"><div style=\"display:none;max-height:0;overflow:hidden\">Book a Fixed Deposit with Yes Bank and earn up to 7.35% p.a. for 1 yea</div><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#5a2d82;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"Yes Bank\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Book a Fixed Deposit with Yes Bank and earn up to 7.35% p.a. for 1 year.</p><p style=\"margin:0 0 12px\">Example: Rs 1,00,000 grows to Rs 107349.00 on maturity.</p><p style=\"margin:0 0 12px\">Senior citizens get an additional 0.50%. Book in 2 minutes on the app.</p></div><p style=\"font-size:11px;color:#888\">Never share your OTP, PIN or CVV with anyone. The bank never asks for these details.</p><p style=\"font-size:11px;color:#888\">Registered office: Tower 3, One Central, Mumbai 400 024.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-12-03T06:27:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-03",
+   "source": "fd_rate_promo",
+   "channel": "email_plain",
+   "tags": [
+    "fd_rate_promo",
+    "email_plain"
+   ],
+   "from": "HDFC Bank <estatement@hdfcbank.net>",
+   "subject": "Special FD rate of 7.75% p.a.",
+   "body": "Book a Fixed Deposit with HDFC Bank and earn up to 7.75% p.a. for 1 year.\n\nExample: INR 1,00,000.00 grows to ₹107,749.00 on maturity.\n\nSenior citizens get an additional 0.50%. Book in 2 minutes on the app.\n\nRegistered office: Al Wasl Road, Jumeirah, Mumbai 400 073.",
+   "received_at": "2026-09-02T14:48:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-04",
+   "source": "fd_rate_promo",
+   "channel": "sms",
+   "tags": [
+    "fd_rate_promo",
+    "sms"
+   ],
+   "from": "VM-IDFCFB",
+   "subject": "",
+   "body": "Book a Fixed Deposit with IDFC FIRST Bank and earn up to 7.05% p.a. for 15 months. Example: Rs.1,00,000 grows to Rs. 1,07,050 on maturity. Senior citizens get an additional 0.50%. Book in 2 minutes on the app.",
+   "received_at": "2026-12-20T10:18:00+00:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-05",
+   "source": "rd",
+   "channel": "sms",
+   "tags": [
+    "rd",
+    "sms"
+   ],
+   "from": "VM-HDFCBK",
+   "subject": "",
+   "body": "Save every month with a HDFC Bank Recurring Deposit at 6.90% p.a. Start with as little as 500 per month and watch your savings grow.",
+   "received_at": "2026-11-22T19:39:00+00:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-06",
+   "source": "rd",
+   "channel": "email_plain",
+   "tags": [
+    "rd",
+    "email_plain"
+   ],
+   "from": "Karnataka Bank <noreply@karnatakabank.com>",
+   "subject": "Recurring Deposit instalment debited",
+   "body": "Your RD instalment of 4200.00 INR for RD a/c XX9738 has been debited on 30-Nov-2026.\n\nInstalments paid: 6 of 36.\n\nCIN: L16993MH1911PLC430829",
+   "received_at": "2026-09-29T14:27:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-07",
+   "source": "rd",
+   "channel": "sms",
+   "tags": [
+    "rd",
+    "sms"
+   ],
+   "from": "VM-CANBNK",
+   "subject": "",
+   "body": "Your RD instalment of Rs.11,000.00 for RD a/c XX7183 has been debited on 11 Dec 2026. Instalments paid: 25 of 36.",
+   "received_at": "2026-10-28T18:48:00+00:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-08",
+   "source": "loan_offer",
+   "channel": "sms",
+   "tags": [
+    "loan_offer",
+    "sms"
+   ],
+   "from": "VM-FEDBNK",
+   "subject": "",
+   "body": "Congratulations Sanjay! You are pre-approved for a personal loan of Rs.3,00,000.00 at 10.99% p.a. Offer valid till 30/08/26. Disbursal in minutes.",
+   "received_at": "2026-11-06T10:04:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-09",
+   "source": "loan_offer",
+   "channel": "email_plain",
+   "tags": [
+    "loan_offer",
+    "email_plain"
+   ],
+   "from": "Mashreq <alerts@mashreq.com>",
+   "subject": "Pre-approved personal loan for you",
+   "body": "Congratulations Lakshmi! You are pre-approved for a personal loan of AED 439,000 at 10.49% p.a.\n\nOffer valid till 01-SEP-2026. Disbursal in minutes.\n\nCall us 24/7 on 600 54 7059 or +971 4 778 7059.",
+   "received_at": "2026-09-29T17:28:00+00:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-10",
+   "source": "savings_interest",
+   "channel": "email_html",
+   "tags": [
+    "savings_interest",
+    "email_html"
+   ],
+   "from": "FAB <noreply@bankfab.com>",
+   "subject": "Interest credited to your account",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Interest credited to your account</title></head><body style=\"font-family:'Segoe UI',Tahoma;color:#222\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#5a2d82;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"FAB\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Interest of AED 3,155.66 has been credited to your Savings A/c XX0953 on 2026-08-13.</p><p style=\"margin:0 0 12px\">Available balance: AED2,023,213.00.</p></div><p style=\"font-size:11px;color:#888\">Head office: Business Bay Tower B, Dubai, United Arab Emirates. P.O. Box 128657.</p><p style=\"font-size:11px;color:#888\">Regulated by the Central Bank of the UAE.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-12-02T21:13:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-11",
+   "source": "savings_interest",
+   "channel": "email_html",
+   "tags": [
+    "savings_interest",
+    "email_html"
+   ],
+   "from": "IDFC FIRST Bank <offers@idfcfirstbank.com>",
+   "subject": "Interest credited to your account",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Interest credited to your account</title></head><body style=\"font-family:Helvetica;font-size:13px\"><div style=\"display:none;max-height:0;overflow:hidden\">Interest of Rs.4,622.03 has been credited to your Savings A/c XX2718 o</div><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#0a7c3e;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"IDFC FIRST Bank\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Interest of Rs.4,622.03 has been credited to your Savings A/c XX2718 on 11-11-2026.</p><p style=\"margin:0 0 12px\">Available balance: Rs.34,40,298.</p></div><p style=\"font-size:11px;color:#888\">Deposits are insured by DICGC up to Rs 5 lakh per depositor per bank.</p><p style=\"font-size:11px;color:#888\">Toll free: 1800 998 8595 (24x7)</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-09-15T08:08:00+00:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-12",
+   "source": "savings_interest",
+   "channel": "email_html",
+   "tags": [
+    "savings_interest",
+    "email_html"
+   ],
+   "from": "CBD <noreply@cbd.ae>",
+   "subject": "Interest credited to your account",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Interest credited to your account</title></head><body style=\"font-family:Helvetica;font-size:13px\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#0a7c3e;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"CBD\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Interest of AED&nbsp;8,084.88 has been credited to your Savings A/c XX8596 on 4 Dec 2026.</p><p style=\"margin:0 0 12px\">Available balance: Dh 359,972.</p></div><p style=\"font-size:11px;color:#888\">Please do not reply to this automated message.</p><p style=\"font-size:11px;color:#888\">Head office: Business Bay Tower B, Dubai, United Arab Emirates. P.O. Box 515722.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-10-21T18:32:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-13",
+   "source": "sip",
+   "channel": "sms",
+   "tags": [
+    "sip",
+    "sms"
+   ],
+   "from": "NBF",
+   "subject": "",
+   "body": "Your SIP of Rs. 98,000 in Axis Bluechip Fund - Direct Growth was processed on Nov 5, 2026. Units allotted: 770.859 at NAV 318.4096. Folio 34324621/74.",
+   "received_at": "2026-10-30T20:48:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-14",
+   "source": "sip",
+   "channel": "email_html",
+   "tags": [
+    "sip",
+    "email_html"
+   ],
+   "from": "FAB <noreply@bankfab.com>",
+   "subject": "SIP instalment processed",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>SIP instalment processed</title></head><body style=\"font-family:Helvetica;font-size:13px\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#0a7c3e;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"FAB\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Your SIP of ₹28,500 in Parag Parikh Flexi Cap Fund - Direct Growth was processed on 20 October 2026.</p><p style=\"margin:0 0 12px\">Units allotted: 417.002 at NAV 189.4329. Folio 55642135/08.</p></div><p style=\"font-size:11px;color:#888\">Call us 24/7 on 600 54 2619 or +971 4 672 2619.</p><p style=\"font-size:11px;color:#888\">Regulated by the Central Bank of the UAE.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-08-08T18:24:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-15",
+   "source": "card_statement",
+   "channel": "email_plain",
+   "tags": [
+    "card_statement",
+    "email_plain"
+   ],
+   "from": "Equitas <estatement@equitasbank.com>",
+   "subject": "Credit Card e-statement",
+   "body": "Statement for card ending 0655 dated 29-AUG-26.\n\nTotal amount due: ₹684,899.76. Minimum due: ₹4,761.\n\nPayment due date: 18.09.2026.\n\nToll free: 1800 238 8629 (24x7)\nThis is a system generated e-mail. Please do not reply to this e-mail.",
+   "received_at": "2026-12-09T22:34:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-16",
+   "source": "card_statement",
+   "channel": "email_html",
+   "tags": [
+    "card_statement",
+    "email_html"
+   ],
+   "from": "HDFC Bank <estatement@hdfcbank.net>",
+   "subject": "Your credit card statement is ready",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Your credit card statement is ready</title></head><body style=\"font-family:Arial,sans-serif;font-size:14px;color:#333\"><div style=\"display:none;max-height:0;overflow:hidden\">Statement for card ending 1346 dated 21 Sep 2026.</div><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#0a7c3e;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"HDFC Bank\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Statement for card ending 1346 dated 21 Sep 2026.</p><p style=\"margin:0 0 12px\">Total amount due: Rs.1,00,703.57. Minimum due: Rs. 1,974.00.</p><p style=\"margin:0 0 12px\">Payment due date: 11-10-26.</p></div><p style=\"font-size:11px;color:#888\">CIN: L62217MH1915PLC175143</p><p style=\"font-size:11px;color:#888\">Never share your OTP, PIN or CVV with anyone. The bank never asks for these details.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-09-04T16:05:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-17",
+   "source": "emi_reminder",
+   "channel": "email_plain",
+   "tags": [
+    "emi_reminder",
+    "email_plain"
+   ],
+   "from": "Indian Bank <offers@indianbank.in>",
+   "subject": "EMI due reminder",
+   "body": "EMI of ₹ 89,475.00 for loan a/c XX8425 is due on Oct 5, 2026.\n\nPlease maintain sufficient balance to avoid bounce charges.\n\nThis is a system generated e-mail. Please do not reply to this e-mail.\nCIN: L69977MH1912PLC223052",
+   "received_at": "2026-12-01T10:05:00+00:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-18",
+   "source": "emi_reminder",
+   "channel": "sms",
+   "tags": [
+    "emi_reminder",
+    "sms"
+   ],
+   "from": "VM-UTKSFB",
+   "subject": "",
+   "body": "EMI of ₹69,722.00 for loan a/c XX1492 is due on Sun, 20 Sep 2026. Please maintain sufficient balance to avoid bounce charges.",
+   "received_at": "2026-09-18T06:37:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-19",
+   "source": "cashback",
+   "channel": "email_plain",
+   "tags": [
+    "cashback",
+    "email_plain"
+   ],
+   "from": "South Indian Bank <offers@sib.bank.in>",
+   "subject": "You earned cashback!",
+   "body": "Rs.174 cashback has been credited for your recent spends on 30-SEP-2026.\n\nKeep spending with your card to earn more.\n\nToll free: 1800 479 8523 (24x7)\nTo unsubscribe from promotional mails, click here.",
+   "received_at": "2026-08-06T17:21:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-20",
+   "source": "broker_bonds_marketing",
+   "channel": "email_html",
+   "tags": [
+    "broker_bonds_marketing",
+    "email_html"
+   ],
+   "from": "IndiaBonds <hello@indiabonds.example>",
+   "subject": "Better than FD: fixed income at 11.25%",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Fixed returns</title></head><body style=\"font-family:'Segoe UI',Tahoma;color:#222\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#0a7c3e;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"IndiaBonds\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Earn up to 11.25% fixed returns with corporate bonds, better than a fixed deposit.</p><p style=\"margin:0 0 12px\">New NCD issue opens 11 Nov 2026. Minimum investment Rs 10000.</p><p style=\"margin:0 0 12px\">Invest in T-Bills and G-Secs from Rs 1,000. Returns are fixed till maturity.</p></div><p style=\"font-size:11px;color:#888\">You are receiving this e-mail because you have an account with us.</p><p style=\"font-size:11px;color:#888\">Please do not reply to this e-mail.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-08-01T10:15:00+00:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-21",
+   "source": "broker_bonds_marketing",
+   "channel": "email_html",
+   "tags": [
+    "broker_bonds_marketing",
+    "email_html"
+   ],
+   "from": "Grip Invest <hello@gripinvest.example>",
+   "subject": "New bond issue opens tomorrow",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Fixed returns</title></head><body style=\"font-family:'Segoe UI',Tahoma;color:#222\"><div style=\"display:none;max-height:0;overflow:hidden\">Earn up to 11.00% fixed returns with corporate bonds, better than a fi</div><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#0a7c3e;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"Grip Invest\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Earn up to 11.00% fixed returns with corporate bonds, better than a fixed deposit.</p><p style=\"margin:0 0 12px\">New NCD issue opens 20/10/2026. Minimum investment Rs.10,000/-.</p><p style=\"margin:0 0 12px\">Invest in T-Bills and G-Secs from Rs 1,000. Returns are fixed till maturity.</p></div><p style=\"font-size:11px;color:#888\">You are receiving this e-mail because you have an account with us.</p><p style=\"font-size:11px;color:#888\">Please do not reply to this e-mail.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-09-09T13:27:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-22",
+   "source": "broker_bonds_marketing",
+   "channel": "email_html",
+   "tags": [
+    "broker_bonds_marketing",
+    "email_html"
+   ],
+   "from": "GoldenPi <hello@goldenpi.example>",
+   "subject": "Better than FD: fixed income at 10.25%",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Fixed returns</title></head><body style=\"font-family:Arial,sans-serif;font-size:14px;color:#333\"><div style=\"display:none;max-height:0;overflow:hidden\">Earn up to 10.25% fixed returns with corporate bonds, better than a fi</div><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#e31837;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"GoldenPi\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Earn up to 10.25% fixed returns with corporate bonds, better than a fixed deposit.</p><p style=\"margin:0 0 12px\">New NCD issue opens 27/11/26. Minimum investment &#8377;10,000.00.</p><p style=\"margin:0 0 12px\">Invest in T-Bills and G-Secs from Rs 1,000. Returns are fixed till maturity.</p></div><p style=\"font-size:11px;color:#888\">Unsubscribe | Privacy policy | Contact us</p><p style=\"font-size:11px;color:#888\">© 2026 All rights reserved.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-10-25T17:53:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-23",
+   "source": "expense_tool",
+   "channel": "email_plain",
+   "tags": [
+    "expense_tool",
+    "email_plain"
+   ],
+   "from": "Expensify <notifications@expensify.example>",
+   "subject": "Expensify: new expense added",
+   "body": "Thomas added 'Goa trip deposit' for ₹7,648.\nYou owe Rs 2,319.\n\nSettle up in the app.",
+   "received_at": "2026-11-29T10:48:00+00:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-24",
+   "source": "expense_tool",
+   "channel": "email_plain",
+   "tags": [
+    "expense_tool",
+    "email_plain"
+   ],
+   "from": "Zoho Expense <notifications@zoho expense.example>",
+   "subject": "Zoho Expense: new expense added",
+   "body": "Joseph added 'Goa trip deposit' for Rs 9,053.00.\nYou owe Rs.4,768/-.\n\nSettle up in the app.",
+   "received_at": "2026-12-27T14:53:00+00:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-25",
+   "source": "fd_otp",
+   "channel": "sms",
+   "tags": [
+    "fd_otp",
+    "sms"
+   ],
+   "from": "ADCBAlert",
+   "subject": "",
+   "body": "398482 is the OTP to book a Fixed Deposit of 149,000 AED on ADCB net banking. Do not share it with anyone.",
+   "received_at": "2026-08-02T18:17:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-26",
+   "source": "fd_otp",
+   "channel": "sms",
+   "tags": [
+    "fd_otp",
+    "sms"
+   ],
+   "from": "ADCBAlert",
+   "subject": "",
+   "body": "178571 is the OTP to book a Fixed Deposit of AED 168000.00 on ADCB net banking. Do not share it with anyone.",
+   "received_at": "2026-12-05T12:36:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-27",
+   "source": "mf_redemption",
+   "channel": "sms",
+   "tags": [
+    "mf_redemption",
+    "sms"
+   ],
+   "from": "VM-UJJIVN",
+   "subject": "",
+   "body": "Your redemption request for 915.851 units of ICICI Pru Savings Fund has been processed. Amount of Rs. 92,257.00 credited to your bank account on 22.08.2026.",
+   "received_at": "2026-09-01T21:06:00+00:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-28",
+   "source": "mf_redemption",
+   "channel": "email_html",
+   "tags": [
+    "mf_redemption",
+    "email_html"
+   ],
+   "from": "Utkarsh Small Finance Bank <alerts@utkarsh.bank>",
+   "subject": "Redemption processed",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Redemption processed</title></head><body style=\"font-family:Helvetica;font-size:13px\"><div style=\"display:none;max-height:0;overflow:hidden\">Your redemption request for 831.663 units of Kotak Liquid Fund has bee</div><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#0a7c3e;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"Utkarsh Small Finance Bank\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Your redemption request for 831.663 units of Kotak Liquid Fund has been processed.</p><p style=\"margin:0 0 12px\">Amount of INR 2,79,155.00 credited to your bank account on 09-Oct-2026.</p></div><p style=\"font-size:11px;color:#888\">Toll free: 1800 306 2775 (24x7)</p><p style=\"font-size:11px;color:#888\">CIN: L67337MH1920PLC112124</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-08-05T16:10:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-29",
+   "source": "interest_certificate",
+   "channel": "sms",
+   "tags": [
+    "interest_certificate",
+    "sms"
+   ],
+   "from": "VM-KBLBNK",
+   "subject": "",
+   "body": "Please find attached the interest certificate for your term deposits with Karnataka Bank for FY 2025-26. Total interest paid: ₹1,29,285. TDS deducted: Rs 23,314. The password is your date of birth in DDMMYYYY format.",
+   "received_at": "2026-11-27T08:07:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-30",
+   "source": "interest_certificate",
+   "channel": "email_plain",
+   "tags": [
+    "interest_certificate",
+    "email_plain"
+   ],
+   "from": "Axis Bank <noreply@axisbank.com>",
+   "subject": "Interest certificate for your deposits",
+   "body": "Please find attached the interest certificate for your term deposits with Axis Bank for FY 2025-26.\n\nTotal interest paid: Rs 64,209. TDS deducted: Rs 23,166.\n\nThe password is your date of birth in DDMMYYYY format.\n\nRegistered office: Lodha Excelus, Mahalaxmi, Mumbai 400 029.\nToll free: 1800 844 9781 (24x7)",
+   "received_at": "2026-12-15T08:25:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-31",
+   "source": "fd_nominee",
+   "channel": "email_plain",
+   "tags": [
+    "fd_nominee",
+    "email_plain"
+   ],
+   "from": "Emirates Islamic <estatement@emiratesislamic.ae>",
+   "subject": "Nominee registered",
+   "body": "Nominee has been registered for your Fixed Deposit a/c XX7171 on 2026-08-12.\n\nIf you did not request this change, call us immediately.\n\nRegulated by the Central Bank of the UAE.",
+   "received_at": "2026-09-26T14:58:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-32",
+   "source": "fd_nominee",
+   "channel": "email_html",
+   "tags": [
+    "fd_nominee",
+    "email_html"
+   ],
+   "from": "Federal Bank <alerts@federalbank.co.in>",
+   "subject": "Nominee registered",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Nominee registered</title></head><body style=\"font-family:Arial,sans-serif;font-size:14px;color:#333\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#5a2d82;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"Federal Bank\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Nominee has been registered for your Fixed Deposit a/c XX5177 on 2026-10-15.</p><p style=\"margin:0 0 12px\">If you did not request this change, call us immediately.</p></div><p style=\"font-size:11px;color:#888\">Never share your OTP, PIN or CVV with anyone. The bank never asks for these details.</p><p style=\"font-size:11px;color:#888\">Deposits are insured by DICGC up to Rs 5 lakh per depositor per bank.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-12-02T22:53:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-33",
+   "source": "rate_revision",
+   "channel": "email_html",
+   "tags": [
+    "rate_revision",
+    "email_html"
+   ],
+   "from": "Indian Bank <offers@indianbank.in>",
+   "subject": "Revision in deposit interest rates",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Revision in deposit interest rates</title></head><body style=\"font-family:Helvetica;font-size:13px\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#003366;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"Indian Bank\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Interest rates on Fixed Deposits are revised with effect from 18 Aug 2026.</p><p style=\"margin:0 0 12px\">1 year: 7.05% | 2 years: 7.00% | 5 years: 7.20%</p><p style=\"margin:0 0 12px\">Existing deposits continue at the contracted rate till maturity.</p></div><p style=\"font-size:11px;color:#888\">Deposits are insured by DICGC up to Rs 5 lakh per depositor per bank.</p><p style=\"font-size:11px;color:#888\">CIN: L99225MH1910PLC589868</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-08-25T21:14:00+00:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-34",
+   "source": "rate_revision",
+   "channel": "sms",
+   "tags": [
+    "rate_revision",
+    "sms"
+   ],
+   "from": "VM-EQUTAS",
+   "subject": "",
+   "body": "Interest rates on Fixed Deposits are revised with effect from 19-AUG-26. 1 year: 7.45% | 2 years: 6.65% | 5 years: 6.80% Existing deposits continue at the contracted rate till maturity.",
+   "received_at": "2026-08-06T14:27:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-35",
+   "source": "loan_closed",
+   "channel": "sms",
+   "tags": [
+    "loan_closed",
+    "sms"
+   ],
+   "from": "VM-SBIINB",
+   "subject": "",
+   "body": "Your personal loan account XX9728 has been closed on 2026-12-27 after full repayment of ₹23,05,589. The no objection certificate will be sent to your registered address.",
+   "received_at": "2026-12-25T13:10:00+00:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-36",
+   "source": "loan_closed",
+   "channel": "email_html",
+   "tags": [
+    "loan_closed",
+    "email_html"
+   ],
+   "from": "FAB <alerts@bankfab.com>",
+   "subject": "Your loan account has been closed",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Your loan account has been closed</title></head><body style=\"font-family:'Segoe UI',Tahoma;color:#222\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#5a2d82;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"FAB\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Your home loan account XX0495 has been closed on 2026-09-09 after full repayment of Dh 2,602,282.00.</p><p style=\"margin:0 0 12px\">The no objection certificate will be sent to your registered address.</p></div><p style=\"font-size:11px;color:#888\">Never share your card details, OTP or online banking password with anyone.</p><p style=\"font-size:11px;color:#888\">Please do not reply to this automated message.</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-12-11T12:21:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-37",
+   "source": "gold_loan_renewal",
+   "channel": "email_html",
+   "tags": [
+    "gold_loan_renewal",
+    "email_html"
+   ],
+   "from": "Suryoday Small Finance Bank <offers@suryodaybank.com>",
+   "subject": "Gold loan renewal due",
+   "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Gold loan renewal due</title></head><body style=\"font-family:Arial,sans-serif;font-size:14px;color:#333\"><div style=\"display:none;max-height:0;overflow:hidden\">Your gold loan a/c XX1919 of &#8377; 2,15,131.00 matures on 24 August 2026.</div><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"background:#003366;padding:12px\"><img src=\"https://cdn.example.com/logo.png\" alt=\"Suryoday Small Finance Bank\" height=\"32\"></td></tr></table><div style=\"padding:16px\"><p style=\"margin:0 0 12px\">Your gold loan a/c XX1919 of &#x20b9; 2,15,131.00 matures on 24 August 2026.</p><p style=\"margin:0 0 12px\">Pay the interest and renew it online to avoid auction of the pledged ornaments.</p></div><p style=\"font-size:11px;color:#888\">Deposits are insured by DICGC up to Rs 5 lakh per depositor per bank.</p><p style=\"font-size:11px;color:#888\">Toll free: 1800 901 1969 (24x7)</p><img src=\"https://t.example.com/o.gif?u=8f2a\" width=\"1\" height=\"1\" alt=\"\"></body></html>",
+   "received_at": "2026-09-29T15:07:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-38",
+   "source": "account_statement",
+   "channel": "sms",
+   "tags": [
+    "account_statement",
+    "sms"
+   ],
+   "from": "VM-EQUTAS",
+   "subject": "",
+   "body": "Your e-statement for Savings A/c XX2073 for the period 01-11-2026 to 30-11-2026 is attached. Closing balance: Rs 3079377.",
+   "received_at": "2026-09-28T18:25:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-39",
+   "source": "sweep_promo",
+   "channel": "email_plain",
+   "tags": [
+    "sweep_promo",
+    "email_plain"
+   ],
+   "from": "South Indian Bank <offers@sib.bank.in>",
+   "subject": "Earn FD returns on your savings",
+   "body": "Activate auto sweep to move surplus balance above 50,000 into a Fixed Deposit automatically.\n\nWithdraw any time. Earn fixed deposit interest on idle money.\n\nNever share your OTP, PIN or CVV with anyone. The bank never asks for these details.\nCIN: L82238MH1911PLC884691",
+   "received_at": "2026-12-28T17:27:00+00:00",
+   "expect": null
+  },
+  {
+   "id": "fd-neg-40",
+   "source": "dividend",
+   "channel": "sms",
+   "tags": [
+    "dividend",
+    "sms"
+   ],
+   "from": "VM-JANABK",
+   "subject": "",
+   "body": "Dividend of Rs.37,450/- from ITC Ltd credited to your account on 28/09/26.",
+   "received_at": "2026-11-16T19:39:00+05:30",
+   "expect": null
+  }
+ ]
+}

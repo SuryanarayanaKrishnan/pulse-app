@@ -1,0 +1,23 @@
+                        NSDL Consolidated Account Statement (CAS)
+
+CAS for the month ending 30/09/2026
+AARAV JOSHI
+Flat 266, Business Bay Tower B
+PAN: XXXXX2902X
+
+Summary of value of holdings
+Total portfolio value: 13,80,112.66
+Equity: 2,253.20   Debt: 6,48,361.54   Mutual Funds: 7,29,497.92
+
+NSDL Demat Account  DP ID: IN302159  Client ID: 79266830
+
+Value (INR)        Units        ISIN            Description
+     5,68,701.00      5900.00   IN0020519677    GOI LOAN 6.99% 2051
+       79,660.54      779.000   IN0020349877    GOI FRB 2034
+     5,35,132.95      644.622   INF121P01NY6    MOTILAL OSWAL NASDAQ 100 ETF
+        2,253.20            2   INE743H01608    TATA CONSULTANCY SERVICES LTD
+     1,72,614.85      442.398   INF498N01CT6    ICICI PRUDENTIAL NIFTY NEXT 50 INDEX FUND
+       21,750.12       38.440   INF473K017D3    HDFC LIQUID FUND - DIRECT GROWTH
+
+Market value of debt securities is indicative.
+National Securities Depository Limited

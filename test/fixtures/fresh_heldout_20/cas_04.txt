@@ -1,0 +1,24 @@
+                           CDSL Consolidated Account Statement
+
+Statement for the period from 01-Oct-2026 to 31-Oct-2026
+ANIL PILLAI
+Flat 336, Infopark Phase 2, Kakkanad
+PAN: XXXXX0497X
+
+Summary of value of holdings
+Total portfolio value: 60,06,141.09
+Equity: 50,28,053.51   Debt: 9,49,839.59   Mutual Funds: 28,247.99
+
+CDSL Demat Account  DP ID: 66199797  Client ID: 96196099
+
+isin|description|qty|price|value|asset_class
+INE830E07LT8|IRFC 8.93% TAX FREE BONDS 2028 SR-IIA|738.00|1002.24|7,39,653.12|BOND
+IN0020231703|SGB 2.50% 2029 SR-IV|17.000|12363.91|2,10,186.47|SGB
+INF759P01AZ7|SBI NIFTY 50 ETF|96.647|292.27|28,247.99|MF
+INE665A01301|SUN PHARMACEUTICAL INDUSTRIES LTD|229.000|2292.85|5,25,062.65|EQ
+INE030G01016|RELIANCE INDUSTRIES LTD|77.000|3343.66|2,57,461.82|EQ
+INE557L01703|BHARTI AIRTEL LIMITED|733.00|2855.01|20,92,722.33|EQ
+INE166K01911|ITC LIMITED|541.00|3979.31|21,52,806.71|EQ
+
+Market value of debt securities is indicative.
+Central Depository Services (India) Limited

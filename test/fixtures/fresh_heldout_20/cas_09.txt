@@ -1,0 +1,26 @@
+                        NSDL Consolidated Account Statement (CAS)
+
+Holding Statement as on 15-12-2026
+THOMAS MATHEW
+Flat 1396, Tower 3, One Central
+PAN: XXXXX2085X
+
+Summary of value of holdings
+Total portfolio value: 45,15,017.36
+Equity: 0.00   Debt: 40,78,628.54   Mutual Funds: 4,36,388.82
+
+NSDL Demat Account  DP ID: IN309499  Client ID: 66725443
+
+| ISIN | Instrument | Units | Price | Value |
+|---|---|---:|---:|---:|
+| INE804J08CJ0 | BANK OF BARODA 7.85% INFRA BONDS 2034 | 5.000 | 1,01,377.00 | 5,06,885.00 |
+| IN2020187521 | SDL KL 7.44% 2028 | 4895 | 103.18 | 5,05,066.10 |
+| INE890C07WF2 | NHAI 7.54% TAX FREE BONDS 2028 SR-2B | 1,100 | 1,077.04 | 11,84,744.00 |
+| IN0020331065 | GOI FRB 2033 | 2023 | 100.82 | 2,03,958.86 |
+| INE862A08L31 | Union Bank of India Perpetual Bond 7.60% (AT1) | 6 | 1,01,611.13 | 6,09,666.78 |
+| IN0020227248 | SGB 2.50% 2030 SR-IV | 84.000 | 12,717.95 | 10,68,307.80 |
+| INF063N01Y32 | PARAG PARIKH FLEXI CAP FUND - DIRECT PLAN GROWTH | 489.879 | 744.75 | 3,64,837.39 |
+| INF148M01YX5 | SBI NIFTY 50 ETF | 261.614 | 273.50 | 71,551.43 |
+
+Note: Values are based on closing prices on the statement date.
+National Securities Depository Limited

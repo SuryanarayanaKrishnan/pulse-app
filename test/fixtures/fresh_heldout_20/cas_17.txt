@@ -1,0 +1,37 @@
+                        NSDL Consolidated Account Statement (CAS)
+
+CAS for the month ending 30-09-2026
+SNEHA NAIR
+Flat 554, Lodha Excelus, Mahalaxmi
+PAN: XXXXX4267X
+
+Summary of value of holdings
+Total portfolio value: 54,49,390.24
+Equity: 27,71,674.30   Debt: 20,89,316.44   Mutual Funds: 5,88,399.50
+
+NSDL Demat Account  DP ID: IN304445  Client ID: 93119516
+
+Equities (E)
+ISIN          Company Name                             No. of Shares  Market Price     Value (Rs.)
+INE371M01269  TATA CONSULTANCY SERVICES LTD                      389        573.73     2,23,180.97
+INE512G01930  TITAN COMPANY LIMITED                              133      3,189.88     4,24,254.04
+INE870J01597  ITC LIMITED                                    899.000      2,239.83    20,13,607.17
+INE391K01733  LARSEN AND TOUBRO LTD                           38.000        782.00       29,716.00
+INE252B25099  BROOKFIELD INDIA REAL ESTATE TRUST                 438        184.74       80,916.12
+
+Corporate Bonds (CB)
+ISIN          Security                                        Coupon     Maturity  Face Value     Units           Value
+INE985A07441  NHAI 8.73% TAX FREE BONDS 2027 SR-IIA            8.73%   27-08-2027    1,000.00     1,033    11,39,151.08
+INE459C08K54  Mahindra Finance Limited Secured NCD             8.25%   28-04-2029    1,000.00   486.000     4,88,881.98
+
+Government Securities (GS)
+ISIN          Security                                        Coupon     Maturity  Face Value     Units           Value
+IN0020305978  6.54% GS 28 MAR 2030                             6.54%   28-03-2030      100.00  4418.000     4,61,283.38
+
+Mutual Fund Units held in demat (M)
+ISIN          Scheme                                                     Units       NAV           Value
+INF619L01GH7  ICICI PRUDENTIAL NIFTY NEXT 50 INDEX FUND                733.257    480.81     3,52,557.30
+INF571K01BX0  PARAG PARIKH FLEXI CAP FUND - DIRECT PLAN GROWTH         278.579    846.59     2,35,842.20
+
+Note: Values are based on closing prices on the statement date.
+National Securities Depository Limited
