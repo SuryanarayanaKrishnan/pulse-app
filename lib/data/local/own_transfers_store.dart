@@ -120,6 +120,16 @@ Future<void> learnRemittanceSlip(
       if (s.currency == 'AED') s.minor,
   };
   if (sums.isEmpty) return;
+  // "AED 3,300.00 (fee 16.80)": the bank paid both in one.
+  final fee = RegExp(
+    r'\b(?:fees?|charges?)\b[^\d;]{0,28}(\d[\d,]*(?:\.\d{1,2})?)(?![\d%])',
+    caseSensitive: false,
+  ).firstMatch(text);
+  final cost = fee == null ? null : parseMinorUnits(fee[1]!);
+  if (cost != null && cost > 0)
+    sums.addAll([
+      for (final s in {...sums}) s + cost,
+    ]);
   // What arrived, in the money of the account it went to.
   final got = {
     for (final s in movedSums(text))

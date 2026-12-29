@@ -12,9 +12,23 @@ import 'package:pulse/core/engine/statement_parser.dart';
 /// run results are in #706. Each has been fixed against since, so this only
 /// guards against going back. It is not a measure of accuracy.
 void main() {
-  // 25, 28, 31, 34, 36, 38, 40, 42, 44, 46, 48 and 50 are stories of several messages: story_batches_test.dart.
-  for (var batch = 1; batch <= 51; batch++) {
-    if (const {25, 28, 31, 34, 36, 38, 40, 42, 44, 46, 48, 50}.contains(batch))
+  // 25, 28, 31, 34, 36, 38, 40, 42, 44, 46, 48, 50 and 52 are stories of several messages: story_batches_test.dart.
+  for (var batch = 1; batch <= 53; batch++) {
+    if (const {
+      25,
+      28,
+      31,
+      34,
+      36,
+      38,
+      40,
+      42,
+      44,
+      46,
+      48,
+      50,
+      52,
+    }.contains(batch))
       continue;
     group(
       'batch $batch',

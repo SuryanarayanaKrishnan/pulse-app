@@ -60,7 +60,7 @@ final _stop = RegExp(
 Direction? saidOf(String text, String digits) {
   final t = text.replaceAll(RegExp(r'\s+'), ' ');
   final m = RegExp(
-    '\\b(to|into|from|out of) your (?:[\\w&-]+ ){0,4}?(?:a/c|account|acct)\\b[^\\d.;:]{0,16}$digits(?!\\d)',
+    '(?<!charged |billed |debited |applied )\\b(to|into|from|out of) your (?:[\\w&-]+ ){0,4}?(?:a/c|account|acct)\\b[^\\d.;:]{0,16}$digits(?!\\d)',
     caseSensitive: false,
   ).allMatches(t).toList();
   final ways = {
@@ -129,7 +129,7 @@ Direction? _nearest(String s, {required bool last}) {
 }
 
 final _figure = RegExp(
-  r'(?<![A-Za-z])(AED|Dhs?\.?|Dirhams?|INR|Rs\.?|₹|USD|EUR|GBP|SAR)\s*(?:amount\s*)?:?\s*(-?\d(?:[\d,]*\d)?(?:\.\d{1,2})?)(?!\d)|'
+  r'(?<![A-Za-z])(AED|Dhs?\.?|Dirhams?|INR|Rs\.?|₹|USD|EUR|GBP|SAR)(?:\) ?-?)?\s*(?:amount\s*)?:?\s*(-?\d(?:[\d,]*\d)?(?:\.\d{1,2})?)(?!\d)|'
   r'(?<![\w.,])(\d(?:[\d,]*\d)?(?:\.\d{1,2})?) ?(AED|INR|USD|EUR|GBP|SAR|dirhams?|rupees)\b(?!(?: amount)? ?:? ?-?\d)',
   caseSensitive: false,
 );
@@ -215,6 +215,11 @@ OwnTransferNotice? moveBetween(String text, List<OwnEnd> own) {
   if (_arrow.hasMatch(text)) {
     wa = Direction.debit;
     wb = Direction.credit;
+  }
+  // The card's bank says that the payment came: it can only be this way.
+  if (cards.isNotEmpty) {
+    wa = a.isCard ? Direction.credit : Direction.debit;
+    wb = b.isCard ? Direction.credit : Direction.debit;
   }
   if (wa == wb) return null;
   final from = wa == Direction.debit || wb == Direction.credit ? a : b;

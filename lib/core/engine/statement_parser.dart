@@ -123,7 +123,7 @@ final _cardNum = RegExp(
   caseSensitive: false,
 );
 final _acctNum = RegExp(
-  r'(?:account\s*(?:no\.?|number|#)|a/c\s*(?:no\.?)?)[:\s]*([\dXx*\-]*[Xx*]{2,}\d{4}(?![\dXx*\-])|(?:[\dXx*\-]{6,30}|[\dXx*\-]{3,12})(?: [\dXx*\-]{3,12}(?![\w,.])){0,4})',
+  r'(?:account\s*(?:no\.?|number|#)|a/c\s*(?:no\.?)?)[:\s]*([\dXx*\-]*[Xx*]{2,}\d{4}(?![\dXx*\-])|(?:[\dXx*\-]{6,30}|[\dXx*\-]{3,12})(?: [\dXx*\-]{3,12}(?![\w,.])){0,4}(?: \d{2}(?=\s*$|\s{2,}))?)',
   caseSensitive: false,
 );
 final _otherAccount = RegExp(
@@ -324,11 +324,12 @@ StatementKind detectKind(String text) =>
         // A row for a card bill names a card number too.
         (!_printsMinimum.hasMatch(text) && carriesRunningBalance(text))
     ? StatementKind.bankAccount
-    : RegExp(
-        r'credit card statement|credit card\s*-?\s*statement|minimum due|card number|minimum (?:payment|amount)|'
-        r'payment due date|credit limit|main card|\b\d{4} \d{2}[x*]{2} [x*]{4} \d{4}\b|\b\d{4,6}[ ]?x{4,}[ x]*\d{4}\b',
-        caseSensitive: false,
-      ).hasMatch(text)
+    : _headedAsCard(text) ||
+          RegExp(
+            r'credit card statement|credit card\s*-?\s*statement|minimum due|card number|minimum (?:payment|amount)|'
+            r'payment due date|credit limit|main card|\b\d{4} \d{2}[x*]{2} [x*]{4} \d{4}\b|\b\d{4,6}[ ]?x{4,}[ x]*\d{4}\b',
+            caseSensitive: false,
+          ).hasMatch(text)
     ? StatementKind.creditCard
     : StatementKind.bankAccount;
 
@@ -1598,11 +1599,18 @@ String _purchaseDayOnly(String text) {
     final before = lines[i].substring(0, b.start);
     if (day.hasMatch(before) || made.hasMatch(before)) return text;
     final next = i + 1 < lines.length ? lines[i + 1] : '';
-    if (day.allMatches('${lines[i]} $next').length < 2) continue;
+    // "Post  Trans  Transaction details" does without the word.
+    if (day.allMatches('${lines[i]} $next').length < 2 &&
+        !RegExp(
+          r'^\s*post(?:ed|ing)?\s{2,}trans\s{2,}',
+          caseSensitive: false,
+        ).hasMatch(lines[i])) {
+      continue;
+    }
     swap = true;
   }
   if (!swap) return text;
-  const one = '(?:$lineDate|\\d{1,2}[ \\-]$_month(?![ \\-]\\d))';
+  const one = '(?:$lineDate|\\d{1,2}[ \\-]?$_month(?![ \\-]?\\d))';
   final two = RegExp(
     '^(\\s*(?:\\d{1,4}\\s+)?)($one)(\\s+)($one)(?=\\s)',
     caseSensitive: false,
@@ -1623,12 +1631,13 @@ final _bookedFirst = RegExp(
 
 /// A hotel's folio, a fund's units: lists of dated amounts on no bank account.
 final _notABank = RegExp(
-  r'\b(?:guest folio|folio no\b|registration no\b[^\n]*\bguest\b|tax invoice(?! ?/? ?(?:cum )?statement)|unit balance|nav on|itinerary|booking id|credit report|credit bureau|inpatient|outpatient|patient name|final bill|proforma|quotation|policy schedule|benefit illustration|sum assured|investor leaflet|hypothetical example|salary slip|pay ?slip|specimen|tenancy|landlord|post-? ?dated cheques?|wallet (?:id|transaction|summary|statement)|not a (?:bank|card)|(?:customer|member|vendor|supplier|tenant) ledger|cust(?:omer|\.)? code|amount receivable|ageing\b|sample (?:account )?statement)\b',
+  r'\b(?:guest folio|folio no\b|registration no\b[^\n]*\bguest\b|tax invoice(?! ?/? ?(?:cum )?statement)|unit balance|nav on|itinerary|booking id|credit report|credit bureau|inpatient|outpatient|patient name|final bill|proforma|quotation|policy schedule|benefit illustration|sum assured|investor leaflet|hypothetical example|salary slip|pay ?slip|specimen|tenancy|landlord|post-? ?dated cheques?|wallet (?:id|transaction|summary|statement)|not a (?:bank|card)|(?:customer|member|vendor|supplier|tenant) ledger|cust(?:omer|\.)? code|amount receivable|ageing\b|trading account|brokerage|demat|securities llc|petty cash|cash book|sample (?:account )?statement)\b',
   caseSensitive: false,
 );
 
 /// A shop's ledger, a toll account and a school's fees have dates, amounts and
-/// even balances. Only a bank's paper says above its rows that it is one.
+/// even balances, and calls itself a statement of account. Only a bank's paper
+/// says above its rows whose it is: a bank by name, or a card.
 bool _fromABank(String text) {
   final top = text
       .split('\n')
@@ -1653,7 +1662,7 @@ bool _fromABank(String text) {
 }
 
 final _bankish = RegExp(
-  r'\b(?:bank|banking|iban|ifsc|micr|swift|branch|(?:credit|covered|debit|charge) card|card [\dxX*]{4}|monthly statement|card (?:statement|account|number|no|ending|summary)|(?:account|card|bank|mini|e-?) ?statement|statement of (?:account|card)|(?:savings?|current|salary) account|a/c)\b',
+  r'\b(?:bank|banking|iban|ifsc|micr|swift|(?:credit|covered|debit|charge) card|card [\dxX*]{4}|monthly statement|card (?:statement|account|number|no|ending|summary)|(?:card|bank) ?statement|statement of card|value date\b[^\n]*\bbalance|\d{6}[xX*]{6}\d{4})\b',
   caseSensitive: false,
 );
 
@@ -1844,7 +1853,7 @@ String? _headingDigits(String text) {
   );
   // "Account 1911 5520 7733 68 (AED)", "Account: 1002983154".
   final plain = RegExp(
-    r'\b(?:account|a/c|(?:transactions? list|statement)(?= -))(?: (?:no\.?|number))?(?: \((?:AED|INR)\))?\s*[:\-]?\s*(?:[A-Z]{2}\d{2} )?(\d(?:[ \-]?\d){7,21})(?![\d,./\-]|\s*(?:to|-)\s*\d)',
+    r'\b(?:account|a/c|acct|(?:transactions? list|statement)(?= -))(?: (?:no\.?|number))?(?: \((?:AED|INR)\))?\s*[:\-]?\s*(?:[A-Z]{2}\d{2} )?(\d(?:[ \-]?\d){7,21})(?![\d,./\-]|\s*(?:to|-)\s*\d)',
     caseSensitive: false,
   );
   final dashed = RegExp(r'\b\d{4}(?:[- ][xX*#]{4}){2}[- ](\d{4})(?!\d)');

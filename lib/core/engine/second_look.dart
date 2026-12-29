@@ -194,7 +194,17 @@ ParsedTransaction? _anew(
   if (sender == null || !saysFinishedMove(text)) return null;
   final s = MessageSense.of(text);
   if (s.moved < _sureMoved) return null;
-  final mine = _account(s.way, sender, own, seen);
+  // "Cr. AED3000.00 A/c XXX1023": the alert opens with which way it went.
+  final mark = RegExp(
+    r'^\s*(cr|dr)\b\.? ?(?=[A-Z₹]{0,3}\.? ?\d)',
+    caseSensitive: false,
+  ).firstMatch(text)?[1]?.toLowerCase();
+  final way = mark == null
+      ? s.way
+      : mark == 'cr'
+      ? Direction.credit
+      : Direction.debit;
+  final mine = _account(way, sender, own, seen);
   final sureAlone = s.moved >= _sureAlone && s.waySure >= _sureAlone;
   // "You just paid Noor Pharmacy 37 dirhams with your Liv card".
   final unnamed = mine == null && seen.isEmpty && accountDigitsIn(text).isEmpty;
@@ -206,19 +216,19 @@ ParsedTransaction? _anew(
   // The words beside the account and the whole message must not disagree, and
   // one of them has to be sure.
   if (said.length == 1
-      ? said.single != s.way && !sureAlone
-      : s.waySure < _sureWay) {
+      ? said.single != way && !sureAlone
+      : mark == null && s.waySure < _sureWay) {
     return null;
   }
   final sums = movedSums(text);
   if (sums.isEmpty) return null;
   final sum =
       sums.where((x) => x.currency == mine?.currency).firstOrNull ?? sums.first;
-  final name = otherPartyIn(text, s.way);
+  final name = otherPartyIn(text, way);
   return ParsedTransaction(
     amountMinor: sum.minor,
     currency: sum.currency,
-    direction: s.way,
+    direction: way,
     merchantRaw: name == null || name.isEmpty ? null : name,
     last4: mine?.digits,
     postedAt: receivedAt,

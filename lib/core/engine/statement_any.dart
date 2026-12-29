@@ -50,7 +50,7 @@ final _clock = RegExp(
 
 /// A sum in the statement's own money.
 final _sum = RegExp(
-  r'(?<![\w.])(?<w>(?:debit|credit|withdrawal|deposit)\s+)?(?<o>\()?(?<s>[+\-−])?\s*(?:(?:AED|INR|Rs\.?|₹|`)\s*)?(?<s2>[+\-−])?\s?(?<n>\d{1,3}(?:,\d{2,3})+\.\d{2}|\d+\.\d{2})(?<c>\))?(?![\d%])(?:(?<t>-)(?=\s|$)|\s*(?:\((?<p>cr|dr)\)|(?<m>cr|dr|c|d)(?![\w.])))?',
+  r'(?<![\w.])(?<w>(?:debit|credit|withdrawal|deposit)\s+)?(?<o>\()?(?<s>[+\-−])?\s*(?:(?:AED|INR|Rs\.?|₹|`)\s*)?(?<s2>[+\-−])?\s?(?<n>\d{1,3}(?:,\d{2,3})+\.\d{2}|\d+\.\d{2})(?<c>\))?(?![\d%])(?:(?<t>-)(?=\s|$)|\s*(?:\((?<p>cr|dr)\)|(?<m>cr|dr|c|d)(?!\w|\.\w)))?',
   caseSensitive: false,
 );
 
@@ -71,7 +71,7 @@ final _afterLabel = RegExp(
   caseSensitive: false,
 );
 final _notARow = RegExp(
-  r'^[\s|,:]*(?:opening|closing|previous|balance (?:brought|carried|b/f|c/f|on|as)|brought forward|carried forward|total|sub-?total|grand total)\b',
+  r'^[\s|,:.]*(?:opening|closing|previous|balance (?:brought|carried|b/f|c/f|on|as)|brought forward|carried forward|total|sub-?total|grand total)\b',
   caseSensitive: false,
 );
 
@@ -170,6 +170,24 @@ CalDate? _dated(String s, CalDate? close) {
   return parseDate('$day${close.year - 1}');
 }
 
+/// "7,287.70   152.30   02/12/2026   PURCHASE": a table that starts with the
+/// balance and ends with the words is turned round.
+String _dateFirst(String text) {
+  final row = RegExp(
+    '^\\s*((?:[\\d,]+\\.\\d{2}(?:\\s*(?:cr|dr))?\\s+){1,3})($_full)\\s+(\\S.*)\$',
+    caseSensitive: false,
+  );
+  final lines = text.split('\n');
+  if (lines.where(row.hasMatch).length < 3) return text;
+  return [
+    for (final l in lines)
+      l.replaceFirstMapped(row, (m) {
+        final sums = m[1]!.trim().split(RegExp(r'\s{2,}|\s+(?=\d)'));
+        return '${m[2]}  ${m[3]}  ${sums.reversed.join('  ')}';
+      }),
+  ].join('\n');
+}
+
 List<_Item> _items(String text) {
   // "DR" or "CR" on the line under its amount.
   text = text.replaceAllMapped(
@@ -179,6 +197,9 @@ List<_Item> _items(String text) {
     ),
     (m) => '${m[1]} ${m[2]}',
   );
+  // The rupee sign of a font the reader has not got: "r7,081.25".
+  text = text.replaceAll(RegExp(r'(?<![A-Za-z])r(?=[\d,]+\.\d{2}\b)'), '');
+  text = _dateFirst(text);
   final close = _closes(text);
   final out = <_Item>[];
   for (final raw in text.split('\n')) {
@@ -297,17 +318,17 @@ _Page _split(List<_Item> items, {required bool underDays, bool loose = false}) {
     if (it.sum == null) {
       final w = it.words;
       if (row != null && row.sums.isNotEmpty) {
-        if (!_between.hasMatch(w)) {
-          closed = !loose || row.sums.length > 7;
-          if (underDays) {
-            row = _Row(day!)..words = w;
-            closed = false;
-            label = w;
-            continue;
-          }
-          if (label.isEmpty && row.words.length < 120) {
-            row.words = '${row.words} $w';
-          }
+        // Bars and "Balance" between two sums name nothing.
+        if (_between.hasMatch(w)) continue;
+        closed = !loose || row.sums.length > 7;
+        if (underDays) {
+          row = _Row(day!)..words = w;
+          closed = false;
+          label = w;
+          continue;
+        }
+        if (label.isEmpty && row.words.length < 120) {
+          row.words = '${row.words} $w';
         }
         label = w;
         continue;
@@ -337,7 +358,13 @@ _Page _split(List<_Item> items, {required bool underDays, bool loose = false}) {
       if (page.rows.isEmpty) label = '';
     }
   }
-  page.rows.removeWhere((r) => r.sums.every((s) => s.value == 0));
+  // "| 3,12,000.00 Cr. | BALANCE B/F": named after its sum.
+  for (final r in page.rows.where((r) => _notARow.hasMatch(r.words))) {
+    page.outside.addAll([for (final s in r.sums) (s.value, r.words)]);
+  }
+  page.rows.removeWhere(
+    (r) => r.sums.every((s) => s.value == 0) || _notARow.hasMatch(r.words),
+  );
   return page;
 }
 
