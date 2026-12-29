@@ -69,6 +69,15 @@ jobs:
 
       - run: flutter pub get
 
+      # The simulator takes the Mac's clock. On a Mac in UTC the date pickers
+      # were a day behind Pulse's Dubai day from midnight to 4 am.
+      - name: Use Dubai time, as the phones do
+        run: |
+          sudo systemsetup -settimezone Asia/Dubai 2>/dev/null || true
+          sudo ln -sf /var/db/timezone/zoneinfo/Asia/Dubai /etc/localtime
+          date
+          test "$(date +%z)" = "+0400"
+
       - name: Boot the smallest iPhone simulator
         id: sim
         run: |
