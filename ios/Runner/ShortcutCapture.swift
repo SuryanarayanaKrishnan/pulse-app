@@ -519,6 +519,12 @@ struct PulseShortcuts: AppShortcutsProvider {
     // the text (no Shortcut Input), so it always ran empty. They are added
     // with Add Action in a blank automation instead (see the in-app guide).
     AppShortcut(
+      intent: CheckMailIntent(),
+      phrases: ["Check for new mail in \(.applicationName)"],
+      shortTitle: "Check for new mail",
+      systemImageName: "envelope"
+    )
+    AppShortcut(
       intent: CaptureScreenshotIntent(),
       phrases: [
         "Capture a screenshot to \(.applicationName)",

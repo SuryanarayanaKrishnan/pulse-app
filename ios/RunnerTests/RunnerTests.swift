@@ -167,8 +167,9 @@ struct CaptureIntentTests {
   @Test func inputLessTilesAreNotOffered() {
     // Record Payment and Record Bank SMS need the automation's input, which
     // an App Shortcut tile can never receive. Only the two screenshot
-    // actions and Log by voice, which need no input, are offered as tiles.
-    #expect(PulseShortcuts.appShortcuts.count == 3)
+    // actions, Log by voice and Check for new mail, which need no input,
+    // are offered as tiles.
+    #expect(PulseShortcuts.appShortcuts.count == 4)
     print("PROOF app_shortcuts=\(PulseShortcuts.appShortcuts.count)")
   }
 
@@ -232,5 +233,54 @@ struct CaptureIntentTests {
     let voice = items.first { $0.type == "voice" }
     #expect(voice?.localizedTitle == "Log by voice", "app icon items: \(items.map { $0.type })")
     print("PROOF app_icon_items=\(items.map { $0.type }) title=\(voice?.localizedTitle ?? "nil")")
+  }
+
+  // MARK: Check for new mail (#754, #756)
+
+  @available(iOS 16.0, *)
+  @MainActor
+  @Test func mailCheckWithNoMailboxStartsNothing() async throws {
+    UserDefaults.standard.set(false, forKey: MailCheck.connectedKey)
+    let t = Date()
+    _ = try await CheckMailIntent().perform()
+    #expect(Date().timeIntervalSince(t) < 1)
+    #expect(CheckMailIntent.openAppWhenRun == false)
+    print("PROOF mail_check_no_mailbox")
+  }
+
+  /// With Pulse closed the action starts Flutter without a screen. "Done:
+  /// true" needs preferences to be readable there, so it also proves the
+  /// plugins are registered on such an engine.
+  @MainActor
+  @Test func mailCheckRunsWithoutAScreen() async throws {
+    let t = Date()
+    let ok = await MailCheck.shared.checkHeadless()
+    let s = Date().timeIntervalSince(t)
+    #expect(ok)
+    #expect(s < MailCheck.limit)
+    print("PROOF mail_check_headless seconds=\(String(format: "%.1f", s))")
+  }
+
+  /// What background tasks did before #756: no plugins, so nothing could be
+  /// read and the run failed.
+  @MainActor
+  @Test func anEngineWithoutPluginsCannotCheckMail() async throws {
+    let ok = await MailCheck.shared.checkHeadless(register: { _ in })
+    #expect(ok == false)
+    print("PROOF mail_check_no_plugins_fails")
+  }
+
+  /// With Pulse running (the test host is the real app) the app itself
+  /// checks and answers.
+  @available(iOS 16.0, *)
+  @MainActor
+  @Test func mailCheckAsksTheRunningApp() async throws {
+    UserDefaults.standard.set(true, forKey: MailCheck.connectedKey)
+    defer { UserDefaults.standard.set(false, forKey: MailCheck.connectedKey) }
+    let t = Date()
+    let ok = await MailCheck.shared.run()
+    #expect(ok)
+    #expect(Date().timeIntervalSince(t) < MailCheck.limit)
+    print("PROOF mail_check_running_app")
   }
 }

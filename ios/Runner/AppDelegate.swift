@@ -13,11 +13,16 @@ import workmanager_apple
     UNUserNotificationCenter.current().delegate = self
     // Blurs the app in the app switcher (SceneDelegate.swift).
     PrivacyCover.shared.install()
+    // A background task runs in an engine of its own, which has no plugins (no
+    // preferences, keychain or files) unless they are registered here (#756).
+    WorkmanagerPlugin.setPluginRegistrantCallback { registry in
+      GeneratedPluginRegistrant.register(with: registry)
+    }
     // Daily encrypted backup (see docs/BACKUP.md; not verified without Xcode).
     WorkmanagerPlugin.registerPeriodicTask(withIdentifier: "pulse.backup.daily", earliestBeginInSeconds: 86400)
-    // Reads connected mailboxes while closed, every 6 hours at most (#428;
+    // Checks connected mailboxes while closed, every 30 minutes at most (#428, #755;
     // lib/data/mail_background.dart). iOS decides when it actually runs.
-    WorkmanagerPlugin.registerPeriodicTask(withIdentifier: "pulse.mail.refresh", earliestBeginInSeconds: 21600)
+    WorkmanagerPlugin.registerPeriodicTask(withIdentifier: "pulse.mail.refresh", earliestBeginInSeconds: 1800)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -34,6 +39,9 @@ import workmanager_apple
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SpeechPlugin") {
       SpeechPlugin.register(with: registrar)
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "MailCheck") {
+      MailCheck.shared.attach(registrar.messenger())
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HomeWidgetPlugin") {
       HomeWidgetPlugin.register(with: registrar)
