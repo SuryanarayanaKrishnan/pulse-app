@@ -234,51 +234,51 @@ class _Content extends StatelessWidget {
           // Bank wordmark and product, top left (not when stacked:
           // the header strip owns identity there).
           if (!stackedHeader)
-          Positioned(
-            left: 0,
-            top: 0,
-            right: 100,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  art.bank,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: base.copyWith(
-                    color: fg,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.3,
-                    height: 1.1,
-                    shadows: [
-                      Shadow(
-                        color: (lightText ? Colors.black : Colors.white)
-                            .withValues(alpha: 0.28 * k),
-                        offset: const Offset(0, 0.8),
-                        blurRadius: 0.4,
-                      ),
-                    ],
-                  ),
-                ),
-                if (name != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 3),
-                    child: Text(
-                      name!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: base.copyWith(
-                        color: dim,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w500,
-                        height: 1.1,
-                      ),
+            Positioned(
+              left: 0,
+              top: 0,
+              right: 100,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    art.bank,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: base.copyWith(
+                      color: fg,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                      height: 1.1,
+                      shadows: [
+                        Shadow(
+                          color: (lightText ? Colors.black : Colors.white)
+                              .withValues(alpha: 0.28 * k),
+                          offset: const Offset(0, 0.8),
+                          blurRadius: 0.4,
+                        ),
+                      ],
                     ),
                   ),
-              ],
+                  if (name != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: Text(
+                        name!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: base.copyWith(
+                          color: dim,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w500,
+                          height: 1.1,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
           // Tier, top right, small.
           if (!stackedHeader && art.tier.isNotEmpty)
             Positioned(
@@ -301,14 +301,14 @@ class _Content extends StatelessWidget {
             ),
           // EMV chip with the contactless symbol beside it.
           if (!hideChip)
-          Positioned(
-            left: 0,
-            top: stackedHeader ? 92 : 56,
-            child: CustomPaint(
-              size: const Size(46, 35),
-              painter: _ChipPainter(art.chip),
+            Positioned(
+              left: 0,
+              top: stackedHeader ? 92 : 56,
+              child: CustomPaint(
+                size: const Size(46, 35),
+                painter: _ChipPainter(art.chip),
+              ),
             ),
-          ),
           if (!hideChip && art.contactless)
             Positioned(
               left: 60,

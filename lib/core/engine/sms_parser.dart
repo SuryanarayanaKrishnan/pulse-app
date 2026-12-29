@@ -1165,7 +1165,13 @@ class ParserRegistry {
     // An Indian bank's reader knows its own fields; when it is not sure, the
     // UAE wordings must not guess at them (#699).
     if (parser is IndianBankParser) {
-      return parser.parse(asSent, receivedAt: receivedAt);
+      final p = parser.parse(asSent, receivedAt: receivedAt);
+      return p != null &&
+              p.direction == Direction.debit &&
+              p.last4 != null &&
+              payeeDigits(asSent) == p.last4
+          ? p.copyWith(clearLast4: true)
+          : p;
     }
     if (form != null && trusted) {
       return _dated(

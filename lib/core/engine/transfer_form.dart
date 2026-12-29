@@ -12,6 +12,7 @@ library;
 
 import 'account_digits.dart' show tidyMasks;
 import 'alert_fields.dart' show currencyCode;
+import 'owner_name.dart';
 import 'types.dart';
 
 class TransferForm {
@@ -69,7 +70,7 @@ final _undone = RegExp(
 /// Money that leaves the country: a fee may be added to what was asked for.
 bool sendsAbroad(String text) => _abroad.hasMatch(text);
 final _abroad = RegExp(
-  r'\b(?:international|overseas|swift|telegraphic|remit(?:tance)?|charges (?:&|and) vat)\b',
+  r'\b(?:international|overseas|swift|telegraphic|remit(?:tance)?|charges (?:&|and) vat|tt outward|(?:send|transfer of) (?:gbp|usd|eur|inr|pkr|php|sar) ?\d)',
   caseSensitive: false,
 );
 
@@ -108,32 +109,25 @@ String? paidCardDigits(String text) {
   return _paidCard.firstMatch(t)?.namedGroup('d');
 }
 
-final _greeting = RegExp(
-  r'\b(?:dear|hello|hi)\s+(?:(?:mr|mrs|ms|dr)\b\.?\s*)?(?<n>[A-Za-z][A-Za-z .\x27\-]{4,60}?)\s*(?:,|:|!|\bwe\b)',
-  caseSensitive: false,
-);
-
 /// The bank greets the person by the same full name as the payee: the money
 /// went to an account of their own somewhere else, in Pulse or not. One name
 /// alone is no proof.
 bool sentToOwnName(String text) {
   final to = parseTransferForm(text)?.toName;
-  final me = _greeting
-      .firstMatch(text.replaceAll(RegExp(r'\s+'), ' '))
-      ?.namedGroup('n');
+  final me = greetedName(text);
   if (to == null || me == null) return false;
-  List<String> words(String s) => [
-    for (final w in s.toLowerCase().split(RegExp('[^a-z]+')))
-      if (w.length > 1) w,
-  ]..sort();
-  final a = words(to), b = words(me);
-  return a.length >= 2 && a.join(' ') == b.join(' ');
+  String sorted(String s) =>
+      (s.toLowerCase().split(RegExp('[^a-z]+'))
+            ..removeWhere((w) => w.length < 2)
+            ..sort())
+          .join(' ');
+  return sorted(to) == sorted(me);
 }
 
 /// "Your transfer of AED 500 to RAVI was successful": the same news as a form,
 /// said in a sentence.
 final _carriedOut = RegExp(
-  r'\b(?:transfer|payment|remittance)(?: request| instruction| order)?\b(?:[^.]|\.(?=\d)){0,120}?\b(?:success(?:ful|fully)?|processed|completed|executed|initiated|submitted|on its way)\b',
+  r'\b(?:[a-z]*transfer|payment|[a-z]*remit(?:tance)?)(?: request| instruction| order)?\b(?:[^.]|\.(?=\d)){0,120}?\b(?:success(?:ful|fully)?|processed|completed|executed|initiated|submitted|on its way)\b',
   caseSensitive: false,
 );
 final _atShop = RegExp(

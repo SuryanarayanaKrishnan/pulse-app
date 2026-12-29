@@ -97,14 +97,17 @@ String tidyMasks(String text) => text.replaceAllMapped(
 );
 
 final _payee = RegExp(
-  r'\bto\s+(?!your\b)[^.;:]{2,70}?\(?(?:[^().;]{0,40}?\b(?:iban|a/c|acct?|account)\b[^().;\d]{0,12}?)(?:ending |no\.? |[xX*•]+)?(\d{4})\)',
+  r'\bto\s+(?!your\b)[^.;:]{2,70}?\(?(?:[^().;]{0,40}?\b(?:iban|a/c|acct?|account)\b[^().;\d]{0,12}?)(?:ending |no\.? |[xX*•]+)?(\d{4})\)'
+  r'|\b(?:to\s+(?!your\b)|beneficiary\s*:\s*)[A-Za-z][A-Za-z .\x27]{2,50}?,\s*[A-Za-z& ]{2,30}?\s?[xX*•]{2,}(\d{4})(?!\d)',
   caseSensitive: false,
 );
 
 /// The digits of the account money was sent to, given in brackets after the
 /// payee: "to OMAR HADDAD (IBAN ending 9917)".
-String? payeeDigits(String text) =>
-    _payee.firstMatch(text.replaceAll(RegExp(r'\s+'), ' '))?.group(1);
+String? payeeDigits(String text) {
+  final m = _payee.firstMatch(text.replaceAll(RegExp(r'\s+'), ' '));
+  return m?.group(1) ?? m?.group(2);
+}
 
 /// The digits of [a], or the clearer ones right after it: "A/C 024-XXX631-0
 /// ending 6310".

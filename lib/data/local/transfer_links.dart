@@ -10,6 +10,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../../core/engine/own_transfers.dart';
+import '../../core/engine/owner_name.dart';
 import '../../core/engine/prices.dart';
 import '../../core/engine/remittance.dart';
 import '../../core/engine/transfer_match.dart';
@@ -114,7 +115,7 @@ final _stale = bundledPriceBook();
 
 /// Loaded once per run: the accounts, categories and rates a match needs.
 class _Context {
-  _Context(this.accounts, this.kinds, this.catId, this.routes);
+  _Context(this.accounts, this.kinds, this.catId, this.routes, this.owner);
   final Map<String, AccountRow> accounts;
 
   /// Category id to its kind (expense, income, transfer) and slug.
@@ -123,6 +124,9 @@ class _Context {
   /// The category own transfers are filed under.
   final String? catId;
   final Set<String> routes;
+
+  /// The person's own name, as their banks write it.
+  final List<String> owner;
 
   static Future<_Context> load(PulseDatabase db) async {
     final accts = await (db.select(
@@ -137,6 +141,7 @@ class _Context {
           .firstOrNull
           ?.id,
       await _routes(db),
+      await ownerNames(db),
     );
   }
 
@@ -171,7 +176,10 @@ MoveLine _line(TxRow t, _Context c, String? text) {
             cat?.slug != 'other' &&
             !tags.contains(remittanceTag)),
     isPay: cat?.slug == 'salary',
-    isOwnFlagged: tags.contains(ownAccountTag),
+    isOwnFlagged:
+        tags.contains(ownAccountTag) ||
+        c.owner.any((n) => otherEndIs(text ?? '', n)),
+    bank: c.accounts[t.accountId]?.institution,
     dateOnly: t.source == 'statement',
   );
 }

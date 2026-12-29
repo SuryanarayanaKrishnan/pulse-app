@@ -11,6 +11,8 @@
 /// Pure Dart, no Flutter and no I/O.
 library;
 
+import 'indian_banks.dart' show indianBankNamed;
+import 'institutions.dart';
 import 'remittance.dart' show remitProviders;
 import 'types.dart';
 
@@ -32,8 +34,12 @@ class MoveLine {
     this.isPay = false,
     this.isOwnFlagged = false,
     this.dateOnly = false,
+    this.bank,
   });
   final String id, accountId, currency;
+
+  /// The bank the account is with, as the person has it in Pulse.
+  final String? bank;
   final Direction direction;
   final int amountMinor;
   final DateTime at;
@@ -389,6 +395,39 @@ bool amountsCouldFit(
   return diff >= 0 && diff <= 15000 && diff <= debitMinor * 0.05;
 }
 
+const _ifscPrefix = {
+  'hdfc': 'HDFC', 'icici': 'ICIC', 'sbi': 'SBIN', 'axis': 'UTIB', //
+  'kotak': 'KKBK', 'idfc': 'IDFB', 'yes': 'YESB', 'federal': 'FDRL',
+  'pnb': 'PUNB', 'bob': 'BARB', 'canara': 'CNRB', 'indusind': 'INDB',
+  'rbl': 'RATN', 'union': 'UBIN', 'idbi': 'IBKL', 'boi': 'BKID',
+};
+
+/// [text] names the bank [name], in full, short, or by its Indian bank code
+/// ("NEFT/FDRL/...").
+bool namesBank(String text, String? name) {
+  if (name == null) return false;
+  final uae = institutions.get(institutions.resolveKey(name) ?? '');
+  final india = indianBankNamed(name);
+  final words = {
+    if (uae != null) ...[uae.name, uae.key, ...uae.aliases],
+    if (india != null) ...[india.name, india.key, ...india.aliases],
+    ?_ifscPrefix[india?.key],
+  };
+  final code = _ifscPrefix[india?.key];
+  if (code != null &&
+      RegExp('(?<![A-Z])$code(?:[A-Z0-9]*\\d|(?![A-Z]))').hasMatch(text)) {
+    return true;
+  }
+  return words.any(
+    (w) =>
+        w.length >= 3 &&
+        RegExp(
+          '(?<![A-Za-z])${RegExp.escape(w)}(?![A-Za-z])',
+          caseSensitive: false,
+        ).hasMatch(text),
+  );
+}
+
 /// Judges one debit and one credit. [rate] is needed across currencies.
 /// [knownRoute] is true when the person already confirmed a move between
 /// these two accounts.
@@ -564,6 +603,17 @@ TransferMatch matchMove(
           : TransferFit.sure,
       2,
       'The message names your other account',
+    );
+  }
+  // The same person was paid and paid, and each bank names the other one.
+  if (close &&
+      names.$1.intersection(names.$2).length >= 2 &&
+      namesBank(dt, credit.bank) &&
+      namesBank(ct, debit.bank)) {
+    return as(
+      cross && !(rate?.live ?? false) ? TransferFit.ask : TransferFit.sure,
+      2,
+      'The same name at both of your banks',
     );
   }
   if (differentPeople && !own) return TransferMatch.none;

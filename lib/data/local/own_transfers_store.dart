@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../../core/engine/own_transfers.dart';
+import '../../core/engine/owner_name.dart';
 import '../../core/engine/remittance.dart' show remittanceTag;
 import '../../core/engine/types.dart';
 import '../../core/engine/wallet_parser.dart' show walletMentioned, walletNamed;
@@ -56,6 +57,29 @@ String? rewardCategoryId(TxRow t) {
   return o.isEmpty ? null : o;
 }
 
+const _ownerKey = 'me.names.v1';
+
+/// The person's name as their banks greet them, kept on the phone only.
+Future<List<String>> ownerNames(PulseDatabase db) async {
+  final raw = await db.setting(_ownerKey);
+  if (raw == null) return const [];
+  try {
+    return [for (final x in jsonDecode(raw) as List) '$x'];
+  } on Object {
+    return const [];
+  }
+}
+
+/// Learns the name from a bank's own message. The newest four are kept: banks
+/// shorten and reorder names differently.
+Future<void> learnOwnerName(PulseDatabase db, String text) async {
+  final name = greetedName(text);
+  if (name == null) return;
+  final all = await ownerNames(db);
+  if (all.contains(name)) return;
+  await db.putSetting(_ownerKey, jsonEncode([name, ...all].take(4).toList()));
+}
+
 /// Looks at the stored line [txId] and, when it is money moving between the
 /// user's own accounts or paying one of their cards, takes it out of spending
 /// and budgets, pairs it with its other leg, and queues it for one-tap review.
@@ -97,6 +121,7 @@ Future<OwnTransferVerdict?> detectOwnTransfer(
     direction: direction,
     source: source,
     accounts: refs,
+    ownerNames: await ownerNames(db),
   );
 
   // Nearby lines on other accounts, for pairing.

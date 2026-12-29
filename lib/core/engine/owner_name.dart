@@ -1,0 +1,57 @@
+/// The person's own name, as their banks greet them, and whether a message
+/// names it at the other end of a transfer. Money to or from an account in
+/// one's own name is neither spending nor income (#702).
+///
+/// Pure Dart, no Flutter and no I/O.
+library;
+
+final _greeting = RegExp(
+  r'\b(?:dear|hello|hi)\s+(?:(?:mr|mrs|ms|miss|dr)\b\.?\s*)?(?<n>[A-Za-z][A-Za-z .\x27\-]{4,60}?)\s*(?:[,:!]|\b(?:we|your|you|thank)\b|\b[A-Z]{3} ?\d)',
+  caseSensitive: false,
+);
+const _nobody = {
+  'customer', 'valued', 'client', 'cardholder', 'cardmember', 'member', //
+  'sir', 'madam', 'user', 'team', 'colleague', 'banker', 'all', 'there',
+  'account', 'holder', 'bank',
+};
+
+List<String> _words(String s) => [
+  for (final w in s.toLowerCase().split(RegExp('[^a-z]+')))
+    if (w.length > 1) w,
+];
+
+/// "Dear OSCAR LINDQVIST," as "oscar lindqvist". One word alone, or a word for
+/// anybody, is no name.
+String? greetedName(String text) {
+  final m = _greeting.firstMatch(text.replaceAll(RegExp(r'\s+'), ' '));
+  if (m == null) return null;
+  final w = _words(m.namedGroup('n')!);
+  if (w.length < 2 || w.length > 5 || w.any(_nobody.contains)) return null;
+  return w.join(' ');
+}
+
+/// What stands before the name at the other end: "transfer to", "NEFT Cr-SBIN-",
+/// "INWARD UAEFTS".
+final _otherEnd = RegExp(
+  r'(?:\b(?:to|from|by|via|beneficiary|beneficiary name|payee|sender|remitter|info|trf|transfer|remittance|rem|uaefts|ipp|aani|swift|neft|rtgs|imps|upi|inward|outward|desc|description|details|narration|remarks)\b|/|-\d*)[^.!?]{0,45}$',
+  caseSensitive: false,
+);
+final _justAName = RegExp(
+  r'\b(?:dear|hi|hello|mr|mrs|ms|dr|account name|customer name|name|cardholder|statement of)\b[\s.:]*$',
+  caseSensitive: false,
+);
+
+/// [text] names [owner] as the one who was paid or who paid.
+bool otherEndIs(String text, String owner) {
+  final w = _words(owner);
+  if (w.length < 2) return false;
+  final t = text.replaceAll(RegExp(r'\s+'), ' ');
+  final re = RegExp(
+    '(?<![A-Za-z])${w.join('[ .\\-]+(?:[A-Za-z]\\.?[ ]+)?')}(?![A-Za-z])',
+    caseSensitive: false,
+  );
+  return re.allMatches(t).any((m) {
+    final before = t.substring(m.start < 60 ? 0 : m.start - 60, m.start);
+    return !_justAName.hasMatch(before) && _otherEnd.hasMatch(before);
+  });
+}

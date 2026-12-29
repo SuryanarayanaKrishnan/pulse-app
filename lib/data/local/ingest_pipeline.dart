@@ -345,6 +345,12 @@ class IngestPipeline {
         );
       }
     }
+    if (input.fields == null &&
+        input.sender != null &&
+        (bankFromEmailSender(input.sender) != null ||
+            institutions.fromSender(input.sender!) != null)) {
+      await learnOwnerName(db, text);
+    }
     // One message about both of the person's own accounts (#704).
     if (input.fields == null) {
       final own = parseOwnTransferNotice(text);

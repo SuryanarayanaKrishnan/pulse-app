@@ -13,6 +13,7 @@
 library;
 
 import 'institutions.dart';
+import 'owner_name.dart';
 import 'split_settle.dart' show extractTransferIds;
 import 'transfer_form.dart' show sentToOwnName;
 import 'types.dart';
@@ -247,6 +248,7 @@ OwnTransferVerdict? classifyOwnTransfer({
   required Direction direction,
   required OwnAccountRef source,
   required List<OwnAccountRef> accounts,
+  Iterable<String> ownerNames = const [],
 }) {
   final others = [
     for (final a in accounts)
@@ -340,10 +342,14 @@ OwnTransferVerdict? classifyOwnTransfer({
       );
     }
     // 3b. The payee carries the person's own full name.
-    if (named == null && !source.isCard && sentToOwnName(text ?? '')) {
-      return const OwnTransferVerdict(
+    if (!source.isCard &&
+        !(named?.isCard ?? false) &&
+        (sentToOwnName(text ?? '') ||
+            ownerNames.any((n) => otherEndIs(text ?? '', n)))) {
+      return OwnTransferVerdict(
         OwnTransferKind.ownAccount,
         'Sent to an account in your own name',
+        counterpartyId: named?.id,
       );
     }
     // 4. A transfer to an account number that is one of the user's own.
@@ -399,6 +405,18 @@ OwnTransferVerdict? classifyOwnTransfer({
       'A receipt for your card bill payment',
     );
   }
+  // Money that comes from the person's own name. Pay and money back never do.
+  if (!source.isCard &&
+      source.type != 'wallet' &&
+      !_shopCredit.hasMatch(body) &&
+      !_payOrProfit.hasMatch(body) &&
+      ownerNames.any((n) => otherEndIs(text ?? '', n))) {
+    return OwnTransferVerdict(
+      OwnTransferKind.ownAccount,
+      'Comes from an account in your own name',
+      counterpartyId: named != null && !named.isCard ? named.id : null,
+    );
+  }
   if (!source.isCard && _transferMarker.hasMatch(body)) {
     if (_ownWords.hasMatch(body)) {
       return OwnTransferVerdict(
@@ -417,6 +435,11 @@ OwnTransferVerdict? classifyOwnTransfer({
   }
   return null;
 }
+
+final _payOrProfit = RegExp(
+  r'\b(?:salary|payroll|wps|interest|profit|dividend|cash ?back|cheque)\b',
+  caseSensitive: false,
+);
 
 OwnAccountRef? _walletNamed(List<OwnAccountRef> others, String merchant) {
   final w = walletMentioned(merchant);
