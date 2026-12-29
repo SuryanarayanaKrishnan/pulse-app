@@ -3,6 +3,7 @@
 // Notification access > MailAlerts.kt > WorkManager > a Dart engine without a
 // screen > the same read as an app open. Only Gmail itself is made up here.
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -26,20 +27,31 @@ const _conn = EmailConnection(
 
 void _say(String s) => debugPrint('LIVE-MAIL $s');
 
-/// Every look finds one more bank email, for AED 101, 102, ...
+int _no(String id) => int.parse(id.substring(1));
+
+/// The mailbox holds as many bank emails as the test script has "sent":
+/// `setprop debug.livemail.n 3` means three, for AED 101, 102 and 103.
 class _Box implements GmailReader, GmailHistoryReader {
-  int _n = 0;
+  Future<int> _sent() async {
+    final r = await Process.run('getprop', ['debug.livemail.n']);
+    return int.tryParse('${r.stdout}'.trim()) ?? 0;
+  }
+
   @override
-  Future<String?> historyId() async => '$_n';
+  Future<String?> historyId() async => '${await _sent()}';
   @override
   Future<GmailHistory?> addedSince(String mark) async {
-    _n = int.parse(mark) + 1;
-    return GmailHistory(added: {'m$_n'}, mark: '$_n');
+    final seen = int.parse(mark);
+    final sent = await _sent();
+    return GmailHistory(
+      added: {for (var i = seen + 1; i <= sent; i++) 'm$i'},
+      mark: '$sent',
+    );
   }
 
   @override
   Future<GmailPage> search(String query, {String? pageToken}) async =>
-      GmailPage(['m$_n'], null);
+      GmailPage([for (var i = await _sent(); i > 0; i--) 'm$i'], null);
   @override
   Future<Map<String, Object?>> message(String id) async => {
     'id': id,
@@ -53,8 +65,8 @@ class _Box implements GmailReader, GmailHistoryReader {
       'body': {
         'data': base64Url.encode(
           utf8.encode(
-            'Dear Customer, Purchase of AED ${100 + _n}.00 with Credit Card '
-            'ending 1234 at SHOP$_n, DUBAI.',
+            'Dear Customer, Purchase of AED ${100 + _no(id)}.00 with Credit Card '
+            'ending 1234 at SHOP${_no(id)}, DUBAI.',
           ),
         ),
       },
