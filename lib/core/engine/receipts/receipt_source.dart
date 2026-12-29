@@ -24,6 +24,17 @@ abstract class PartialReceiptSource implements ReceiptSource {
   bool get lastFetchComplete;
 }
 
+/// A source that can read just the messages that arrived since the last look
+/// (#753), so an open between two full scans costs one search at most.
+abstract class TargetedReceiptSource implements PartialReceiptSource {
+  /// The receipts among [newIds] (mail ids by mailbox connection id), found
+  /// by the same search as a full scan. Nothing else is read.
+  Future<List<ReceiptMessage>> fetchNew(
+    Map<String, Set<String>> newIds, {
+    required DateTime since,
+  });
+}
+
 /// Test and demo source.
 class InMemoryReceiptSource implements ReceiptSource {
   InMemoryReceiptSource([List<ReceiptMessage>? messages])

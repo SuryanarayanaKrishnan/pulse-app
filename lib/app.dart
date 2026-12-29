@@ -36,6 +36,7 @@ import 'core/theme/mood.dart';
 import 'core/theme/theme.dart';
 import 'core/theme/theme_mode.dart';
 import 'data/gmail_fill_providers.dart';
+import 'data/mail_trigger.dart';
 import 'data/home_widget_sync.dart';
 import 'data/providers.dart';
 import 'features/splits/auto_settle.dart';
@@ -114,7 +115,9 @@ class _PulseAppState extends ConsumerState<PulseApp>
     _wirePipeline(ref.read(ingestPipelineProvider));
     _noteOpen();
     _vaultCheckIn();
-    _gmailFill();
+    unawaited(_gmailFill());
+    // An email just arrived (a mail app's alert, or the iPhone automation).
+    const MailTriggerPlatform().listen(() => _gmailFill(alert: true));
     _ensureBackupOn();
     _router = buildRouter(
       session: ref.read(sessionProvider),
@@ -298,7 +301,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
       _aiReview();
       _noteOpen();
       _vaultCheckIn();
-      _gmailFill();
+      unawaited(_gmailFill());
       ref.read(backupSchedulerProvider)?.onResumed();
       _ensureBackupOn();
       ref.read(syncServiceProvider)?.onResumed();
@@ -308,11 +311,12 @@ class _PulseAppState extends ConsumerState<PulseApp>
     }
   }
 
-  /// New bank emails since the last read (at most every few hours), and the
-  /// first fill right after Gmail was connected in the browser. Never throws.
-  void _gmailFill() {
+  /// New bank emails since the last read, and the first fill right after
+  /// Gmail was connected in the browser. Never throws.
+  Future<void> _gmailFill({bool alert = false}) async {
     try {
-      unawaited(ref.read(gmailFillProvider.notifier).start());
+      final fill = ref.read(gmailFillProvider.notifier);
+      await (alert ? fill.check(MailCheck.alert) : fill.start());
     } on Object catch (e) {
       debugPrint('Gmail fill skipped: $e');
     }

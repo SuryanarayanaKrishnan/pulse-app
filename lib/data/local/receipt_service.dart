@@ -27,6 +27,8 @@ class ReceiptScanResult {
     this.upcoming = 0,
     this.booked = 0,
     this.skipped = false,
+    this.complete = true,
+    this.read = const {},
   });
   final int matched, held, ignored;
 
@@ -39,6 +41,15 @@ class ReceiptScanResult {
 
   /// The source is not configured, so nothing was read.
   final bool skipped;
+
+  /// Every mailbox and message this run wanted was read.
+  final bool complete;
+
+  /// Ids of the messages this run read.
+  final Set<String> read;
+
+  /// Something the person can see changed.
+  bool get changed => matched + held + upcoming + booked > 0;
 }
 
 /// Links receipt emails to card charges already on this phone and enriches
@@ -194,9 +205,35 @@ class ReceiptService {
     ];
   }
 
+  /// True until the first scan and the year's look-back are through (or the
+  /// search changed): only a full [scan] moves those on.
+  Future<bool> needsFullScan() async {
+    if (!source.isConfigured) return false;
+    if (await db.setting(lastScanKey) == null) return true;
+    final ranWith = int.tryParse(await db.setting(queryVersionKey) ?? '') ?? 1;
+    if (ranWith < receiptQueryVersion) return true;
+    final reached = DateTime.tryParse(await db.setting(lookbackKey) ?? '');
+    // Reached once is reached: the year's start moves on every day.
+    return reached == null ||
+        reached.isAfter(
+          _now().subtract(
+            const Duration(days: mailLookbackDays - lookbackSliceDays),
+          ),
+        );
+  }
+
   /// Reads new receipts, links what matches, holds the rest.
-  Future<ReceiptScanResult> scan() async {
+  ///
+  /// With [newIds] (mail ids by mailbox) only those messages are read, for a
+  /// check between two full scans (#753): receipts already waiting get their
+  /// usual retry, and the scan's own marks stay where they are.
+  Future<ReceiptScanResult> scan({Map<String, Set<String>>? newIds}) async {
     if (!source.isConfigured) return const ReceiptScanResult(skipped: true);
+    final src = source;
+    if (newIds != null && src is! TargetedReceiptSource) {
+      return const ReceiptScanResult(skipped: true);
+    }
+    final quick = newIds != null;
     final now = _now();
     final ranWith = int.tryParse(await db.setting(queryVersionKey) ?? '');
     final first =
@@ -205,7 +242,14 @@ class ReceiptService {
     final since = now.subtract(const Duration(days: lookbackDays));
     final inbox = await _load();
     final byId = <String, ReceiptMessage>{
-      for (final m in await source.fetch(since: since)) m.id: m,
+      for (final m
+          in quick
+              ? await (src as TargetedReceiptSource).fetchNew(
+                  newIds,
+                  since: now.subtract(const Duration(days: 2)),
+                )
+              : await source.fetch(since: since))
+        m.id: m,
     };
     var complete = _fetchComplete();
     // Then older months, up to a year back (#428). A phone that scanned
@@ -219,7 +263,10 @@ class ReceiptService {
     final stale = <String>{};
     final staleBefore = now.subtract(const Duration(days: firstLookbackDays));
     var read = 0;
-    while (complete && reachedTo.isAfter(target) && read < lookbackBudget) {
+    while (!quick &&
+        complete &&
+        reachedTo.isAfter(target) &&
+        read < lookbackBudget) {
       final from =
           reachedTo
               .subtract(const Duration(days: lookbackSliceDays))
@@ -248,6 +295,9 @@ class ReceiptService {
     final incoming = <ParsedReceipt>[];
     var ignored = 0, upcoming = 0;
     var renewals = decodeRenewals(await db.setting(upcomingKey));
+    // A resend can come after its first copy was already read and is waiting
+    // for its charge: that copy counts too, not only the ones in this run.
+    final waiting = [for (final h in inbox.held) h.receipt];
     for (final m in messages) {
       final r = parseReceipt(m);
       // A receipt held before Pulse recorded how sure it is is read again.
@@ -288,8 +338,9 @@ class ReceiptService {
       }
       // The same order can arrive twice (resend, or the same receipt in
       // two connected inboxes): the first one wins, never double-counted.
-      final resend = incoming.any(
+      final resend = [...incoming, ...waiting].any(
         (x) =>
+            x.messageId != r.messageId &&
             x.stage == r.stage &&
             x.isRefund == r.isRefund &&
             ((r.orderId != null && x.orderId == r.orderId) ||
@@ -419,17 +470,21 @@ class ReceiptService {
       upcomingKey,
       encodeRenewals(pruneRenewals(renewals, today: now)),
     );
-    await db.putSetting(lastScanKey, now.toUtc().toIso8601String());
-    if (first || reachedTo != firstReached) {
-      await db.putSetting(lookbackKey, reachedTo.toUtc().toIso8601String());
+    if (!quick) {
+      await db.putSetting(lastScanKey, now.toUtc().toIso8601String());
+      if (first || reachedTo != firstReached) {
+        await db.putSetting(lookbackKey, reachedTo.toUtc().toIso8601String());
+      }
+      await db.putSetting(queryVersionKey, '$receiptQueryVersion');
     }
-    await db.putSetting(queryVersionKey, '$receiptQueryVersion');
     return ReceiptScanResult(
       matched: matched,
       held: held,
       ignored: ignored,
       upcoming: upcoming,
       booked: booked,
+      complete: complete,
+      read: byId.keys.toSet(),
     );
   }
 

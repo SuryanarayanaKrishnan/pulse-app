@@ -44,6 +44,9 @@ void applyEncryptionKey(
   if (supported) {
     db.execute("PRAGMA key = '$key'");
   }
+  // A background mail read can write while the app does (#755): wait for the
+  // other one to finish instead of failing with "database is locked".
+  db.execute('PRAGMA busy_timeout = 5000');
   // A wrong key or a plaintext file fails here, not on some later query.
   db.select('SELECT count(*) FROM sqlite_master');
 }

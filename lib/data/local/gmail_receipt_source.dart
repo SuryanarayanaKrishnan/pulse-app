@@ -17,7 +17,7 @@ import 'gmail_fill.dart';
 /// Receipts from any sender are Plus (#576): on the free plan the source
 /// reports itself unconfigured, so a scan reads nothing and changes none of
 /// its marks, and only the first connected mailbox would ever be read.
-class GmailBackedReceiptSource implements PartialReceiptSource {
+class GmailBackedReceiptSource implements TargetedReceiptSource {
   GmailBackedReceiptSource({
     required this.connections,
     required this.access,
@@ -70,20 +70,50 @@ class GmailBackedReceiptSource implements PartialReceiptSource {
     return out;
   }
 
+  @override
+  Future<List<ReceiptMessage>> fetchNew(
+    Map<String, Set<String>> newIds, {
+    required DateTime since,
+  }) async {
+    _complete = true;
+    final out = <ReceiptMessage>[];
+    final plan = _plan();
+    if (!plan.anySender || newIds.values.every((s) => s.isEmpty)) return out;
+    final active = [
+      for (final c in await connections())
+        if (c.active) c,
+    ];
+    for (final conn in plan.secondMailbox ? active : active.take(1)) {
+      final only = newIds[conn.id];
+      if (only == null || only.isEmpty) continue;
+      try {
+        out.addAll(await _fetchMailbox(conn, since, null, only: only));
+      } on Object {
+        _complete = false;
+      }
+    }
+    out.sort((a, b) => a.receivedAt.compareTo(b.receivedAt));
+    return out;
+  }
+
+  final _tokens = <String, GmailAccess>{};
+
+  /// With [only], messages outside that set are found but never read, and
+  /// one that cannot be read counts as not complete.
   Future<List<ReceiptMessage>> _fetchMailbox(
     EmailConnection conn,
     DateTime since,
-    DateTime? until,
-  ) async {
-    GmailAccess? current;
+    DateTime? until, {
+    Set<String>? only,
+  }) async {
     Future<String> token({bool fresh = false}) async {
-      final c = current;
+      final c = _tokens[conn.id];
       if (!fresh && c != null && c.expiresAt.isAfter(AppClock.now())) {
         return c.token;
       }
       final next = await access(conn.id);
       if (next == null) throw StateError('Gmail is not available');
-      current = next;
+      _tokens[conn.id] = next;
       return next.token;
     }
 
@@ -99,8 +129,9 @@ class GmailBackedReceiptSource implements PartialReceiptSource {
       page = r.next;
     } while (page != null && ids.length < maxPerMailbox);
 
+    final wanted = only == null ? ids : ids.where(only.contains);
     final out = <ReceiptMessage>[];
-    for (final id in ids.take(maxPerMailbox)) {
+    for (final id in wanted.take(maxPerMailbox)) {
       try {
         final raw = await reader.message(id);
         final mail = bankEmailFromGmail(raw);
@@ -118,7 +149,9 @@ class GmailBackedReceiptSource implements PartialReceiptSource {
           ),
         );
       } on Object {
-        continue; // one unreadable message never blocks the rest
+        // One unreadable message never blocks the rest.
+        if (only != null) _complete = false;
+        continue;
       }
     }
     return out;

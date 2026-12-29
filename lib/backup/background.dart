@@ -15,7 +15,8 @@ import '../data/local/db_key.dart';
 import '../data/local/encrypted_attachments.dart';
 import '../data/local/open.dart';
 import '../data/mail_background.dart'
-    show mailRefreshTaskId, runBackgroundMailRefresh;
+    show mailCheckTaskId, mailRefreshTaskId, runBackgroundMailRefresh;
+import '../data/gmail_fill_providers.dart' show MailCheck;
 import 'backup_controller.dart';
 import 'backup_keystore.dart';
 import 'backup_provider.dart';
@@ -38,6 +39,9 @@ void backupCallbackDispatcher() {
     try {
       // One dispatcher serves every OS task: the mail read has its own id.
       if (task == mailRefreshTaskId) return await runBackgroundMailRefresh();
+      if (task == mailCheckTaskId) {
+        return await runBackgroundMailRefresh(check: MailCheck.alert);
+      }
       return await runBackgroundBackup();
     } catch (e) {
       debugPrint('Background task $task failed: $e');
