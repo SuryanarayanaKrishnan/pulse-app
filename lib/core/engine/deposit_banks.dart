@@ -442,6 +442,18 @@ String countryForText(String text) {
   return '';
 }
 
+/// The country a chat sender's phone number points to (#752): a WhatsApp
+/// business number "+971 ..." is a UAE number, "+91 ..." an Indian one.
+/// '' for any other sender.
+String countryForPhoneSender(String from) {
+  final m = RegExp(
+    r'(?:whatsapp|wa|tel|phone)\s*:\s*\+?\s*(971|91)(?=[\s\d\-])',
+    caseSensitive: false,
+  ).firstMatch(from);
+  if (m == null) return '';
+  return m[1] == '971' ? 'AE' : 'IN';
+}
+
 /// The country an unlisted bank's own name points to: India for a
 /// co-operative, sahakari, nagari, gramin or small finance bank (a kind of
 /// bank only India licenses under that name); the UAE for a name with an
@@ -501,10 +513,22 @@ DepositBank? depositBankForName(String text) {
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
   if (t.isEmpty) return null;
+  // "Bajaj Finance Limited", "Arab Bank PJSC", "Mashreq Bank P.S.C." (#752):
+  // a company's legal form is no part of its name, and a bank listed with
+  // its country ("Arab Bank UAE") signs without it.
+  String bare(String n) => n
+      .replaceAll(
+        RegExp(r'\s+(limited|ltd|plc|pjsc|p j s c|psc|p s c|pvt|private)\b.*$'),
+        '',
+      )
+      .replaceAll(RegExp(r'\s+(uae|india)$'), '')
+      .trim();
+  final tb = bare(t);
   for (final b in [...depositBanks, ...globalDepositBanks]) {
-    if (t == b.name.toLowerCase()) return b;
+    final n = b.name.toLowerCase();
+    if (t == n || (tb.contains(' ') && tb == bare(n))) return b;
     for (final a in b.aliases ?? const <String>[]) {
-      if (t == a) return b;
+      if (t == a || (tb.contains(' ') && tb == a)) return b;
     }
   }
   return _bankForShortBrand(t);
@@ -584,7 +608,16 @@ DepositBank? depositBankInText(String text) {
     }
   }
   terms.sort((a, b) => b.$1.length.compareTo(a.$1.length));
-  var masked = text;
+  // A regulator is no bank of the mail (#752): "registered with the Reserve
+  // Bank of India" names no deposit at Bank of India.
+  var masked = text.replaceAllMapped(
+    RegExp(
+      r'reserve\s+bank\s+of\s+india|central\s+bank\s+of\s+(the\s+)?'
+      r'(uae|u\.a\.e\.?|united arab emirates|india)',
+      caseSensitive: false,
+    ),
+    (m) => ' ' * m[0]!.length,
+  );
   final count = <DepositBank, int>{};
   final first = <DepositBank, int>{};
   for (final (term, bank, caps) in terms) {
