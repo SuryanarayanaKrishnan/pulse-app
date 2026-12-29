@@ -145,7 +145,7 @@ class _ModelSection extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'The on-device AI comes with Pulse Plus. Once you have Plus, '
+                'The on-device AI comes with Pulse Pro. Once you have Pro, '
                 'download it here, once, over Wi-Fi. Bank texts, emails, '
                 'statements and voice all work without it.',
                 key: const Key('ai_needs_plus'),
@@ -154,7 +154,7 @@ class _ModelSection extends ConsumerWidget {
               const SizedBox(height: Space.md),
               PrimaryButton(
                 key: const Key('ai_see_plus'),
-                label: 'See Plus',
+                label: 'See Pro',
                 onPressed: () => context.push(Routes.plus),
               ),
             ],
@@ -174,7 +174,7 @@ class _ModelSection extends ConsumerWidget {
                   subtitle: plus
                       ? 'Downloaded, ${option.sizeMb} MB'
                       : 'Downloaded, ${option.sizeMb} MB. Starts working '
-                            'with Plus.',
+                            'with Pro.',
                   trailing: TextButton(
                     key: const Key('ai_remove'),
                     onPressed: ctl.remove,

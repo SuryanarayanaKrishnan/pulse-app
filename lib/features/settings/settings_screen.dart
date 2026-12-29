@@ -164,7 +164,7 @@ class SettingsScreen extends ConsumerWidget {
                   Icons.workspace_premium_outlined,
                   color: c.warning,
                 ),
-                title: 'Pulse Plus',
+                title: 'Pulse Pro',
                 subtitle: ref.watch(entitlementProvider).isPlus
                     ? 'On (test billing)'
                     : 'Niche card intel and Ask Pulse',

@@ -136,7 +136,7 @@ void main() {
     expect(find.text('Card combos'), findsOneWidget);
     final free = _combos.firstWhere((c) => !c.isPlus);
     expect(find.text(free.title), findsOneWidget);
-    expect(find.text('Niche detail with Plus'), findsWidgets);
+    expect(find.text('Niche detail with Pro'), findsWidgets);
   });
 
   testWidgets('tapping a locked row opens the paywall, billing unlocks Plus', (
@@ -144,12 +144,12 @@ void main() {
   ) async {
     final container = await _pump(tester, '/cards');
     await tester.dragUntilVisible(
-      find.text('Niche detail with Plus').first,
+      find.text('Niche detail with Pro').first,
       find.byType(Scrollable).first,
       const Offset(0, -300),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Niche detail with Plus').first);
+    await tester.tap(find.text('Niche detail with Pro').first);
     await tester.pumpAndSettle();
     expect(find.text('The detail that saves you money'), findsOneWidget);
     await tester.tap(find.text('Continue'));
@@ -161,7 +161,7 @@ void main() {
     expect(container.read(entitlementProvider).isPlus, isTrue);
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
-    expect(find.text('Niche detail with Plus'), findsNothing);
+    expect(find.text('Niche detail with Pro'), findsNothing);
   });
 
   testWidgets('the paywall says in full what stays free, and lists Ask', (

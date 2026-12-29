@@ -197,9 +197,8 @@ class _AppleIngestScreenState extends ConsumerState<AppleIngestScreen> {
     );
   }
 
-  static String _money(int minor, String currency) => currency == 'AED'
-      ? Money.aed(minor / 100)
-      : '$currency ${(minor / 100).toStringAsFixed(2)}';
+  static String _money(int minor, String currency) =>
+      Money.fmt(minor / 100, currency);
 
   /// What the link would save: amount, shop and card.
   Widget _details(BuildContext context) {

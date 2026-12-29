@@ -153,7 +153,7 @@ void main() {
     await _settle(tester);
     expect(
       find.text(
-        'A second Gmail is part of Plus. Budgeting, card '
+        'A second Gmail is part of Pro. Budgeting, card '
         'tracking and everyday card advice stay free.',
       ),
       findsOneWidget,
@@ -166,7 +166,7 @@ void main() {
     await _settle(tester);
     await tester.tap(find.text('Confirm test purchase'));
     await _settle(tester);
-    expect(find.text('Plus is on'), findsOneWidget);
+    expect(find.text('Pro is on'), findsOneWidget);
     await tester.tap(find.text('Done'));
     await _settle(tester);
     await tester.pump(const Duration(seconds: 1));
@@ -197,13 +197,13 @@ void main() {
     );
     expect(find.text('Gmail. Reading bank and card alerts.'), findsOneWidget);
     expect(
-      find.text('Gmail. Paused, a second Gmail is read with Plus.'),
+      find.text('Gmail. Paused, a second Gmail is read with Pro.'),
       findsOneWidget,
     );
     await tester.tap(find.byKey(const Key('connection_gmail_plus_history')));
     await _settle(tester);
     expect(
-      find.textContaining('Your full email history is part of Plus.'),
+      find.textContaining('Your full email history is part of Pro.'),
       findsOneWidget,
     );
     await tester.pump(const Duration(seconds: 5));
@@ -258,7 +258,7 @@ void main() {
     await tester.tap(find.byKey(const Key('gmail_fill_plus')));
     await _settle(tester);
     expect(
-      find.textContaining('Your full email history is part of Plus.'),
+      find.textContaining('Your full email history is part of Pro.'),
       findsOneWidget,
     );
     await tester.pump(const Duration(seconds: 5));

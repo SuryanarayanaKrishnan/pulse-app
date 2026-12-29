@@ -120,9 +120,18 @@ void main() {
       final ts = at.millisecondsSinceEpoch ~/ 1000;
       await app.go('/apple-ingest?amount=500&merchant=Chai%20Point&ts=$ts');
       await app.settle(10);
+      // A link asks before it saves, and asks in rupees.
+      expect(await ledger(app), isEmpty);
+      expect(find.textContaining('₹500'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('apple_ingest_add')));
+      await app.settle(10);
       expect(await ledger(app), ['INR 50000']);
-      // The same link opened again is still one payment.
+      // The same link opened and added again is still one payment.
+      await app.go('/home');
       await app.go('/apple-ingest?amount=500&merchant=Chai%20Point&ts=$ts');
+      await app.settle(10);
+      final again = find.byKey(const Key('apple_ingest_add'));
+      if (again.evaluate().isNotEmpty) await tester.tap(again);
       await app.settle(10);
       expect(await ledger(app), ['INR 50000']);
     });
@@ -136,6 +145,10 @@ void main() {
     await qaGuard(app, () async {
       final ts = at.millisecondsSinceEpoch ~/ 1000;
       await app.go('/apple-ingest?amount=45&merchant=Cafe&ts=$ts');
+      await app.settle(10);
+      expect(await ledger(app), isEmpty);
+      expect(find.textContaining('AED 45'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('apple_ingest_add')));
       await app.settle(10);
       expect(await ledger(app), ['AED 4500']);
     });

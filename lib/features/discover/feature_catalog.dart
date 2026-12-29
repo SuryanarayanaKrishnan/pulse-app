@@ -182,7 +182,7 @@ const pulseFeatures = <PulseFeature>[
   ),
   PulseFeature(
     id: 'plus',
-    title: 'Pulse Plus',
+    title: 'Pulse Pro',
     subtitle: 'Niche card intel and Ask Pulse',
     icon: Icons.workspace_premium_outlined,
     route: Routes.plus,

@@ -95,7 +95,7 @@ class ComboRow extends ConsumerWidget {
             : (combo.isWarning ? c.warning : c.accent),
       ),
       title: combo.title,
-      subtitle: locked ? 'Niche detail with Plus' : combo.headline,
+      subtitle: locked ? 'Niche detail with Pro' : combo.headline,
       trailing: combo.hasSaving
           ? Column(
               mainAxisSize: MainAxisSize.min,

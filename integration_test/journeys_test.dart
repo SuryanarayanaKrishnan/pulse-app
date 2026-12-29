@@ -911,11 +911,11 @@ void main() {
     await journey('ask_pulse', () async {
       // Plus (test purchase), as a tester does it.
       await qa.go('/plus');
-      if (find.text('Plus is on').evaluate().isEmpty &&
-          find.text('Switch Plus off (test)').evaluate().isEmpty) {
+      if (find.text('Pro is on').evaluate().isEmpty &&
+          find.text('Switch Pro off (test)').evaluate().isEmpty) {
         await qa.tapText('Continue');
         await qa.tapText('Confirm test purchase');
-        await qa.see(find.text('Plus is on'), 'Plus is on');
+        await qa.see(find.text('Pro is on'), 'Pro is on');
         await qa.tapText('Done');
       }
       // The model, downloaded in the app.
