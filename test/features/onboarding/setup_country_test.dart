@@ -158,6 +158,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.textContaining('No Indian card is on'), findsOneWidget);
+        expect(find.textContaining('add your bank emails'), findsNothing);
         await tapKey(app, 'setup-step-budget', settle: 10);
         final shown = [
           for (final p in tester.widgetList<CurrencyPrefix>(

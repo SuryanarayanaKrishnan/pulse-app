@@ -178,6 +178,9 @@ void main() {
 
     // Intro -> Start fresh -> the setup list, every step skipped -> home. No sign-in without a backend.
     await tapText('Start fresh with Pulse');
+    // The country comes first (#725); the clock's suggestion is picked.
+    expect(find.text('Where is your main bank?'), findsOneWidget);
+    await tapText('Continue');
     expect(find.text('Set up Pulse'), findsOneWidget);
     while (find.text('Skip this step').evaluate().isNotEmpty) {
       await tapText('Skip this step');

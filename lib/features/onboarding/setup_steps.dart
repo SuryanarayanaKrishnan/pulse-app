@@ -187,8 +187,7 @@ String? unsupportedNote(SetupStep step, CountrySupport india) => switch (step) {
   SetupStep.bankTexts when !india.readsTexts =>
     "Pulse does not read any Indian bank's texts yet. Skip this for now.",
   SetupStep.history when !india.readsTexts =>
-    'No Indian bank is known yet, so its emails and statements may '
-        'not read. You can start fresh.',
+    "No Indian bank's emails or statements yet. You can start fresh.",
   SetupStep.cards when india.cards == 0 =>
     'No Indian card is on the list yet. Skip this if yours are Indian.',
   _ => null,

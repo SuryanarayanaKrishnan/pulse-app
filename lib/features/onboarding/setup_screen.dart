@@ -46,6 +46,13 @@ class SetupScreen extends ConsumerWidget {
     final c = context.pc;
     final progress = ref.watch(setupProgressProvider).value;
     final next = progress?.next;
+    // India today: no bank's emails or statements are known, so past months
+    // are not promised as the way to start.
+    final noHistory =
+        progress?.items.any(
+          (i) => i.step == SetupStep.history && i.note != null,
+        ) ??
+        false;
     final firstRun = !ref.watch(sessionProvider).connected;
     // Which country's banks first (#725): it sets the currency everything
     // after it is typed in. Only a new person is asked.
@@ -130,9 +137,13 @@ class SetupScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: Space.sm),
                   Text(
-                    'Start with last month: add your bank emails or a '
-                    'statement and see where it went. About 5 minutes. '
-                    'Skip anything and finish it later from Home.',
+                    noHistory
+                        ? 'Start with your salary and budget. Skip anything '
+                              'and finish it later from Home.'
+                        : 'Start with last month: add your bank emails or a '
+                              'statement and see where it went. About 5 '
+                              'minutes. Skip anything and finish it later '
+                              'from Home.',
                     style: context.tt.bodyLarge!.copyWith(
                       color: c.textSecondary,
                     ),
