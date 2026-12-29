@@ -95,7 +95,7 @@ void main() {
         findsWidgets,
       );
       expect(t.takeException(), isNull);
-      await t.tap(find.text('See Plus'));
+      await t.tap(find.text('See Pro'));
       await _settle(t);
       expect(find.byType(PlusPaywallScreen), findsOneWidget);
     });

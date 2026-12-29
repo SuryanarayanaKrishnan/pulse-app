@@ -551,6 +551,8 @@ class IntroController extends Notifier<IntroState> {
   /// is none. A grant reserves the slot: follow it with [markShown] once on
   /// screen, or [release].
   IntroDecision decide(IntroRequest r) {
+    // A screen on its way out can still ask after the app's state is gone.
+    if (!ref.mounted) return const IntroDecision.refused(IntroOutcome.covered);
     final nowMs = _env.now().millisecondsSinceEpoch;
     _expireReservation(nowMs);
     final signals = ref.read(introSignalsProvider);

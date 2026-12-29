@@ -179,9 +179,11 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      await t.ensureVisible(pay);
+      await t.pump(const Duration(milliseconds: 300));
       await t.tap(pay);
       await settle(t);
-      expect(find.text('Plus is on'), findsOneWidget);
+      expect(find.text('Pro is on'), findsOneWidget);
       expect(
         find.text('Setting up Ask Pulse: 34% of 1.6 GB. Keep Pulse open.'),
         findsOneWidget,
@@ -189,7 +191,7 @@ void main() {
       expect(find.textContaining('Qwen'), findsNothing);
       expect(t.takeException(), isNull);
 
-      showAssistant(t.element(find.text('Plus is on')));
+      showAssistant(t.element(find.text('Pro is on')));
       await settle(t);
       expect(find.byKey(const Key('assistant_needs_model')), findsOneWidget);
       expect(find.byKey(const Key('ask_free_left')), findsNothing);

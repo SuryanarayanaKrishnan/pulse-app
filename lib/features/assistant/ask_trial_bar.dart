@@ -43,13 +43,13 @@ class FreeAsksUsedBar extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          '$freeAsksUsedText Ask Pulse is part of Pulse Plus.',
+          '$freeAsksUsedText Ask Pulse is part of Pulse Pro.',
           style: context.tt.bodyMedium?.copyWith(
             color: context.pc.textSecondary,
           ),
         ),
         const SizedBox(height: Space.sm),
-        PrimaryButton(label: 'See Plus', onPressed: onSeePlan),
+        PrimaryButton(label: 'See Pro', onPressed: onSeePlan),
       ],
     ),
   );

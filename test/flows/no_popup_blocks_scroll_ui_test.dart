@@ -233,6 +233,9 @@ void main() {
           tester.binding.handleAppLifecycleStateChanged(s);
         }
         await app.settle(12);
+        // A walkthrough due on this visit goes first; the question waits.
+        await _finishWalkthrough(app);
+        await app.settle(12);
         expect(find.text('Help improve Pulse?'), findsOneWidget);
         await tester.tap(find.text('No thanks'));
         await app.settle(8);

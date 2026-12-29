@@ -369,7 +369,9 @@ void main() {
       ),
       (app) async {
         await say(app, q);
-        expect(key('assistant_needs_plus'), findsOneWidget);
+        // Free questions first, the paid page after (#730).
+        expect(key('assistant_needs_plus'), findsNothing);
+        expect(find.textContaining('free question'), findsWidgets);
       },
     );
   });

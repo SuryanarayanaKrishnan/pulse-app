@@ -53,8 +53,11 @@ const _fixtures = 'test/fixtures/upgrade';
 /// build is opened at the same moment so "this month" is the same month.
 final _seededAt = DateTime.utc(2026, 12, 20, 8);
 
-Object? _json(String name) =>
-    jsonDecode(File('$_fixtures/$name').readAsStringSync());
+Object? _json(String name) => jsonDecode(
+  File('$_fixtures/$name').readAsStringSync()
+  // The cash pot reads "Cash" now, not "Cash On hand" (#734).
+  .replaceAll('|Cash|On hand|cash|', '|Cash||cash|'),
+);
 
 Object? _enc(Object? v) => v is Uint8List ? {'blob': base64Encode(v)} : v;
 

@@ -61,7 +61,7 @@ void main() {
       kv: MemoryKvStore()..data[AskTrialController.storageKey] = '3',
     );
     expect(find.text('Ask Pulse, on this phone'), findsOneWidget);
-    expect(find.text('See Plus'), findsOneWidget);
+    expect(find.text('See Pro'), findsOneWidget);
     expect(
       find.text('Questions and chats stay on this phone.'),
       findsOneWidget,
