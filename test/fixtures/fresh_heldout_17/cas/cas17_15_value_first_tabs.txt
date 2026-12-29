@@ -1,0 +1,23 @@
+Central Depository Services (India) Limited
+Consolidated Account Statement (CAS)
+Holding statement as on 30 April 2027
+
+OMAR HADDADI
+Apt 803, Demo Tower, Example Marina, Dubai
+PAN: XXXXX7041X
+
+CDSL Demat Account   DP Name: SAMPLE BROKING PVT LTD   BO ID: 1208154712871628
+
+Value (Rs.)	Quantity	ISIN	Security	Type
+344,832.93	39	IN0020200443	SGB 2020-21 Series VIII 2.50%	SGB
+300,450.61	197	INE7E8601448	SAMPLE BANK LTD	EQ
+24,365.43	794.957	INF661K01910	SAMPLE FLEXI CAP FUND - DIRECT GROWTH	MF
+243,225.00	2500	IN002026Z862	364 DTB 06SEP2027	GSEC
+1,305,018.00	540	INE3B9501576	EXAMPLE INDUSTRIES LTD	EQ
+186,534.00	1800	IN3520184372	7.12% West Bengal SDL 2043	GSEC
+1,833,308.64	549	INE2F5501219	EXAMPLE INDUSTRIES LTD	EQ
+341,075.91	4904.039	INF726M01164	DEMO LIQUID BEES	MF
+352,131.10	685	INE6B3001105	MODEL PHARMA LTD	EQ
+
+Note: Market values are based on the closing price / last traded price available with the depository. Values of unlisted or illiquid bonds may not reflect realisable value.
+CDSL | This is a computer generated statement.

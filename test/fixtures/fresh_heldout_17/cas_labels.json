@@ -1,0 +1,1060 @@
+{
+ "seed": 170261229,
+ "generator": "tool/gen_fresh_heldout_17.py",
+ "samples": [
+  {
+   "id": "cas17_01",
+   "file": "cas/cas17_01_nsdl_sections.txt",
+   "depository": "nsdl",
+   "statement_date": "2027-02-28",
+   "equities": 4,
+   "funds": 1,
+   "tags": [
+    "nsdl_sections"
+   ],
+   "holdings": [
+    {
+     "isin": "INE5E3707772",
+     "security": "corporateBond",
+     "units": 5,
+     "value_minor": 50720640,
+     "coupon_bps": 875,
+     "face_value_minor": 10000000,
+     "matures_on": "2028-06-06"
+    },
+    {
+     "isin": "IN3520180107",
+     "security": "government",
+     "units": 4800,
+     "value_minor": 50179200,
+     "coupon_bps": 738,
+     "face_value_minor": 10000,
+     "matures_on": "2052-10-16"
+    },
+    {
+     "isin": "IN0020190784",
+     "security": "government",
+     "units": 3700,
+     "value_minor": 36641100,
+     "face_value_minor": 10000,
+     "matures_on": "2035-02-06"
+    },
+    {
+     "isin": "IN0020230424",
+     "security": "goldBond",
+     "units": 36,
+     "value_minor": 31873392,
+     "coupon_bps": 250,
+     "matures_on": "2031-01-06"
+    }
+   ]
+  },
+  {
+   "id": "cas17_02",
+   "file": "cas/cas17_02_cdsl_flat.txt",
+   "depository": "cdsl",
+   "statement_date": "2027-04-30",
+   "equities": 4,
+   "funds": 2,
+   "tags": [
+    "cdsl_flat"
+   ],
+   "holdings": [
+    {
+     "isin": "IN0020220698",
+     "security": "government",
+     "units": 500,
+     "value_minor": 4995000,
+     "coupon_bps": 754,
+     "maturity_year": 2053
+    },
+    {
+     "isin": "IN0020230796",
+     "security": "goldBond",
+     "units": 11,
+     "value_minor": 9596774,
+     "coupon_bps": 250
+    },
+    {
+     "isin": "IN3320201368",
+     "security": "government",
+     "units": 4200,
+     "value_minor": 42201600,
+     "coupon_bps": 712,
+     "maturity_year": 2044
+    },
+    {
+     "isin": "INE9C8007026",
+     "security": "corporateBond",
+     "units": 2,
+     "value_minor": 19808894,
+     "coupon_bps": 935,
+     "matures_on": "2029-01-01"
+    },
+    {
+     "isin": "IN0020180991",
+     "security": "government",
+     "units": 3500,
+     "value_minor": 35297500,
+     "maturity_year": 2031
+    }
+   ]
+  },
+  {
+   "id": "cas17_03",
+   "file": "cas/cas17_03_kv_blocks.txt",
+   "depository": "cdsl",
+   "statement_date": "2027-03-31",
+   "equities": 2,
+   "funds": 2,
+   "tags": [
+    "kv_blocks"
+   ],
+   "holdings": [
+    {
+     "isin": "INE9G0907182",
+     "security": "corporateBond",
+     "units": 2,
+     "value_minor": 20326580,
+     "coupon_bps": 1000,
+     "face_value_minor": 10000000,
+     "perpetual": true
+    },
+    {
+     "isin": "IN0020190891",
+     "security": "government",
+     "units": 600,
+     "value_minor": 6098400,
+     "face_value_minor": 10000,
+     "matures_on": "2029-02-19"
+    },
+    {
+     "isin": "IN1220204482",
+     "security": "government",
+     "units": 4300,
+     "value_minor": 42742000,
+     "coupon_bps": 724,
+     "face_value_minor": 10000,
+     "matures_on": "2037-08-01"
+    }
+   ]
+  },
+  {
+   "id": "cas17_04",
+   "file": "cas/cas17_04_csv_export.txt",
+   "depository": "cdsl",
+   "statement_date": "2027-03-31",
+   "equities": 5,
+   "funds": 2,
+   "tags": [
+    "csv_export"
+   ],
+   "holdings": [
+    {
+     "isin": "INE0A5608795",
+     "security": "corporateBond",
+     "units": 564,
+     "value_minor": 59217180,
+     "coupon_bps": 749,
+     "matures_on": "2035-09-08"
+    },
+    {
+     "isin": "INE9F2708226",
+     "security": "corporateBond",
+     "units": 268,
+     "value_minor": 26449188,
+     "coupon_bps": 850,
+     "matures_on": "2034-04-21"
+    },
+    {
+     "isin": "INE5G5907979",
+     "security": "corporateBond",
+     "units": 2,
+     "value_minor": 20237602,
+     "coupon_bps": 790,
+     "perpetual": true
+    },
+    {
+     "isin": "IN0020170315",
+     "security": "government",
+     "units": 2000,
+     "value_minor": 19224000,
+     "coupon_bps": 626,
+     "matures_on": "2041-10-01"
+    },
+    {
+     "isin": "INE9B7107548",
+     "security": "corporateBond",
+     "units": 1,
+     "value_minor": 10192919,
+     "coupon_bps": 725,
+     "matures_on": "2029-12-28"
+    }
+   ]
+  },
+  {
+   "id": "cas17_05",
+   "file": "cas/cas17_05_value_first_tabs.txt",
+   "depository": "nsdl",
+   "statement_date": "2027-04-30",
+   "equities": 2,
+   "funds": 1,
+   "tags": [
+    "value_first_tabs"
+   ],
+   "holdings": [
+    {
+     "isin": "INE5G4808111",
+     "security": "corporateBond",
+     "units": 2,
+     "value_minor": 20105228,
+     "coupon_bps": 850,
+     "matures_on": "2035-02-20"
+    },
+    {
+     "isin": "IN0020220631",
+     "security": "government",
+     "units": 3200,
+     "value_minor": 32515200,
+     "maturity_year": 2041
+    },
+    {
+     "isin": "IN002026X081",
+     "security": "government",
+     "units": 4200,
+     "value_minor": 41647200,
+     "coupon_bps": 0,
+     "matures_on": "2027-12-04"
+    },
+    {
+     "isin": "IN0020230838",
+     "security": "goldBond",
+     "units": 25,
+     "value_minor": 19754425,
+     "coupon_bps": 250
+    },
+    {
+     "isin": "INE5F8908232",
+     "security": "corporateBond",
+     "units": 1,
+     "value_minor": 10115308,
+     "coupon_bps": 875,
+     "perpetual": true
+    }
+   ]
+  },
+  {
+   "id": "cas17_06",
+   "file": "cas/cas17_06_wrapped_names.txt",
+   "depository": "nsdl",
+   "statement_date": "2027-02-28",
+   "equities": 2,
+   "funds": 1,
+   "tags": [
+    "wrapped_names"
+   ],
+   "holdings": [
+    {
+     "isin": "IN2020248471",
+     "security": "government",
+     "units": 3900,
+     "value_minor": 38360400,
+     "coupon_bps": 752,
+     "matures_on": "2037-12-08"
+    },
+    {
+     "isin": "IN0020210830",
+     "security": "government",
+     "units": 2800,
+     "value_minor": 28694400,
+     "matures_on": "2042-01-10"
+    },
+    {
+     "isin": "INE0F8408994",
+     "security": "corporateBond",
+     "units": 3,
+     "value_minor": 29984235,
+     "coupon_bps": 850,
+     "matures_on": "2027-08-02"
+    }
+   ]
+  },
+  {
+   "id": "cas17_07",
+   "file": "cas/cas17_07_sentences.txt",
+   "depository": "cdsl",
+   "statement_date": "2027-04-30",
+   "equities": 5,
+   "funds": 2,
+   "tags": [
+    "sentences"
+   ],
+   "holdings": [
+    {
+     "isin": "IN0020210350",
+     "security": "government",
+     "units": 1800,
+     "value_minor": 18997200,
+     "coupon_bps": 730,
+     "matures_on": "2044-04-19"
+    },
+    {
+     "isin": "IN0020230267",
+     "security": "goldBond",
+     "units": 31,
+     "value_minor": 23623488,
+     "coupon_bps": 250,
+     "matures_on": "2031-04-20"
+    },
+    {
+     "isin": "IN002026Z847",
+     "security": "government",
+     "units": 2300,
+     "value_minor": 21988000,
+     "coupon_bps": 0,
+     "matures_on": "2027-11-05"
+    },
+    {
+     "isin": "INE5D4108949",
+     "security": "corporateBond",
+     "units": 1,
+     "value_minor": 10026779,
+     "coupon_bps": 899,
+     "matures_on": "2034-10-09"
+    },
+    {
+     "isin": "IN2020241567",
+     "security": "government",
+     "units": 2800,
+     "value_minor": 29164800,
+     "coupon_bps": 738,
+     "matures_on": "2043-09-27"
+    }
+   ]
+  },
+  {
+   "id": "cas17_08",
+   "file": "cas/cas17_08_two_accounts.txt",
+   "depository": "cdsl",
+   "statement_date": "2027-04-30",
+   "equities": 2,
+   "funds": 2,
+   "tags": [
+    "two_accounts"
+   ],
+   "holdings": [
+    {
+     "isin": "INE5D5908792",
+     "security": "corporateBond",
+     "units": 4,
+     "value_minor": 39657816,
+     "coupon_bps": 935,
+     "matures_on": "2028-07-06"
+    },
+    {
+     "isin": "INE0E2207007",
+     "security": "corporateBond",
+     "units": 96,
+     "value_minor": 9578592,
+     "coupon_bps": 875,
+     "matures_on": "2032-09-04"
+    },
+    {
+     "isin": "INE9F9408630",
+     "security": "corporateBond",
+     "units": 2,
+     "value_minor": 19913988,
+     "coupon_bps": 790,
+     "perpetual": true
+    }
+   ]
+  },
+  {
+   "id": "cas17_09",
+   "file": "cas/cas17_09_paged.txt",
+   "depository": "nsdl",
+   "statement_date": "2027-05-31",
+   "equities": 5,
+   "funds": 2,
+   "tags": [
+    "paged"
+   ],
+   "holdings": [
+    {
+     "isin": "IN0020240803",
+     "security": "government",
+     "units": 3200,
+     "value_minor": 32364800,
+     "matures_on": "2038-10-27"
+    },
+    {
+     "isin": "IN002026Z987",
+     "security": "government",
+     "units": 4300,
+     "value_minor": 41972300,
+     "coupon_bps": 0,
+     "matures_on": "2027-05-09"
+    },
+    {
+     "isin": "IN0020170141",
+     "security": "government",
+     "units": 4100,
+     "value_minor": 42336600,
+     "coupon_bps": 754,
+     "matures_on": "2053-10-06"
+    }
+   ]
+  },
+  {
+   "id": "cas17_10",
+   "file": "cas/cas17_10_summary_first.txt",
+   "depository": "nsdl",
+   "statement_date": "2027-02-28",
+   "equities": 2,
+   "funds": 1,
+   "tags": [
+    "summary_first"
+   ],
+   "holdings": [
+    {
+     "isin": "INE1D7607250",
+     "security": "corporateBond",
+     "units": 78,
+     "value_minor": 7661940,
+     "coupon_bps": 815,
+     "face_value_minor": 100000,
+     "matures_on": "2027-08-06"
+    },
+    {
+     "isin": "INE5E9207645",
+     "security": "corporateBond",
+     "units": 427,
+     "value_minor": 46291497,
+     "coupon_bps": 719,
+     "face_value_minor": 100000,
+     "matures_on": "2034-04-05"
+    },
+    {
+     "isin": "INE0A2707657",
+     "security": "corporateBond",
+     "units": 2,
+     "value_minor": 20216640,
+     "coupon_bps": 815,
+     "face_value_minor": 10000000,
+     "perpetual": true
+    },
+    {
+     "isin": "IN0020160175",
+     "security": "government",
+     "units": 1400,
+     "value_minor": 13946800,
+     "coupon_bps": 730,
+     "face_value_minor": 10000,
+     "matures_on": "2028-08-28"
+    },
+    {
+     "isin": "IN2020189022",
+     "security": "government",
+     "units": 3900,
+     "value_minor": 40060800,
+     "coupon_bps": 712,
+     "face_value_minor": 10000,
+     "matures_on": "2038-08-11"
+    },
+    {
+     "isin": "IN0020200971",
+     "security": "government",
+     "units": 100,
+     "value_minor": 999500,
+     "face_value_minor": 10000,
+     "matures_on": "2044-06-22"
+    },
+    {
+     "isin": "IN0020190040",
+     "security": "goldBond",
+     "units": 28,
+     "value_minor": 21348936,
+     "coupon_bps": 250,
+     "matures_on": "2027-12-04"
+    }
+   ]
+  },
+  {
+   "id": "cas17_11",
+   "file": "cas/cas17_11_nsdl_sections.txt",
+   "depository": "nsdl",
+   "statement_date": "2027-03-31",
+   "equities": 2,
+   "funds": 2,
+   "tags": [
+    "nsdl_sections"
+   ],
+   "holdings": [
+    {
+     "isin": "INE5C4107935",
+     "security": "corporateBond",
+     "units": 91,
+     "value_minor": 9384284,
+     "coupon_bps": 960,
+     "face_value_minor": 100000,
+     "matures_on": "2027-11-12"
+    },
+    {
+     "isin": "IN002026Z086",
+     "security": "government",
+     "units": 500,
+     "value_minor": 4796500,
+     "coupon_bps": 0,
+     "face_value_minor": 10000,
+     "matures_on": "2027-05-07"
+    },
+    {
+     "isin": "IN0020190552",
+     "security": "government",
+     "units": 2400,
+     "value_minor": 24076800,
+     "face_value_minor": 10000,
+     "matures_on": "2032-05-17"
+    }
+   ]
+  },
+  {
+   "id": "cas17_12",
+   "file": "cas/cas17_12_cdsl_flat.txt",
+   "depository": "cdsl",
+   "statement_date": "2027-03-31",
+   "equities": 2,
+   "funds": 1,
+   "tags": [
+    "cdsl_flat"
+   ],
+   "holdings": [
+    {
+     "isin": "INE0F3108607",
+     "security": "corporateBond",
+     "units": 2,
+     "value_minor": 20320126,
+     "coupon_bps": 899,
+     "perpetual": true
+    },
+    {
+     "isin": "INE1B5507894",
+     "security": "corporateBond",
+     "units": 2,
+     "value_minor": 20284884,
+     "coupon_bps": 875,
+     "matures_on": "2033-08-24"
+    },
+    {
+     "isin": "IN0020210921",
+     "security": "government",
+     "units": 3700,
+     "value_minor": 36926000,
+     "coupon_bps": 654,
+     "maturity_year": 2045
+    },
+    {
+     "isin": "IN002026Z433",
+     "security": "government",
+     "units": 400,
+     "value_minor": 3942000,
+     "coupon_bps": 0,
+     "matures_on": "2027-12-01"
+    },
+    {
+     "isin": "IN0020190602",
+     "security": "government",
+     "units": 600,
+     "value_minor": 6147000,
+     "maturity_year": 2042
+    },
+    {
+     "isin": "IN3520199966",
+     "security": "government",
+     "units": 2800,
+     "value_minor": 28932400,
+     "coupon_bps": 745,
+     "maturity_year": 2044
+    },
+    {
+     "isin": "INE0B0907513",
+     "security": "corporateBond",
+     "units": 139,
+     "value_minor": 13948372,
+     "coupon_bps": 875,
+     "matures_on": "2035-05-24"
+    }
+   ]
+  },
+  {
+   "id": "cas17_13",
+   "file": "cas/cas17_13_kv_blocks.txt",
+   "depository": "nsdl",
+   "statement_date": "2027-02-28",
+   "equities": 3,
+   "funds": 1,
+   "tags": [
+    "kv_blocks"
+   ],
+   "holdings": [
+    {
+     "isin": "IN0020200450",
+     "security": "government",
+     "units": 2700,
+     "value_minor": 25965900,
+     "coupon_bps": 718,
+     "face_value_minor": 10000,
+     "matures_on": "2034-02-22"
+    },
+    {
+     "isin": "INE0E1508595",
+     "security": "corporateBond",
+     "units": 2,
+     "value_minor": 20093768,
+     "coupon_bps": 910,
+     "face_value_minor": 10000000,
+     "matures_on": "2029-05-20"
+    },
+    {
+     "isin": "INE0E8908335",
+     "security": "corporateBond",
+     "units": 351,
+     "value_minor": 35960301,
+     "coupon_bps": 728,
+     "face_value_minor": 100000,
+     "matures_on": "2032-01-19"
+    },
+    {
+     "isin": "IN3320219105",
+     "security": "government",
+     "units": 2200,
+     "value_minor": 21562200,
+     "coupon_bps": 705,
+     "face_value_minor": 10000,
+     "matures_on": "2034-06-03"
+    },
+    {
+     "isin": "INE5F1508765",
+     "security": "corporateBond",
+     "units": 2,
+     "value_minor": 19987372,
+     "coupon_bps": 935,
+     "face_value_minor": 10000000,
+     "perpetual": true
+    },
+    {
+     "isin": "IN0020220870",
+     "security": "goldBond",
+     "units": 28,
+     "value_minor": 22316672,
+     "coupon_bps": 250,
+     "matures_on": "2030-07-01"
+    },
+    {
+     "isin": "INE5E8308295",
+     "security": "corporateBond",
+     "units": 244,
+     "value_minor": 25457252,
+     "coupon_bps": 1000,
+     "face_value_minor": 100000,
+     "matures_on": "2030-08-23"
+    }
+   ]
+  },
+  {
+   "id": "cas17_14",
+   "file": "cas/cas17_14_csv_export.txt",
+   "depository": "nsdl",
+   "statement_date": "2026-12-31",
+   "equities": 3,
+   "funds": 2,
+   "tags": [
+    "csv_export"
+   ],
+   "holdings": [
+    {
+     "isin": "IN3120238636",
+     "security": "government",
+     "units": 900,
+     "value_minor": 9175500,
+     "coupon_bps": 712,
+     "matures_on": "2053-03-03"
+    },
+    {
+     "isin": "IN0020210046",
+     "security": "government",
+     "units": 1100,
+     "value_minor": 11193600,
+     "matures_on": "2033-06-19"
+    },
+    {
+     "isin": "INE5A1708796",
+     "security": "corporateBond",
+     "units": 1,
+     "value_minor": 9945121,
+     "coupon_bps": 935,
+     "matures_on": "2035-11-14"
+    },
+    {
+     "isin": "IN0020180967",
+     "security": "government",
+     "units": 3900,
+     "value_minor": 39288600,
+     "coupon_bps": 718,
+     "matures_on": "2028-07-07"
+    },
+    {
+     "isin": "INE1E7507391",
+     "security": "corporateBond",
+     "units": 161,
+     "value_minor": 16031414,
+     "coupon_bps": 899,
+     "matures_on": "2032-06-04"
+    },
+    {
+     "isin": "IN002026Z060",
+     "security": "government",
+     "units": 4000,
+     "value_minor": 39044000,
+     "coupon_bps": 0,
+     "matures_on": "2027-06-13"
+    }
+   ]
+  },
+  {
+   "id": "cas17_15",
+   "file": "cas/cas17_15_value_first_tabs.txt",
+   "depository": "cdsl",
+   "statement_date": "2027-04-30",
+   "equities": 4,
+   "funds": 2,
+   "tags": [
+    "value_first_tabs"
+   ],
+   "holdings": [
+    {
+     "isin": "IN0020200443",
+     "security": "goldBond",
+     "units": 39,
+     "value_minor": 34483293,
+     "coupon_bps": 250
+    },
+    {
+     "isin": "IN002026Z862",
+     "security": "government",
+     "units": 2500,
+     "value_minor": 24322500,
+     "coupon_bps": 0,
+     "matures_on": "2027-09-06"
+    },
+    {
+     "isin": "IN3520184372",
+     "security": "government",
+     "units": 1800,
+     "value_minor": 18653400,
+     "coupon_bps": 712,
+     "maturity_year": 2043
+    }
+   ]
+  },
+  {
+   "id": "cas17_16",
+   "file": "cas/cas17_16_wrapped_names.txt",
+   "depository": "cdsl",
+   "statement_date": "2027-04-30",
+   "equities": 2,
+   "funds": 2,
+   "tags": [
+    "wrapped_names"
+   ],
+   "holdings": [
+    {
+     "isin": "INE9E1608206",
+     "security": "corporateBond",
+     "units": 517,
+     "value_minor": 54305680,
+     "coupon_bps": 749,
+     "matures_on": "2031-04-15"
+    },
+    {
+     "isin": "INE5H5607767",
+     "security": "corporateBond",
+     "units": 3,
+     "value_minor": 30578298,
+     "coupon_bps": 750,
+     "perpetual": true
+    },
+    {
+     "isin": "IN0020230515",
+     "security": "government",
+     "units": 3300,
+     "value_minor": 33640200,
+     "matures_on": "2030-10-14"
+    },
+    {
+     "isin": "IN3520219897",
+     "security": "government",
+     "units": 2100,
+     "value_minor": 21352800,
+     "coupon_bps": 752,
+     "matures_on": "2028-04-14"
+    },
+    {
+     "isin": "IN0020210376",
+     "security": "goldBond",
+     "units": 35,
+     "value_minor": 30396870,
+     "coupon_bps": 250,
+     "matures_on": "2029-06-18"
+    }
+   ]
+  },
+  {
+   "id": "cas17_17",
+   "file": "cas/cas17_17_sentences.txt",
+   "depository": "nsdl",
+   "statement_date": "2027-01-31",
+   "equities": 5,
+   "funds": 2,
+   "tags": [
+    "sentences"
+   ],
+   "holdings": [
+    {
+     "isin": "INE0D7007636",
+     "security": "corporateBond",
+     "units": 61,
+     "value_minor": 6016369,
+     "coupon_bps": 960,
+     "matures_on": "2032-08-02"
+    },
+    {
+     "isin": "IN3320257592",
+     "security": "government",
+     "units": 3500,
+     "value_minor": 34212500,
+     "coupon_bps": 768,
+     "matures_on": "2035-08-01"
+    },
+    {
+     "isin": "IN0020230945",
+     "security": "goldBond",
+     "units": 5,
+     "value_minor": 3853310,
+     "coupon_bps": 250,
+     "matures_on": "2031-12-09"
+    },
+    {
+     "isin": "INE0E0708261",
+     "security": "corporateBond",
+     "units": 48,
+     "value_minor": 4890144,
+     "coupon_bps": 719,
+     "matures_on": "2036-08-04"
+    },
+    {
+     "isin": "IN0020170257",
+     "security": "government",
+     "units": 3200,
+     "value_minor": 32700800,
+     "coupon_bps": 699,
+     "matures_on": "2053-04-16"
+    },
+    {
+     "isin": "IN0020180900",
+     "security": "government",
+     "units": 1500,
+     "value_minor": 15216000,
+     "matures_on": "2053-12-17"
+    },
+    {
+     "isin": "IN002026X883",
+     "security": "government",
+     "units": 1100,
+     "value_minor": 10629300,
+     "coupon_bps": 0,
+     "matures_on": "2027-11-25"
+    }
+   ]
+  },
+  {
+   "id": "cas17_18",
+   "file": "cas/cas17_18_two_accounts.txt",
+   "depository": "nsdl",
+   "statement_date": "2027-03-31",
+   "equities": 5,
+   "funds": 1,
+   "tags": [
+    "two_accounts"
+   ],
+   "holdings": [
+    {
+     "isin": "IN002026Y337",
+     "security": "government",
+     "units": 300,
+     "value_minor": 2894400,
+     "coupon_bps": 0,
+     "matures_on": "2027-11-06"
+    },
+    {
+     "isin": "IN0020220920",
+     "security": "goldBond",
+     "units": 35,
+     "value_minor": 29960665,
+     "coupon_bps": 250
+    },
+    {
+     "isin": "INE0D7708712",
+     "security": "corporateBond",
+     "units": 262,
+     "value_minor": 25463518,
+     "coupon_bps": 790,
+     "matures_on": "2033-08-05"
+    },
+    {
+     "isin": "INE9C4008366",
+     "security": "corporateBond",
+     "units": 2,
+     "value_minor": 19952424,
+     "coupon_bps": 850,
+     "perpetual": true
+    }
+   ]
+  },
+  {
+   "id": "cas17_19",
+   "file": "cas/cas17_19_paged.txt",
+   "depository": "cdsl",
+   "statement_date": "2027-01-31",
+   "equities": 4,
+   "funds": 1,
+   "tags": [
+    "paged"
+   ],
+   "holdings": [
+    {
+     "isin": "IN3320219618",
+     "security": "government",
+     "units": 1600,
+     "value_minor": 16299200,
+     "coupon_bps": 712,
+     "matures_on": "2045-09-17"
+    },
+    {
+     "isin": "IN0020180942",
+     "security": "government",
+     "units": 1000,
+     "value_minor": 9982000,
+     "matures_on": "2045-10-21"
+    },
+    {
+     "isin": "IN0020210855",
+     "security": "goldBond",
+     "units": 22,
+     "value_minor": 16914062,
+     "coupon_bps": 250,
+     "matures_on": "2029-07-15"
+    },
+    {
+     "isin": "INE0D3407293",
+     "security": "corporateBond",
+     "units": 282,
+     "value_minor": 30625200,
+     "coupon_bps": 749,
+     "matures_on": "2035-06-10"
+    },
+    {
+     "isin": "INE9B6308386",
+     "security": "corporateBond",
+     "units": 1,
+     "value_minor": 10025279,
+     "coupon_bps": 725,
+     "perpetual": true
+    },
+    {
+     "isin": "IN0020230937",
+     "security": "government",
+     "units": 4300,
+     "value_minor": 41684200,
+     "coupon_bps": 754,
+     "matures_on": "2042-07-10"
+    }
+   ]
+  },
+  {
+   "id": "cas17_20",
+   "file": "cas/cas17_20_summary_first.txt",
+   "depository": "cdsl",
+   "statement_date": "2027-05-31",
+   "equities": 2,
+   "funds": 0,
+   "tags": [
+    "summary_first"
+   ],
+   "holdings": [
+    {
+     "isin": "INE1B0507485",
+     "security": "corporateBond",
+     "units": 1,
+     "value_minor": 10025762,
+     "coupon_bps": 790,
+     "face_value_minor": 10000000,
+     "perpetual": true
+    },
+    {
+     "isin": "INE5H0908269",
+     "security": "corporateBond",
+     "units": 4,
+     "value_minor": 40301180,
+     "coupon_bps": 875,
+     "face_value_minor": 10000000,
+     "matures_on": "2028-04-03"
+    },
+    {
+     "isin": "INE0E3707237",
+     "security": "corporateBond",
+     "units": 404,
+     "value_minor": 41168408,
+     "coupon_bps": 719,
+     "face_value_minor": 100000,
+     "matures_on": "2033-12-26"
+    },
+    {
+     "isin": "IN0020190412",
+     "security": "government",
+     "units": 900,
+     "value_minor": 9141300,
+     "face_value_minor": 10000,
+     "matures_on": "2038-02-03"
+    },
+    {
+     "isin": "IN0020240118",
+     "security": "government",
+     "units": 3000,
+     "value_minor": 29700000,
+     "coupon_bps": 626,
+     "face_value_minor": 10000,
+     "matures_on": "2051-12-07"
+    },
+    {
+     "isin": "IN002026Y477",
+     "security": "government",
+     "units": 1800,
+     "value_minor": 17560800,
+     "coupon_bps": 0,
+     "face_value_minor": 10000,
+     "matures_on": "2027-11-02"
+    },
+    {
+     "isin": "IN1220207568",
+     "security": "government",
+     "units": 3400,
+     "value_minor": 35434800,
+     "coupon_bps": 724,
+     "face_value_minor": 10000,
+     "matures_on": "2030-01-04"
+    }
+   ]
+  }
+ ]
+}

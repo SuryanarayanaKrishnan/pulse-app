@@ -1,0 +1,21 @@
+NSDL e-CAS
+Statement for the period from 01-Feb-2027 to 28-Feb-2027
+
+AARAV MEHTANI
+Flat 1204, Sample Residency, Sector 99, Example City 560999
+PAN: XXXXX0370X
+
+NSDL Demat Account   DP Name: EXAMPLE SECURITIES LTD   DP ID: IN305504   Client ID: 35019331
+
+Statement of Holdings - Debt and Equity
+ISIN          Name of Security             Cpn%     Maturity   Units   Mkt Price       Mkt Value
+IN2020248471  7.52% Kerala SDL 2037        7.52  08-Dec-2037    3900       98.36      383,604.00
+IN0020210830  GOI FRB 2042                        10-01-2042    2800      102.48      286,944.00
+INE0F8408994  Fictive Microfin Ltd 8.50%   8.50   02-08-2027       3   99,947.45      299,842.35
+               Secured NCD (Private Placement) 02-08-2027
+INE9B7601797  EXAMPLE INDUSTRIES LTD                              50    2,929.63      146,481.50
+INE3E1901323  PLACEHOLDER TECH LTD                               198    1,048.33      207,569.34
+INF573L01782  SAMPLE FLEXI CAP FUND - DI                     3092.785      213.03      658,855.99
+
+Note: Market values are based on the closing price / last traded price available with the depository. Values of unlisted or illiquid bonds may not reflect realisable value.
+NSDL | This is a computer generated statement.

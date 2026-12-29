@@ -1,0 +1,27 @@
+NSDL Consolidated Account Statement (CAS)
+Statement for the period from 01-Jan-2027 to 31-Jan-2027
+
+VIKRAM SOLANKI
+Office 5, Imaginary Plaza, Example Road, Abu Dhabi
+PAN: XXXXX4979X
+
+NSDL Demat Account   DP Name: EXAMPLE SECURITIES LTD   DP ID: IN309052   Client ID: 20946522
+
+Summary of your holdings
+You hold 81 equity shares of FICTIVE POWER LTD (ISIN INE0C5701232) valued at Rs. 3,13,083.63.
+You hold 691 equity shares of MODEL PHARMA LTD (ISIN INE2F6601265) valued at Rs. 12,83,249.19.
+You hold 675 equity shares of ILLUSTRA FOODS LTD (ISIN INE7G6601122) valued at Rs. 18,65,301.75.
+You hold 770 equity shares of PLACEHOLDER TECH LTD (ISIN INE0B3201492) valued at Rs. 30,40,044.70.
+You hold 20 equity shares of FICTIVE POWER LTD (ISIN INE3C6901348) valued at Rs. 3,261.20.
+You hold 61 units of PLACEHOLDER INFRA LTD SR I NCD (ISIN INE0D7007636; coupon 9.60%, maturing on 02-Aug-2032) valued at Rs. 60,163.69 at a market price of Rs. 986.29.
+You hold 3500 units of UTTAR PRADESH STATE DEVELOPMENT LOAN 2035 (ISIN IN3320257592; coupon 7.68%, maturing on 01-08-2035) valued at Rs. 3,42,125.00 at a market price of Rs. 97.75.
+You hold 5 grams of SOVEREIGN GOLD BOND 2023-24 Series III (ISIN IN0020230945; coupon 2.50%, maturing on 09-12-2031) valued at Rs. 38,533.10 at a market price of Rs. 7,706.62.
+You hold 48 units of PFC LTD TAX FREE BOND SR 2A (ISIN INE0E0708261; coupon 7.19%, maturing on 04/08/2036) valued at Rs. 48,901.44 at a market price of Rs. 1,018.78.
+You hold 3200 units of GOI LOAN 2053 (ISIN IN0020170257; coupon 6.99%, maturing on 16/04/2053) valued at Rs. 3,27,008.00 at a market price of Rs. 102.19.
+You hold 1500 units of GOI FLOATING RATE BOND 2053 (ISIN IN0020180900; maturing on 17-DEC-2053) valued at Rs. 1,52,160.00 at a market price of Rs. 101.44.
+You hold 1100 units of 364 DTB 25NOV2027 (ISIN IN002026X883; coupon 0.00%, maturing on 25-NOV-2027) valued at Rs. 1,06,293.00 at a market price of Rs. 96.63.
+You hold 94.779 units of SAMPLE FLEXI CAP FUND - DIRECT GROWTH (ISIN INF250N01213) valued at Rs. 12,826.44.
+You hold 4467.217 units of DEMO LIQUID BEES (ISIN INF534M01758) valued at Rs. 6,42,832.53.
+
+Note: Market values are based on the closing price / last traded price available with the depository. Values of unlisted or illiquid bonds may not reflect realisable value.
+NSDL | This is a computer generated statement.

@@ -1,0 +1,21 @@
+NSDL Consolidated Account Statement (CAS)
+Statement for the period from 01-Apr-2027 to 30-Apr-2027
+
+PRIYANKA VENKATRAMAN
+22 Placeholder Lane, Fictional Nagar, Pune 411999
+PAN: XXXXX8016X
+
+NSDL Demat Account   DP Name: EXAMPLE SECURITIES LTD   DP ID: IN305445   Client ID: 37593831
+
+Value (Rs.)	Quantity	ISIN	Security	Type
+201,052.28	2	INE5G4808111	Fictive Microfin Ltd 8.50% Secured NCD (Private Placement) 20-02-2035	BOND
+933,654.87	621	INE9B8501343	PLACEHOLDER TECH LTD	EQ
+767,165.10	390	INE6E6301001	FICTIVE POWER LTD	EQ
+325,152.00	3200	IN0020220631	GOI FRB 2041	GSEC
+357,580.25	2649.724	INF489M01391	DEMO LIQUID BEES	MF
+416,472.00	4200	IN002026X081	364 DTB 04DEC2027	GSEC
+197,544.25	25	IN0020230838	SGB 2023-24 Series III 2.50%	SGB
+101,153.08	1	INE5F8908232	8.75% Bank of Baroda Perpetual Bond Basel III AT1	BOND
+
+Note: Market values are based on the closing price / last traded price available with the depository. Values of unlisted or illiquid bonds may not reflect realisable value.
+NSDL | This is a computer generated statement.

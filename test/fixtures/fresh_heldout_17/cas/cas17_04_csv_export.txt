@@ -1,0 +1,26 @@
+Central Depository Services (India) Limited
+Consolidated Account Statement (CAS)
+Statement for the period from 01-Mar-2027 to 31-Mar-2027
+
+AISHA RAHMANI
+Office 5, Imaginary Plaza, Example Road, Abu Dhabi
+PAN: XXXXX4315X
+
+CDSL Demat Account   DP Name: SAMPLE BROKING PVT LTD   BO ID: 1208696089888883
+
+"ISIN","Security","Asset Class","Quantity","Coupon %","Maturity","Price","Market Value (INR)"
+"INE6B7301774","FICTIVE POWER LTD","Equity","391","","","4363.45","1706108.95"
+"INE1D3501093","PLACEHOLDER TECH LTD","Equity","888","","","3936.91","3495976.08"
+"INE8B2901434","FICTIVE POWER LTD","Equity","883","","","4187.46","3697527.18"
+"INE1F3501304","SAMPLE BANK LTD","Equity","268","","","206.21","55264.28"
+"INE2F6401831","ILLUSTRA FOODS LTD","Equity","714","","","4259.52","3041297.28"
+"INE0A5608795","IRFC TAX FREE BOND SR 1","Corporate Bond","564","7.49","2035-09-08","1049.95","592171.80"
+"INE9F2708226","PLACEHOLDER INFRA LTD SR VII NCD","Corporate Bond","268","8.50","2034-04-21","986.91","264491.88"
+"INE5G5907979","STATE BANK OF INDIA AT1 PERPETUAL BOND","Corporate Bond","2","7.90","","101188.01","202376.02"
+"IN0020170315","GOI LOAN 2041","Government Security","2000","6.26","2041-10-01","96.12","192240.00"
+"INE9B7107548","EXAMPLE FINANCE LTD PP NCD","Corporate Bond","1","7.25","2029-12-28","101929.19","101929.19"
+"INF761L01411","DEMO LIQUID BEES","Mutual Fund","3267.743","","","201.21","657502.57"
+"INF397M01859","EXAMPLE NIFTY 50 ETF","Mutual Fund","4348.363","","","182.02","791489.03"
+
+Note: Market values are based on the closing price / last traded price available with the depository. Values of unlisted or illiquid bonds may not reflect realisable value.
+CDSL | This is a computer generated statement.

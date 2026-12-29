@@ -1,0 +1,26 @@
+CDSL Consolidated Account Statement
+Statement for the period from 01-Mar-2027 to 31-Mar-2027
+
+ZOYA MERCHANT
+Flat 1204, Sample Residency, Sector 99, Example City 560999
+PAN: XXXXX2547X
+
+CDSL Demat Account   DP Name: SAMPLE BROKING PVT LTD   BO ID: 1208228389703948
+
+HOLDING STATEMENT
+ISIN          | Security Description                     | Current Bal | Frozen | Pledged | Free Bal | Rate     | Value
+INE0F3108607 | 8.99% Canara Bank Perpetual Bond Basel III AT1 |           2 |      0 |       0 |        2 | 101,600.63 | 203,201.26
+INE1B5507894 | Sample Housing Finance Ltd 8.75% Secured NCD (Private Placement) 24-08-2033 |           2 |      0 |       0 |        2 | 101,424.42 | 202,848.84
+IN0020210921 | 6.54% GS 2045                            |        3700 |      0 |       0 |     3700 |    99.80 | 369,260.00
+IN002026Z433 | 364 DTB 01DEC2027                        |         400 |      0 |       0 |      400 |    98.55 | 39,420.00
+INE6A2001538 | SAMPLE BANK LTD - EQUITY SHARES          |         479 |      0 |       0 |      479 | 1,979.28 | 948,075.12
+INE9A9701027 | DEMO MOTORS LTD - EQUITY SHARES          |         719 |      0 |       0 |      719 | 3,365.20 | 2,419,578.80
+INF101L01402 | SAMPLE FLEXI CAP FUND - DIRECT GROWTH    |    3579.966 |      0 |       0 | 3579.966 |    49.66 | 177,781.11
+IN0020190602 | GOI FRB 2042                             |         600 |      0 |       0 |      600 |   102.45 | 61,470.00
+IN3520199966 | 7.45% West Bengal SDL 2044               |        2800 |      0 |       0 |     2800 |   103.33 | 289,324.00
+INE0B0907513 | 8.75% Illustra Fincorp Ltd NCD 24MAY2035 |         139 |      0 |       0 |      139 | 1,003.48 | 139,483.72
+
+Portfolio Value: 4,850,442.85
+
+Note: Market values are based on the closing price / last traded price available with the depository. Values of unlisted or illiquid bonds may not reflect realisable value.
+CDSL | This is a computer generated statement.

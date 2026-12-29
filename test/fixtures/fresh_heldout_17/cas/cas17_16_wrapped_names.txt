@@ -1,0 +1,26 @@
+CDSL Consolidated Account Statement
+Holding statement as on 30/04/2027
+
+ANANYA BHATTACHARJEE
+Villa 17, Test Street 4, Example District, Dubai
+PAN: XXXXX9772X
+
+CDSL Demat Account   DP Name: SAMPLE BROKING PVT LTD   BO ID: 1208815072150617
+
+Statement of Holdings - Debt and Equity
+ISIN          Name of Security             Cpn%     Maturity   Units   Mkt Price       Mkt Value
+INE9E1608206  7.49% PFC Ltd Tax Free Bon   7.49  15-APR-2031     517    1,050.40     5,43,056.80
+              ds 2031                   
+INE5H5607767  7.50% State Bank of India    7.50    PERPETUAL       3 1,01,927.66     3,05,782.98
+              Perpetual Bond Basel III AT1
+IN0020230515  GOI FRB 2030                       14-Oct-2030    3300      101.94     3,36,402.00
+IN3520219897  7.52% West Bengal SDL 2028   7.52   14-04-2028    2100      101.68     2,13,528.00
+IN0020210376  SGB 2021-22 Series IV 2.50   2.50   18-06-2029      35    8,684.82     3,03,968.70
+              %                         
+INE8B8901792  DEMO MOTORS LTD                                    488    3,427.22    16,72,483.36
+INE6E9701702  SAMPLE BANK LTD                                    118    2,164.85     2,55,452.30
+INF621K01187  SAMPLE FLEXI CAP FUND - DI                     715.042      201.12     1,43,809.25
+INF728L01634  EXAMPLE NIFTY 50 ETF                           3989.697      222.44     8,87,468.20
+
+Note: Market values are based on the closing price / last traded price available with the depository. Values of unlisted or illiquid bonds may not reflect realisable value.
+CDSL | This is a computer generated statement.

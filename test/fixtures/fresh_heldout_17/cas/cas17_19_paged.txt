@@ -1,0 +1,38 @@
+CDSL CAS
+Holding statement as on 31-Jan-2027
+
+OMAR HADDADI
+22 Placeholder Lane, Fictional Nagar, Pune 411999
+PAN: XXXXX4261X
+
+CDSL Demat Account   DP Name: SAMPLE BROKING PVT LTD   BO ID: 1208068681611890
+
+ISIN          SECURITY NAME                        COUPON  MATURITY      QTY        VALUE
+IN3320219618  UTTAR PRADESH STATE DEVELOPMENT LOAN  7.12%  17-09-2045    1600     1,62,992.00
+IN0020180942  GOI FLOATING RATE BOND 2045                  21-Oct-2045   1000       99,820.00
+IN0020210855  SOVEREIGN GOLD BOND 2021-22 Series I  2.50%  15-07-2029      22     1,69,140.62
+INE0D3407293  NHAI TAX FREE BOND SR 1               7.49%  10-06-2035     282     3,06,252.00
+
+                              Page 1 of 3
+
+CDSL CAS (continued)
+
+ISIN          SECURITY NAME                        COUPON  MATURITY      QTY        VALUE
+INE9B6308386  STATE BANK OF INDIA AT1 PERPETUAL BO  7.25%                   1     1,00,252.79
+IN0020230937  GOI LOAN 2042                         7.54%  10/07/2042    4300     4,16,842.00
+INE2B4301040  EXAMPLE INDUSTRIES LTD                                      124     3,53,781.92
+INE5F4601690  EXAMPLE INDUSTRIES LTD                                       97     2,61,968.87
+
+                              Page 2 of 3
+
+CDSL CAS (continued)
+
+ISIN          SECURITY NAME                        COUPON  MATURITY      QTY        VALUE
+INE0H7701817  SAMPLE BANK LTD                                             705    10,12,612.65
+INE9H8001556  MODEL PHARMA LTD                                            333     1,64,641.86
+INF461M01911  PLACEHOLDER GOLD ETF                                       3855.790    10,54,867.03
+
+                              Page 3 of 3
+
+Note: Market values are based on the closing price / last traded price available with the depository. Values of unlisted or illiquid bonds may not reflect realisable value.
+CDSL | This is a computer generated statement.

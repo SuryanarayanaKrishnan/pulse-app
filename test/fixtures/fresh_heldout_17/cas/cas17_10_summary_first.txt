@@ -1,0 +1,38 @@
+NSDL Consolidated Account Statement (CAS)
+Statement for the period from 01-Feb-2027 to 28-Feb-2027
+
+ANANYA BHATTACHARJEE
+22 Placeholder Lane, Fictional Nagar, Pune 411999
+PAN: XXXXX1269X
+
+PORTFOLIO SUMMARY
+Equity              | 7,17,635.91
+Debt Instruments    | 15,05,261.13
+Mutual Funds        | 6,13,202.07
+Total               | 28,36,099.11
+
+NSDL Demat Account   DP Name: EXAMPLE SECURITIES LTD   DP ID: IN308283   Client ID: 91793344
+
+DEBT INSTRUMENTS
+ISIN | Instrument | Coupon | Maturity | Face Value | Qty | Market Price | Market Value
+INE1D7607250 | SAMPLE HOUSING FINANCE LTD SR VII NCD | 8.15% | 06/08/2027 | 1,000.00 | 78 | 982.30 | 76,619.40
+INE5E9207645 | HUDCO TAX FREE BOND SR 1 | 7.19% | 05-Apr-2034 | 1,000.00 | 427 | 1,084.11 | 4,62,914.97
+INE0A2707657 | BANK OF BARODA AT1 PERPETUAL BOND | 8.15% | Perpetual | 1,00,000.00 | 2 | 1,01,083.20 | 2,02,166.40
+Sub-total | | | | | | | 7,41,700.77
+IN0020160175 | GOI LOAN 2028 | 7.30% | 28-Aug-2028 | 100.00 | 1400 | 99.62 | 1,39,468.00
+IN2020189022 | KERALA STATE DEVELOPMENT LOAN 2038 | 7.12% | 11-Aug-2038 | 100.00 | 3900 | 102.72 | 4,00,608.00
+IN0020200971 | GOI FLOATING RATE BOND 2044 | - | 22-06-2044 | 100.00 | 100 | 99.95 | 9,995.00
+Sub-total | | | | | | | 5,50,071.00
+IN0020190040 | SOVEREIGN GOLD BOND 2019-20 Series X | 2.50% | 04/12/2027 | - | 28 | 7,624.62 | 2,13,489.36
+Sub-total | | | | | | | 2,13,489.36
+
+EQUITY
+ISIN | Company | Qty | Price | Value
+INE4H6101920 | DEMO MOTORS LTD | 30 | 1,427.44 | 42,823.20
+INE7C8401819 | PLACEHOLDER TECH LTD | 429 | 1,572.99 | 6,74,812.71
+
+MUTUAL FUND UNITS
+INF614L01479 | DEMO LIQUID BEES | 2103.537 | 291.51 | 6,13,202.07
+
+Note: Market values are based on the closing price / last traded price available with the depository. Values of unlisted or illiquid bonds may not reflect realisable value.
+NSDL | This is a computer generated statement.

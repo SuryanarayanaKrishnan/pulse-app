@@ -1,0 +1,25 @@
+CDSL Consolidated Account Statement
+Holding statement as on 30-04-2027
+
+KARTHIK RAMASWAMI
+Flat 1204, Sample Residency, Sector 99, Example City 560999
+PAN: XXXXX4545X
+
+
+NSDL Demat Account   DP Name: EXAMPLE SECURITIES LTD   DP ID: IN300222   Client ID: 67621019
+ISIN          Description                                    Qty        Rate          Amount
+INE9H6801353  PLACEHOLDER TECH LTD                           572    2,366.24    13,53,489.28
+INE5D5908792  Illustra Fincorp Ltd 9.35% Secured NCD (Private Placement) 06-07-2028       4   99,144.54     3,96,578.16
+INE0E2207007  8.75% Sample Housing Finance Ltd NCD 04SEP2032      43      997.77       42,904.11
+INE9F9408630  7.90% Bank of Baroda Perpetual Bond Basel III AT1       1   99,569.94       99,569.94
+INF839K01870  EXAMPLE NIFTY 50 ETF                       629.417       68.24       42,951.42
+INF006L01692  SAMPLE FLEXI CAP FUND - DIRECT GROWTH     1764.875      242.83     4,28,564.60
+
+CDSL Demat Account   DP Name: SAMPLE BROKING PVT LTD   BO ID: 1208226008171286
+ISIN          Description                                    Qty        Rate          Amount
+INE8F6201337  MODEL PHARMA LTD                               205    2,375.79     4,87,036.95
+INE0E2207007  8.75% Sample Housing Finance Ltd NCD 04SEP2032      53      997.77       52,881.81
+INE9F9408630  7.90% Bank of Baroda Perpetual Bond Basel III AT1       1   99,569.94       99,569.94
+
+Note: Market values are based on the closing price / last traded price available with the depository. Values of unlisted or illiquid bonds may not reflect realisable value.
+CDSL | This is a computer generated statement.

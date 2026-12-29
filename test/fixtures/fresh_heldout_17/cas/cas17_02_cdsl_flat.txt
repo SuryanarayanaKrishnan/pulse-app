@@ -1,0 +1,27 @@
+CDSL CAS
+Holding statement as on 30/04/2027
+
+VIKRAM SOLANKI
+Apt 803, Demo Tower, Example Marina, Dubai
+PAN: XXXXX6297X
+
+CDSL Demat Account   DP Name: SAMPLE BROKING PVT LTD   BO ID: 1208220070466019
+
+HOLDING STATEMENT
+ISIN          | Security Description                     | Current Bal | Frozen | Pledged | Free Bal | Rate     | Value
+INF516N01100 | SAMPLE FLEXI CAP FUND - DIRECT GROWTH    |    1921.176 |      0 |       0 | 1921.176 |   203.80 | 3,91,535.67
+INE4B8701167 | EXAMPLE INDUSTRIES LTD - EQUITY SHARES   |         466 |      0 |       0 |      466 | 2,529.10 | 11,78,560.60
+INE2C3501176 | SAMPLE BANK LTD - EQUITY SHARES          |         192 |      0 |       0 |      192 | 3,882.77 | 7,45,491.84
+INE1E5701335 | PLACEHOLDER TECH LTD - EQUITY SHARES     |         764 |      0 |       0 |      764 | 3,517.88 | 26,87,660.32
+INF390N01910 | SAMPLE FLEXI CAP FUND - DIRECT GROWTH    |    3168.042 |      0 |       0 | 3168.042 |   269.84 | 8,54,864.45
+INE7E7401923 | EXAMPLE INDUSTRIES LTD - EQUITY SHARES   |           6 |      0 |       0 |        6 | 2,966.44 | 17,798.64
+IN0020220698 | 7.54% GS 2053                            |         500 |      0 |       0 |      500 |    99.90 | 49,950.00
+IN0020230796 | SGB 2023-24 Series III 2.50%             |          11 |      0 |       0 |       11 | 8,724.34 | 95,967.74
+IN3320201368 | 7.12% Uttar Pradesh SDL 2044             |        4200 |      0 |       0 |     4200 |   100.48 | 4,22,016.00
+INE9C8007026 | Sample Housing Finance Ltd 9.35% Secured NCD (Private Placement) 01-01-2029 |           2 |      0 |       0 |        2 | 99,044.47 | 1,98,088.94
+IN0020180991 | GOI FRB 2031                             |        3500 |      0 |       0 |     3500 |   100.85 | 3,52,975.00
+
+Portfolio Value: 69,94,909.20
+
+Note: Market values are based on the closing price / last traded price available with the depository. Values of unlisted or illiquid bonds may not reflect realisable value.
+CDSL | This is a computer generated statement.

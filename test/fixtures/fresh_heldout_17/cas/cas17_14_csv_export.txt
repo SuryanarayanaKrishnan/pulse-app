@@ -1,0 +1,24 @@
+NSDL e-CAS
+Holding statement as on 31-Dec-2026
+
+SARA FERNANDES
+Apt 803, Demo Tower, Example Marina, Dubai
+PAN: XXXXX8113X
+
+NSDL Demat Account   DP Name: EXAMPLE SECURITIES LTD   DP ID: IN305752   Client ID: 47325079
+
+"ISIN","Security","Asset Class","Quantity","Coupon %","Maturity","Price","Market Value (INR)"
+"INE9F6001982","ILLUSTRA FOODS LTD","Equity","651","","","4246.45","2764438.95"
+"INE3B0801231","PLACEHOLDER TECH LTD","Equity","74","","","4235.70","313441.80"
+"INE6E6301704","DEMO MOTORS LTD","Equity","792","","","2877.50","2278980.00"
+"IN3120238636","TAMIL NADU STATE DEVELOPMENT LOAN 2053","Government Security","900","7.12","2053-03-03","101.95","91755.00"
+"IN0020210046","GOI FLOATING RATE BOND 2033","Government Security","1100","","2033-06-19","101.76","111936.00"
+"INE5A1708796","EXAMPLE FINANCE LTD PP NCD","Corporate Bond","1","9.35","2035-11-14","99451.21","99451.21"
+"IN0020180967","GOI LOAN 2028","Government Security","3900","7.18","2028-07-07","100.74","392886.00"
+"INE1E7507391","PLACEHOLDER INFRA LTD SR IV NCD","Corporate Bond","161","8.99","2032-06-04","995.74","160314.14"
+"IN002026Z060","364 DTB 13JUN2027","Government Security","4000","0.00","2027-06-13","97.61","390440.00"
+"INF060L01871","EXAMPLE NIFTY 50 ETF","Mutual Fund","320.116","","","202.36","64778.67"
+"INF562M01841","SAMPLE FLEXI CAP FUND - DIRECT GROWTH","Mutual Fund","4627.566","","","214.16","991039.53"
+
+Note: Market values are based on the closing price / last traded price available with the depository. Values of unlisted or illiquid bonds may not reflect realisable value.
+NSDL | This is a computer generated statement.

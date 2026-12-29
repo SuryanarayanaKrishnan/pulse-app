@@ -1,0 +1,34 @@
+NSDL e-CAS
+Holding statement as on 28 February 2027
+
+MEERA NAMBIAR
+22 Placeholder Lane, Fictional Nagar, Pune 411999
+PAN: XXXXX4843X
+
+NSDL Demat Account   DP Name: EXAMPLE SECURITIES LTD   DP ID: IN304855   Client ID: 17936614
+
+Equities (E)
+ISIN          Security                           No. of Shares  Market Price      Value (Rs)
+INE3B8801464  FICTIVE POWER LTD EQ                         415      1,068.02     4,43,228.30
+INE3H2901283  DEMO MOTORS LTD EQ                           195      2,747.07     5,35,678.65
+INE9C2601253  PLACEHOLDER TECH LTD EQ                      784        305.32     2,39,370.88
+INE9F7501865  ILLUSTRA FOODS LTD EQ                        694      1,783.31    12,37,617.14
+
+Corporate Bonds (C)
+ISIN          Security                                      Coupon      Maturity  Face Value     Qty       Price           Value
+INE5E3707772  EXAMPLE FINANCE LTD PP NCD                      8.75    06-06-2028 1,00,000.00       5 1,01,441.28     5,07,206.40
+
+Government Securities (G)
+ISIN          Security                                      Coupon      Maturity  Face Value     Qty       Price           Value
+IN3520180107  WEST BENGAL STATE DEVELOPMENT LOAN 2052         7.38   16-OCT-2052      100.00    4800      104.54     5,01,792.00
+IN0020190784  GOI FLOATING RATE BOND 2035                        -    06/02/2035      100.00    3700       99.03     3,66,411.00
+
+Sovereign Gold Bonds
+ISIN          Security                                      Coupon      Maturity  Face Value     Qty       Price           Value
+IN0020230424  SOVEREIGN GOLD BOND 2023-24 Series III          2.50   06-JAN-2031           -      36    8,853.72     3,18,733.92
+
+Mutual Fund Units held in demat (M)
+INF878M01536  SAMPLE FLEXI CAP FUND - DIRECT GROWTH           2294.495      145.70     3,34,307.92
+
+Note: Market values are based on the closing price / last traded price available with the depository. Values of unlisted or illiquid bonds may not reflect realisable value.
+NSDL | This is a computer generated statement.

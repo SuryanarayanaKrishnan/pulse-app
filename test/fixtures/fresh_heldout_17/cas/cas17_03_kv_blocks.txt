@@ -1,0 +1,70 @@
+CDSL CAS
+Holding statement as on 31 March 2027
+
+NEHA IYENGAR
+Flat 1204, Sample Residency, Sector 99, Example City 560999
+PAN: XXXXX5361X
+
+CDSL Demat Account   DP Name: SAMPLE BROKING PVT LTD   BO ID: 1208432038586979
+
+YOUR HOLDINGS
+------------------------------------------------------------
+ISIN            : INF832N01697
+Security Name   : DEMO LIQUID BEES
+Instrument Type : Mutual Fund Units
+Quantity        : 3940.652
+Market Rate     : 58.38
+Market Value    : 230,055.26
+------------------------------------------------------------
+ISIN            : INE4F1001400
+Security Name   : EXAMPLE INDUSTRIES LTD
+Instrument Type : Equity
+Quantity        : 494
+Market Rate     : 953.04
+Market Value    : 470,801.76
+------------------------------------------------------------
+ISIN            : INE9G0907182
+Security Name   : BANK OF BARODA AT1 PERPETUAL BOND
+Instrument Type : Debenture / Bond
+Coupon Rate     : 10.00%
+Maturity Date   : Perpetual (call option)
+Face Value      : 100,000.00
+Quantity        : 2
+Market Rate     : 101,632.90
+Market Value    : 203,265.80
+------------------------------------------------------------
+ISIN            : IN0020190891
+Security Name   : GOI FLOATING RATE BOND 2029
+Instrument Type : Government Security
+Maturity Date   : 19-FEB-2029
+Face Value      : 100.00
+Quantity        : 600
+Market Rate     : 101.64
+Market Value    : 60,984.00
+------------------------------------------------------------
+ISIN            : INF045M01664
+Security Name   : DEMO LIQUID BEES
+Instrument Type : Mutual Fund Units
+Quantity        : 1339.557
+Market Rate     : 143.15
+Market Value    : 191,757.58
+------------------------------------------------------------
+ISIN            : IN1220204482
+Security Name   : GUJARAT STATE DEVELOPMENT LOAN 2037
+Instrument Type : Government Security
+Coupon Rate     : 7.24%
+Maturity Date   : 01-08-2037
+Face Value      : 100.00
+Quantity        : 4300
+Market Rate     : 99.40
+Market Value    : 427,420.00
+------------------------------------------------------------
+ISIN            : INE6G2301513
+Security Name   : DEMO MOTORS LTD
+Instrument Type : Equity
+Quantity        : 546
+Market Rate     : 709.55
+Market Value    : 387,414.30
+
+Note: Market values are based on the closing price / last traded price available with the depository. Values of unlisted or illiquid bonds may not reflect realisable value.
+CDSL | This is a computer generated statement.

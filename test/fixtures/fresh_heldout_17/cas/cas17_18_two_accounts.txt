@@ -1,0 +1,29 @@
+NSDL Consolidated Account Statement (CAS)
+Statement for the period from 01-Mar-2027 to 31-Mar-2027
+
+KARTHIK RAMASWAMI
+Office 5, Imaginary Plaza, Example Road, Abu Dhabi
+PAN: XXXXX0714X
+
+
+NSDL Demat Account   DP Name: EXAMPLE SECURITIES LTD   DP ID: IN302128   Client ID: 42232904
+ISIN          Description                                    Qty        Rate          Amount
+INE5A6001668  DEMO MOTORS LTD                                100    3,772.94      377,294.00
+INE7C1401048  PLACEHOLDER TECH LTD                           137    3,237.03      443,473.11
+INE1C9101007  DEMO MOTORS LTD                                167    3,103.99      518,366.33
+IN002026Y337  364 DTB 06NOV2027                              286       96.48       27,593.28
+IN0020220920  SGB 2022-23 Series II 2.50%                     10    8,560.19       85,601.90
+INE0D7708712  7.90% Sample Housing Finance Ltd NCD 05AUG2033     109      971.89      105,936.01
+INE9C4008366  8.50% Canara Bank Perpetual Bond Basel III AT1       2   99,762.12      199,524.24
+INF335K01846  SAMPLE FLEXI CAP FUND - DIRECT GROWTH     2106.853      188.84      397,858.12
+
+CDSL Demat Account   DP Name: SAMPLE BROKING PVT LTD   BO ID: 1208355201395370
+ISIN          Description                                    Qty        Rate          Amount
+INE4F9201929  EXAMPLE INDUSTRIES LTD                         812    4,332.83    3,518,257.96
+INE7F7601339  PLACEHOLDER TECH LTD                           874    3,470.87    3,033,540.38
+IN002026Y337  364 DTB 06NOV2027                               14       96.48        1,350.72
+IN0020220920  SGB 2022-23 Series II 2.50%                     25    8,560.19      214,004.75
+INE0D7708712  7.90% Sample Housing Finance Ltd NCD 05AUG2033     153      971.89      148,699.17
+
+Note: Market values are based on the closing price / last traded price available with the depository. Values of unlisted or illiquid bonds may not reflect realisable value.
+NSDL | This is a computer generated statement.

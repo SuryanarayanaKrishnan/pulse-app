@@ -1,0 +1,25 @@
+CDSL Consolidated Account Statement
+Statement for the period from 01-Apr-2027 to 30-Apr-2027
+
+IMRAN SHEIKHANI
+22 Placeholder Lane, Fictional Nagar, Pune 411999
+PAN: XXXXX3340X
+
+CDSL Demat Account   DP Name: SAMPLE BROKING PVT LTD   BO ID: 1208967867045492
+
+Summary of your holdings
+You hold 277 equity shares of MODEL PHARMA LTD (ISIN INE1G9101867) valued at Rs. 3,02,035.26.
+You hold 186 equity shares of PLACEHOLDER TECH LTD (ISIN INE7F6501852) valued at Rs. 1,69,105.62.
+You hold 45 equity shares of PLACEHOLDER TECH LTD (ISIN INE9H2701441) valued at Rs. 1,72,031.40.
+You hold 488 equity shares of DEMO MOTORS LTD (ISIN INE0G6801651) valued at Rs. 6,99,357.68.
+You hold 289 equity shares of MODEL PHARMA LTD (ISIN INE9B5901637) valued at Rs. 12,93,350.14.
+You hold 1800 units of GOI LOAN 2044 (ISIN IN0020210350; coupon 7.30%, maturing on 19-04-2044) valued at Rs. 1,89,972.00 at a market price of Rs. 105.54.
+You hold 31 grams of SOVEREIGN GOLD BOND 2023-24 Series III (ISIN IN0020230267; coupon 2.50%, maturing on 20-APR-2031) valued at Rs. 2,36,234.88 at a market price of Rs. 7,620.48.
+You hold 2300 units of 364 DTB 05NOV2027 (ISIN IN002026Z847; coupon 0.00%, maturing on 05/11/2027) valued at Rs. 2,19,880.00 at a market price of Rs. 95.60.
+You hold 1 units of DEMO CAPITAL LTD PP NCD (ISIN INE5D4108949; coupon 8.99%, maturing on 09-10-2034) valued at Rs. 1,00,267.79 at a market price of Rs. 1,00,267.79.
+You hold 2800 units of KERALA STATE DEVELOPMENT LOAN 2043 (ISIN IN2020241567; coupon 7.38%, maturing on 27-09-2043) valued at Rs. 2,91,648.00 at a market price of Rs. 104.16.
+You hold 4558.478 units of DEMO LIQUID BEES (ISIN INF399K01636) valued at Rs. 1,73,769.18.
+You hold 3867.910 units of EXAMPLE NIFTY 50 ETF (ISIN INF296N01620) valued at Rs. 9,12,091.86.
+
+Note: Market values are based on the closing price / last traded price available with the depository. Values of unlisted or illiquid bonds may not reflect realisable value.
+CDSL | This is a computer generated statement.

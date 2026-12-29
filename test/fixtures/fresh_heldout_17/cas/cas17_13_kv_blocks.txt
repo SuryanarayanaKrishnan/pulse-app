@@ -1,0 +1,111 @@
+National Securities Depository Limited
+CONSOLIDATED ACCOUNT STATEMENT
+Holding statement as on 28/02/2027
+
+LAYLA AL MANSOORI
+22 Placeholder Lane, Fictional Nagar, Pune 411999
+PAN: XXXXX7886X
+
+NSDL Demat Account   DP Name: EXAMPLE SECURITIES LTD   DP ID: IN306578   Client ID: 08762502
+
+YOUR HOLDINGS
+------------------------------------------------------------
+ISIN            : IN0020200450
+Security Name   : GOI LOAN 2034
+Instrument Type : G-Sec / T-Bill
+Coupon Rate     : 7.18%
+Maturity Date   : 22-Feb-2034
+Face Value      : 100.00
+Quantity        : 2700
+Market Rate     : 96.17
+Market Value    : 259,659.00
+------------------------------------------------------------
+ISIN            : INE0E1508595
+Security Name   : SAMPLE HOUSING FINANCE LTD PP NCD
+Instrument Type : Debenture / Bond
+Coupon Rate     : 9.10%
+Maturity Date   : 20-MAY-2029
+Face Value      : 100,000.00
+Quantity        : 2
+Market Rate     : 100,468.84
+Market Value    : 200,937.68
+------------------------------------------------------------
+ISIN            : INE4B4601452
+Security Name   : ILLUSTRA FOODS LTD
+Instrument Type : Equity
+Quantity        : 46
+Market Rate     : 4,286.93
+Market Value    : 197,198.78
+------------------------------------------------------------
+ISIN            : INE0E8908335
+Security Name   : REC LTD TAX FREE BOND SR 2A
+Instrument Type : Corporate Bond
+Coupon Rate     : 7.28%
+Maturity Date   : 19-01-2032
+Face Value      : 1,000.00
+Quantity        : 351
+Market Rate     : 1,024.51
+Market Value    : 359,603.01
+------------------------------------------------------------
+ISIN            : INF546N01651
+Security Name   : DEMO LIQUID BEES
+Instrument Type : Mutual Fund Units
+Quantity        : 155.249
+Market Rate     : 128.75
+Market Value    : 19,988.31
+------------------------------------------------------------
+ISIN            : INE8H8401709
+Security Name   : PLACEHOLDER TECH LTD
+Instrument Type : Equity
+Quantity        : 379
+Market Rate     : 2,902.08
+Market Value    : 1,099,888.32
+------------------------------------------------------------
+ISIN            : INE1H2801354
+Security Name   : DEMO MOTORS LTD
+Instrument Type : Equity
+Quantity        : 455
+Market Rate     : 2,462.64
+Market Value    : 1,120,501.20
+------------------------------------------------------------
+ISIN            : IN3320219105
+Security Name   : UTTAR PRADESH STATE DEVELOPMENT LOAN 2034
+Instrument Type : G-Sec / T-Bill
+Coupon Rate     : 7.05%
+Maturity Date   : 03/06/2034
+Face Value      : 100.00
+Quantity        : 2200
+Market Rate     : 98.01
+Market Value    : 215,622.00
+------------------------------------------------------------
+ISIN            : INE5F1508765
+Security Name   : STATE BANK OF INDIA AT1 PERPETUAL BOND
+Instrument Type : Corporate Bond
+Coupon Rate     : 9.35%
+Maturity Date   : Perpetual (call option)
+Face Value      : 100,000.00
+Quantity        : 2
+Market Rate     : 99,936.86
+Market Value    : 199,873.72
+------------------------------------------------------------
+ISIN            : IN0020220870
+Security Name   : SOVEREIGN GOLD BOND 2022-23 Series II
+Instrument Type : Sovereign Gold Bond
+Coupon Rate     : 2.50%
+Maturity Date   : 01-07-2030
+Quantity        : 28
+Market Rate     : 7,970.24
+Market Value    : 223,166.72
+------------------------------------------------------------
+ISIN            : INE5E8308295
+Security Name   : EXAMPLE FINANCE LTD SR II NCD
+Instrument Type : Debenture / Bond
+Coupon Rate     : 10.00%
+Maturity Date   : 23-AUG-2030
+Face Value      : 1,000.00
+Quantity        : 244
+Market Rate     : 1,043.33
+Market Value    : 254,572.52
+
+Note: Market values are based on the closing price / last traded price available with the depository. Values of unlisted or illiquid bonds may not reflect realisable value.
+NSDL | This is a computer generated statement.

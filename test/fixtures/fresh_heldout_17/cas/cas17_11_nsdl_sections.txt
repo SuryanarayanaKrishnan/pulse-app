@@ -1,0 +1,30 @@
+National Securities Depository Limited
+CONSOLIDATED ACCOUNT STATEMENT
+Statement for the period from 01-Mar-2027 to 31-Mar-2027
+
+OMAR HADDADI
+Office 5, Imaginary Plaza, Example Road, Abu Dhabi
+PAN: XXXXX6583X
+
+NSDL Demat Account   DP Name: EXAMPLE SECURITIES LTD   DP ID: IN306927   Client ID: 25401656
+
+Equities (E)
+ISIN          Security                           No. of Shares  Market Price      Value (Rs)
+INE4F5101909  DEMO MOTORS LTD EQ                           671      1,872.07    12,56,158.97
+INE9E2601788  SAMPLE BANK LTD EQ                           421      2,164.30     9,11,170.30
+
+Corporate Bonds (C)
+ISIN          Security                                      Coupon      Maturity  Face Value     Qty       Price           Value
+INE5C4107935  SAMPLE HOUSING FINANCE LTD SR VII NCD           9.60    12/11/2027    1,000.00      91    1,031.24       93,842.84
+
+Government Securities (G)
+ISIN          Security                                      Coupon      Maturity  Face Value     Qty       Price           Value
+IN002026Z086  364 DTB 07MAY2027                               0.00   07-MAY-2027      100.00     500       95.93       47,965.00
+IN0020190552  GOI FLOATING RATE BOND 2032                        -    17/05/2032      100.00    2400      100.32     2,40,768.00
+
+Mutual Fund Units held in demat (M)
+INF086L01181  PLACEHOLDER GOLD ETF                            3344.826       94.83     3,17,189.85
+INF489M01292  DEMO LIQUID BEES                                2205.107       39.57       87,256.08
+
+Note: Market values are based on the closing price / last traded price available with the depository. Values of unlisted or illiquid bonds may not reflect realisable value.
+NSDL | This is a computer generated statement.
