@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Variable;
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
@@ -48,8 +49,15 @@ Future<void> main() async {
       await plain.writeAsString('passport scan (synthetic)', flush: true);
       final tmp = File(p.join(Directory.systemTemp.path, 'vault-paper.pdf'));
       await tmp.writeAsString('vault paper (synthetic)', flush: true);
-      final sealed = await EncryptedAttachmentStorage(keys: keys)
-          .import(tmp.path);
+      String sealed;
+      try {
+        sealed = await EncryptedAttachmentStorage(keys: keys).import(tmp.path);
+      } on PlatformException {
+        // On Android 4c9b43d could not seal files at all; a plain one stands in.
+        _say('this build cannot seal files here');
+        sealed = p.join(dir.path, 'seed-vault.pdf');
+        await tmp.copy(sealed);
+      }
       final db = await openEncryptedDatabase(background: false);
       await db.customUpdate(
         'UPDATE document_attachments SET file_paths = ? WHERE id = ?',

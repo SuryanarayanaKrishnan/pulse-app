@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import 'offline_voice_recognizer.dart';
+import 'voice_language_providers.dart';
 
 /// What the microphone heard so far. [isFinal] once the person stopped.
 /// [alternatives] are the recogniser's other readings, best first, tried when
@@ -265,7 +266,10 @@ final voiceRecognizerProvider = Provider<VoiceRecognizer>((ref) {
       ? AppleVoiceRecognizer()
       : SystemVoiceRecognizer();
   if (kIsWeb) return phone;
-  return OfflineVoiceRecognizer(fallback: phone);
+  return OfflineVoiceRecognizer(
+    fallback: phone,
+    languageDir: () => ref.read(voiceLanguageDirProvider)(),
+  );
 });
 
 /// Apple Speech through `ios/Runner/ShortcutCapture.swift` (SpeechPlugin):
