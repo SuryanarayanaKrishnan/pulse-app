@@ -226,9 +226,75 @@ final _htmlBodyRe = RegExp(
   caseSensitive: false,
 );
 
-String _channelBody(String body) => _htmlBodyRe.hasMatch(body)
-    ? plainChannelText(cleanHtmlShell(body))
-    : splitBarFields(plainChannelText(body));
+String _channelBody(String body) {
+  if (_htmlBodyRe.hasMatch(body)) return plainChannelText(cleanHtmlShell(body));
+  final plain = plainChannelText(body);
+  // A text message's short words are written out once (#761), and its
+  // run-together fields read one label to a line, before any rule below
+  // looks at it.
+  return splitBarFields(_smsShaped(plain) ? _smsCompact(plain) : plain);
+}
+
+// ---- text messages read by label position (#761) ---------------------------
+
+/// Whether [t] is a text message's shape: one or two short lines, no
+/// column table.
+bool _smsShaped(String t) {
+  final s = t.trim();
+  if (s.isEmpty || s.length > 640) return false;
+  if (RegExp(r'\S {3,}\S|\t').hasMatch(s)) return false;
+  return s.split('\n').where((l) => l.trim().isNotEmpty).length <= 2;
+}
+
+const _smsCur = r'(?:rs\.?|inr|₹|aed|dhs?\.?|usd|us\$|\$)';
+const _smsDateAhead =
+    r'(?=\s*[:\-]?\s*(?:on\s+)?(?:\d{1,4}[\-/.]\d|\d{1,2}(?:st|nd|rd|th)?[\s\-]*'
+    '$_mon'
+    r'\b|'
+    '$_mon'
+    r'\.?\s+\d))';
+
+/// A text message's short words, written out once so every rule after
+/// reads one spelling (#761): "Pol" is "Policy", "Prem" "Premium", "SI"
+/// before a figure "Sum Insured", "Clm" "Claim", "Appr"/"Apprvd"
+/// "approved", "Amt" "Amount", "Dt" "Date", "Recd" "received", "Ins"
+/// "insurance", "exp"/"ends" before a date "expires on", "Exp dt" "Expiry
+/// Date", "@ Rs" "for Rs", "w.e.f." "with effect from", "TPA" stays.
+final _smsShortWords = <(RegExp, String)>[
+  (RegExp(r'\bw\.\s?e\.\s?f\b\.?', caseSensitive: false), 'with effect from'),
+  (RegExp(r'\bpol\b\.?', caseSensitive: false), 'Policy'),
+  (RegExp(r'\bprem\b\.?', caseSensitive: false), 'Premium'),
+  (
+    RegExp(r'\bSI\b\.?(?=\s*(?:of\s*)?[:\-]?\s*' + _smsCur + r'\s*\d)'),
+    'Sum Insured',
+  ),
+  (RegExp(r'\bclm\b\.?', caseSensitive: false), 'Claim'),
+  (RegExp(r'\bappr(?:vd|d|oved)?\b\.?', caseSensitive: false), 'approved'),
+  (RegExp(r'\bamt\b\.?', caseSensitive: false), 'Amount'),
+  (
+    RegExp(r'\bexp(?:y|iry)?\.?\s*(?:dt\b\.?|date\b)', caseSensitive: false),
+    'Expiry Date',
+  ),
+  (RegExp(r'\bdt\b\.?', caseSensitive: false), 'Date'),
+  (RegExp(r'\b(?:recd|rcvd)\b\.?', caseSensitive: false), 'received'),
+  (RegExp(r'\bins\b\.?(?=\s)', caseSensitive: false), 'insurance'),
+  (
+    RegExp(
+      r'\b(?:exp(?:s|g)?\b\.?|ends\b)(?:\s+on\b)?' + _smsDateAhead,
+      caseSensitive: false,
+    ),
+    'expires on',
+  ),
+  (RegExp(r'@\s*(?=' + _smsCur + r'\s*\d)', caseSensitive: false), 'for '),
+];
+
+String _smsCompact(String t) {
+  var s = t;
+  for (final (re, w) in _smsShortWords) {
+    s = s.replaceAll(re, w);
+  }
+  return s;
+}
 
 /// A policy's label followed by only its last digits, in any words
 /// (#760): "Policy No.: ending 5283", "Policy Number - ending with 6402",
