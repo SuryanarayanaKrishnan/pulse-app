@@ -205,6 +205,9 @@ void main() {
     }
     await tapText('Add 2 cards');
     await settle();
+    // The due days are asked once for both cards, and can be skipped.
+    await tapText('Skip for now');
+    await settle();
     // First cards: the bill-reminder question, once.
     await tapText('Not now');
     await settle();

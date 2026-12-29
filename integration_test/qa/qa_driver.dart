@@ -343,6 +343,14 @@ class Qa {
         return true;
       }
     }
+    // Asked right after cards are added; the reminder question follows it.
+    final dueDays = find.byKey(const Key('due_days_skip')).hitTestable();
+    if (dueDays.evaluate().isNotEmpty) {
+      note('answered prompt: card due days, Skip for now');
+      await t.tap(dueDays.first, warnIfMissed: false);
+      await wait(const Duration(milliseconds: 1400));
+      return true;
+    }
     // A statement read during setup can name a card that is not in Pulse
     // yet; Home then asks once. A tester leaves it for later.
     final foundLater = find.byKey(const Key('found_card_later')).hitTestable();

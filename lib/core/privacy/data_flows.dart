@@ -134,6 +134,7 @@ const dataFlows = <DataFlow>[
     code: [
       'lib/share/relay_transport.dart',
       'lib/household/household_providers.dart',
+      'lib/data/household_service.dart',
       'lib/features/family/family_screen.dart',
     ],
   ),
@@ -303,6 +304,7 @@ const dataFlows = <DataFlow>[
       'lib/features/budgets/budget_import_screen.dart',
       'lib/capture/shortcut_links.dart',
       'lib/features/cards/card_planner_section.dart',
+      'lib/features/cards/suggestion_widgets.dart',
     ],
   ),
   DataFlow(

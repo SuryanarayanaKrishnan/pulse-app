@@ -125,8 +125,8 @@ class _SuggestionRows extends StatelessWidget {
               child: CreditCardVisual(card: s.card, compact: true),
             ),
             title: '${s.card.issuer} ${s.card.name}',
-            // What the bank asks for first, and never cut short.
-            subtitle: '${minSalaryLine(s)}. ${s.reason}',
+            subtitle: s.reason,
+            note: minSalaryLine(s),
             subtitleMaxLines: null,
             stackTrailingOnLargeText: true,
             trailing: Column(
