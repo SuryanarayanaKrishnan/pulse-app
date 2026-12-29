@@ -208,6 +208,75 @@ void main() {
     expect(c.ask, VoiceAsk.target);
   });
 
+  says('misheard shops and banks, one reading', {
+    'Wiggie four hundred and thirty rupees': 'log_expense | 430 INR Swiggy',
+    'जो मैटो पे तीन सौ अस्सी रुपये खर्च हुए': 'log_expense | 380 INR Zomato',
+    'बिजली का बिल दो हज़ार रुपये एचजीएफसी कार्ड से':
+        'log_expense | 2000 INR hdfc_regalia',
+  });
+
+  group('a real word is not turned into a shop', () {
+    for (final t in [
+      'सुबह मशीन पे गया था, मेट्रो कार्ड में पचास डलवाए',
+      'बच्चों की स्कूल फीस पांच हज़ार दो सौ एडीसीबी कार से',
+      'قصيت شعر ولدي بخمسة وثلاثين',
+    ]) {
+      test(t, () {
+        final c = hear(t);
+        expect(c.drafts.single.merchant, isNull);
+      });
+    }
+  });
+
+  group('asks who', () {
+    for (final t in [
+      'ran into her downstairs and gave her back the 500 rupees',
+      'paid them back the ninety',
+      'usko 200 wapas kar diye',
+      'उनको चार सौ लौटा दिए',
+      'دفعتلها الستين اللي علي',
+      'sabka khana maine diya, 180, baad mein lena hai unse',
+    ]) {
+      test(t, () => expect(hear(t).ask, VoiceAsk.person));
+    }
+  });
+
+  group('asks how much', () {
+    for (final t in [
+      "dinner at Karachi Darbar, don't remember exactly how much",
+      'petrol dalwaya, kitne ka tha yaad nahi',
+      'दवाई ली थी, कितने की याद नहीं',
+      'حطي عندك مصروف الخياط، نسيت كم كان',
+    ]) {
+      test(t, () {
+        final c = hear(t);
+        expect(c.intent, VoiceIntent.log);
+        expect(c.ask, VoiceAsk.amount);
+      });
+    }
+    test('make it 58 nor 85', () {
+      final c = hear('I misread the slip, make it 58 nor 85');
+      expect(c.ask, VoiceAsk.amount);
+      expect(c.options, ['58', '85']);
+    });
+  });
+
+  group('asks which savings', () {
+    for (final t in [
+      'put 1000 in savings',
+      'savings mein 300 daalo',
+      'حولت خمسمية على التوفير',
+    ]) {
+      test(t, () => expect(hear(t).ask, VoiceAsk.account));
+    }
+    test('not when the bank is said', () {
+      expect(
+        brief(hear('put 1000 from Wio into ENBD savings')),
+        'transfer | 1000 wio>enbd_savings',
+      );
+    });
+  });
+
   group('answers', () {
     VoiceCommand answer(String first, String then) =>
         answerVoiceAsk(hear(first), then, ctx, model: model);
@@ -263,6 +332,32 @@ void main() {
         'TWENTY TWO DURANS AT CARREFOUR',
       ]);
       expect(brief(c), 'log_expense | 22 AED Carrefour');
+    });
+    test('a shop only one reading got', () {
+      final c = best([
+        'परसों केसी में चौंसठ लगे',
+        'PARSUME KFC MITCH AL SAT LADY',
+      ]);
+      expect(brief(c), 'log_expense | 64 AED KFC -2d');
+    });
+    test('a name only one reading got', () {
+      final c = best([
+        'the pedal court was two hundred and Ahmed and Say far in on it so split three ways',
+        'THE PEDAL COURT WAS TWO HUNDRED AND AHMED AND SAIF ARE IN ON IT SO SPLIT THREE WAYS',
+      ]);
+      expect(c.drafts.single.splitWith, ['Ahmed', 'Saif']);
+    });
+    test('a name each reading heard another way is asked', () {
+      final c = best([
+        'Barrel paid for the cab three hundred eighty rupees, so half of that is on me',
+        'BAHO PAID FOR THE CAB THREE HUNDRED AND EIGHTY RUPEES SO HALF OF THAT IS ON ME',
+      ]);
+      expect(c.ask, VoiceAsk.person);
+    });
+    test('never a Russian letter', () {
+      final c = best(['Блинкеज से सामान आया छह सौ पैंतालीस रुपये']);
+      expect(brief(c), 'log_expense | 645 INR Blinkit');
+      expect(c.transcript.contains(RegExp('[а-яА-Я]')), isFalse);
     });
     test('nothing heard', () {
       expect(best(['', ' ']).intent, VoiceIntent.none);

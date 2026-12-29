@@ -136,7 +136,7 @@ def main():
             base = dict(w=wi, lang=x['lang'], cat=(cat or '') if a == 'expense' else '', intent=a, topic=(s.get('topic') or 'other') if a == 'ask' else '', src=f'real:{st}:{x["id"]}', set=st, tags=ok, soft=sorted(others), unsure=x.get('clarify') == 'intent', many=int(len(es) > 1) if a == 'expense' else -1)
             say(base, t, sp)
             # What recognisers made of the same sentence read aloud.
-            for t in heard.get(st, {}).get(x['id'], []):
+            for t in filter(str.strip, heard.get(st, {}).get(x['id'], [])):
                 t, sp, ok = align(dict(x, text=t)); say(dict(base, tags=ok, src=f'real:{st}_heard:{x["id"]}'), t, sp, copies // 3)
     for base, t, sp in more(): say(dict(base, w=r.randrange(wi + 1) if r.random() < .3 else wi), t, sp)
     with open(path, 'w', encoding='utf-8') as f: f.write(json.dumps(head, ensure_ascii=False) + '\n' + '\n'.join(body) + '\n')

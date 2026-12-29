@@ -1313,7 +1313,8 @@ class _Reader {
   }
 
   static final _forgot = RegExp(
-    r' ((dont|do not|cant|cannot|not|didnt) (really |exactly |quite )?(remember|recall|sure|know|check)|forgot|forget|no idea) (exactly )?(how much|the (amount|total|price|bill)|what (it|i|the)|kitna)'
+    r' ((dont|do not|cant|cannot|not|didnt) (really |exactly |quite )?(remember|recall|sure|know|check)|forgot|forget|no idea|no clue|not sure) (exactly )?(how much|the (amount|total|price|bill)|what (it|i|the)|kitna)'
+    r'| (kitna|kitne|kitni) .*(yaad nahi|yaad nahin|bhool)'
     r'| (kitna|kitne|kitni) (tha|the|thi|hua|hue|diye|diya|laga|lage) .*(yaad nahi|yaad nahin|bhool|message|sms|pata nahi|pata nahin)| (yaad nahi|yaad nahin|bhool gaya|bhool gayi|pata nahi|pata nahin) .*(kitna|kitne|kitni)'
     r'| (कितना|कितने|कितनी) .*(याद नहीं|भूल|मैसेज|पता नहीं)| (याद नहीं|भूल गया|भूल गई|पता नहीं) .*(कितना|कितने|कितनी)'
     r'| (نسيت|ناسي|ناسيه|مش فاكر|مش فاكره|ما اذكر|ما اتذكر|مش متذكر|مش متاكد|مو متاكد|مش متاكده) .*(كم|كام|بكم|بكام|قديش|المبلغ|السعر|شقد)| (كم|كام|بكم|بكام|المبلغ) .*(مش فاكر|مش فاكره|ما اذكر|ما اتذكر|مش متاكد|مو متاكد|نسيت|ناسي) ',
@@ -1596,6 +1597,8 @@ class _Reader {
         i + 1 < us.length && us[i + 1].kind == VoiceUnitKind.currency ||
         i > 0 && us[i - 1].kind == VoiceUnitKind.currency;
     if (t == 'one' && !unit && us.length > 1) return true;
+    // "الساعة خمسة": five o'clock.
+    if (!unit && at(i - 1) == 'الساعه') return true;
     // "Room 204", "gate B12", "chair two"; but "hotel room, 400".
     if (!unit &&
         i > 0 &&
@@ -2128,6 +2131,17 @@ class _Reader {
           }.contains(us[us.length - 2].text)) {
         continue;
       }
+      // "الستين اللي علي": which I owe.
+      if (u.text == 'علي' &&
+          us.indexOf(u) > 0 &&
+          const {
+            'اللي',
+            'الي',
+            'كان',
+            'كانت',
+          }.contains(us[us.indexOf(u) - 1].text)) {
+        continue;
+      }
       // "علي الحلاقة": "on", written like the name.
       final next = us.indexOf(u) + 1;
       if (u.text == 'علي' &&
@@ -2201,7 +2215,17 @@ class _Reader {
       _others(us, add, out);
     }
     // "Dr. Shetty" and not "Shetty"; "Jun" once and not "Jun-jun" too.
-    return {for (final n in out) _titled(us, _soundsLike(n))}.toList();
+    return {for (final n in out) _titled(us, _soundsLike(_unjoined(n)))}
+        .toList();
+  }
+
+  /// "لراشد", to Rashid: the name alone.
+  String _unjoined(String n) {
+    if (n.length < 4 || !const {'ل', 'و', 'ب'}.contains(n[0])) return n;
+    return !voiceFirstName(voiceKey(n)) &&
+            voiceFirstName(voiceKey(n.substring(1)))
+        ? n.substring(1)
+        : n;
   }
 
   /// "Zora" for Sara, "Dipak" for Deepak: a known person whose name differs
@@ -2472,7 +2496,9 @@ class _Reader {
           _stop.contains(u.text) ||
           _relation.contains(u.text) ||
           _pronoun.contains(u.text) ||
-          _generic2(u.text)) {
+          _generic2(u.text) ||
+          // A Hindi or Arabic verb sounds like some shop soon enough.
+          u.text.codeUnitAt(0) > 0x300 && !_placed(us, i)) {
         continue;
       }
       final hit = voiceSoundsLike(u.text, [
@@ -2680,12 +2706,20 @@ class _Reader {
               units[x.at].start < us.last.end,
         );
 
+  /// "قصيت", "حاسبت": an Arabic sentence begins with what I did.
+  bool _iDid(VoiceUnit u) =>
+      s.arabic &&
+      u.start == 0 &&
+      u.kind == VoiceUnitKind.word &&
+      u.text.length > 3 &&
+      (u.text.endsWith('ت') || u.text.endsWith('نا'));
+
   /// The shop the net sees among [us].
   String? _seenShop(List<VoiceUnit> us) {
     VoiceSpan? best;
     var top = 0.0;
     for (final x in _spans(VoiceSpanKind.shop, us)) {
-      if (x.p < .5) continue;
+      if (x.p < .5 || x.end - x.at == 1 && _iDid(units[x.at])) continue;
       final v = units.sublist(x.at, x.end);
       final i = us.indexOf(v.first);
       if (i >= 0 && _headedFor(us, i)) continue;
@@ -2807,6 +2841,7 @@ class _Reader {
       if (u.kind == VoiceUnitKind.word &&
           like[i] >= .25 &&
           !_stop.contains(u.text) &&
+          !_iDid(u) &&
           !_relation.contains(u.text)) {
         run.add(u);
         sum += like[i];
@@ -3880,7 +3915,7 @@ class _Reader {
                   next != null && _paidMe.contains(next.text);
         if (!slot) continue;
         final (n, _) = _nameAt(units, i);
-        if (n != null) who = [n];
+        if (n != null) who = [_unjoined(n)];
       }
     }
     // "Ran into her and gave her back the 500": who "her" is, nobody said.
