@@ -466,7 +466,17 @@ InsuranceMailResult? _detect({
           : _insurerOf(sender, subj, [...lines, ...prep.footer]));
   // Without a policy number, only the insurer's own mail, or a broker's
   // that names a known insurer, can be about a policy.
-  final viaBroker = _brokerDomains.any(_domainOf(sender).contains);
+  // A text or WhatsApp message has no domain: a broker signs it with its
+  // brand ("Team Policybazaar", "Souqalmal.com - licensed insurance
+  // broker", #749).
+  final viaBroker =
+      _brokerDomains.any(_domainOf(sender).contains) ||
+      (_domainOf(sender).isEmpty &&
+          _brokerDomains.any(
+            '${sender.toLowerCase()}\n${[...all, ...prep.footer].join('\n').toLowerCase()}'
+                .replaceAll(RegExp(r'[\s.\-]+'), '')
+                .contains,
+          ));
   final noRefOk =
       _insurerBySender(sender) != null ||
       paidInsurer != null ||
