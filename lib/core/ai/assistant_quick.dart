@@ -486,7 +486,7 @@ Future<AssistantTurn?> quickAnswer(
   final amount = afford == null ? null : _askedAmount(afford.group(4)!);
   if (afford != null && amount != null && amount > 0) {
     q.step('Checking your budget and bills');
-    final s = await env.repo.safeToSpend();
+    final s = await env.safeToSpend();
     if (!s.known) return _notKnownYet;
     final until = s.nextPayday == null ? 'month end' : 'payday';
     final days = '${s.daysLeft} ${s.daysLeft == 1 ? 'day' : 'days'} away';
@@ -627,7 +627,7 @@ Future<AssistantTurn?> quickAnswer(
       offerMail = book.offerConnect;
     }
     q.step('Adding up what is due');
-    final plan = await env.repo.safeToSpend();
+    final plan = await env.safeToSpend();
     final today = DateTime(q.now.year, q.now.month, q.now.day);
     return AssistantTurn(
       dueSoonAnswer(items, q.now, days: days),
@@ -652,7 +652,7 @@ Future<AssistantTurn?> quickAnswer(
     r'(safe to spend|can i (still )?spend|how much (can i|do i have|is) (left|spend)|left to spend|can i afford|how much (money )?(do i have )?left)',
   ).hasMatch(t)) {
     q.step('Checking your budget and bills');
-    final s = await env.repo.safeToSpend();
+    final s = await env.safeToSpend();
     if (!s.known) return _notKnownYet;
     if (s.available <= 0 || s.today <= 0) {
       return AssistantTurn(
@@ -919,7 +919,7 @@ Future<AssistantTurn?> quickAnswer(
     r'\b(pay ?day|get paid|next salary|salary (day|date|come|coming))\b',
   ).hasMatch(t)) {
     q.step('Checking your pay cycle');
-    final s = await env.repo.safeToSpend();
+    final s = await env.safeToSpend();
     final used = safeUsedUpLine(s);
     final left = !s.known
         ? 'I cannot say what is free: there is no bank balance or budget yet'

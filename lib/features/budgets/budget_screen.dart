@@ -110,6 +110,7 @@ class _Body extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
+    final safe = ref.watch(safeToSpendProvider);
     final rules = ref.watch(rulesProvider).value;
     final statements = ref.watch(statementsProvider).value;
     final attention = statements?.where((s) => s.needsAttention).length ?? 0;
@@ -123,7 +124,17 @@ class _Body extends ConsumerWidget {
           tab: TipTab.budget,
           child: FeatureShortcuts(ids: ['activity', 'recurring']),
         ),
-        CoachTarget(id: 'hero', child: BudgetSummaryCard(o)),
+        CoachTarget(
+          id: 'hero',
+          // Home's number is on its way: hold the place rather than show
+          // the plan's own figure for a moment.
+          child: safe.isLoading && !safe.hasValue
+              ? const Padding(
+                  padding: screenPad,
+                  child: Skeleton(height: 180, radius: Radii.md),
+                )
+              : BudgetSummaryCard(o, safe: safe.value),
+        ),
         BudgetChartPager(o),
         CoachTarget(id: 'categories', child: BudgetCategoryList(o)),
         WhereItWent(o),

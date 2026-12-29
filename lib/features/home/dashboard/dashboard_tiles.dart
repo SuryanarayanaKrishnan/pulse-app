@@ -550,6 +550,10 @@ class _HeroFooter extends ConsumerWidget {
         ? 'for the next ${v.daysLeft} days'
         : 'until payday on ${DateFormat('d MMM').format(v.nextPayday!)} '
               '(${v.daysLeft} ${v.daysLeft == 1 ? 'day' : 'days'})';
+    // On the line above the three figures: short enough for one line.
+    final short = v.nextPayday == null
+        ? 'for ${v.daysLeft} ${v.daysLeft == 1 ? 'day' : 'days'}'
+        : period;
     final free = Money.aed(v.available, decimals: false);
     final style = context.tt.bodySmall?.copyWith(color: c.textSecondary);
     final strong = TextStyle(
@@ -571,7 +575,10 @@ class _HeroFooter extends ConsumerWidget {
             TextSpan(
               children: [
                 TextSpan(text: free, style: strong),
-                TextSpan(text: ' free $period. Nothing comes off before $end.'),
+                TextSpan(
+                  text:
+                      ' left to spend $period. Nothing comes off before $end.',
+                ),
               ],
             ),
             key: const Key('hero_nothing_promised'),
@@ -589,7 +596,7 @@ class _HeroFooter extends ConsumerWidget {
               TextSpan(
                 children: [
                   TextSpan(text: free, style: strong),
-                  TextSpan(text: ' free $period, after'),
+                  TextSpan(text: ' left to spend $short, after'),
                 ],
               ),
               style: style,
@@ -637,7 +644,7 @@ class _BudgetTile extends ConsumerWidget {
     final tone = over ? c.negative : (b.progress > 0.85 ? c.warning : c.accent);
     final left = over
         ? '${Money.aed(b.spent - b.planned, decimals: false)} over'
-        : '${Money.aed(b.remaining, decimals: false)} left';
+        : '${Money.aed(b.remaining, decimals: false)} left in your plan';
     void open() => context.go(Routes.budget);
     if (compact) {
       return _compactRow(

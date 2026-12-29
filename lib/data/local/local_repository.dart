@@ -22,7 +22,9 @@ import '../../core/engine/pay_cycle.dart';
 import '../../core/engine/recategorise.dart';
 import '../../core/engine/review.dart';
 import '../../core/engine/recurring.dart' as recurring;
-import '../../core/engine/recurring_overrides.dart' show applyOverrides;
+import '../../core/engine/recurring_overrides.dart'
+    show applyOverrides, typedBillsIn;
+import '../../core/engine/typed_bills.dart';
 import '../recurring_service.dart' show overrideFromRow;
 import '../../core/engine/rewards.dart';
 import '../../core/engine/rule_engine.dart' as eng;
@@ -3331,7 +3333,7 @@ class LocalPulseRepository
     final end = DateTime(cycle.end.year, cycle.end.month, cycle.end.day);
     final dues = (await _dueBefore(end))
         .fold<double>(0, (a, c) => a + c.totalDue);
-    final bills = _aed(await _billsLeft(rows, until: cycle.end));
+    final bills = _sumBills((await _billsLeft(rows, until: cycle.end)).due);
     final committed = dues + bills;
     return Cashflow(
       months: months,
@@ -3382,8 +3384,13 @@ class LocalPulseRepository
     ], series.take(6).toList());
   }
 
-  /// Known recurring payments still to come before month end.
-  Future<int> _billsLeft(List<TxRow> rows, {CalDate? until}) async {
+  /// Known recurring payments still to come before month end, soonest first,
+  /// and the typed bills (rent, loans, money sent home) paid since [from].
+  Future<({List<BillLine> due, List<PaidBill> paid})> _billsLeft(
+    List<TxRow> rows, {
+    CalDate? from,
+    CalDate? until,
+  }) async {
     final today = _today;
     final dismissed = {
       for (final r in await db.select(db.recurringChoices).get())
@@ -3405,25 +3412,84 @@ class LocalPulseRepository
     final end =
         until ??
         CalDate(today.year, today.month, daysInMonth(today.year, today.month));
-    var total = 0;
+    final out = <BillLine>[];
     // Your word wins: hand-added subscriptions count, edited ones count at
     // the price and dates you gave, stopped ones do not.
     final overrides = [
       for (final r in await db.select(db.recurringOverrides).get())
         overrideFromRow(r),
     ];
+    // What a typed bill can be paid by: a bank transfer may name nobody, and
+    // money moved between the person's own accounts pays no bill.
+    final payments = <recurring.Charge, TxRow>{
+      for (final t in rows)
+        if (t.direction == 'debit' && t.currency == 'AED' && !isOwnTransfer(t))
+          recurring.Charge(
+            toDubaiDate(t.postedAt),
+            t.amountMinor,
+            t.merchantNormalized ?? t.merchantRaw ?? '',
+            merchantKey(t.merchantNormalized ?? t.merchantRaw) ?? '',
+            t.categoryId,
+          ): t,
+    };
+    final used = Set<recurring.Charge>.identity();
+    final typed = {
+      for (final s in typedBillsIn(overrides, today))
+        if (!dismissed.contains(s.key))
+          s.key: typedBillState(s, [...payments.keys], today, end, used: used),
+    };
     for (final s in applyOverrides(
-      recurring.detect(charges, today),
+      [
+        // One the person said is not a bill cannot stand in for a typed one.
+        for (final s in recurring.detect(charges, today))
+          if (!dismissed.contains(s.key)) s,
+      ],
       overrides,
       today,
     )) {
       if (dismissed.contains(s.key) || s.status == 'lapsed') continue;
-      total +=
-          recurring.occurrencesBetween(s, today, end).length *
-          s.typicalAmountMinor;
+      final dates = isTypedBill(s)
+          ? typed[s.key]?.due ?? const <CalDate>[]
+          : recurring.occurrencesBetween(s, today, end);
+      for (final d in dates) {
+        out.add(
+          BillLine(
+            s.merchant,
+            _aed(s.typicalAmountMinor),
+            DateTime(d.year, d.month, d.day),
+            categoryId: s.categorySlug,
+          ),
+        );
+      }
     }
-    return total;
+    out.sort((a, b) => a.on.compareTo(b.on));
+    if (from == null) return (due: out, paid: const <PaidBill>[]);
+    final (cats, back) = await (
+      _categoryMap(),
+      _splits.othersShareByTransaction(),
+    ).wait;
+    final paid = <PaidBill>[];
+    for (final s in typedBillsIn(overrides, today)) {
+      for (final p in typed[s.key]?.paid ?? const []) {
+        final row = payments[p.by]!;
+        final now = p.by.postedOn >= from;
+        // Last month's bill, paid last month.
+        if (!now && p.on < from) continue;
+        final seen = now && _countsAsSpend(row, cats);
+        paid.add(
+          PaidBill(
+            s.categorySlug!,
+            _aed(row.amountMinor - (seen ? back[row.id] ?? 0 : 0)),
+            seen ? row.categoryId ?? 'other' : null,
+          ),
+        );
+      }
+    }
+    return (due: out, paid: paid);
   }
+
+  static double _sumBills(List<BillLine> l) =>
+      l.fold<double>(0, (a, b) => a + b.amount);
 
   /// Goals' monthly set-aside, from the pure engine, with linked goals read
   /// from the live Wealth list.
@@ -3458,7 +3524,7 @@ class LocalPulseRepository
       _txRows(since: since),
       _goalReserve(),
     ).wait;
-    final bills = _aed(await _billsLeft(rows, until: cycle.end));
+    final bills = await _billsLeft(rows, from: cycle.start, until: cycle.end);
     return computeSafeToSpend(
       nextPayday: info.isCalendar
           ? null
@@ -3470,7 +3536,17 @@ class LocalPulseRepository
       cash: cash,
       // Without budgets only the cash limit applies.
       budgetLeft: budget.planned > 0 ? budget.remaining : double.infinity,
-      bills: bills,
+      bills: _sumBills(bills.due),
+      billLines: bills.due,
+      paidBills: bills.paid,
+      planShift: paidBillShift(
+        bills.paid,
+        leftIn: (id) => budget.lines
+            .where((l) => l.category.id == id && l.planned > 0)
+            .map((l) => l.planned - l.spent)
+            .firstOrNull,
+        inBudget: (_) => true,
+      ),
       cardDues: dues.fold<double>(0, (a, c) => a + c.totalDue),
       goals: _aed(totalReserved(goals)),
       daysLeft: budget.daysLeft,

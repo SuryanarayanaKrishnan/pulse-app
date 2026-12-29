@@ -6,16 +6,14 @@ import 'insights.dart' show SafeToSpend;
 String? safeUsedUpLine(SafeToSpend v) {
   if (!v.known || v.available > 0) return null;
   // The lower of the two limits is the one that ran out.
-  final byCash = v.cash - v.bills - v.cardDues - v.goals;
-  final byBudget = v.budgetLeft - v.bills - v.goals;
-  final cash = byCash <= byBudget;
+  final cash = v.cashDecides;
   if (cash ? v.cash <= 0 : v.budgetLeft <= 0) {
     return cash
         ? 'Your account balance is used up.'
         : 'This month\'s budget is used up.';
   }
   final what = [
-    if (v.bills > 0) 'bills still to come',
+    if (cash ? v.bills > 0 : v.bills > v.billsInPlan) 'bills still to come',
     // Card bills come out of cash, not the budget.
     if (cash && v.cardDues > 0) 'card dues',
     if (v.goals > 0) 'goals',

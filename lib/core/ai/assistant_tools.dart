@@ -16,6 +16,7 @@ library;
 
 import 'dart:convert';
 
+import '../../data/insights.dart' show SafeToSpend;
 import '../../data/repository.dart';
 import '../engine/sms_parser.dart';
 import 'ai_memory.dart';
@@ -151,8 +152,14 @@ class AssistantEnv {
     required this.services,
     required this.memory,
     this.mail,
+    this.safe,
   });
   final PulseRepository repo;
+
+  /// The number Home and Budget show. Null (tests): the repository's own,
+  /// which does not know about the flexible budget.
+  final Future<SafeToSpend> Function()? safe;
+  Future<SafeToSpend> safeToSpend() => safe?.call() ?? repo.safeToSpend();
 
   /// Statements and receipts the app already keeps from mail (#502). Null
   /// when there is no reader (tests, demo): answers then stay mail-free.

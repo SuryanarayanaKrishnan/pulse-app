@@ -297,7 +297,7 @@ final List<AssistantTool> assistantTools = [
     'How much is safe to spend today and until payday.',
     [],
     (a, e) async {
-      final s = await e.repo.safeToSpend();
+      final s = await e.safeToSpend();
       if (!s.known) {
         return const ReadResult(
           'not known yet: no bank balance and no budget entered',

@@ -395,6 +395,8 @@ class AssistantChatController extends Notifier<AssistantChat> {
       services: ref.read(assistantServicesProvider),
       memory: ref.read(aiMemoryProvider),
       mail: ref.read(assistantMailProvider),
+      // The very number Home and Budget show (#724).
+      safe: () => ref.read(safeToSpendProvider.future),
     ),
   );
 
