@@ -543,7 +543,14 @@ InsuranceMailResult? _detect({
     final c = _pickClaimAmount(current) ?? _pickClaimAmount(auxMoney);
     claimAmount = c?.minor;
     currency = c?.currency;
-  } else if (kind != InsuranceMailKind.policyEnded) {
+  } else if (kind == InsuranceMailKind.policyEnded) {
+    // An ended policy (#760): the premium it still owed ("Premium due:
+    // Rs.1,09,500.88") is its premium; the money a refund, a surrender or
+    // a maturity paid back says only the currency.
+    final e = _endedMoney(current);
+    premium = e.premium?.minor;
+    currency = e.premium?.currency ?? e.other?.currency;
+  } else {
     final pool = _withoutGroupTotal(current, money);
     // A mail listing several policies under their own numbers is read for
     // the first one: its premium, not a later policy's or their total.
@@ -3869,6 +3876,233 @@ InsuranceMailKind? _kindOf(
   bool debitAhead = false,
   bool receiptFirst = false,
   bool? statement,
+}) => decideInsuranceKind(
+  insuranceKindSignals(
+    t,
+    hasClaimRef: hasClaimRef,
+    paidEvidence: paidEvidence,
+    premiumAsk: premiumAsk,
+    debitAhead: debitAhead,
+    receiptFirst: receiptFirst,
+    statement: statement,
+  ),
+);
+
+/// What a mail's event text says, one signal per fact (#760). The kind is
+/// decided from these alone by [decideInsuranceKind], so each signal can
+/// be tested on its own and in any combination. Public for tests only.
+class InsuranceKindSignals {
+  const InsuranceKindSignals({
+    this.claimNews = false,
+    this.claimMention = false,
+    this.receiptLeads = false,
+    this.endedPast = false,
+    this.lapsedNow = false,
+    this.revivalOffered = false,
+    this.revivalClosed = false,
+    this.revivalDated = false,
+    this.expiredUnrenewed = false,
+    this.payout = false,
+    this.premiumAsk = false,
+    this.service = false,
+    this.statement = false,
+    this.issuedEvent = false,
+    this.renewButtonOnly = false,
+    this.paidEvidence = 0,
+    this.receiptOnly = false,
+    this.renewalAsk = false,
+    this.expiryAhead = false,
+    this.debitAhead = false,
+    this.papersMentioned = false,
+    this.renewalMention = false,
+  });
+
+  /// A claim's own news: claim words with a claim cue, or a cashless
+  /// pre-authorisation's news.
+  final bool claimNews;
+
+  /// Claim words with a claim number or a claim cue, news or not.
+  final bool claimMention;
+
+  /// The subject or the first news is a premium receipt with its figure.
+  final bool receiptLeads;
+
+  /// Past tense: the policy has ended (lapsed, cancelled, surrendered,
+  /// terminated, matured).
+  final bool endedPast;
+
+  /// The policy's state now is lapsed ("has lapsed", "stands lapsed",
+  /// "Status: Lapsed"): ended, whatever revival it offers next.
+  final bool lapsedNow;
+
+  /// A way back is offered (revival, reinstatement, a grace period).
+  final bool revivalOffered;
+
+  /// No way back is left (the revival period is over).
+  final bool revivalClosed;
+
+  /// The way back has its own calendar deadline ("revive it by paying
+  /// Rs 9,100 before 30/04/2027"): a premium due by that day.
+  final bool revivalDated;
+
+  /// The policy expired and was not renewed.
+  final bool expiredUnrenewed;
+
+  /// Money paid to the person (a payout, a refund).
+  final bool payout;
+
+  /// A premium is asked for with its own figure or date.
+  final bool premiumAsk;
+
+  /// A service request's notice ("your request has been processed").
+  final bool service;
+
+  /// A statement or a certificate of premiums paid.
+  final bool statement;
+
+  /// The policy was issued, renewed or is now active: an event, never
+  /// a policy only described as "issued by" its insurer.
+  final bool issuedEvent;
+
+  /// A "Renew now" button is the only renewal word, under papers.
+  final bool renewButtonOnly;
+
+  /// How plainly a completed payment is stated: 0, 1 or 2.
+  final int paidEvidence;
+
+  /// Receipt words, and no word that the policy was issued or renewed.
+  final bool receiptOnly;
+
+  /// A renewal or premium asked for (renewal notice, premium due).
+  final bool renewalAsk;
+
+  /// Future tense: the policy will expire or lapse ("will expire on",
+  /// "is expiring", "expires on", "due to expire").
+  final bool expiryAhead;
+
+  /// The premium will be debited on a set day.
+  final bool debitAhead;
+
+  /// Policy papers are mentioned (schedule, certificate).
+  final bool papersMentioned;
+
+  /// Renewal words that a schedule or receipt prints too.
+  final bool renewalMention;
+}
+
+/// The insurance kind from [InsuranceKindSignals] (#760): one scored
+/// decision. Every signal that is present votes for one kind (or for none
+/// at all) with its weight; the strongest vote wins, and a tie goes to
+/// the vote listed first. A kind's score is its strongest signal, never a
+/// sum, so many weak renewal words never outvote one plain event. Tense
+/// decides between renewal and end: an expiry still ahead votes for a
+/// renewal due, an expiry, lapse or end in the past for an ended policy.
+/// A premium's figure alone casts no vote.
+InsuranceMailKind? decideInsuranceKind(InsuranceKindSignals s) {
+  final votes = <(InsuranceMailKind?, int)>[];
+  void vote(bool when, InsuranceMailKind? k, int w) {
+    if (when) votes.add((k, w));
+  }
+
+  // A lapse that happened has ended the policy, even with a revival
+  // offered in general words ("you may revive it within 2 years"): a
+  // revived policy is the person's next step, not this mail's news. A way
+  // back with its own deadline ("pay before 30/04/2027") is a premium due
+  // by that day, and so is any other end with a way back offered.
+  final ended =
+      s.expiredUnrenewed ||
+      (s.endedPast &&
+          (!s.revivalOffered ||
+              s.revivalClosed ||
+              (s.lapsedNow && !s.revivalDated)));
+  final paid =
+      !s.statement &&
+      (s.paidEvidence == 2 || (s.paidEvidence == 1 && !s.service));
+  vote(ended && !s.claimMention, InsuranceMailKind.policyEnded, 100);
+  vote(
+    s.claimNews && !(s.receiptLeads && s.paidEvidence == 2),
+    InsuranceMailKind.claimUpdate,
+    90,
+  );
+  vote(ended, InsuranceMailKind.policyEnded, 80);
+  // Money paid to the person is no premium event unless a premium is
+  // asked for with its own figure or date.
+  vote(s.payout && !s.premiumAsk, null, 70);
+  vote(
+    s.renewButtonOnly &&
+        !s.claimMention &&
+        s.paidEvidence == 0 &&
+        !s.debitAhead,
+    InsuranceMailKind.policyIssued,
+    60,
+  );
+  vote(
+    s.issuedEvent && !(paid && s.receiptOnly),
+    InsuranceMailKind.policyIssued,
+    50,
+  );
+  vote(paid, InsuranceMailKind.premiumPaid, 40);
+  vote(s.service && !s.renewalAsk, null, 35);
+  vote(
+    s.renewalAsk || s.debitAhead || s.expiryAhead,
+    InsuranceMailKind.renewalDue,
+    30,
+  );
+  vote(s.papersMentioned && !s.statement, InsuranceMailKind.policyIssued, 20);
+  vote(s.renewalMention, InsuranceMailKind.renewalDue, 10);
+  if (votes.isEmpty) return null;
+  var best = votes.first;
+  for (final v in votes.skip(1)) {
+    if (v.$2 > best.$2) best = v;
+  }
+  return best.$1;
+}
+
+/// "The critical illness policy issued by ManipalCigna will expire on":
+/// who issued a policy describes it; it is no news that it was issued.
+final _issuedByRe = RegExp(
+  // "Your policy is issued by ACKO" is the news itself: a verb with its
+  // auxiliary is an event, a bare participle describes.
+  r'(?<!\b(is|are|was|were|been|be|being|get|gets|got|now|just|successfully|duly) )\b(issued|underwritten|provided|offered|sold|serviced|arranged) (by|through|via|under|in the name of|to you by)\b',
+);
+
+/// Future tense of expire or lapse (#760): the end is still ahead.
+final _expiryAheadRe = RegExp(
+  r'\bwill (expire|lapse|end|run out|cease)\b|\b(is|are) (expiring|about to (expire|lapse)|due to (expire|lapse)|set to expire|going to expire)\b|'
+  r'\bexpir(es|ing) (on|in|soon|by|within|this|next)\b|\bdue (for|to) (expire|expiry|renewal)\b',
+);
+
+/// The policy is lapsed now, said in the past or as its state.
+final _lapsedNowRe = RegExp(
+  r'\b(has|had|have|stands|now stands)( now)? lapsed\b|\b(is|has gone|has moved) (now )?(in|into|to) (a )?lapsed? (state|status|condition|mode)\b|'
+  r'(?<![^\n])\s*[•▪\-*]*\s*(policy |plan |current |contract )?status\s*(:-|[:=\-])?\s*\**lapsed\b',
+);
+
+/// A way back with a calendar deadline of its own (#760): "revive it by
+/// paying Rs 9,100.00 before 30/04/2027", "pay Rs. 6,200 to restore your
+/// cover before 31/03/2027". "Within 2 years" names no day.
+bool _revivalDated(String t) {
+  final re = RegExp(
+    r'\b(reviv\w*|reinstat\w*|restor\w*|pay\w*)\b(?:[^.\n]|(?<=\d)\.(?=\d)|(?<=\brs)\.){0,100}?\b(before|by|on or before|till|until|latest by|no later than)\s+',
+  );
+  for (final m in re.allMatches(t)) {
+    final tail = t.substring(m.end, (m.end + 24).clamp(0, t.length));
+    final d = _dateRe.firstMatch(tail);
+    if (d != null && d.start == 0) return true;
+  }
+  return false;
+}
+
+/// The signals [decideInsuranceKind] reads, taken from a mail's event
+/// text. Public for tests only.
+InsuranceKindSignals insuranceKindSignals(
+  String t, {
+  bool hasClaimRef = false,
+  int paidEvidence = 0,
+  bool premiumAsk = false,
+  bool debitAhead = false,
+  bool receiptFirst = false,
+  bool? statement,
 }) {
   // A maturity claim paid is the policy's end, not a claim on it (#740):
   // "Maturity claim paid" over "Your policy has matured".
@@ -3881,46 +4115,27 @@ InsuranceMailKind? _kindOf(
       _preauthNews(tc);
   // "was not received within the grace period. The policy has lapsed":
   // a grace period that ran out offers no way back (#688).
-  // A policy that expired unrenewed has ended, whatever it offers next
-  // ("renew to restore cover", "buy a new policy today", #749): a renewal
-  // after the expiry is a new policy.
-  final ended =
-      (_endedHit(t) &&
-          (!_reviveRe.hasMatch(t.replaceAll(_graceGoneRe, '')) ||
-              _noRevivalRe.hasMatch(t))) ||
-      _expiredGoneRe.hasMatch(t);
-  if (ended && !claimish) return InsuranceMailKind.policyEnded;
-  // A premium receipt that only mentions a claim in passing stays a
-  // receipt: its subject or its first news is the payment.
-  if (claimish &&
-      (_claimCueRe.hasMatch(tc) || _preauthNews(tc)) &&
-      !(receiptFirst && paidEvidence == 2)) {
-    return InsuranceMailKind.claimUpdate;
-  }
-  if (ended) return InsuranceMailKind.policyEnded;
-  // Money paid to the person is not a premium event, unless the mail also
-  // asks for a premium with its own figure or date ("next premium due as
-  // per schedule" asks for nothing).
-  if (_payoutRe.hasMatch(t) && !premiumAsk) return null;
-  final service = _serviceRe.hasMatch(t);
-  final isStatement = statement ?? _statementRe.hasMatch(t);
+  final endedPast = _endedHit(t);
+  final revivalOffered = _reviveRe.hasMatch(t.replaceAll(_graceGoneRe, ''));
   // "Your renewed policy document will be sent within 24 hours": a
   // payment for a renewal whose papers are still to come is the receipt.
   // With the papers still to come, "Thank you for renewing with us" thanks
-  // the person for the payment (#688).
+  // the person for the payment (#688). Who issued a policy only describes
+  // it (#760).
   final papersToCome = _docToComeRe.hasMatch(t);
-  final issuedStrong = _issuedStrongRe.hasMatch(
-    papersToCome
-        ? t
-              .replaceAll(_docToComeRe, '')
-              .replaceAll(
-                RegExp(
-                  r'thank you for (buying|purchasing|renewing|choosing)\b[^.!\n]*',
-                ),
-                '',
-              )
-        : t,
-  );
+  final issuedText =
+      (papersToCome
+              ? t
+                    .replaceAll(_docToComeRe, '')
+                    .replaceAll(
+                      RegExp(
+                        r'thank you for (buying|purchasing|renewing|choosing)\b[^.!\n]*',
+                      ),
+                      '',
+                    )
+              : t)
+          .replaceAll(_issuedByRe, 'by');
+  final issuedEvent = _issuedStrongRe.hasMatch(issuedText);
   // A "Renew now" button standing alone on its line, under a policy's
   // papers and nothing else that speaks of renewal, is the insurer's
   // standing link, not a renewal coming up (#752).
@@ -3931,31 +4146,77 @@ InsuranceMailKind? _kindOf(
       !_renewalStrongRe.hasMatch(unbuttoned) &&
       !_renewalRe.hasMatch(unbuttoned) &&
       !_selfRenewRe.hasMatch(unbuttoned);
-  if (buttonOnly && !claimish && paidEvidence == 0 && !debitAhead) {
-    return InsuranceMailKind.policyIssued;
+  return InsuranceKindSignals(
+    claimNews: claimish && (_claimCueRe.hasMatch(tc) || _preauthNews(tc)),
+    claimMention: claimish,
+    receiptLeads: receiptFirst,
+    endedPast: endedPast,
+    lapsedNow: endedPast && _lapsedNowRe.hasMatch(t),
+    revivalOffered: revivalOffered,
+    revivalClosed: _noRevivalRe.hasMatch(t),
+    revivalDated: _revivalDated(t),
+    expiredUnrenewed: _expiredGoneRe.hasMatch(t),
+    payout: _payoutRe.hasMatch(t),
+    premiumAsk: premiumAsk,
+    service: _serviceRe.hasMatch(t),
+    statement: statement ?? _statementRe.hasMatch(t),
+    issuedEvent: issuedEvent,
+    renewButtonOnly: buttonOnly,
+    paidEvidence: paidEvidence,
+    receiptOnly:
+        _receiptWordsRe.hasMatch(t) && !RegExp(r'renewed|issued').hasMatch(t),
+    renewalAsk:
+        _renewalStrongRe.hasMatch(t) ||
+        (_selfRenewRe.hasMatch(t) && _coverWordRe.hasMatch(t)),
+    expiryAhead: _expiryAheadRe.hasMatch(t),
+    debitAhead: debitAhead,
+    papersMentioned: _issuedWeakRe.hasMatch(t),
+    renewalMention: _renewalRe.hasMatch(t),
+  );
+}
+
+/// The money of an ended policy's mail (#760): the premium it owed, under
+/// a premium label of its own, and any other sum it names (a refund, a
+/// surrender or maturity value), which tells only the currency. Two
+/// different premiums leave the premium empty.
+({_Money? premium, _Money? other}) _endedMoney(List<_Money> money) {
+  final premiumLabel = RegExp(
+    r'\b(premium|contribution|instal+ment|arrears?)\b(?![^\n]*\b(refund|surrender|maturity|paid back)\b)',
+  );
+  final otherLabel = RegExp(
+    r'\b(refund|refundable|surrender|maturity|payout|pay-?out|proceeds|credited|amount|value|paid)\b',
+  );
+  final premiums = [
+    for (final m in money)
+      if (!m.option &&
+          premiumLabel.hasMatch(m.label) &&
+          !RegExp(r'\b(sum|cover|total paid|paid (so far|till|to date))\b')
+              .hasMatch(m.label))
+        m,
+  ];
+  _Money? only(List<_Money> l) =>
+      {for (final m in l) '${m.currency}${m.minor}'}.length == 1
+      ? l.first
+      : null;
+  // A base premium, its tax and the total: the total is what it owed.
+  final premium =
+      only(premiums) ??
+      only([
+        for (final m in premiums)
+          if (RegExp(r'\b(total|payable|outstanding|due)\b').hasMatch(m.label))
+            m,
+      ]);
+  _Money? other;
+  for (final m in money) {
+    if (m.option || RegExp(r'\bsum (insured|assured)\b').hasMatch(m.label)) {
+      continue;
+    }
+    if (otherLabel.hasMatch(m.label)) {
+      other = m;
+      break;
+    }
   }
-  final renewalStrong =
-      _renewalStrongRe.hasMatch(t) ||
-      (_selfRenewRe.hasMatch(t) && _coverWordRe.hasMatch(t));
-  // A service notice ("your request has been processed") is a payment
-  // only when a line of its own states the premium received with its sum.
-  final paid =
-      !isStatement && (paidEvidence == 2 || (paidEvidence == 1 && !service));
-  // A receipt that also attaches the renewed policy is the renewal.
-  if (issuedStrong &&
-      !(paid &&
-          _receiptWordsRe.hasMatch(t) &&
-          !RegExp(r'renewed|issued').hasMatch(t))) {
-    return InsuranceMailKind.policyIssued;
-  }
-  if (paid) return InsuranceMailKind.premiumPaid;
-  if (service && !renewalStrong) return null;
-  if (renewalStrong || debitAhead) return InsuranceMailKind.renewalDue;
-  if (_issuedWeakRe.hasMatch(t) && !isStatement) {
-    return InsuranceMailKind.policyIssued;
-  }
-  if (_renewalRe.hasMatch(t)) return InsuranceMailKind.renewalDue;
-  return null;
+  return (premium: premium, other: other);
 }
 
 /// A renewal button alone on its line ("Renew Now", "Renew online").
