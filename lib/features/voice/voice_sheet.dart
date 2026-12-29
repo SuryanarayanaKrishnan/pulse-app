@@ -33,17 +33,37 @@ import 'voice_recognizer.dart';
 
 /// Opens voice logging over whatever is on screen: it starts listening at
 /// once, saves what was said, shows "Recorded" and closes by itself.
-Future<void> showVoiceLog([BuildContext? context]) async {
+///
+/// [listen] false opens it ready, with the microphone off until the person
+/// taps it (a `pulse://voice` link). Asking to listen while a ready sheet is
+/// already open starts it.
+Future<void> showVoiceLog([BuildContext? context, bool listen = true]) async {
+  if (_open) {
+    if (listen) {
+      final current = _current;
+      if (current != null) {
+        current._startFromReady();
+      } else {
+        // The sheet is on its way up and has not built yet.
+        _listenWhenOpen = true;
+      }
+    }
+    return;
+  }
   final ctx = context ?? rootNavigatorKey.currentContext;
-  if (ctx == null || _open) return;
+  if (ctx == null) return;
   // In the demo household a payment is not logged: "Make it yours" instead,
   // as Add does.
   if (demoTakesOver(ctx, DemoAction.addPayment)) return;
   _open = true;
   try {
-    await showPulseSheet<void>(ctx, builder: (_) => const VoiceLogSheet());
+    await showPulseSheet<void>(
+      ctx,
+      builder: (_) => VoiceLogSheet(listen: listen),
+    );
   } finally {
     _open = false;
+    _listenWhenOpen = false;
   }
 }
 
@@ -51,10 +71,23 @@ Future<void> showVoiceLog([BuildContext? context]) async {
 /// app icon shortcut arriving while the button was tapped).
 bool _open = false;
 
-enum _Stage { listening, saving, saved, check, problem, askCard }
+/// The open sheet, so a later door that listens can start a ready one.
+_VoiceLogSheetState? _current;
+
+/// A door that listens arrived while a ready sheet was still opening.
+bool _listenWhenOpen = false;
+
+enum _Stage { ready, listening, saving, saved, check, problem, askCard }
 
 class VoiceLogSheet extends ConsumerStatefulWidget {
-  const VoiceLogSheet({super.key, this.autoClose = const Duration(seconds: 3)});
+  const VoiceLogSheet({
+    super.key,
+    this.autoClose = const Duration(seconds: 3),
+    this.listen = true,
+  });
+
+  /// False: open ready, and start listening only when the person taps.
+  final bool listen;
 
   /// How long "Recorded" stays before the sheet closes by itself. Any touch
   /// on the sheet keeps it open.
@@ -65,7 +98,7 @@ class VoiceLogSheet extends ConsumerStatefulWidget {
 }
 
 class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
-  _Stage _stage = _Stage.listening;
+  late _Stage _stage = widget.listen ? _Stage.listening : _Stage.ready;
   String _words = '';
   VoiceDraft? _draft;
   VoiceSaved? _saved;
@@ -90,7 +123,18 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       ref.read(voiceRecognizerProvider),
       isComplete: (t) => voiceSentenceComplete(t, knownPeople: _people),
     );
-    unawaited(_listen());
+    _current = this;
+    final listen = widget.listen || _listenWhenOpen;
+    _listenWhenOpen = false;
+    if (listen) {
+      _stage = _Stage.listening;
+      unawaited(_listen());
+    }
+  }
+
+  /// Starts listening when the sheet is still waiting for the person.
+  void _startFromReady() {
+    if (mounted && _stage == _Stage.ready) unawaited(_listen());
   }
 
   @override
@@ -98,6 +142,7 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
     // Closed by any route (a test tearing down, a link replacing it): the
     // next door must be able to open it again.
     _open = false;
+    if (identical(_current, this)) _current = null;
     _closeTimer?.cancel();
     if (_stage == _Stage.listening) unawaited(_mic.cancel());
     super.dispose();
@@ -434,6 +479,7 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
   @override
   Widget build(BuildContext context) {
     final body = switch (_stage) {
+      _Stage.ready => _Ready(onStart: _startFromReady),
       _Stage.listening || _Stage.saving => _Listening(
         words: _words,
         saving: _stage == _Stage.saving,
@@ -483,6 +529,63 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The sheet opened by a link: the microphone is off until the person taps.
+class _Ready extends StatelessWidget {
+  const _Ready({required this.onStart});
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    return Column(
+      key: const Key('voice_ready'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'Log by voice',
+          style: context.tt.titleMedium?.copyWith(color: c.textSecondary),
+        ),
+        const SizedBox(height: Space.xl),
+        Semantics(
+          button: true,
+          label: 'Start listening',
+          onTap: onStart,
+          excludeSemantics: true,
+          child: GestureDetector(
+            key: const Key('voice_start'),
+            onTap: onStart,
+            child: SizedBox(
+              width: 120,
+              height: 120,
+              child: Center(
+                child: Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: c.accent,
+                  ),
+                  child: Icon(
+                    Icons.mic_rounded,
+                    size: 38,
+                    color: c.isDark ? c.bg : Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: Space.xl),
+        Text(
+          'Tap the microphone and say what you spent',
+          textAlign: TextAlign.center,
+          style: context.tt.bodyLarge?.copyWith(color: c.textTertiary),
+        ),
+      ],
     );
   }
 }
