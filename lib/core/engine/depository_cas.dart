@@ -619,6 +619,10 @@ List<String> _pipeCells(String line) => [
 /// the empty ones left out.
 List<String> _pipeRowCells(String line, int n) {
   final raw = [for (final c in line.split('|')) c.trim()];
+  // A row with no pipe at its ends whose last cells are empty
+  // ("INE...;NAME;Bond;4;96519.89;386079.56;7.25;", #745): read by
+  // position.
+  if (raw.length == n && raw.first.isNotEmpty) return raw;
   while (raw.isNotEmpty && raw.first.isEmpty) {
     raw.removeAt(0);
   }
@@ -939,6 +943,45 @@ String _cleanName(String name) => name
     .trim();
 
 /// Parses [text], the extracted text of an NSDL or CDSL CAS.
+/// A heading row printed value first, its figures' columns before the
+/// ISIN ("Value (Rs)   Qty   Rate   ISIN   Description", #745): the number
+/// of columns before the ISIN and the heading rewritten ISIN first
+/// ("ISIN  Description  Value (Rs)  Qty  Rate"). Null for any other line.
+(int, String)? _valueFirstHead(String raw) {
+  final cells = [
+    for (final c in raw.trim().split(RegExp(r'\t+| {2,}')))
+      if (c.trim().isNotEmpty) c.trim(),
+  ];
+  final at = cells.indexWhere((c) => c.toUpperCase() == 'ISIN');
+  if (at < 1 || at + 1 >= cells.length) return null;
+  const figures = {_Col.value, _Col.units, _Col.price, _Col.face};
+  final before = [for (final c in cells.take(at)) _colOf(c)];
+  if (!before.every(figures.contains)) return null;
+  final after = [for (final c in cells.skip(at + 1)) _colOf(c)];
+  if (after.where((c) => c == _Col.name).length != 1) return null;
+  final all = [...before, ...after];
+  if (!all.contains(_Col.units) || !all.contains(_Col.value)) return null;
+  return (at, ['ISIN', ...cells.skip(at + 1), ...cells.take(at)].join('   '));
+}
+
+/// A row of a value-first table ([_valueFirstHead]) with its [n] leading
+/// figures moved after the name: "545,000.00  5000  109.00  IN0020229954
+/// 6.97% GS 2063" becomes "IN0020229954  6.97% GS 2063   545,000.00  5000
+/// 109.00". Null for a line that is no such row (a wrapped name, a note).
+String? _valueFirstRow(String raw, int n) {
+  final toks = raw.trim().split(RegExp(r'\s+'));
+  if (toks.length < n + 2) return null;
+  for (var k = 0; k < n; k++) {
+    if (_num(toks[k]) == null) return null;
+  }
+  if (!RegExp(r'^IN[A-Z0-9]{10}$').hasMatch(toks[n])) return null;
+  return [
+    toks[n],
+    toks.skip(n + 1).join(' '),
+    toks.take(n).join('   '),
+  ].join('   ');
+}
+
 DepositoryCas parseDepositoryCas(String text) {
   final lines = <String>[];
   final rawLines = <String>[];
@@ -960,9 +1003,40 @@ DepositoryCas parseDepositoryCas(String text) {
     r'\d{1,3}[.)]?)\s*\|\s*)?(?=(?:IN[A-Z0-9]{10}|ISIN)\b)',
     caseSensitive: false,
   );
+  // A semicolon separated export ("ISIN;Security Description;Asset Type;
+  // Quantity;Rate;Market Value;Coupon (%);Maturity", #745): read like a
+  // pipe table, its empty cells kept in place.
+  var semicolons = false;
+  // A table printed value first ("Value (Rs)  Qty  Rate  ISIN
+  // Description", #745): each row's figures move after its name, so the
+  // row starts with its ISIN like any other table.
+  var valueFirst = 0;
   // A no-break space from the PDF's text is a space: column gaps are read
   // from runs of spaces.
   for (var l in text.replaceAll('\u00a0', ' ').split(RegExp(r'\r?\n'))) {
+    final semi = ';'.allMatches(l).length >= 3 && !l.contains('|');
+    if (semi &&
+        RegExp(r'(^|;)\s*ISIN\s*(;|$)', caseSensitive: false).hasMatch(l)) {
+      semicolons = true;
+    } else if (!semi && l.trim().isNotEmpty) {
+      semicolons = false;
+    }
+    if (semicolons && semi) l = l.split(';').join(' | ');
+    final lead = _valueFirstHead(l);
+    if (lead != null) {
+      valueFirst = lead.$1;
+      l = lead.$2;
+    } else if (valueFirst > 0) {
+      final moved = _valueFirstRow(l, valueFirst);
+      if (moved != null) {
+        l = moved;
+      } else if (RegExp(
+        r'^\s*(note|total|page \d)',
+        caseSensitive: false,
+      ).hasMatch(l)) {
+        valueFirst = 0;
+      }
+    }
     l = l
         .replaceFirstMapped(
           serialHead,
@@ -1191,7 +1265,16 @@ DepositoryCas parseDepositoryCas(String text) {
     }
     // The name wrapped after the row's figures: it belongs to the row (and
     // may be what says it is a bond, "TAX FREE").
-    if (open != null && open!.tails < 2 && _isNameTail(line)) {
+    // A debt name's maturity wrapped alone onto the next line ("8.50%
+    // MUTHOOT FINANCE LIMITED TAX FREE NCD" over "10.03.2027", #745).
+    final dateTail =
+        open != null &&
+        RegExp(
+          r'^\d{1,2}[./\-]\d{1,2}[./\-](19|20)\d\d$|'
+          r'^\d{1,2}[ \-][A-Za-z]{3}[ \-](19|20)\d\d$',
+        ).hasMatch(line) &&
+        _debtNameRe.hasMatch('${open!.rest}${open!.tail}');
+    if (open != null && open!.tails < 2 && (dateTail || _isNameTail(line))) {
       open!.tail = '${open!.tail} $line';
       open!.tails++;
       continue;
@@ -1363,6 +1446,17 @@ DepositoryCas parseDepositoryCas(String text) {
 /// What a "Key: value" label of a holding block or row names: name, type,
 /// coupon, maturity, face, units, price or value; null for anything else.
 String? _blockKey(String k) {
+  // "Value (Rs.)", "Coupon (%)", "Face value (₹)" (#745): the unit in
+  // brackets is no part of the label.
+  k = k
+      .replaceAll(
+        RegExp(
+          r'\s*\((?:in\s+)?(?:rs\.?|inr|₹|%|`|grams?|gms?)\)\s*$',
+          caseSensitive: false,
+        ),
+        '',
+      )
+      .trim();
   if (RegExp(
     r'^(security|scheme|company|issuer|bond|scrip)?\s*(name|description)$|^security$',
   ).hasMatch(k)) {
@@ -1455,7 +1549,28 @@ _Parsed? _labelledRow(String line) {
   final f = <String, String>{'name': rest.substring(0, hits.first.$1).trim()};
   for (var i = 0; i < hits.length; i++) {
     final end = i + 1 < hits.length ? hits[i + 1].$1 : rest.length;
-    f.putIfAbsent(hits[i].$3, () => rest.substring(hits[i].$2, end).trim());
+    // A value ends at the next pipe ("Value: 48170.00 | Mat 13 Mar 2027").
+    final v = rest.substring(hits[i].$2, end).split('|').first.trim();
+    f.putIfAbsent(hits[i].$3, () => v);
+  }
+  // Cells labelled without a colon (#745): "| Cpn 7.60%", "| Mat 13 Mar
+  // 2027", "| Coupon 8.25%", "| Maturity 15 Aug 2035".
+  for (final cell in rest.split('|').skip(1)) {
+    final c = cell.trim();
+    final cpn = RegExp(
+      r'^(?:cpn|coupon(?: rate)?|int(?:erest)?(?: rate)?)\.?\s+'
+      r'(\d{1,2}(?:\.\d{1,4})?\s*%)$',
+      caseSensitive: false,
+    ).firstMatch(c);
+    if (cpn != null) f.putIfAbsent('coupon', () => cpn[1]!);
+    final mat = RegExp(
+      r'^(?:mat|maturity(?: date)?|matures(?: on)?|redemption(?: date)?)\.?'
+      r'\s+(\S.*)$',
+      caseSensitive: false,
+    ).firstMatch(c);
+    if (mat != null && (_dateIn(mat[1]!) != null || _isPerpetualTok(mat[1]!))) {
+      f.putIfAbsent('maturity', () => mat[1]!);
+    }
   }
   if (f['name']!.isEmpty) return null;
   return _fromFields(f);
