@@ -408,6 +408,9 @@ String _htmlToText(String html) => _decodeEntities(
       .replaceAll(_ci(r'<(td|th)\b[^>]*>(\s|&nbsp;)*</\1\s*>'), '<td>-</td>')
       // A table row's cells stay on one line, split by tabs.
       .replaceAll(_ci(r'<\s*/(td|th)\s*>'), '\t')
+      // A paragraph ends a run of hard-wrapped lines, as a blank line does
+      // in plain text (#752): a line of the next paragraph never joins it.
+      .replaceAll(_ci(r'<\s*/(p|h\d)\s*>'), '\n\n')
       .replaceAll(
         _ci(r'<\s*(br|/p|/pre|/div|/tr|/li|/h\d|/table)\b[^>]*>'),
         '\n',
@@ -998,29 +1001,45 @@ String? _labelSpaceValue(String piece) {
 /// knows: a row of bare cells ("Deposit XX4371 | Dhs. 100,000.00 | ...")
 /// stays one line, for the readers' table and prose rules.
 List<String> _barFields(String line) {
-  final parts = splitBarFields(line).split('\n');
+  final parts = [
+    for (final p in splitBarFields(line).split('\n'))
+      if (p.trim().isNotEmpty) p.trim(),
+  ];
   if (parts.length < 3) return [line];
   final out = <String>[];
+  var fields = 0;
   for (var i = 0; i < parts.length; i++) {
-    var part = parts[i].trim();
-    if (i == 0) {
-      // The message's own sentences, then its first field.
-      final ends = RegExp(r'[.!?]\s+(?=[A-Z])').allMatches(part).toList();
-      if (_labelSpaceValue(part) == null && ends.isNotEmpty) {
-        final head = part.substring(0, ends.last.start + 1);
-        final tail = part.substring(ends.last.end);
-        final lv = _labelSpaceValue(tail);
-        if (lv == null) return [line];
+    final part = parts[i];
+    final lv = _labelSpaceValue(part);
+    if (lv != null) {
+      fields++;
+      out.add(lv);
+      continue;
+    }
+    // A bare figure between the bars ("Dhs. 100,000.00") is a table cell
+    // that only its row explains: the line stays whole.
+    if (!RegExp(r'[A-Za-z]{3}').hasMatch(
+      part.replaceAll(_ci(r'\b(AED|INR|USD|EUR|GBP|Rs|Dhs?|p\.?a)\b'), ''),
+    )) {
+      return [line];
+    }
+    // The message's own sentences, then a field ("... booking of your
+    // Wakala Deposit. FD A/c No. ****9699").
+    final ends = RegExp(r'[.!?:]\s+(?=[A-Z])').allMatches(part).toList();
+    if (ends.isNotEmpty) {
+      final tail = _labelSpaceValue(part.substring(ends.last.end));
+      if (tail != null) {
+        fields++;
         out
-          ..add(head)
-          ..add(lv);
+          ..add(part.substring(0, ends.last.start + 1))
+          ..add(tail);
         continue;
       }
     }
-    final lv = _labelSpaceValue(part);
-    if (lv == null) return [line];
-    out.add(lv);
+    out.add(part);
   }
+  // Mostly fields: a text message's field run, not a table row of cells.
+  if (fields < 3 && fields < parts.length) return [line];
   return out;
 }
 
