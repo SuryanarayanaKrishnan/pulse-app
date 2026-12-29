@@ -26,6 +26,7 @@ String? greetedName(String text) {
   final flat = text.replaceAll(RegExp(r'\s+'), ' ');
   final m =
       _yourself.firstMatch(flat) ??
+      _slip.firstMatch(flat) ??
       _greeting.firstMatch(flat) ??
       _nameFirst.firstMatch(flat);
   if (m == null) return null;
@@ -41,6 +42,13 @@ final _yourself = RegExp(
   caseSensitive: false,
 );
 
+/// A slip with one name on both ends: "Sender: NOOR TESTA Receiver: NOOR TESTA",
+/// "Customer name NOOR TESTA Receiver name NOOR TESTA".
+final _slip = RegExp(
+  r'\b(?:sender|remitter|customer)(?: name)?\s*:?\s*(?<n>[A-Za-z][A-Za-z .\x27\-]{4,40}?)\s+(?:receiver|beneficiary|recipient)(?: name)?\s*:?\s*\k<n>\b',
+  caseSensitive: false,
+);
+
 /// "Joseph Demo, you've received INR 1,000.00 in your Account".
 final _nameFirst = RegExp(
   r"^(?<n>[A-Z][a-z]+(?: [A-Z][a-z.]*){1,3}), (?:you.ve received|(?:INR|AED|Rs\.?) ?[\d,.]+ was sent from your)\b",
@@ -49,7 +57,7 @@ final _nameFirst = RegExp(
 /// What stands before the name at the other end: "transfer to", "NEFT Cr-SBIN-",
 /// "INWARD UAEFTS".
 final _otherEnd = RegExp(
-  r'(?:\b(?:to|from|by|via|beneficiary|beneficiary name|payee|sender|remitter|recipient|ordering customer|info|trf|transfer|remittance|rem|uaefts|ipp|aani|swift|neft|rtgs|imps|upi|inward|outward|desc|description|details|narration|remarks)\b|/|-\d*)[^.!?]{0,45}$',
+  r'(?:\b(?:to|from|by|via|beneficiary|beneficiary name|payee|sender|payer|o/b|on behalf of|exch(?:ange)?|remitter|recipient|receiver|receiver name|ordering customer|info|trf|transfer|remittance|rem|uaefts|ipp|aani|swift|neft|rtgs|imps|upi|inward|outward|desc|description|details|narration|remarks)\b|/|-\d*)[^.!?]{0,45}$',
   caseSensitive: false,
 );
 final _justAName = RegExp(
@@ -61,6 +69,25 @@ final _justAName = RegExp(
 bool namesOwnPayee(String text) {
   final me = greetedName(text);
   return me != null && otherEndIs(text, me);
+}
+
+/// The name a message greets stands in it a second time, or it says the money
+/// goes to an account in the same name.
+bool paysTheGreeted(String text) {
+  final me = greetedName(text);
+  if (me == null) return false;
+  if (otherEndIs(text, me) ||
+      RegExp(
+        r'\b(?:in|under) (?:the same|your own) name\b',
+        caseSensitive: false,
+      ).hasMatch(text)) {
+    return true;
+  }
+  final re = RegExp(
+    me.split(' ').map(RegExp.escape).join(r'[ .\-]+(?:[A-Za-z]\.?[ ]+)?'),
+    caseSensitive: false,
+  );
+  return re.allMatches(text.replaceAll(RegExp(r'\s+'), ' ')).length > 1;
 }
 
 /// [text] names [owner] as the one who was paid or who paid.

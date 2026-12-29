@@ -38,18 +38,20 @@ class EndInText {
 }
 
 final _outOf = RegExp(
-  r'\b(?:from|debit(?:ed)?|sold|source|out of|left|withdrawn|deducted|taken|paid using|using|sender)\b',
+  r'\b(?:from|debit(?:ed)?(?!\s+card)|sold|source|out of|left|withdrawn|deducted|taken|paid using|using|sender)\b',
   caseSensitive: false,
 );
 final _into = RegExp(
-  r'\b(?:to|into|credit(?:ed)?|bought|received?|receives|destination|deposit(?:ed)?|towards|beneficiary|payee|recipient|topped up|added|'
+  r'\b(?:to|into|credit(?:ed)?(?!\s+card)|bought|received?|receives|destination|deposit(?:ed)?|towards|beneficiary|payee|recipient|topped up|added|'
   r'(?:in|on) (?:your|a/c|account|acct)|arrived|landed|reached)\b',
   caseSensitive: false,
 );
 final _anAccount = RegExp(
-  r'(?:[xX*•·#.…]{2,}[ \-]?|\b(?:a/c|ac|acct?|account|card|iban|ending|ends|no|number)\b[^\d]{0,16}\(?|\(|: ?)$',
+  r'(?:[xX*•·#.…]{2,}[ \-]?|\b(?:a/c|ac|acct?|account|card|iban|ending|ends|no|number)\b[^\d]{0,16}\(?|\(|: ?|\b(?:from|to|into) )$',
   caseSensitive: false,
 );
+
+final _stop = RegExp(r'[;!?]|\.(?=\s+[A-Z])');
 
 /// The own accounts [text] names, in the order it names them.
 List<EndInText> ownEndsIn(String text, List<OwnEnd> own) {
@@ -77,11 +79,21 @@ List<EndInText> ownEndsIn(String text, List<OwnEnd> own) {
     var hi = end + 44;
     if (i + 1 < hits.length && hits[i + 1].$1 < hi) hi = hits[i + 1].$1;
     if (hi > t.length) hi = t.length;
+    // The words of its own sentence first: "Acct XX6841 debited for Rs 60,000;
+    // Kotak Acct XX2293 credited".
+    final before = t.substring(lo, start), after = t.substring(end, hi);
+    final cut = before.lastIndexOf(_stop);
+    final own = cut < 0 ? before : before.substring(cut + 1);
+    final next = after.indexOf(_stop);
     found.add(
       EndInText(
         e,
-        _nearest(t.substring(lo, start), last: true) ??
-            _nearest(t.substring(end, hi), last: false),
+        _nearest(own, last: true) ??
+            _nearest(
+              next < 0 ? after : after.substring(0, next),
+              last: false,
+            ) ??
+            _nearest(before, last: true),
         start,
       ),
     );
@@ -107,7 +119,7 @@ final _figure = RegExp(
   caseSensitive: false,
 );
 final _aside = RegExp(
-  r'\b(?:bal(?:ance)?|avl|avail(?:able)?|limit|outstanding|due|minimum|fees?|charges?|commission|vat|rate|now have|now holds?|leaves you with|left with)\b[^\d.;]{0,24}$|\b1 [A-Z]{3} ?= ?$|= ?$',
+  r'\b(?:bal(?:ance)?|avl|avail(?:able)?|limit|outstanding|due|minimum|fees?|charges?|commission|vat|rate|now have|now holds?|leaves you with|left with)\b\.?[^\d.;]{0,24}$|\b1 [A-Z]{3} ?= ?$|= ?$',
   caseSensitive: false,
 );
 
@@ -119,12 +131,23 @@ class MovedSum {
   final String currency;
 }
 
+/// What moved, or the fee when a fee is all there is.
 List<MovedSum> movedSums(String text) {
+  final all = _sums(text, _aside);
+  return all.isEmpty ? _sums(text, _left) : all;
+}
+
+final _left = RegExp(
+  r'\b(?:bal(?:ance)?|avl|avail(?:able)?|limit|outstanding|due|minimum|rate)\b\.?[^\d.;]{0,24}$|\b1 [A-Z]{3} ?= ?$|= ?$',
+  caseSensitive: false,
+);
+
+List<MovedSum> _sums(String text, RegExp aside) {
   final t = text.replaceAll(RegExp(r'\s+'), ' ');
   final out = <MovedSum>[];
   for (final m in _figure.allMatches(t)) {
     final before = t.substring(m.start < 44 ? 0 : m.start - 44, m.start);
-    if (_aside.hasMatch(before)) continue;
+    if (aside.hasMatch(before)) continue;
     // "1 AED = 24.30 INR", "Rate: 24.30".
     if (RegExp(r'^ ?=').hasMatch(t.substring(m.end))) continue;
     final minor = parseMinorUnits((m[2] ?? m[3])!.replaceFirst('-', ''));
@@ -140,13 +163,27 @@ String _code(String s) {
   return c == 'RS' || c == '₹' || c == 'RUPEES' ? 'INR' : c;
 }
 
+final _onTheCard = RegExp(
+  r'\bpayment (?:has been |was )?(?:received|credited|posted)\b[^.]{0,30}\bcard\b|\bcard\b[^.]{0,40}\b(?:payment (?:received|credited)|has been credited|was credited)\b',
+  caseSensitive: false,
+);
+
 /// One message about two of the person's bank accounts: which gave, which got,
 /// and what each saw in its own currency. Null when any of it is unclear.
 /// Whether the message is about a finished transfer is for the caller to know.
 OwnTransferNotice? moveBetween(String text, List<OwnEnd> own) {
   final seen = ownEndsIn(text, own);
   final ends = {for (final s in seen) s.end.id: s.end};
-  if (ends.length != 2 || ends.values.any((e) => e.isCard)) return null;
+  if (ends.length != 2) return null;
+  // A card's bill is on the account that paid. Both are told only when the
+  // card's bank says that the payment has come.
+  final cards = ends.values.where((e) => e.isCard);
+  if (cards.isNotEmpty &&
+      (cards.length > 1 ||
+          ends.values.map((e) => e.bank).toSet().length > 1 ||
+          !_onTheCard.hasMatch(text.replaceAll(RegExp(r'\s+'), ' ')))) {
+    return null;
+  }
   Direction? way(OwnEnd e) {
     final said = {
       for (final s in seen)
@@ -159,6 +196,7 @@ OwnTransferNotice? moveBetween(String text, List<OwnEnd> own) {
   final wa = way(a), wb = way(b);
   if (wa == wb) return null;
   final from = wa == Direction.debit || wb == Direction.credit ? a : b;
+  if (from.isCard) return null;
   final to = identical(from, a) ? b : a;
   final sums = movedSums(text);
   int? one(String currency) =>

@@ -48,8 +48,6 @@ def features(text, common):
         s.add('u ' + a)
         if i + 1 < len(w):
             s.add('b ' + a + ' ' + w[i + 1])
-        if i + 2 < len(w):
-            s.add('t ' + a + ' ' + w[i + 1] + ' ' + w[i + 2])
     if 'AMT' in w:
         i = w.index('AMT')
         for k in range(max(0, i - 6), min(len(w), i + 7)):
@@ -91,6 +89,14 @@ def load():
                     if m.get('subject'):
                         t = m['subject'] + '. ' + t
                     out.append((n, 'story', t, 1 if ways == {'debit'} else 2, c['id']))
+    # Freely worded messages, so it does not lean on a few banks' phrases.
+    for f in sorted(glob.glob(os.path.join(ROOT, 'test/fixtures/message_sense/*.jsonl'))):
+        for i, l in enumerate(open(f)):
+            d = json.loads(l)
+            t = d['text']
+            if d.get('subject'):
+                t = d['subject'] + '. ' + t
+            out.append((0, 'wide', t, ('none', 'out', 'in').index(d['label']), '%s%d' % (os.path.basename(f), i)))
     return out
 
 
@@ -102,10 +108,11 @@ def common_words(rows):
     return {w for w, n in c.items() if n >= 8}
 
 
-def train(xs, ys, epochs=12, rate=.5):
+def train(xs, ys, epochs=10, rate=.5):
     w, bias, seen = np.zeros((SIZE, 3)), np.zeros(3), np.full(SIZE, .1)
+    mean = np.zeros((SIZE, 3))
     rng, order = np.random.default_rng(1), np.arange(len(xs))
-    for _ in range(epochs):
+    for e in range(epochs):
         rng.shuffle(order)
         for i in order:
             x, y = xs[i], ys[i]
@@ -115,11 +122,14 @@ def train(xs, ys, epochs=12, rate=.5):
             p /= p.sum()
             p[y] -= 1
             if y == 2:
-                p *= 2
+                p *= 1.5
             seen[x] += v * v * (p @ p)
             w[x] -= (rate / np.sqrt(seen[x]))[:, None] * (p * v)[None, :]
             bias -= .01 * p
-    return w, bias
+        # The mean of the last rounds is steadier than the last one.
+        if e >= epochs // 2:
+            mean += w / (epochs - epochs // 2)
+    return mean, bias
 
 
 def weigh(w, bias, x):

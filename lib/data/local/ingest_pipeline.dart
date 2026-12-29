@@ -381,6 +381,9 @@ class IngestPipeline {
             _moneyFirm.hasMatch(input.sender!) ||
             institutions.fromSender(input.sender!) != null)) {
       await learnOwnerName(db, text);
+      if (_moneyFirm.hasMatch(input.sender!)) {
+        await learnRemittanceSlip(db, text, input.receivedAt ?? _clock());
+      }
     }
     // One message about both of the person's own accounts (#704).
     if (input.fields == null) {
@@ -535,7 +538,14 @@ class IngestPipeline {
   ) async {
     final own = await _ownEnds();
     final n = moveBetween(text, own);
-    if (n == null || !saysFinishedMove(text)) return null;
+    if (n == null) return null;
+    if (!saysFinishedMove(text) &&
+        !(saysOwnAccounts(text) &&
+            saysMoneyMoved(text) &&
+            !isNoMoneyMoved(text) &&
+            MessageSense.of(text).moved > .3)) {
+      return null;
+    }
     OwnEnd end(String d) => own.firstWhere((e) => e.digits == d);
     final from = end(n.fromDigits), to = end(n.toDigits);
     // Digits alone can be a stranger's: the name or the bank has to agree.
@@ -643,6 +653,9 @@ class IngestPipeline {
             ? null
             : institutions.fromSender(input.sender!) ??
                   bankFromEmailSender(input.sender));
+    final toCard = accounts.any(
+      (a) => a.last4 == n.toDigits && a.type == 'credit_card',
+    );
     ParsedTransaction side(String digits, Direction d) => ParsedTransaction(
       amountMinor: d == Direction.credit
           ? n.arrivedMinor ?? n.amountMinor
@@ -651,7 +664,9 @@ class IngestPipeline {
           ? n.arrivedCurrency ?? n.currency
           : n.currency,
       direction: d,
-      merchantRaw: d == Direction.debit
+      merchantRaw: toCard
+          ? 'Card payment'
+          : d == Direction.debit
           ? 'Transfer to own account'
           : 'Transfer from own account',
       last4: digits,
@@ -666,7 +681,9 @@ class IngestPipeline {
     final known = [
       for (final p in sides)
         if (_resolveAccount(accounts, p) case final a?
-            when a.type == 'bank' || a.type == unconfirmedType)
+            when a.type == 'bank' ||
+                a.type == unconfirmedType ||
+                (a.type == 'credit_card' && p.direction == Direction.credit))
           (p, a),
     ];
     if (known.isEmpty) return null;

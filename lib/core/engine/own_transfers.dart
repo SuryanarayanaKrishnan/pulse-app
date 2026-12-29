@@ -147,7 +147,7 @@ final _transferMarker = RegExp(
 );
 
 final _ownWords = RegExp(
-  r'\b(?:OWN\s+ACC(?:OUNT)?|MY\s+(?:OWN\s+)?ACC(?:OUNT)?|SELF|BETWEEN\s+(?:MY\s+)?OWN|SAME\s+NAME|OWN\s+NAME)\b',
+  r'\bOWN\s+(?:ACCT|A/C|AC)\b|\b(?:OWN\s+ACC(?:OUNT)?|MY\s+(?:OWN\s+)?ACC(?:OUNT)?|SELF|BETWEEN\s+(?:MY\s+)?OWN|SAME\s+NAME|OWN\s+NAME)\b',
   caseSensitive: false,
 );
 
@@ -173,6 +173,12 @@ final _billWords = RegExp(
   r'|(?:FOR|TOWARDS)\s+(?:THE\s+)?PAYMENT\s+OF\s+(?:(?!USING|WITH|VIA|FROM|ON\b|BY\b|AT\b)[A-Z&]+\s+){0,4}?(?:CREDIT|COVERED)\s+CARD'
   r'|(?:TOWARDS|FOR)\s+BILL\s?PAY(?:MENT)?\s+(?:[A-Z&]+\s+){0,4}?CREDIT\s+CARD'
   r'|CARD\s+(?:ENDING\s+)?(?:[X*]*\d{3,6})\s+(?:BILL\s*(?:PAID|PAYMENT|PMT)|PAYMENT|CREDITED)|BBPS[\s/\-]+(?:[A-Z&]+\s+){0,3}?(?:CREDIT\s+)?CARD|PAYMENT\s+(?:TOWARDS|FOR)\s+(?:YOUR\s+)?(?:[A-Z]+\s+){0,3}?(?:CREDIT\s+|COVERED\s+)?CARD|PAID\s+(?:TO|TOWARDS)\s+(?:YOUR\s+)?(?:[A-Z]+\s+){0,3}?CREDIT\s+CARD|CREDIT\s+CARD\s+(?:ENDING\s+)?(?:[X*]+\s?)?\d{3,4}\s+(?:PAYMENT|PMT))\b',
+  caseSensitive: false,
+);
+
+/// "Card payment of AED 23.50 made at COSTA COFFEE": bought with a card.
+final _paidAtAShop = RegExp(
+  r'\bcard payment\b(?:[^.]|\.(?=\d)){0,40}?\bat\s+(?!your\b|the\b|any\b|\d)[A-Z]',
   caseSensitive: false,
 );
 
@@ -206,7 +212,7 @@ final _landedOnCard = RegExp(
 
 /// A credit on a card account that says it is a payment, not a refund.
 final _paymentReceived = RegExp(
-  r'\b(?:RECEIPT\s+OF\s+(?:YOUR\s+)?PAYMENT|RECEIVED\s+YOUR\s+PAYMENT|PAYMENT\s+HAS\s+BEEN\s+(?:CREDITED|RECEIVED|POSTED)|PAYMENT\s+(?:OF\s+)?(?:AED|USD|DHS?)?\s?[\d,.]+\s+(?:HAS\s+BEEN\s+|WAS\s+)?(?:RECEIVED|POSTED|CREDITED)|POSTED\s+TO\s+YOUR|PAID\s+TO\s+YOUR|PAYMENT\s+TOWARDS|CARD\s+PAYMENT\s+RECEIVED|PAYMENT\s+RECEIVED|PAYMENT\s*-?\s*THANK\s*YOU|THANK\s+YOU\s+FOR\s+YOUR\s+PAYMENT|AUTOPAY|CARD\s+PAYMENT|SUCCESSFUL\s+PAYMENT|PAYMENT\s+OF)\b',
+  r'\b(?:RECEIPT\s+OF\s+(?:YOUR\s+)?PAYMENT|RECEIPT\s+OF\s+(?:AED|INR|RS\.?|DHS?)\s?[\d,.]+|RECEIVED\s+YOUR\s+PAYMENT|PAYMENT\s+HAS\s+BEEN\s+(?:CREDITED|RECEIVED|POSTED)|PAYMENT\s+(?:OF\s+)?(?:AED|USD|DHS?)?\s?[\d,.]+\s+(?:HAS\s+BEEN\s+|WAS\s+)?(?:RECEIVED|POSTED|CREDITED)|POSTED\s+TO\s+YOUR|PAID\s+TO\s+YOUR|PAYMENT\s+TOWARDS|CARD\s+PAYMENT\s+RECEIVED|PAYMENT\s+RECEIVED|PAYMENT\s*-?\s*THANK\s*YOU|THANK\s+YOU\s+FOR\s+YOUR\s+PAYMENT|AUTOPAY|CARD\s+PAYMENT|SUCCESSFUL\s+PAYMENT|PAYMENT\s+OF)\b',
   caseSensitive: false,
 );
 
@@ -300,7 +306,8 @@ OwnTransferVerdict? classifyOwnTransfer({
     }
     // 1. "Credit card payment", "Payment to card XXXX1234", and any debit of
     // an account that names one of the person's credit cards by its digits.
-    if (_billWords.hasMatch(body) ||
+    if ((_billWords.hasMatch(body) &&
+            !(named == null && _paidAtAShop.hasMatch(body))) ||
         (!source.isCard &&
             named != null &&
             named.isCard &&
@@ -353,7 +360,8 @@ OwnTransferVerdict? classifyOwnTransfer({
       );
     }
     // 3. A transfer that says it is to the user's own account.
-    if (_transferMarker.hasMatch(body) && _ownWords.hasMatch(body)) {
+    if (_ownWords.hasMatch(body) &&
+        (_transferMarker.hasMatch(body) || !_shopping.hasMatch(body))) {
       return OwnTransferVerdict(
         OwnTransferKind.ownAccount,
         'A transfer between your own accounts',
@@ -436,7 +444,12 @@ OwnTransferVerdict? classifyOwnTransfer({
       counterpartyId: named != null && !named.isCard ? named.id : null,
     );
   }
-  if (!source.isCard && _transferMarker.hasMatch(body)) {
+  if (!source.isCard &&
+      (_transferMarker.hasMatch(body) ||
+          RegExp(
+            r'\bown a(?:ccount|cct|/c)\b',
+            caseSensitive: false,
+          ).hasMatch(body))) {
     if (_ownWords.hasMatch(body)) {
       return OwnTransferVerdict(
         OwnTransferKind.ownAccount,

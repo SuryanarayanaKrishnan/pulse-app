@@ -2,7 +2,7 @@
 ///
 /// The wordings in `sms_parser.dart` are exact, and silent about a sentence
 /// nobody wrote down. This is the second opinion: a small model learned from
-/// some 6,500 made-up messages, in which every word and its neighbours vote
+/// some 7,200 made-up messages, in which every word and its neighbours vote
 /// for "nothing moved", "out" or "in". It is asked only where the wordings
 /// have no answer or a weak one, and never says how much or whose money.
 ///
@@ -42,7 +42,6 @@ class MessageSense {
     for (var i = 0; i < w.length; i++) {
       add('u ${w[i]}');
       if (i + 1 < w.length) add('b ${w[i]} ${w[i + 1]}');
-      if (i + 2 < w.length) add('t ${w[i]} ${w[i + 1]} ${w[i + 2]}');
     }
     final at = w.indexOf('AMT');
     if (at >= 0) {

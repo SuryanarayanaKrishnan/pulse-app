@@ -135,6 +135,11 @@ final _provider = RegExp(
   caseSensitive: false,
 );
 
+/// [text] names an exchange house or a remittance firm.
+bool viaRemittanceFirm(String text) =>
+    _provider.hasMatch(text) ||
+    RegExp(r'\bexch(?:ange)?\b', caseSensitive: false).hasMatch(text);
+
 /// Never one side of a move, whatever the amounts say.
 final _neverOut = RegExp(
   r'\b(?:purchase|spent|pos|point of sale|atm|cash withdrawal|withdrawn at|emi|sip|insurance|premium|loan|rent|school|fees? (?:for|of)|charges?(?: of|:)|subscription|used (?:for|at)|swiped|bill ?pay(?:ment)?|biller|recharge|merchant)\b',

@@ -24,7 +24,24 @@ final _returned = RegExp(
 
 /// "Your transfer to RAKBANK was returned. AED 2,300.00 has been credited
 /// back to your account".
-bool saysCameBack(String text) => _returned.hasMatch(text);
+bool saysCameBack(String text) =>
+    _returned.hasMatch(text) ||
+    (_aMove.hasMatch(text) &&
+        _refused.hasMatch(text) &&
+        _backAgain.hasMatch(text));
+
+final _aMove = RegExp(
+  r'\b(?:transfer|payment|remittance|neft|rtgs|imps|aani|ipp|swift|sent)\b',
+  caseSensitive: false,
+);
+final _refused = RegExp(
+  r'\b(?:returned|rejected|refused|bounced|undelivered|not accepted|came back|(?:could|did)(?: not|n.t) (?:be |accept|take|reach|go)|unable to (?:accept|credit|deliver)|(?:account|details) (?:is |are |was )?(?:closed|invalid|incorrect))\b',
+  caseSensitive: false,
+);
+final _backAgain = RegExp(
+  r'\b(?:put|placed|credited|added|paid|moved|returned|reversed|sent|it.s|money is|now)\b[^!?]{0,60}?\bback\b|\bback (?:in|into|to|with|on)\b',
+  caseSensitive: false,
+);
 
 List<String> _tags(TxRow t) => [
   for (final x in jsonDecode(t.tags) as List) '$x',

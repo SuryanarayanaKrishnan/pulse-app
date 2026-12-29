@@ -2,9 +2,11 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
+import '../../core/engine/account_roles.dart' show movedSums;
 import '../../core/engine/own_transfers.dart';
 import '../../core/engine/owner_name.dart';
 import '../../core/engine/remittance.dart' show remittanceTag;
+import '../../core/engine/transfer_match.dart' show viaRemittanceFirm;
 import '../../core/engine/types.dart';
 import '../../core/engine/wallet_parser.dart' show walletMentioned, walletNamed;
 import 'card_dues_store.dart' show markBillPayment;
@@ -97,6 +99,80 @@ Future<void> learnOwnerName(PulseDatabase db, String text) async {
   }
 }
 
+const _slipsKey = 'me.slips.v1';
+const _slipWindow = Duration(days: 3);
+
+/// An exchange house's or a remittance firm's own receipt is no payment: the
+/// bank's debit is. But it says who got the money. When that is the person,
+/// the debit it stands for is a transfer to an own account (#702).
+Future<void> learnRemittanceSlip(
+  PulseDatabase db,
+  String text,
+  DateTime at,
+) async {
+  if (!paysTheGreeted(text) && !saysOwnAccounts(text)) return;
+  final sums = {
+    for (final s in movedSums(text))
+      if (s.currency == 'AED') s.minor,
+  };
+  if (sums.isEmpty) return;
+  final all = [
+    {'at': at.toUtc().toIso8601String(), 'aed': sums.toList()},
+    ...await _slips(db),
+  ];
+  await db.putSetting(_slipsKey, jsonEncode(all.take(20).toList()));
+  final near =
+      await (db.select(db.transactions)..where(
+            (t) =>
+                t.deletedAt.isNull() &
+                t.direction.equals('debit') &
+                t.currency.equals('AED') &
+                t.amountMinor.isIn(sums) &
+                t.postedAt.isBetweenValues(
+                  at.subtract(_slipWindow),
+                  at.add(_slipWindow),
+                ),
+          ))
+          .get();
+  for (final t in near) {
+    if (t.reviewed && !isOwnTransfer(t)) continue;
+    final told = await (db.select(
+      db.rawIngests,
+    )..where((r) => r.transactionId.equals(t.id))).get();
+    for (final r in told) {
+      final said = '${(jsonDecode(r.payload) as Map)['raw_text'] ?? ''}';
+      if (!viaRemittanceFirm(said)) continue;
+      await detectOwnTransfer(db, t.id, text: said, toSelf: true);
+      break;
+    }
+  }
+}
+
+Future<List<Map<String, Object?>>> _slips(PulseDatabase db) async {
+  final raw = await db.setting(_slipsKey);
+  if (raw == null) return const [];
+  try {
+    return [
+      for (final x in jsonDecode(raw) as List)
+        Map<String, Object?>.from(x as Map),
+    ];
+  } on Object {
+    return const [];
+  }
+}
+
+Future<bool> _sentHome(PulseDatabase db, TxRow t, String? text) async {
+  if (text == null || t.currency != 'AED' || !viaRemittanceFirm(text)) {
+    return false;
+  }
+  for (final s in await _slips(db)) {
+    final at = DateTime.tryParse('${s['at']}');
+    if (at == null || at.difference(t.postedAt).abs() > _slipWindow) continue;
+    if ((s['aed'] as List? ?? const []).contains(t.amountMinor)) return true;
+  }
+  return false;
+}
+
 /// Looks at the stored line [txId] and, when it is money moving between the
 /// user's own accounts or paying one of their cards, takes it out of spending
 /// and budgets, pairs it with its other leg, and queues it for one-tap review.
@@ -107,6 +183,7 @@ Future<OwnTransferVerdict?> detectOwnTransfer(
   PulseDatabase db,
   String txId, {
   String? text,
+  bool toSelf = false,
 }) async {
   final t = await (db.select(
     db.transactions,
@@ -140,6 +217,14 @@ Future<OwnTransferVerdict?> detectOwnTransfer(
     accounts: refs,
     ownerNames: await ownerNames(db),
   );
+  if (verdict == null &&
+      direction == Direction.debit &&
+      (toSelf || await _sentHome(db, t, text))) {
+    verdict = const OwnTransferVerdict(
+      OwnTransferKind.ownAccount,
+      'Sent through an exchange to an account in your own name',
+    );
+  }
 
   // Nearby lines on other accounts, for pairing.
   final from = t.postedAt.subtract(cardBillWindow);

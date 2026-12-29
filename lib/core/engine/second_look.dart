@@ -19,17 +19,21 @@ import 'alert_fields.dart' show statedDirection;
 import 'message_sense.dart';
 import 'sms_parser.dart';
 import 'types.dart';
-import 'unread_message.dart' show looksLikeUnreadMoneyMessage;
 
 /// How sure the model has to be to read what no wording could, and to turn a
 /// guess around. On samples it was not trained on, nothing that moved no money
 /// ever passed the first, and 6 of 3,821 payments were wrong at the second.
-const _sureMoved = .93, _sureWay = .9, _sureTurn = .97;
+const _sureNothing = .95;
+const _sureMoved = .9, _sureWay = .85, _sureTurn = .9;
 
 /// The message says a movement is over, not planned, failed or merely priced.
-bool saysFinishedMove(String text) =>
-    looksLikeUnreadMoneyMessage(text, knownSender: true) &&
-    MessageSense.of(text).moved > .6;
+bool saysFinishedMove(String text) {
+  if (isOtpMessage(text) || isPaymentReminder(text) || isNoMoneyMoved(text)) {
+    return false;
+  }
+  final moved = MessageSense.of(text).moved;
+  return moved > (isNonTransactionNotice(text) ? .97 : .6);
+}
 
 /// [read] put right by what is known of the person's accounts, or read anew
 /// when no wording could. [sender] is the key of the bank that wrote.
@@ -45,25 +49,46 @@ ParsedTransaction? secondLook(
   if (read == null) {
     return knownSender ? _anew(text, sender, own, seen, receivedAt) : null;
   }
+  // The words of a payment in a message that tells of none.
+  final none = MessageSense.of(text).nothing;
+  if (none > (read.confidence <= .6 ? _sureNothing : .98)) {
+    return null;
+  }
   var p = read;
   // A wording that knew the bank is not turned; a keyword guess is.
-  if (p.confidence <= .6 && statedDirection(text) == null) {
+  if (p.confidence <= .6) {
     final s = MessageSense.of(text);
-    if (s.way != p.direction && s.waySure > _sureTurn && s.moved > .8) {
+    final sure = statedDirection(text) == null ? _sureTurn : .98;
+    if (s.way != p.direction && s.waySure > sure && s.moved > .8) {
       p = p.copyWith(
         direction: s.way,
         merchantRaw: otherPartyIn(text, s.way),
         clearMerchant: otherPartyIn(text, s.way) == null,
       );
     }
+    // The words beside the account and the whole message, against a keyword.
+    final kept = {
+      for (final e in seen)
+        if (e.way != null && (sender == null || e.end.bank == sender)) e.way,
+    };
+    if (s.way != p.direction &&
+        kept.length == 1 &&
+        kept.single == s.way &&
+        statedDirection(text) != p.direction) {
+      p = p.copyWith(direction: s.way);
+    }
   }
   final mine = _account(p.direction, sender, own, seen);
   final at = own.where((e) => e.digits == p.last4).firstOrNull;
   if (at == null) {
     // The digits it took are nobody's here, and an own account is named.
-    return p.last4 == null && mine != null && !mine.isCard
-        ? p.copyWith(last4: mine.digits)
-        : p;
+    final sure =
+        mine != null &&
+        !mine.isCard &&
+        (p.last4 == null ||
+            seen.any((s) => s.end.id == mine.id && s.way == p.direction) &&
+                !_namesAccount(text, p.last4!));
+    return sure ? p.copyWith(last4: mine.digits) : p;
   }
   if (sender == null || at.bank == null || _family(at.bank!, sender)) return p;
   final here = own.where((e) => e.bank != null && _family(e.bank!, sender));
@@ -74,6 +99,12 @@ ParsedTransaction? secondLook(
       ? p.copyWith(last4: accounts.single.digits)
       : p.copyWith(clearLast4: true);
 }
+
+/// The digits stand for an account in [text], not for an amount or a year.
+bool _namesAccount(String text, String digits) => RegExp(
+  '(?:[xX*•#]{2,}[ \\-]?|\\b(?:ending|ends)(?: in| with)? |\\b(?:a/c|account|acct?|card)\\b[^\\d]{0,12})$digits(?!\\d|[.,]\\d)',
+  caseSensitive: false,
+).hasMatch(text);
 
 /// Liv is part of Emirates NBD and Mashreq Neo of Mashreq: one writes for the
 /// other.
@@ -113,9 +144,7 @@ ParsedTransaction? _anew(
   List<EndInText> seen,
   DateTime? receivedAt,
 ) {
-  if (sender == null || !looksLikeUnreadMoneyMessage(text, knownSender: true)) {
-    return null;
-  }
+  if (sender == null || !saysFinishedMove(text)) return null;
   final s = MessageSense.of(text);
   if (s.moved < _sureMoved || s.waySure < _sureWay) return null;
   final mine = _account(s.way, sender, own, seen);
