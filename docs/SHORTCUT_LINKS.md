@@ -161,6 +161,62 @@ There is **no** scheme for the Automation tab, for creating an automation, for
 Back Tap or for Accessibility settings. We do not use `App-Prefs:` (private API,
 App Store rejects it).
 
+## Links into Pulse (`pulse://`)
+
+| Link | What it does |
+| --- | --- |
+| `pulse://ingest?amount=..&merchant=..&card=..[&currency=..&ts=..&direction=..][&t=<key>]` | Adds one payment |
+| `pulse://ingest?text=..&sender=..[&t=<key>]` | Reads a whole bank text on the phone, like Record Bank SMS |
+| `pulse://voice` | Opens Log by voice, ready; the microphone starts when the person taps it |
+| `pulse://setup-test?source=..&result=..` | Shortcuts coming back from the guide's "Test it" |
+| `pulse://which-card`, `pulse://review`, `pulse://gmail`, `pulse://login-callback` | Open those screens |
+
+### `pulse://ingest` and the link key
+
+The Shortcuts Pulse sets up (Wallet, Bank SMS, screenshot) use Pulse's own
+actions (Record Payment and friends), not links, so they are not affected by
+anything below and keep saving without a prompt.
+
+A hand-made Shortcut that uses **Open URL** with a `pulse://ingest` link:
+
+- With `&t=<key>` at the end of the link, where the key is this phone's link
+  key, the payment saves straight away, as before, and Pulse goes back Home.
+- With no key, or a key that is not this phone's, Pulse shows **Add this
+  payment?** (or **Add this bank text?**) with the amount, shop and card it
+  read, and saves only when the person taps **Add**. **Don't add** saves
+  nothing.
+- After **Add**, the screen offers **Copy key** and **Open Shortcuts**: paste
+  the copied `&t=...` at the very end of the Shortcut's Open URL link, and
+  that Shortcut saves without asking from then on.
+
+The key is made on this phone the first time it is copied, is kept on the
+phone only, is never part of a saved payment, and is compared in constant
+time (`IngestTokenStore.check`, `lib/capture/apple_shortcut.dart`). The `t`
+field is dropped before a link is read, so a Shortcut that gains the key maps
+to the same payments as before (a re-run within minutes is still one payment).
+
+**Updating from build 4c9b43d:** Shortcuts made before the key existed carry
+no `t`. They keep working: each run shows the question once and saves on one
+tap, and the screen offers the key so the Shortcut can be updated.
+
+### `pulse://voice`
+
+Any link can open the voice sheet, so a link opens it ready with the
+microphone off; it listens after the person taps the microphone. The app
+icon's long-press **Log by voice** and the iPhone **Log by voice** action
+(Siri, Spotlight, the Action button) start listening at once, and also start
+a sheet a link has just opened.
+
+### Android
+
+Android opens only the `pulse://` hosts listed in
+`android/app/src/main/AndroidManifest.xml`: `which-card`, `review`, `gmail`
+and `login-callback` (`androidLinkHosts`, `lib/core/router/router.dart`; a
+test keeps the two the same). Any other `pulse://` link goes Home and does
+nothing. On both platforms, a link in any other scheme goes Home too. Capture on Android reads
+notifications and texts itself, so it has no `ingest`, `voice` or
+`setup-test` links.
+
 ## What iOS strictly forbids automating
 UI copy must never promise otherwise.
 - An app cannot create a personal automation (Wallet, Message, App closed). The
