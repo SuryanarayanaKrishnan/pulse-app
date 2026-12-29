@@ -114,6 +114,17 @@ bool sentToOwnName(String text) {
   return a.length >= 2 && a.join(' ') == b.join(' ');
 }
 
+/// "Your transfer of AED 500 to RAVI was successful": the same news as a form,
+/// said in a sentence.
+final _carriedOut = RegExp(
+  r'\b(?:transfer|payment|remittance)(?: request| instruction| order)?\b(?:[^.]|\.(?=\d)){0,120}?\b(?:success(?:ful|fully)?|processed|completed|executed|initiated|submitted|on its way)\b',
+  caseSensitive: false,
+);
+final _atShop = RegExp(
+  r'\b(?:purchase|spent|pos|merchant|refund(?:ed)?|received|credited)\b',
+  caseSensitive: false,
+);
+
 final _booked = RegExp(
   r'\b(?:is|was|has been|have been) debited\b|\bdebited (?:from|with|by|for)\b',
   caseSensitive: false,
@@ -140,6 +151,8 @@ enum MoveNotice {
       ? request
       : _booked.hasMatch(text)
       ? alert
+      : _carriedOut.hasMatch(text) && !_atShop.hasMatch(text)
+      ? request
       : null;
 }
 
