@@ -30,54 +30,54 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  material_ui: ^1.11.1
+  material_ui: ^1.14.0
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   flutter_riverpod: ^3.5.0
-  go_router: ^18.1.4
+  go_router: ^18.2.1
   dio: ^5.11.1
-  supabase_flutter: ^2.18.3
-  fl_chart: ^1.3.1
+  supabase_flutter: ^2.18.6
+  fl_chart: ^1.3.2
   flutter_animate: ^4.5.2
   posthog_flutter: ^5.61.3
   intl: ^0.20.3
-  cupertino_ui: ^1.1.7
+  cupertino_ui: ^1.1.8
   shared_preferences: ^2.5.6
   url_launcher: ^6.3.3
   crypto: ^3.0.8
-  flutter_contacts: ^2.6.0
+  flutter_contacts: ^2.6.4
   share_plus: ^13.3.1
-  file_picker: ^13.4.1
-  drift: ^2.35.4
-  sqlite3: ^3.9.2
+  file_picker: ^13.6.3
+  drift: ^2.36.0
+  sqlite3: ^3.9.4
   path: ^1.9.1
-  path_provider: ^2.1.6
+  path_provider: ^2.1.7
   flutter_secure_storage: ^11.2.0
   image_picker: ^1.2.4
-  flutter_local_notifications: ^23.0.4
+  flutter_local_notifications: ^23.2.0
   timezone: ^0.11.2
   cryptography: ^2.9.0
   cryptography_flutter: ^2.3.4
-  workmanager: ^0.10.10
+  workmanager: ^0.10.11
   connectivity_plus: ^7.3.2
   bip39: ^1.0.6
   qr_flutter: ^4.1.0
-  pdfrx: ^3.1.0
+  pdfrx: ^3.9.1
   sensors_plus: ^7.1.1
   package_info_plus: ^10.2.2
   google_mlkit_text_recognition: ^1.0.3
-  archive: ^4.0.7
-  xml: ^7.1.0
-  mobile_scanner: ^7.5.0
+  archive: ^4.8.3
+  xml: ^7.4.0
+  mobile_scanner: ^7.5.1
   device_info_plus: ^13.3.0
-  local_auth: ^3.0.2
-  flutter_edge_ai: ^2.8.0
+  local_auth: ^3.0.4
+  flutter_edge_ai: ^2.9.6
   flutter_edge_ai_mediapipe: ^1.3.1
   speech_to_text: ^7.5.0
   quick_actions: ^1.1.1
-  sherpa_onnx: ^2.0.3
+  sherpa_onnx: ^2.0.4
   ffi: ^2.2.0
   record: ^7.2.0
 dev_dependencies:
@@ -93,7 +93,7 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   drift_dev: ^2.35.3
-  build_runner: ^2.17.1
+  build_runner: ^2.17.2
   fake_async: ^1.3.3
 
 # For information on the generic Dart part of this file, see the
