@@ -54,6 +54,19 @@ void main() {
     expect(isOtpMessage('Use 482913 to pay AED 50. Never share it.'), isTrue);
   });
 
+  test('a card receipt over the bank\'s standing lines is money in', () {
+    expect(
+      read(
+        'Thank you for your Credit Card bill payment. Demo Bank. Dear NOOR, '
+        'Payment of AED 1250.50 towards your Credit Card ending 1122 on '
+        '09/12/2026 was received through Online Banking. In our emails, we '
+        'will never ask you for confidential information. If you believe you '
+        'received a fraudulent email please click below.',
+      ),
+      (125050, Direction.credit, '1122'),
+    );
+  });
+
   test('fields with no colons, and a row under its headings', () {
     expect(
       read(

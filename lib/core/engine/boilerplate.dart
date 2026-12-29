@@ -32,6 +32,7 @@ final _split = RegExp(
 final _runsOn = RegExp(
   r'\s+(?=(?:(?:Kind |Best |Warm )?[Rr]egards,|Important\s*:|Security (?:tip|advice)\s*:|This is an? (?:automated|system)|This e-?mail (?:and|is|was)|For (?:assistance|queries|enquiries|help),|Replies to this|The amount in UAE|If you (?:did not|do not|have any|recogni)))|(?<=[\u0600-\u06FF\d])\s+(?=Dear [A-Z])',
 );
+final _ended = RegExp(r'[.!?:,]$');
 final _onlyArabic = RegExp('^[^A-Za-z]*[\u0600-\u06FF][^A-Za-z]*\$');
 
 /// [text] without those lines. The first sentence always stays, and so does
@@ -51,5 +52,10 @@ String withoutBoilerplate(String text) {
               (_onlyArabic.hasMatch(s) && !s.contains(RegExp(r'\d')))))
         s.trim(),
   ];
-  return kept.length == parts.length ? text : kept.join('\n');
+  if (kept.length == parts.length) return text;
+  // On one line, each still a sentence of its own.
+  return [
+    for (final (i, s) in kept.indexed)
+      i == kept.length - 1 || _ended.hasMatch(s) ? s : '$s.',
+  ].join(' ');
 }
