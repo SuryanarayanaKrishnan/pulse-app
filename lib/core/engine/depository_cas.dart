@@ -806,6 +806,23 @@ int? _couponFromName(String name) {
         r'SEC|SECURED|UNSECURED|TAX FREE|PERPETUAL|TIER)\b',
         caseSensitive: false,
       ).firstMatch(name) ??
+      // A figure, then a short code word, then the bond word (#749): "IRFC
+      // 8.30 TF BOND" (tax free), "SR X 8.50 PERP BD", "9.10 AT1 BD".
+      RegExp(
+        r'\b(\d{1,2}\.\d{1,3})\s+(?:TF|TAXFREE|PERP|AT-?1|T2|TIER-?I{1,2}|'
+        r'SUB|SR|SEC|UNSEC|SECD|RED|NC|CUM|STRPP)\s+(?:[A-Z0-9\-]{1,6}\s+)?'
+        r'(?:NCDS?|BONDS?|BD|DEB\w*)\b',
+        caseSensitive: false,
+      ).firstMatch(name) ??
+      // A government security named by its coupon, kind and a compact date
+      // (#749): "7.32 GS 17NOV61", "GS 7.18 15AP33".
+      RegExp(
+        r'\b(\d{1,2}\.\d{1,3})\s+(?:GOI|GS|G-?SEC|GOVT|SDL)\s+\d{1,2}[A-Z]{2,3}'
+        r'\d{2,4}\b|'
+        r'\b(?:GOI|GS|G-?SEC|GOVT|SDL)\s+(\d{1,2}\.\d{1,3})\s+\d{1,2}[A-Z]{2,3}'
+        r'\d{2,4}\b',
+        caseSensitive: false,
+      ).firstMatch(name) ??
       // CDSL encodes the coupon before the maturity code: "SR B 9.25 LOA
       // 30SP30", "10.15 TIER II 14FB33" (a figure, up to three words, then
       // the code).
@@ -1151,6 +1168,8 @@ DepositoryCas parseDepositoryCas(String text) {
   var layout = _Header.none;
   // Fund rows printed with the scheme name first ("SCHEME | INF... | ...").
   var fundRows = 0;
+  // The ISINs of those fund rows.
+  final fundIsins = <String>{};
   final rows = <(_Row, _Section, _Header)>[];
   final labelledRows = <(String, _Section, _Parsed)>[];
   _Row? open;
@@ -1216,6 +1235,7 @@ DepositoryCas parseDepositoryCas(String text) {
           RegExp(r'^INF[A-Z0-9]{9}$').hasMatch(cells[at])) {
         close();
         fundRows++;
+        fundIsins.add(cells[at]);
         continue;
       }
     }
@@ -1271,7 +1291,10 @@ DepositoryCas parseDepositoryCas(String text) {
         open != null &&
         RegExp(
           r'^\d{1,2}[./\-]\d{1,2}[./\-](19|20)\d\d$|'
-          r'^\d{1,2}[ \-][A-Za-z]{3}[ \-](19|20)\d\d$',
+          r'^\d{1,2}[ \-][A-Za-z]{3}[ \-](19|20)\d\d$|'
+          // Its maturity year alone ("IRFC 7.35% TAX FREE BONDS" over
+          // "2030", #749).
+          r'^(19|20)\d\d$',
         ).hasMatch(line) &&
         _debtNameRe.hasMatch('${open!.rest}${open!.tail}');
     if (open != null && open!.tails < 2 && (dateTail || _isNameTail(line))) {
@@ -1297,6 +1320,26 @@ DepositoryCas parseDepositoryCas(String text) {
     for (final (isin, sec, parsed) in labelledRows)
       (_Row(isin, parsed.name), sec, _verticalHeader, parsed),
   ];
+  // Any ISIN no table, block or labelled row took (#749): a stacked,
+  // key/value, delimited or sentence layout the readers above don't know.
+  // Each is read around its ISIN, whatever the layout; a debt holding that
+  // still can't be read gives a warning below, never a silent nothing.
+  // Where the readers above took some rows, a share or fund ISIN they left
+  // is no holding to count again (a folio's ISIN, a summary line): only a
+  // debt ISIN is read.
+  final taken = {for (final e in entries) e.$1.isin};
+  // A share or fund is counted only as a holding read in full (its units
+  // and value), never from an ISIN named in passing, and never twice (a
+  // fund row or folio counted above).
+  for (final (isin, sec, name, parsed) in _anchoredRecords(lines, taken)) {
+    if ((parsed == null ||
+            fundIsins.contains(isin) ||
+            (sec == _Section.funds && fundRows > 0)) &&
+        (isin.startsWith('INF') || _isinSaysEquity(isin))) {
+      continue;
+    }
+    entries.add((_Row(isin, name), sec, _verticalHeader, parsed));
+  }
 
   for (final (row, sec, lay, given) in entries) {
     final vertical = identical(lay, _verticalHeader);
@@ -1361,12 +1404,20 @@ DepositoryCas parseDepositoryCas(String text) {
         parsed.perpetual ||
         (det?.perpetual ?? false) ||
         RegExp(r'\bPERP(ETUAL)?\b', caseSensitive: false).hasMatch(name);
+    // A full date anywhere in the name is its maturity, also before the
+    // coupon ("SGB OCT27 10-OCT-2027 2.50%", #749), when it is after the
+    // statement's date: a bond still held has not matured, so an earlier
+    // date ("ISSUED 05-AUG-2020") is no maturity, wherever it stands.
     final maturity = perpetual
         ? null
         : parsed.maturity ??
               trail.maturity ??
               det?.maturity ??
-              _maturityFromName(_afterCoupon(name));
+              _after(
+                _maturityFromName(_afterCoupon(name)),
+                asOn ?? stated ?? periodEnd ?? valuedOn,
+              ) ??
+              _after(_dateIn(name), asOn ?? stated ?? periodEnd ?? valuedOn);
     int? year = maturity == null && !perpetual ? parsed.maturityYear : null;
     if (year == null &&
         maturity == null &&
@@ -1433,6 +1484,18 @@ DepositoryCas parseDepositoryCas(String text) {
     byIsin[h.isin] = prev == null ? h : prev.mergedWith(h);
   }
 
+  // Never silent (#749): a statement that names a debt ISIN in its
+  // holdings but gave no holding and no warning says so.
+  if (byIsin.isEmpty && warnings.isEmpty) {
+    final seen = _debtIsinsSeen(lines);
+    if (seen.isNotEmpty) {
+      warnings.add(
+        '${seen.join(', ')}: debt securities named but no holding could be '
+        'read',
+      );
+    }
+  }
+
   return DepositoryCas(
     depository: depository,
     statementDate: asOn ?? stated ?? periodEnd ?? valuedOn,
@@ -1443,15 +1506,328 @@ DepositoryCas parseDepositoryCas(String text) {
   );
 }
 
+// ---- holdings read around their ISIN (#749) -------------------------------
+
+/// An ISIN anywhere in a line.
+final _isinAnyRe = RegExp(r'(?<![A-Za-z0-9])(IN[A-Z0-9]{10})(?![A-Za-z0-9])');
+
+/// A part of the statement that lists no holdings: its transactions,
+/// pledges or a corporate action. An ISIN there is no holding.
+final _awayHeadRe = RegExp(
+  r'^(statement of |details of |summary of )?(transactions?|pledges?|'
+  r'corporate actions?|lending|freeze)\b(?!.*\bholdings?\b)',
+  caseSensitive: false,
+);
+
+/// The end of a block of holdings: a note, a total or the statement's
+/// footer.
+final _recordEndRe = RegExp(
+  r'^(note|notes|total|grand total|sub ?total|this is a computer|'
+  r'for grievances|disclaimer|page \d)\b',
+  caseSensitive: false,
+);
+
+/// Every holding the table readers left out, read around its ISIN:
+/// (isin, the heading it sits under, its name, its figures or null).
+///
+/// - A delimited row ("19,780.00;IN0020193606;07.01 GS 2056;200;98.90",
+///   pipes or semicolons, the ISIN in any column): read by the heading row
+///   above it that names an ISIN column and has as many cells.
+/// - An ISIN alone on its line ("IN0020237700" or "ISIN : INE892J07YX2"),
+///   its name and labelled figures on the lines under it ("FV 100.00",
+///   "Qty 1000", "Holding (units) : 4", "Value ₹100,440.00") up to the
+///   next ISIN, heading or note.
+/// - A sentence ("338 units of IRFC 8.40 TF BOND 05-OCT-2035 (ISIN
+///   INE450G08F98) worth ₹351,983.06"): the count before a unit word, the
+///   value after "worth" or "valued at", the name between them and the
+///   ISIN.
+///
+/// Figures are kept only with both the units and the value; otherwise the
+/// record's figures are null (a warning for a debt holding, see
+/// [parseDepositoryCas]). Empty over wrong: nothing is guessed from
+/// unlabelled numbers.
+List<(String, _Section, String, _Parsed?)> _anchoredRecords(
+  List<String> lines,
+  Set<String> taken,
+) {
+  final out = <(String, _Section, String, _Parsed?)>[];
+  var section = _Section.none;
+  var away = false;
+  for (var i = 0; i < lines.length; i++) {
+    final l = lines[i];
+    final s = _sectionOf(l);
+    if (s != null) {
+      section = s;
+      away = false;
+    }
+    final ms = _isinAnyRe.allMatches(l).toList();
+    if (ms.isEmpty) {
+      if (_awayHeadRe.hasMatch(l)) {
+        away = true;
+      } else if (RegExp(r'\bholdings?\b', caseSensitive: false).hasMatch(l)) {
+        away = false;
+      }
+      continue;
+    }
+    // A line with two ISINs is no one holding's.
+    if (away || ms.length != 1) continue;
+    final isin = ms.first[1]!;
+    if (taken.contains(isin)) continue;
+    final (name, f) = _anchoredFields(lines, i, ms.first);
+    final parsed = _fromFields({...f, 'name': name});
+    out.add((isin, section, name, parsed));
+  }
+  return out;
+}
+
+/// The debt ISINs (a debenture's or bond's company code, or a government
+/// or gold bond's IN0 to IN9) named outside a transactions or pledge part.
+List<String> _debtIsinsSeen(List<String> lines) {
+  final out = <String>{};
+  var away = false;
+  for (final l in lines) {
+    if (_sectionOf(l) != null) away = false;
+    final ms = _isinAnyRe.allMatches(l).toList();
+    if (ms.isEmpty) {
+      if (_awayHeadRe.hasMatch(l)) {
+        away = true;
+      } else if (RegExp(r'\bholdings?\b', caseSensitive: false).hasMatch(l)) {
+        away = false;
+      }
+      continue;
+    }
+    if (away) continue;
+    for (final m in ms) {
+      final isin = m[1]!;
+      if (_isinSaysDebt(isin) || RegExp(r'^IN\d').hasMatch(isin)) {
+        out.add(isin);
+      }
+    }
+  }
+  return out.toList();
+}
+
+/// The cells of a delimited line (pipes, or semicolons with no pipe),
+/// empty cells kept; null for a line with fewer than three cells.
+List<String>? _delimitedCells(String l) {
+  final d = '|'.allMatches(l).length >= 2
+      ? '|'
+      : ';'.allMatches(l).length >= 2
+      ? ';'
+      : null;
+  if (d == null) return null;
+  final cells = [for (final c in l.split(d)) c.trim()];
+  while (cells.isNotEmpty && cells.first.isEmpty) {
+    cells.removeAt(0);
+  }
+  while (cells.isNotEmpty && cells.last.isEmpty) {
+    cells.removeLast();
+  }
+  return cells.length >= 3 ? cells : null;
+}
+
+/// A label at the start of [l] that names a holding's field ("FV",
+/// "Qty", "Face value", "Holding (units)", "Value") and the rest of the
+/// line after it: "FV 100.00" gives ("face", "100.00"). The rest must
+/// start with a figure, a currency or a dash.
+(String, String)? _leadLabel(String l) {
+  final kv = RegExp(r"^([A-Za-z][A-Za-z ./()'&%₹]{0,40}?)\s*[:=]\s*(\S.*)$")
+      .firstMatch(l);
+  if (kv != null) {
+    final key = _blockKey(kv[1]!.toLowerCase().trim());
+    if (key != null) return (key, kv[2]!.trim());
+  }
+  final words = l.split(' ');
+  for (var k = words.length - 1 < 4 ? words.length - 1 : 4; k >= 1; k--) {
+    final key = _blockKey(words.take(k).join(' ').toLowerCase());
+    if (key == null) continue;
+    final rest = words.skip(k).join(' ').trim();
+    if (RegExp(
+      r'^(?:[-–(]|rs\.?|inr|₹|\d)',
+      caseSensitive: false,
+    ).hasMatch(rest)) {
+      return (key, rest);
+    }
+  }
+  return null;
+}
+
+/// The name and labelled fields of the holding whose ISIN [m] is on line
+/// [i] (see [_anchoredRecords]).
+(String, Map<String, String>) _anchoredFields(
+  List<String> lines,
+  int i,
+  RegExpMatch m,
+) {
+  final line = lines[i];
+  final f = <String, String>{};
+  String name = '';
+
+  // A delimited row under its heading row.
+  final cells = _delimitedCells(line);
+  if (cells != null) {
+    for (var j = i - 1; j >= 0 && j >= i - 80; j--) {
+      if (_isinAnyRe.hasMatch(lines[j])) continue;
+      final heads = _delimitedCells(lines[j]);
+      if (heads == null) continue;
+      if (heads.length != cells.length ||
+          !heads.any(
+            (h) => RegExp(r'^isin\b', caseSensitive: false).hasMatch(h),
+          )) {
+        break;
+      }
+      for (var k = 0; k < heads.length; k++) {
+        final key = _blockKey(heads[k].toLowerCase());
+        if (key == null || cells[k].isEmpty) continue;
+        f.putIfAbsent(key, () => cells[k]);
+      }
+      break;
+    }
+    // Cells that label their own figures ("ISIN: ... | Name: ... | Units:
+    // 40 | Value: 41,200.00"), with or without a heading row.
+    for (final c in cells) {
+      final lab = _leadLabel(c);
+      if (lab != null) f.putIfAbsent(lab.$1, () => lab.$2);
+    }
+    name = f.remove('name') ?? '';
+    if (name.isEmpty) {
+      // The cell with the most words is the name.
+      for (final c in cells) {
+        if (_isinAnyRe.hasMatch(c)) continue;
+        if (RegExp('[A-Za-z]{3}').hasMatch(c) && c.length > name.length) {
+          name = c;
+        }
+      }
+    }
+    return (name, f);
+  }
+
+  final before = line.substring(0, m.start).trim();
+  final after = line.substring(m.end).trim();
+  final bare = RegExp(
+    r'^(?:isin(?:\s+(?:code|no\.?))?\s*[:\-]?)?$',
+    caseSensitive: false,
+  );
+  if (bare.hasMatch(before) && after.isEmpty) {
+    // A stacked or key/value block under the ISIN.
+    var nameAt = -1;
+    for (var j = i + 1; j < lines.length && j <= i + 12; j++) {
+      final l = lines[j];
+      if (_isinAnyRe.hasMatch(l) ||
+          _sectionOf(l) != null ||
+          _recordEndRe.hasMatch(l) ||
+          _awayHeadRe.hasMatch(l)) {
+        break;
+      }
+      final lab = _leadLabel(l);
+      if (lab != null) {
+        if (lab.$1 == 'name') {
+          name = lab.$2;
+          nameAt = j;
+        } else {
+          f.putIfAbsent(lab.$1, () => lab.$2);
+        }
+        continue;
+      }
+      if (name.isEmpty && RegExp('[A-Za-z]{3}').hasMatch(l)) {
+        name = l;
+        nameAt = j;
+        continue;
+      }
+      // The name's end wrapped onto the next line ("... NCD" over
+      // "2031", "MAT 15-03-2029").
+      if (nameAt == j - 1 &&
+          (_isNameTail(l) ||
+              RegExp(r'^(?:19|20)\d\d$').hasMatch(l) ||
+              _dateIn(l) != null && l.length <= 12)) {
+        name = '$name $l';
+        nameAt = j;
+        continue;
+      }
+      // Any other line ends the record's name.
+      nameAt = -2;
+    }
+    return (name, f);
+  }
+
+  // A sentence or a labelled line around the ISIN.
+  final text = line
+      .replaceAll(
+        RegExp(
+          r'[(\[]\s*(?:isin(?:\s+(?:code|no\.?))?\s*[:\-]?\s*)?'
+          r'IN[A-Z0-9]{10}\s*[)\]]',
+          caseSensitive: false,
+        ),
+        ' @ISIN@ ',
+      )
+      .replaceAll(
+        RegExp(
+          r'(?:,\s*)?\bisin(?:\s+(?:code|no\.?))?\s*[:\-]?\s*IN[A-Z0-9]{10}',
+          caseSensitive: false,
+        ),
+        ' @ISIN@ ',
+      )
+      .replaceAll(_isinAnyRe, ' @ISIN@ ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  const n = r'(\d[\d,]*(?:\.\d+)?)';
+  final units =
+      RegExp(
+        '(?<![\\d.,])$n\\s+(?:units?|shares?|bonds?|debentures?|nos\\.?)\\b',
+        caseSensitive: false,
+      ).firstMatch(text) ??
+      RegExp(
+        r'\b(?:units?|qty|quantity|holding|balance|bonds held|units held)'
+        '\\s*[:\\-]?\\s*$n',
+        caseSensitive: false,
+      ).firstMatch(text);
+  final value = RegExp(
+    r'\b(?:worth|valued at|valuation|market value|current value|value)'
+    r'(?:\s+(?:of|at|is))?\s*[:\-]?\s*(?:rs\.?|inr|₹)?\s*'
+    '$n',
+    caseSensitive: false,
+  ).firstMatch(text);
+  if (units != null) f['units'] = units[1]!;
+  if (value != null) f['value'] = value[1]!;
+  final named = RegExp(
+    r'\b(?:units?|shares?|bonds?|debentures?|nos\.?)\s+(?:of|in)\s+(.+?)\s*'
+    r'@ISIN@',
+    caseSensitive: false,
+  ).firstMatch(text);
+  if (named != null) {
+    name = named[1]!;
+  } else {
+    // The words next to the ISIN, up to the first labelled figure.
+    final side = after.isNotEmpty && RegExp('[A-Za-z]{3}').hasMatch(after)
+        ? text.substring(text.indexOf('@ISIN@') + 6)
+        : text.substring(0, text.indexOf('@ISIN@'));
+    name = side
+        .replaceFirst(
+          RegExp(
+            r'\s*\b(?:units?|qty|quantity|holding|balance|worth|valued at|'
+            r'valuation|market value|value|price|face value|fv)\b.*$',
+            caseSensitive: false,
+          ),
+          '',
+        )
+        .replaceAll(RegExp(r'^[\s,;:\-]+|[\s,;:\-]+$'), '')
+        .trim();
+  }
+  name = name.replaceAll(RegExp(r'[\s,;:\-]+$'), '').trim();
+  return (name, f);
+}
+
 /// What a "Key: value" label of a holding block or row names: name, type,
 /// coupon, maturity, face, units, price or value; null for anything else.
 String? _blockKey(String k) {
   // "Value (Rs.)", "Coupon (%)", "Face value (₹)" (#745): the unit in
   // brackets is no part of the label.
+  // "Holding (units)", "Qty (nos.)" (#749): any short unit in brackets.
   k = k
       .replaceAll(
         RegExp(
-          r'\s*\((?:in\s+)?(?:rs\.?|inr|₹|%|`|grams?|gms?)\)\s*$',
+          r'\s*\((?:in\s+)?(?:rs\.?|inr|₹|%|`|grams?|gms?|units?|nos?\.?|'
+          r'qty|numbers?|count)\)\s*$',
           caseSensitive: false,
         ),
         '',
@@ -1640,6 +2016,11 @@ List<(String, _Section, _Parsed)> _verticalBlocks(List<String> lines) {
   }
   return out;
 }
+
+/// [d], only when it is after [asOf] (or there is no [asOf]): a date in a
+/// name before the statement's own is no maturity of a bond still held.
+CalDate? _after(CalDate? d, CalDate? asOf) =>
+    d == null || (asOf != null && !(d > asOf)) ? null : d;
 
 /// The part of a name after its coupon ("10.50% 30JUN2028"), so an issue
 /// year or series is not read as the maturity.

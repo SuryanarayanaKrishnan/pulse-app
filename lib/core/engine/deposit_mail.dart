@@ -619,6 +619,13 @@ List<String> _rejoinBroken(List<String> raw) {
   bool joinable(String label, String value) {
     final f = _fieldOf(label);
     if (f == null) return _isInterestLabel(label) && _rate(value) != null;
+    // "Rate of Interest (% p.a.)        7.25" (#749): a bare figure under
+    // a rate label that names its unit is that rate.
+    if (f == _F.rate &&
+        label.contains('%') &&
+        RegExp(r'^\d{1,2}(?:\.\d{1,3})?$').hasMatch(value.trim())) {
+      return true;
+    }
     return _fits(f, value);
   }
 
@@ -974,6 +981,42 @@ List<String> _lines(String body) {
     if (t.isNotEmpty) out.add(t);
   }
   return out;
+}
+
+/// Pictographs a chat or app message prints as bullets and decoration
+/// ("🏦 Bank:", "💰 Amount:", "✅", "⏳ Maturity:"), with their joiners and
+/// variation selectors. Currency signs, bullets and mask dots are no
+/// pictographs and stay.
+final _pictographRe = RegExp(
+  '[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}'
+  '\u{2300}-\u{23FF}\u{2190}-\u{21FF}'
+  '\u{1F1E6}-\u{1F1FF}\u{FE0E}\u{FE0F}\u{200D}\u{20E3}]',
+  unicode: true,
+);
+
+/// A WhatsApp business message or an app notification read as plain text
+/// (#749): its pictographs go, and its bold, italic or strike marks around
+/// words ("*Your FD is live!*", "_Rate_") are dropped, so its labels and
+/// sentences read as in a mail. A mask ("******0917", "XX__12") or a lone
+/// footnote star is no such mark and stays.
+String plainChatText(String s) {
+  if (s.isEmpty) return s;
+  final bold = RegExp(
+    r'(?<![\w*~])([*_~])(?=[^\s*_~])([^*_~\n]{1,200}?)(?<=\S)\1(?![\w*~])',
+  );
+  return [
+    for (final l in s.split('\n'))
+      // A line that started with a pictograph keeps no leading gap, so its
+      // label is still the line's start; any other spacing (a column
+      // table's indent and gaps) stays as it was.
+      (_pictographRe.hasMatch(l)
+              ? l
+                    .replaceAll(_pictographRe, ' ')
+                    .replaceAll(RegExp(r'(?<=\S) {2,}(?=\S)'), ' ')
+                    .trim()
+              : l)
+          .replaceAllMapped(bold, (m) => m[2]!),
+  ].join('\n');
 }
 
 /// Marketing, legal and safety lines that ride along in a real advice.
@@ -1449,6 +1492,33 @@ final _closeOnMaturityRe = _ci(
   r'(closed|paid out|liquidated|redeemed)\b|'
   r'\b(will|shall) not be (renewed|rolled over)\b',
 );
+
+/// "Your deposit with ... is due for maturity", "is maturing on", "will
+/// mature on": said before the day (#749).
+final _dueForMaturityRe = _ci(
+  r'\b(is|are) (now )?due for maturity\b|\b(is|are) maturing\b|'
+  r'\b(will|shall|is due to|is set to|is scheduled to) (mature|be maturing)\b|'
+  r'\b(is|are) (about|going) to mature\b',
+);
+
+/// "The proceeds will be credited to your linked account", "the maturity
+/// amount shall be paid into your savings account": paid out, not renewed.
+final _proceedsToAccountRe = _ci(
+  r'\b(proceeds|maturity (amount|value)|principal (and|&|with|along with) '
+  r'(the )?(interest|profit))\b(?:[^.\n]|\.(?=\d)){0,50}?\b(will|shall) be '
+  r'(credited|paid|transferred|remitted)\s+(in)?to\s+(your|the)\b[^.\n]{0,40}'
+  r'\b(account|a/?c)\b',
+);
+
+/// The bank behind a fintech platform's deposit (#749): "our partner bank
+/// Unity Small Finance Bank", "the deposit sits in your name at Shivalik
+/// Small Finance Bank". A capitalised name that ends in "Bank".
+final _partnerBankRe = RegExp(
+  r"\b[Pp]artner bank,?\s+((?:the\s+)?(?:[A-Z][\w.&'\-]*\s+){0,5}?Bank)\b|"
+  r'\b(?:deposit|FD)\b[^.\n]{0,40}\b(?:sits|is held|is kept|is placed|'
+  r"is booked|lives)\b[^.\n]{0,25}\b(?:at|with)\s+((?:[A-Z][\w.&'\-]*\s+){0,5}?"
+  r'Bank)\b',
+);
 final _doneOpenRe = _ci(
   r'\b(has|have) been (successfully )?(opened|booked|placed|created|renewed|'
   r'rolled over)\b|\b(booked|opened|placed) successfully\b|'
@@ -1492,6 +1562,11 @@ final _openedRe = _ci(
   r'\b(is )?now earning (interest|profit)\b|'
   r'^(?:(?:fwd?|fw|re)\s*:\s*)*(FD|TD|fixed deposit|term deposit|deposit)\s+'
   r'(booked|opened|placed)\b|'
+  // An app notification's headline (#749): "Fixed Saving Space created" on
+  // a line of its own.
+  r'(?:^|\n)\s*(your |new )?'
+  '$_fixedSpaceRe'
+  r'\s+(created|opened|booked|set up|started)\s*[.!]?\s*(?:\n|$)|'
   // "We are pleased to confirm the placement of your term deposit",
   // "We confirm the opening of your Fixed Deposit".
   // "We confirm placement of Term Deposit No. ..." (#741): "the" left out.
@@ -1994,7 +2069,9 @@ final _labels = <_F, RegExp>{
     r'^(amount locked|locked amount)$|'
     // An app's booking card (#741): "Invested" over "₹9,00,000.00".
     r'^(invested|you invested|amount you invested|total invested|'
-    r'your investment)$',
+    r'your investment)$|'
+    // A fintech platform's booking (#749): "Investment: 25,000.00 INR".
+    r'^investment$',
   ),
   // Any rate but a penalty, tax or exchange rate: "Anticipated Profit Rate",
   // "Rate of Interest", "Renewal Rate", "ROI".
@@ -2835,8 +2912,8 @@ DepositAdvice? detectDepositAdvice({
   final nb = RegExp('[\u00a0\u2007\u202f]');
   final mail = _unwrap(
     from.replaceAll(nb, ' '),
-    subject.replaceAll(nb, ' '),
-    body.replaceAll(nb, ' '),
+    plainChatText(subject.replaceAll(nb, ' ')),
+    plainChatText(body.replaceAll(nb, ' ')),
   );
   final subj = mail.subject.replaceAll(_ci(r'^\s*(fwd?|fw|re)\s*:\s*'), '');
   final (ownBody, extraLines) = _extraSources(mail.body);
@@ -2902,12 +2979,28 @@ DepositAdvice? detectDepositAdvice({
   // payout.
   // A notice that the deposit will mature and be closed (#745): a maturity
   // notice, read as matured.
-  final payoutNotice =
-      _willMatureRe.hasMatch(decide) &&
-      _closeOnMaturityRe.hasMatch(decide) &&
+  // A bank's pre-maturity payout notice (#749): "your deposit with ... is
+  // due for maturity", its field block (number, principal, rate, maturity
+  // date and value) and "The proceeds will be credited to your linked
+  // account on the maturity date". Read as matured, like a notice that the
+  // deposit will be closed. Only a notice that prints the deposit's
+  // labelled principal counts: a one-line reminder that the maturity value
+  // "will be credited" stays out (#696).
+  final creditNotice =
+      _dueForMaturityRe.hasMatch(decide) &&
+      _proceedsToAccountRe.hasMatch(decide) &&
       !_doneOpenRe.hasMatch(decide) &&
       !_selfRenewRe.hasMatch(decide) &&
-      !_closedEarlyRe.hasMatch(decide);
+      !_renewedPastRe.hasMatch(decide) &&
+      !_closedEarlyRe.hasMatch(decide) &&
+      _pairs(lines).map[_F.principal] != null;
+  final payoutNotice =
+      creditNotice ||
+      (_willMatureRe.hasMatch(decide) &&
+          _closeOnMaturityRe.hasMatch(decide) &&
+          !_doneOpenRe.hasMatch(decide) &&
+          !_selfRenewRe.hasMatch(decide) &&
+          !_closedEarlyRe.hasMatch(decide));
   final notice =
       ((_selfRenewRe.hasMatch(both) &&
               (_upcomingRe.hasMatch(both) ||
@@ -2998,8 +3091,26 @@ DepositAdvice? detectDepositAdvice({
   final paidOut =
       kind == DepositAdviceKind.matured || kind == DepositAdviceKind.closed;
 
-  final (bank, senderCountry) = _sender(mail.from, all);
-  var country = senderCountry;
+  var (bank, country) = _sender(mail.from, all);
+  // A deposit booked through a fintech platform (#749): "booked with our
+  // partner bank Unity Small Finance Bank", "The deposit sits in your name
+  // at AU Small Finance Bank; Groww is only the platform". The bank that
+  // holds the deposit is the partner, never the app that sent the mail.
+  if (!listedSender) {
+    final partner = _partnerBankRe.firstMatch(text);
+    final name = partner == null ? null : (partner[1] ?? partner[2])!.trim();
+    if (name != null) {
+      final named = depositBankForName(name) ?? depositBankInText(name);
+      if (named != null) {
+        bank = named.name;
+        if (named.country.isNotEmpty) country = named.country;
+      } else if (bank.isEmpty || depositBankForName(bank) == null) {
+        // A partner the bank list doesn't know: its own name, over the
+        // app's or a guess from the sender.
+        bank = name;
+      }
+    }
+  }
   final pr = _pairs(lines, notice: notice, paidOut: paidOut);
   final p = pr.map;
 
@@ -3181,7 +3292,10 @@ DepositAdvice? detectDepositAdvice({
     // "opened for Rs. 3,20,000.00 on 08/12/2026": nor is the dot of a
     // currency's short form (#715).
     // "created in a/c ...4538 on 21-Dec-2026": nor are a mask's dots.
-    r'(?:[^\n.]|\.(?=[.\d])|(?<=\b(?:no|a/c|acc?t?|rs|inr|aed|dhs?))\.)){0,40}?'
+    // "opened for Rs.1,50,000.00 @8.75% p.a. on 12-Nov-2026" (#749): nor
+    // are the dots of "p.a.".
+    r'(?:[^\n.]|\.(?=[.\d])|(?<=\b(?:no|a/c|acc?t?|rs|inr|aed|dhs?))\.|'
+    r'(?<=\bp)\.(?=\s?a\b)|(?<=\bp\.\s?a)\.)){0,40}?'
     r'\bon\s+|'
     // "We thank you for placing a term deposit of INR 100000.00/- with our
     // Thane branch on 18 November 2026".
