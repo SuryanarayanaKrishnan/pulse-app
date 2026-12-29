@@ -96,7 +96,8 @@ WidgetSnapshot buildWidgetSnapshot({
 
   final picks = <String>[
     for (final (label, p) in best)
-      if (p != null && p.ratePct > 0) '$label: ${p.name}, ${_pct(p.ratePct)}',
+      if (p != null && p.ratePct > 0 && p.earnsNow)
+        '$label: ${p.name}, ${_pct(p.ratePct)}',
   ].take(3).toList();
 
   return WidgetSnapshot(

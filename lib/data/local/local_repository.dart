@@ -1979,6 +1979,7 @@ class LocalPulseRepository
     double? billLeft,
     double minDue = 0,
     bool minCovered = false,
+    double minSpendLeft = 0,
     CycleResult? cycle,
   }) {
     final rates = <SpendCategory, double>{};
@@ -2016,6 +2017,8 @@ class LocalPulseRepository
       hasDueDate: dueDate != null,
       minDue: minDue,
       minCovered: minCovered,
+      minMonthlySpend: _aed(spec.minMonthlySpendMinor),
+      minSpendLeft: minSpendLeft,
       statementBalance: billLeft,
       rewardsLabel: spec.isCashback
           ? 'Cashback this cycle'
@@ -2039,7 +2042,14 @@ class LocalPulseRepository
 
   Future<CreditCard> _ownedToModel(OwnedCard c, DuePlan? bill) async {
     final today = _today;
-    final cycle = await cycleState(db, c, today, fx: await fxBook());
+    final (cycle, pace) = await cyclePace(db, c, today, fx: await fxBook());
+    // For the next AED 100, the purchase every quick answer assumes.
+    final min = minSpendOf(
+      c.spec,
+      cycle,
+      purchaseMinor: 10000,
+      projectedMinor: pace,
+    );
     final owed = await _owed(c.account, bill: bill);
     final dueOn = bill?.dueOn;
     final due = dueOn == null
@@ -2070,6 +2080,7 @@ class LocalPulseRepository
       billLeft: left == null ? null : _aed(left),
       minDue: _aed(minLeft ?? 0),
       minCovered: minLeft == 0,
+      minSpendLeft: min.isShort ? _aed(min.leftMinor) : 0,
       cycle: cycle,
     ).copyWith(
       statementDay: c.account.statementDay,
@@ -2442,6 +2453,9 @@ class LocalPulseRepository
               : r.quote.valueMinor / amountMinor * 100,
           estimate: _aed(r.quote.valueMinor),
           hitsCap: r.quote.capped,
+          minLeft: r.min.isShort && r.quote.valueMinor > 0
+              ? _aed(r.min.leftMinor)
+              : 0,
           verified:
               cards
                   .firstWhere((c) => c.account.id == r.card.id)

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/engine/card_art.dart';
+import '../core/engine/rewards.dart' show wholeAed;
 
 /// How a transaction entered the system. Automation is the norm.
 enum TxSource {
@@ -511,6 +512,8 @@ class CreditCard {
     this.statementDate,
     this.statementBalance,
     this.minCovered = false,
+    this.minMonthlySpend = 0,
+    this.minSpendLeft = 0,
     this.baseRate = 0.5,
     this.caps = const {},
     this.rulesVerifiedOn,
@@ -579,6 +582,14 @@ class CreditCard {
   /// The statement's minimum is zero or already covered by payments.
   final bool minCovered;
 
+  /// AED a month the card needs before it earns anything; 0 when it needs none.
+  final double minMonthlySpend;
+
+  /// AED still to spend this month to get there, when it is not on course to
+  /// (#733). 0: reached, likely or not needed.
+  final double minSpendLeft;
+  bool get earnsNow => minSpendLeft <= 0;
+
   /// Rate (percent) for categories without a specific rate, and once a
   /// category's cap is used up.
   final double baseRate;
@@ -636,6 +647,8 @@ class CreditCard {
     statementDate: statementDate,
     statementBalance: statementBalance,
     minCovered: minCovered,
+    minMonthlySpend: minMonthlySpend,
+    minSpendLeft: minSpendLeft,
     baseRate: baseRate,
     caps: caps ?? this.caps,
     rulesVerifiedOn: rulesVerifiedOn,
@@ -1114,6 +1127,7 @@ class BestCardPick {
     this.estimate = 0,
     this.hitsCap = false,
     this.verified = false,
+    this.minLeft = 0,
   });
   final String? cardId;
   final String name;
@@ -1121,4 +1135,13 @@ class BestCardPick {
   final double estimate;
   final bool hitsCap;
   final bool verified;
+
+  /// AED still to spend on it this month before it earns anything, when it is
+  /// not on course to get there (#733). 0: it earns.
+  final double minLeft;
+  bool get earnsNow => minLeft <= 0;
+
+  /// The words that must stand beside this pick when it does not earn yet.
+  String get minNote =>
+      'earns nothing this month until you spend ${wholeAed((minLeft * 100).round())} more on it';
 }

@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 
+import '../core/engine/rewards.dart' show wholeAed;
 import '../core/source/payment_source.dart' show cardSourceName;
 import 'models.dart';
 import '../core/utils/app_clock.dart';
@@ -28,12 +29,13 @@ double rewardFor(CreditCard c, SpendCategory category, double amount) {
   return cap.remaining + (amount - cappedSpend) * c.baseRate / 100;
 }
 
-/// Cards ranked best-first for [category], cap-aware.
+/// Cards ranked best-first for [category], cap-aware. A card that will not
+/// reach its minimum spend this month earns nothing, so it goes last (#733).
 List<CreditCard> rankCardsFor(List<CreditCard> cards, SpendCategory category) =>
-    List.of(cards)..sort(
-      (a, b) =>
-          effectiveRate(b, category).compareTo(effectiveRate(a, category)),
-    );
+    List.of(cards)..sort((a, b) {
+      if (a.earnsNow != b.earnsNow) return a.earnsNow ? -1 : 1;
+      return effectiveRate(b, category).compareTo(effectiveRate(a, category));
+    });
 
 /// "5%", "4.5%", "1.25%", "0.15%": as the bank states it, with no trailing
 /// zeros (a stored 7.000001 reads "7%", not "7.0%").
@@ -79,7 +81,11 @@ CardAdvice? adviseCard(
       if (c.caps[category]?.reached ?? false) c,
   ];
   String reason;
-  if (cappedOut.isNotEmpty && !cappedOut.contains(best)) {
+  if (!best.earnsNow) {
+    reason =
+        'Earns nothing this month until you spend '
+        '${wholeAed((best.minSpendLeft * 100).round())} more on it';
+  } else if (cappedOut.isNotEmpty && !cappedOut.contains(best)) {
     final c = cappedOut.first;
     reason =
         '${c.issuer} ${c.name} has used its ${category.label.toLowerCase()} cap this month';
@@ -150,7 +156,7 @@ RewardMoment rewardMoment({
   if (others.isNotEmpty) {
     final alt = rankCardsFor(others, category).first;
     final altRate = effectiveRate(alt, category);
-    if (altRate > nextRate) {
+    if (alt.earnsNow && altRate > nextRate) {
       final lead = (capAfter?.reached ?? false)
           ? 'Cap reached on this card. '
           : '';

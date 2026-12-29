@@ -821,10 +821,15 @@ AnswerCard? bestCardCard(
   String categoryLabel,
   DateTime now,
 ) {
-  final ranked = [
-    for (final p in picks)
-      if (p.ratePct > 0) p,
-  ]..sort((a, b) => b.ratePct.compareTo(a.ratePct));
+  final ranked =
+      [
+        for (final p in picks)
+          if (p.ratePct > 0) p,
+      ]..sort((a, b) {
+        // A card short of its minimum spend earns nothing, so it goes last.
+        if (a.earnsNow != b.earnsNow) return a.earnsNow ? -1 : 1;
+        return b.ratePct.compareTo(a.ratePct);
+      });
   if (ranked.isEmpty) return null;
   final top = ranked.first;
   return AnswerCard(
@@ -833,7 +838,8 @@ AnswerCard? bestCardCard(
     headline: 'Use ${top.name}',
     lead: leadOf(
       'Use **${top.name}** for ${categoryLabel.toLowerCase()}: about '
-      '**${top.ratePct.toStringAsFixed(1)}% back**.'
+      '**${top.ratePct.toStringAsFixed(1)}% back**'
+      '${top.earnsNow ? '' : ', but it ${top.minNote}'}.'
       '${ranked.length > 1 ? ' Next best: **${ranked[1].name}**.' : ''}',
     ),
     heroContext: top.hitsCap ? 'It is near its monthly cap' : null,
@@ -849,6 +855,7 @@ AnswerCard? bestCardCard(
           detail:
               '${p.ratePct.toStringAsFixed(1)}% back'
               '${p.hitsCap ? ' · near its monthly cap' : ''}'
+              '${p.earnsNow ? '' : ' · ${p.minNote}'}'
               '${p.verified ? ' · rate verified' : ''}',
         ),
     ],

@@ -81,9 +81,10 @@ CardCheck? checkCard({
   final paid = ranked.where((r) => r.card.id == paidCardId).firstOrNull;
   if (paid == null) return null;
   final best = ranked.first;
-  if (best.quote.valueMinor <= 0) return null;
-  // On a tie keep the card used, so we never call a tie "wrong".
-  final pick = best.quote.valueMinor == paid.quote.valueMinor ? paid : best;
+  if (best.worthMinor <= 0 && paid.quote.valueMinor <= 0) return null;
+  // On a tie keep the card used, so we never call a tie "wrong". A card that
+  // will not reach its minimum spend would have earned nothing: not a miss.
+  final pick = best.worthMinor <= paid.quote.valueMinor ? paid : best;
   return CardCheck(
     paidCardId: paidCardId,
     paidTitle: paid.card.title,

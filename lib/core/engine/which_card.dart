@@ -107,6 +107,7 @@ class CheckoutOption {
     this.sharedWith = const [],
     this.chain,
     this.caveat,
+    this.minLeftMinor,
   });
 
   /// The card you tap at the till (the spend card of a chain).
@@ -136,6 +137,15 @@ class CheckoutOption {
 
   /// A condition worth knowing that the figure does not cover.
   final String? caveat;
+
+  /// Set when the card that earns here will not reach its minimum monthly
+  /// spend as things stand: how much more it needs, in fils. [reason] says so,
+  /// and the option ranks as earning nothing.
+  final int? minLeftMinor;
+  bool get minShort => minLeftMinor != null;
+
+  /// What this really earns this month, in fils.
+  int get worthMinor => minShort ? 0 : valueMinor;
 
   bool get isChain => chain != null;
   double get ratePct => amountMinor == 0 ? 0 : valueMinor / amountMinor * 100;
@@ -218,6 +228,7 @@ CheckoutAdvice adviseCheckout({
     spec: specForChannel(c.spec, ch ?? channel),
     state: c.state,
     createdOrder: c.createdOrder,
+    projectedSpendMinor: c.projectedSpendMinor,
   );
 
   final options = <CheckoutOption>[];
@@ -270,6 +281,10 @@ CheckoutAdvice adviseCheckout({
 
   final order = {for (final c in held) c.id: c.createdOrder};
   options.sort((a, b) {
+    // What it really earns this month first; the rate alone only decides
+    // between options that earn nothing yet.
+    final w = b.worthMinor.compareTo(a.worthMinor);
+    if (w != 0) return w;
     final v = b.valueMinor.compareTo(a.valueMinor);
     if (v != 0) return v;
     // At equal value a plain card beats a chain: fewer steps.
@@ -331,11 +346,14 @@ CheckoutOption _direct(
   }
 
   String? caveat;
-  final minMet = c.state.minSpendMet;
-  if (!minMet && spec.minMonthlySpendMinor > 0) {
-    caveat =
-        'Earns only once you spend AED ${_aed(spec.minMonthlySpendMinor)} on '
-        'it this month';
+  final min = _minOf(c, amount);
+  if (q.valueMinor > 0 && min.isShort) {
+    bits.insert(0, _shortText(min));
+  } else if (min.state == MinSpendState.likely) {
+    caveat = min.leftMinor <= amount
+        ? 'This payment reaches the ${wholeAed(min.minMinor)} it needs this month'
+        : 'Earns only once you spend ${wholeAed(min.minMinor)} on it this month. '
+              'At your pace so far you will';
   }
 
   return CheckoutOption(
@@ -350,8 +368,19 @@ CheckoutOption _direct(
     hitsCap: hitsCap,
     sharedWith: sharedWith,
     caveat: caveat,
+    minLeftMinor: q.valueMinor > 0 && min.isShort ? min.leftMinor : null,
   );
 }
+
+MinSpend _minOf(RankableCard c, int amount) => minSpendOf(
+  c.spec,
+  c.state,
+  purchaseMinor: amount,
+  projectedMinor: c.projectedSpendMinor,
+);
+
+String _shortText(MinSpend m, [String on = 'it']) =>
+    'Earns nothing this month until you spend ${wholeAed(m.leftMinor)} more on $on';
 
 CheckoutOption? _chain(
   ChainSpec ch,
@@ -397,7 +426,9 @@ CheckoutOption? _chain(
           ((q.headroomUnits! - q.units) * spec.pointValueAed * 100).round(),
         );
   final pct = net / amount * 100;
+  final min = _minOf(repayCard, repayMinor);
   final bits = <String>[
+    if (min.isShort) _shortText(min, repayCard.title),
     '${_pct(pct)}% after the repayment fee',
     'repay AED ${_aed(repayMinor)} of it with ${repayCard.title}'
         '${remaining == null ? '' : ', AED ${_aed(remaining)} of its cap left after'}',
@@ -411,6 +442,7 @@ CheckoutOption? _chain(
     rule: rule.name,
     capLeftMinor: remaining,
     hitsCap: q.capped,
+    minLeftMinor: min.isShort ? min.leftMinor : null,
     chain: ChainLeg(
       repayCardId: repayCard.id,
       repayTitle: repayCard.title,

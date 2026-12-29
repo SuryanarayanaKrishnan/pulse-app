@@ -29,7 +29,17 @@ final checkoutChainsProvider = Provider<List<ChainSpec>>((ref) {
 /// shows this, so its line and the sheet always name the same card: a
 /// chain reads as the card you pay with, paid off with the other one
 /// ("Tabby, paid with SIB").
-({String cardId, String issuer, String label, double ratePct, bool hitsCap})?
+({
+  String cardId,
+  String issuer,
+  String label,
+  double ratePct,
+  bool hitsCap,
+
+  /// Fils still to spend before the pick earns anything this month; null when
+  /// it earns already or will.
+  int? minLeftMinor,
+})?
 checkoutPreview({
   required CapSnapshot snap,
   required List<ChainSpec> chains,
@@ -58,6 +68,7 @@ checkoutPreview({
               '${repay?.issuer ?? leg.repayTitle}',
     ratePct: best.ratePct,
     hitsCap: best.hitsCap,
+    minLeftMinor: best.minLeftMinor,
   );
 }
 
@@ -306,7 +317,8 @@ class _Answer extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Use',
+                    best.minShort ? 'Only if you reach its minimum' : 'Use',
+                    key: const Key('checkout_best_label'),
                     style: context.tt.labelMedium!.copyWith(
                       color: c.textSecondary,
                     ),
@@ -322,7 +334,7 @@ class _Answer extends StatelessWidget {
             Text(
               formatRate(best.ratePct),
               style: PulseTheme.amount(
-                c.accent,
+                best.minShort ? c.textTertiary : c.accent,
                 size: 24,
                 weight: FontWeight.w700,
               ),
@@ -333,10 +345,9 @@ class _Answer extends StatelessWidget {
         Text(best.reason, style: context.tt.bodyMedium),
         const SizedBox(height: Space.sm),
         Text(
-          per100
-              ? 'Earns about ${_aed(best.valueMinor)} on every AED 100'
-              : 'Earns about ${_aed(best.valueMinor)} on '
-                    '${_aed(advice.amountMinor)}',
+          '${best.minShort ? 'Past its minimum it earns' : 'Earns'} about '
+          '${_aed(best.valueMinor)} on '
+          '${per100 ? 'every AED 100' : _aed(advice.amountMinor)}',
           key: const Key('checkout_earns'),
           style: context.tt.bodyMedium!.copyWith(color: c.textPrimary),
         ),
@@ -366,7 +377,9 @@ class _Answer extends StatelessWidget {
               subtitle: o.reason,
               trailing: Text(
                 formatRate(o.ratePct),
-                style: PulseTheme.amount(c.textSecondary),
+                style: PulseTheme.amount(
+                  o.minShort ? c.textTertiary : c.textSecondary,
+                ),
               ),
             ),
         ],
