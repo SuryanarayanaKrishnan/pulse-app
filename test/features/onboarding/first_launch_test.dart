@@ -53,6 +53,15 @@ Future<void> _pump(
   }
 }
 
+/// Setup asks for the country first (#725): the suggested one, then the list.
+Future<void> _answerCountry(WidgetTester tester) async {
+  expect(find.byKey(const Key('setup-country-title')), findsOneWidget);
+  await tester.tap(find.byKey(const Key('setup-country-next')));
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+}
+
 void main() {
   final signInText = find.textContaining(
     RegExp('Continue with (Apple|Google)|Email me a code'),
@@ -104,6 +113,7 @@ void main() {
     for (var i = 0; i < 15; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
+    await _answerCountry(tester);
     expect(find.text('Set up Pulse'), findsOneWidget);
     expect(signInText, findsNothing);
     expect(kv.data[startChoiceKey], 'fresh');
@@ -179,6 +189,7 @@ void main() {
     Future<SessionController> toSetup(WidgetTester tester) async {
       final session = SessionController(onboarded: true, requireSignIn: false);
       await _pump(tester, session: session);
+      await _answerCountry(tester);
       return session;
     }
 
@@ -266,6 +277,8 @@ void main() {
             textScale: 1.5,
             brightness: dark ? Brightness.dark : Brightness.light,
           );
+          expect(tester.takeException(), isNull);
+          await _answerCountry(tester);
           expect(tester.takeException(), isNull);
           expect(find.byKey(const Key('setup-next')), findsOneWidget);
           // History is the first step (#426): its sheet must fit too.
