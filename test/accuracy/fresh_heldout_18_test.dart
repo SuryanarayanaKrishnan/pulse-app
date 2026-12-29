@@ -47,6 +47,17 @@
 // is not labelled was not printed in the mail and is not scored.
 // policy_kind_alt and kind_alt are accepted as right. sumInsuredCurrency is
 // not scored. Label rules are in the generator's docstring.
+//
+// Label audit after the first run (Dec 29 2026, cc1f673): every miss (397
+// rows; 47 items not found, the rest wrong or empty fields) was checked by
+// hand against its mail or statement text. No label was wrong, so no label
+// changed. Known generator quirks kept as they are (labels still right): a
+// few policy numbers use another insurer's format (an "OG-" number on a life
+// plan, "DXB/MOT/" on a critical illness plan); an Indian FCNR maturity shows
+// in a UAE bank's app digest; an India Post notice mentions net banking; one
+// statement mixes Indian and western grouping on purpose; two look-alike
+// classes (monthly FD interest payout; a retailer warranty claim) are close
+// calls kept as negatives because no FD or insurance event is reported.
 
 import 'dart:convert';
 import 'dart:io';
