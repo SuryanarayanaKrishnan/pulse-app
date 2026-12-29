@@ -2126,7 +2126,8 @@ const _insurers = <_Insurer>[
   _Insurer('AXA', ['axa insurance', 'axa'], ['axa-gulf', 'axa']),
   _Insurer(
     'Orient Insurance',
-    ['orient insurance'],
+    // "Claim R1 on Orient policy HC-1" (#761): the brand alone.
+    ['orient insurance', 'orient'],
     ['orientinsurance', 'orient-insurance', 'orientuae'],
   ),
   _Insurer('Sukoon', ['sukoon', 'oman insurance'], ['sukoon', 'tameen']),
@@ -2925,6 +2926,12 @@ String _insurerOf(String from, String subject, List<String> lines) {
   final inSubject = _insurerInText(subject);
   if (inSubject != null) return inSubject.name;
   final inBody = _insurerInText(lines.join('\n'));
+  // "Nextcare · Claim R1 on Orient policy HC-1" in an app digest (#761):
+  // the claims administrator handles the claim; the insurer the text also
+  // names carries the policy.
+  if (inBody != null && _tpaNames.contains(inBody.name)) {
+    return (_insurerInText(lines.join('\n'), skipTpa: true) ?? inBody).name;
+  }
   if (inBody != null) return inBody.name;
   // "2. Digit · claim RR-1 settled · INR 1,91,724.00" in a broker's app
   // digest (#758): the insurer's own name leads the item, ahead of the
@@ -3252,6 +3259,10 @@ final _claimCueRe = RegExp(
   // "Claim 2403190668 under policy ******6552 is paid for ₹33,000.00" in
   // a text message (#749): the claim, its number, then "is paid".
   r'\bclaim( (no\.?|number|id|ref\.?))?\s*[:#]?\s*[a-z0-9/\-]*\d[a-z0-9/\-]*( (under|for|on|against) [^.\n]{1,60}?)? is (now )?(paid|settled|credited|reimbursed|approved)\b|'
+  // "Claim R1452 on Orient policy HC-2027-88: received for AED 2,428.00"
+  // in an app digest (#761): the claim, its number and policy, then its
+  // status after a colon or dash.
+  r'\bclaim( (no\.?|number|id|ref\.?))?\s*[:#]?\s*[a-z0-9/\-]*\d[a-z0-9/\-]*( (under|for|on|against) [^.\n:]{1,60}?)?\s*[:\-–]\s*(received|registered|approved|settled|paid|rejected|declined|under review|in process|submitted)\b|'
   // A claim decision letter (#741): "Sub: Repudiation of claim 70588514Y",
   // "Claim CLM1: repudiation letter", "the claim is not payable", "we
   // regret that your claim is not admissible".
@@ -3276,7 +3287,12 @@ final _preauthNewsRe = RegExp(
   r'\bpre-?(approval|authori[sz]ation|auth)\b[^.\n]{0,30}\b(status\s*(:-|[:=\-])?\s*)?(approved|granted|rejected|declined|denied)\b|'
   // "The cashless final bill request from the hospital has been approved"
   // (#696).
-  r'\bcashless\b[^.\n]{0,40}\b(request|bill)\b[^.\n]{0,60}\b(has been|is|was) (approved|authori[sz]ed|sanctioned|rejected|declined|denied)\b',
+  r'\bcashless\b[^.\n]{0,40}\b(request|bill)\b[^.\n]{0,60}\b(has been|is|was) (approved|authori[sz]ed|sanctioned|rejected|declined|denied)\b|'
+  // "Cashless request CL1 (policy XXXX3541, insurer Niva Bupa) APPROVED
+  // for Rs.25,986" in a claims administrator's text message (#761): the
+  // decision as a bare status word, ending its clause or before its
+  // figure.
+  r'\b(cashless|pre-?auth(ori[sz]ation)?) (request|claim|authori[sz]ation|pre-?auth)\b[^.\n]{0,80}?\b(approved|authori[sz]ed|sanctioned|rejected|declined|denied)(?=\s*(for\b|of\b|[.,:;!)]|$))',
 );
 
 /// [_preauthNewsRe] about a hospital stay or treatment: an underwriter's
@@ -3373,6 +3389,11 @@ final _issuedStrongRe = RegExp(
   // health cover" (#740): an employer's cover placed for the person.
   r'\b(insurance|cover|policy|plan|scheme|takaful)\b[^.\n]{0,80}\b(has|have) been (successfully )?enrolled\b|'
   r'\byou (have been|are now|are) (successfully )?enrolled (in|into|under|for|with)\b[^.\n]{0,60}\b(insurance|cover|policy|plan|scheme|takaful)\b|'
+  // "You and your dependants have been enrolled under the group mediclaim
+  // policy of Northwind Ltd", "Group health insurance enrolment confirmed"
+  // (#761): a group cover placed for the person and family.
+  r'\byou and your (dependants?|dependents?|family|spouse|children|family members)\b[^.\n]{0,30}\b(have been|are now|are) (successfully )?enrolled (in|into|under|for|with)\b[^.\n]{0,60}\b(insurance|cover|policy|plan|scheme|takaful|mediclaim)\b|'
+  r'\b(insurance|cover|policy|plan|mediclaim|takaful)\b \b(enrol+ment|enrol+ed|membership) (is |has been )?(confirmed|complete|completed|successful)\b|'
   r'insurance details (have been|has been|are|were) (updated|uploaded|linked) (with|to|on) (the )?(traffic|rta|police|moi)|'
   // "Your home insurance is live!", "Policy PDF attached" (#688).
   r'\b(insurance|policy|cover|plan|takaful|protection)( cover)? (is|are) (now )?live\b|'
@@ -3580,6 +3601,12 @@ final _serviceRe = RegExp(
   r'(auto[- ]?debit|e-?mandate|mandate|standing instruction|nach|ecs)( facility| request)? '
   r'(has been |stands |is |was )?(successfully )?(registered|activated|deactivated|cancel+ed|revoked|stopped|modified)(?! with (us|the bank|your bank))|'
   r'(your |the )?(service )?request (has been |was )?(successfully )?(processed|completed|executed|registered)|'
+  // "Your request for change of nominee under policy 1880 has been
+  // processed", "Your address has been updated in our records" (#761): a
+  // change to the policy's records (nominee, address, contact details,
+  // bank account) is servicing, never a policy issued or a payment.
+  r'\b(change|changes|update|updation|correction|modification|addition|deletion|registration) (of|in|to) (the |your )?(nominee|nomination|appointee|address|communication address|contact (details|number|no\.?)|mobile (number|no\.?)|phone (number|no\.?)|e-?mail( id| address)?|bank (account|details)|kyc|name|assignee|assignment)( details)?\b(?:[^.\n]|(?<=\bno)\.){0,80}?\b(has been|have been|is|was|stands) (successfully )?(processed|completed|updated|effected|registered|done|carried out|recorded|changed)\b|'
+  r'\b(your |the )?(nominee|nomination|appointee|address|communication address|contact (details|number)|mobile (number|no\.?)|phone (number|no\.?)|e-?mail( id| address)?|bank (account|details)|kyc)( details)? (has been|have been|is|was|stands) (successfully )?(updated|changed|modified|registered|recorded|corrected)\b|'
   // "Your e-NACH mandate (UMRN ...) for policy 08357227 has been
   // registered successfully" (#688).
   r'\b(auto[- ]?debit|e-?nach|e-?mandate|mandate|standing instruction|nach|ecs|auto[- ]?pay)\b(?:[^.\n]|(?<=\bno)\.){0,80}?\b(has been|is|was|stands) (now )?(successfully )?(registered|activated|deactivated|cancel+ed|revoked|stopped|modified|set up)\b',
@@ -5246,7 +5273,8 @@ List<_Money> _withoutGroupTotal(List<_Money> current, List<_Money> all) {
 /// "Medical cover ..... USD 100,000.00", "Overseas medical cover: EUR
 /// 30,000". Read only where no sum insured is labelled as such.
 final _medicalCoverRe = RegExp(
-  r'^[\-•*►▪·\s]*((overseas|emergency|travel|trip) )?medical (cover(age)?|expenses cover(age)?|sum insured)( amount)?\s*[:\-]?\s*$',
+  // "Medical expenses limit: USD 50,000" on a travel certificate (#761).
+  r'^[\-•*►▪·\s]*((overseas|emergency|travel|trip) )?medical (cover(age)?|expenses (cover(age)?|limit)|sum insured|limit)( amount)?\s*[:\-]?\s*$',
 );
 
 ({int minor, String currency})? _pickSumInsured(List<_Money> money) {
@@ -5811,6 +5839,9 @@ final _kindWords = <PolicyKind, RegExp>{
   PolicyKind.lifeTerm: RegExp(
     // "Family Takaful (term)" (#749): the kind in brackets.
     r'\(\s*term( life)?\s*\)|'
+    // "your family takaful protection plan has been issued" (#761): a
+    // family takaful that protects (life cover), not one that saves.
+    r'\bfamily takaful\b(?:[ \-]\w+){0,2}?[ \-](protection|protect|term|life cover|cover)\b|\btakaful protection plan\b|'
     r'term (plan|insurance|life|cover|policy|assurance|protect\w*|shield)|\be-?term\b|life cover|pure (risk|protection)|'
     r'iprotect|e-?shield|smart shield|click ?2 ?protect|sampoorna raksha|life shield|death benefit|saral jeevan bima|'
     // Term plans known by their product names alone (#745): "Plan/Term:
