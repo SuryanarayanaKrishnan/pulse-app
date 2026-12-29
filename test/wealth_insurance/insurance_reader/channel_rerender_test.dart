@@ -76,11 +76,13 @@ const _notPlainTags = {'sms', 'whatsapp', 'app_digest', 'app_notification'};
 void main() {
   test('plain text positives read the same as HTML, WhatsApp and SMS', () {
     final renders =
-        <String, Rendered Function(String, String, String, {String? brand})>{
+        <String, Rendered? Function(String, String, String, {String? brand})>{
           'email_html': toHtml,
           'email_html_stacked': toHtmlStacked,
           'whatsapp': toWhatsApp,
           'sms': toSms,
+          // A terse text message in the insurer's short words (#761).
+          'sms_short': toShortSms,
         };
     final kept = {for (final k in renders.keys) k: <String, int>{}};
     final items = {
@@ -123,13 +125,14 @@ void main() {
         plainItems++;
         for (final ch in renders.entries) {
           // A long mail with tables never comes as one text message.
-          if (ch.key == 'sms' && !smsShaped(body)) continue;
+          if (ch.key.startsWith('sms') && !smsShaped(body)) continue;
           final r = ch.value(
             from,
             subject,
             body,
             brand: e['insurer'] as String?,
           );
+          if (r == null) continue;
           final got = _fields(
             detectInsuranceMail(
               from: r.from,
@@ -178,6 +181,7 @@ void main() {
       'email_html_stacked': 97.5,
       'whatsapp': 98.5,
       'sms': 98.5,
+      'sms_short': 0.0,
     };
     for (final k in renders.keys) {
       final it = items[k]!;

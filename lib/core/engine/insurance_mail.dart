@@ -247,6 +247,8 @@ bool _smsShaped(String t) {
 }
 
 const _smsCur = r'(?:rs\.?|inr|₹|aed|dhs?\.?|usd|us\$|\$)';
+const _smsCurCased =
+    r'(?:[Rr][Ss]\.?|INR|inr|₹|AED|aed|[Dd][Hh][Ss]?\.?|USD|usd|US\$|\$)';
 const _smsDateAhead =
     r'(?=\s*[:\-]?\s*(?:on\s+)?(?:\d{1,4}[\-/.]\d|\d{1,2}(?:st|nd|rd|th)?[\s\-]*'
     '$_mon'
@@ -259,24 +261,68 @@ const _smsDateAhead =
 /// before a figure "Sum Insured", "Clm" "Claim", "Appr"/"Apprvd"
 /// "approved", "Amt" "Amount", "Dt" "Date", "Recd" "received", "Ins"
 /// "insurance", "exp"/"ends" before a date "expires on", "Exp dt" "Expiry
-/// Date", "@ Rs" "for Rs", "w.e.f." "with effect from", "TPA" stays.
+/// Date", "@ Rs" "for Rs", "w.e.f." "with effect from", "TPA" stays. A
+/// short word's dot that ends its sentence stays ("Your home Ins Pol.
+/// Pol D5407 ...").
 final _smsShortWords = <(RegExp, String)>[
   (RegExp(r'\bw\.\s?e\.\s?f\b\.?', caseSensitive: false), 'with effect from'),
-  (RegExp(r'\bpol\b\.?', caseSensitive: false), 'Policy'),
-  (RegExp(r'\bprem\b\.?', caseSensitive: false), 'Premium'),
   (
-    RegExp(r'\bSI\b\.?(?=\s*(?:of\s*)?[:\-]?\s*' + _smsCur + r'\s*\d)'),
+    RegExp(
+      r'\bpol\b(?:\.(?!\s*$|\s+(?!No\b|Rs\b|Dt\b|Amt\b|Date\b)[A-Z][a-z]))?',
+      caseSensitive: false,
+    ),
+    'Policy',
+  ),
+  (
+    RegExp(
+      r'\bprem\b(?:\.(?!\s*$|\s+(?!No\b|Rs\b|Dt\b|Amt\b|Date\b)[A-Z][a-z]))?',
+      caseSensitive: false,
+    ),
+    'Premium',
+  ),
+  (
+    RegExp(r'\bSI\b\.?(?=\s*(?:of\s*)?[:\-]?\s*' + _smsCurCased + r'\s*\d)'),
     'Sum Insured',
   ),
-  (RegExp(r'\bclm\b\.?', caseSensitive: false), 'Claim'),
-  (RegExp(r'\bappr(?:vd|d|oved)?\b\.?', caseSensitive: false), 'approved'),
-  (RegExp(r'\bamt\b\.?', caseSensitive: false), 'Amount'),
+  (
+    RegExp(
+      r'\bclm\b(?:\.(?!\s*$|\s+(?!No\b|Rs\b|Dt\b|Amt\b|Date\b)[A-Z][a-z]))?',
+      caseSensitive: false,
+    ),
+    'Claim',
+  ),
+  (
+    RegExp(
+      r'\bappr(?:vd|d|oved)?\b(?:\.(?!\s*$|\s+(?!No\b|Rs\b|Dt\b|Amt\b|Date\b)[A-Z][a-z]))?',
+      caseSensitive: false,
+    ),
+    'approved',
+  ),
+  (
+    RegExp(
+      r'\bamt\b(?:\.(?!\s*$|\s+(?!No\b|Rs\b|Dt\b|Amt\b|Date\b)[A-Z][a-z]))?',
+      caseSensitive: false,
+    ),
+    'Amount',
+  ),
   (
     RegExp(r'\bexp(?:y|iry)?\.?\s*(?:dt\b\.?|date\b)', caseSensitive: false),
     'Expiry Date',
   ),
-  (RegExp(r'\bdt\b\.?', caseSensitive: false), 'Date'),
-  (RegExp(r'\b(?:recd|rcvd)\b\.?', caseSensitive: false), 'received'),
+  (
+    RegExp(
+      r'\bdt\b(?:\.(?!\s*$|\s+(?!No\b|Rs\b|Dt\b|Amt\b|Date\b)[A-Z][a-z]))?',
+      caseSensitive: false,
+    ),
+    'Date',
+  ),
+  (
+    RegExp(
+      r'\b(?:recd|rcvd)\b(?:\.(?!\s*$|\s+(?!No\b|Rs\b|Dt\b|Amt\b|Date\b)[A-Z][a-z]))?',
+      caseSensitive: false,
+    ),
+    'received',
+  ),
   (RegExp(r'\bins\b\.?(?=\s)', caseSensitive: false), 'insurance'),
   (
     RegExp(
@@ -288,12 +334,250 @@ final _smsShortWords = <(RegExp, String)>[
   (RegExp(r'@\s*(?=' + _smsCur + r'\s*\d)', caseSensitive: false), 'for '),
 ];
 
+/// [t] as the reader reads a text message (#761): short words written
+/// out, run-together fields one "Label: value" to a line. Public for
+/// tests only.
+String insuranceSmsLines(String t) => _smsShaped(t) ? _smsCompact(t) : t;
+
 String _smsCompact(String t) {
   var s = t;
   for (final (re, w) in _smsShortWords) {
     s = s.replaceAll(re, w);
   }
-  return s;
+  return _smsLabelLines(s);
+}
+
+/// What a field's value must start with to be bound to its label.
+enum _SmsValue { ref, money, date, period, word, text }
+
+/// The field labels a terse text message runs together, after its short
+/// words are written out, with the value each must hold and the label it
+/// reads as on its own line (#761).
+final _smsLabels = <(RegExp, _SmsValue, String)>[
+  (
+    RegExp(
+      r'\b(?:policy|certificate|cert\.?)(?:\s*(?:no\.?|number|num|#))?(?=\s*[:\-]?\s*[A-Za-z0-9*•][A-Za-z0-9*•/\-]*\d)',
+      caseSensitive: false,
+    ),
+    _SmsValue.ref,
+    'Policy No',
+  ),
+  (
+    RegExp(
+      r'\bclaim(?:\s*(?:no\.?|number|id|#))?(?=\s*[:\-]?\s*[A-Za-z0-9][A-Za-z0-9/\-]*\d)',
+      caseSensitive: false,
+    ),
+    _SmsValue.ref,
+    'Claim No',
+  ),
+  (
+    RegExp(r'\bclaim(?:ed)? amount\b', caseSensitive: false),
+    _SmsValue.money,
+    'Claim Amount',
+  ),
+  (
+    RegExp(r'\bapproved amount\b', caseSensitive: false),
+    _SmsValue.money,
+    'Approved Amount',
+  ),
+  (
+    RegExp(r'\b(?:paid|settled) amount\b', caseSensitive: false),
+    _SmsValue.money,
+    'Amount Paid',
+  ),
+  (
+    RegExp(
+      r'\b(?:renewal |total )?premium(?: amount)?\b',
+      caseSensitive: false,
+    ),
+    _SmsValue.money,
+    'Premium',
+  ),
+  (
+    RegExp(r'\bsum insured\b', caseSensitive: false),
+    _SmsValue.money,
+    'Sum Insured',
+  ),
+  (
+    RegExp(r'\bpaid on\b|\bpayment date\b', caseSensitive: false),
+    _SmsValue.date,
+    'Paid on',
+  ),
+  (
+    RegExp(
+      r'\bstart(?: date)?\b|\bwith effect from\b|\bcommencement(?: date)?\b',
+      caseSensitive: false,
+    ),
+    _SmsValue.date,
+    'Start Date',
+  ),
+  (
+    RegExp(r'\bperiod\b', caseSensitive: false),
+    _SmsValue.period,
+    'Policy Period',
+  ),
+  (
+    RegExp(r'\bexpiry date\b|\bexpires on\b', caseSensitive: false),
+    _SmsValue.date,
+    'Expiry Date',
+  ),
+  (
+    RegExp(r'\b(?:next )?due(?: date| on)?\b', caseSensitive: false),
+    _SmsValue.date,
+    'Due Date',
+  ),
+  (RegExp(r'\bstatus\b', caseSensitive: false), _SmsValue.word, 'Status'),
+  (RegExp(r'\bplan(?: name)?\b', caseSensitive: false), _SmsValue.text, 'Plan'),
+];
+
+const _smsDateStart =
+    r'^(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*,?\s+)?(?:\d{1,4}[\-/.]\d{1,2}[\-/.]\d{2,4}|'
+    r'\d{1,2}(?:st|nd|rd|th)?[\s\-]*'
+    '$_mon'
+    r'[a-z]*\.?[\s\-,]*\d{2,4}|'
+    '$_mon'
+    r'[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4})';
+
+/// The end of the value of [kind] at the start of [v], or -1 when [v]
+/// does not start with one.
+int _smsValueEnd(_SmsValue kind, String v) {
+  Match? m(String p) => RegExp(p, caseSensitive: false).matchAsPrefix(v);
+  const money =
+      _smsCur +
+      r'\s*\d[\d,]*(?:\.\d+)?(?:\s*(?:lakhs?|lacs?|crores?|cr)\b)?(?:/-)?';
+  final hit = switch (kind) {
+    _SmsValue.ref => m(r'[A-Za-z0-9*•][A-Za-z0-9/\-*•]*\d[A-Za-z0-9/\-]*'),
+    _SmsValue.money => m(money),
+    _SmsValue.date => m(_smsDateStart),
+    _SmsValue.period => m(
+      '$_smsDateStart'
+      r'(?:\s*(?:-|–|to|till|until)\s*'
+      '${_smsDateStart.substring(1)})?',
+    ),
+    _SmsValue.word => m(
+      r'[A-Za-z]{3,}(?:\s+[A-Za-z]{3,}){0,2}?(?=\s*(?:[.,;!]|$))',
+    ),
+    _SmsValue.text => null,
+  };
+  return hit?.end ?? -1;
+}
+
+/// A text message's fields read by where their labels stand (#761): "Pol
+/// 81690147 Prem INR 83,300.00 Paid on 03.12.2026 Due December 3, 2027",
+/// its short words written out, reads one "Label: value" per line, after
+/// the message's own words. A label counts only when nothing but its
+/// value (a policy's number, a figure, a date) stands between it and the
+/// next label or its sentence's end, so a sentence ("Premium Rs.24,987
+/// received for policy 2395 on 15/12/2026") is never cut; and only when
+/// three or more do. A message whose colons already part its fields stays
+/// as it is.
+String _smsLabelLines(String t) {
+  if (RegExp(r'[|¦]').hasMatch(t) || ':'.allMatches(t).length >= 2) return t;
+  final cands = <({int start, int end, _SmsValue kind, String label})>[];
+  for (final (re, kind, label) in _smsLabels) {
+    for (final m in re.allMatches(t)) {
+      if (cands.any((h) => m.start < h.end && m.end > h.start)) continue;
+      cands.add((start: m.start, end: m.end, kind: kind, label: label));
+    }
+  }
+  // A label word inside brackets ("Policy 8169 (Life Insurance Plan)")
+  // belongs to the bracket.
+  bool bracketed(int at) {
+    final pre = t.substring(0, at);
+    return '('.allMatches(pre).length > ')'.allMatches(pre).length;
+  }
+
+  cands.removeWhere((c) => bracketed(c.start));
+  if (cands.length < 3) return t;
+  cands.sort((a, b) => a.start.compareTo(b.start));
+  // Dots that end no sentence: "Rs.", "No.", a decimal point, "incl.".
+  String endless(String v) => v.replaceAllMapped(
+    RegExp(
+      r'(?<=\b(?:rs|dhs?|inr|aed|usd|no|incl|excl|mr|ms|dr))\.|\.(?=\d)',
+      caseSensitive: false,
+    ),
+    (_) => '\u0000',
+  );
+  final lead = RegExp(r'^\s*(?:is|of|on)?\s*[:\-]?\s*', caseSensitive: false);
+  // What may follow a value before the next label: a bracket ("(Life
+  // Insurance Plan)", "(incl. GST)"), a tax note, a comma.
+  final after = RegExp(
+    r'^\s*(?:\([^()]{0,60}\)|\b(?:incl\.?|excl\.?|including|excluding|inclusive of|exclusive of)\s+[a-z ]{2,20}?)?\s*,?\s*$',
+    caseSensitive: false,
+  );
+  final fields = <({int start, int valueStart, int valueEnd, String label})>[];
+  // A field starts the message, a sentence, or right after the field
+  // before it: a label inside a sentence ("Premium received for Policy
+  // 8539") is the sentence's word.
+  var lastEnd = 0;
+  for (var i = 0; i < cands.length; i++) {
+    final c = cands[i];
+    if (c.start < lastEnd) continue;
+    final before = t.substring(lastEnd, c.start);
+    final prefix = t.substring(0, c.start).trimRight();
+    final opens =
+        before.trim().isEmpty ||
+        prefix.isEmpty ||
+        RegExp(r'[.!?:;)]$').hasMatch(endless(prefix));
+    if (!opens) continue;
+    // A plan's name runs to the next field that is no plan word ("Plan
+    // International Health Plan, Prestige").
+    var next = i + 1;
+    while (c.kind == _SmsValue.text &&
+        next < cands.length &&
+        cands[next].kind == _SmsValue.text) {
+      next++;
+    }
+    final to = next < cands.length ? cands[next].start : t.length;
+    var seg = t.substring(c.end, to);
+    // The sender's sign-off after the last field ("... AED 976.00 -The
+    // New India Assurance Co. Ltd.") is no part of its value.
+    var signed = false;
+    if (next >= cands.length) {
+      final sign = RegExp(r'\s+-\s*[A-Z][^\n]{1,80}$').firstMatch(seg);
+      if (sign != null &&
+          !RegExp(r'[.;!]\s').hasMatch(endless(seg.substring(0, sign.start)))) {
+        seg = seg.substring(0, sign.start);
+        signed = true;
+      }
+    }
+    final cut = signed
+        ? null
+        : RegExp(r'[.;!](?:\s|$)').firstMatch(endless(seg));
+    if (cut != null) seg = seg.substring(0, cut.start);
+    final l = lead.matchAsPrefix(seg)!.end;
+    final e = c.kind == _SmsValue.text
+        ? (seg.substring(l).trimRight().length <= 60
+              ? seg.substring(l).trimRight().length
+              : -1)
+        : _smsValueEnd(c.kind, seg.substring(l));
+    if (e <= 0) continue;
+    final vs = c.end + l;
+    final own = seg.substring(l + e);
+    if (!after.hasMatch(own)) continue;
+    final keep = own.trim().isNotEmpty;
+    final ve = keep ? vs + e + own.length : vs + e;
+    fields.add((start: c.start, valueStart: vs, valueEnd: ve, label: c.label));
+    lastEnd = ve;
+  }
+  if (fields.length < 3) return t;
+  final pieces = <String>[];
+  final tails = <String>[];
+  for (var i = 0; i < fields.length; i++) {
+    final f = fields[i];
+    final to = i + 1 < fields.length ? fields[i + 1].start : t.length;
+    final value = t
+        .substring(f.valueStart, f.valueEnd)
+        .replaceFirst(RegExp(r'[\s,]+$'), '');
+    pieces.add('${f.label}: $value');
+    final tail = t
+        .substring(f.valueEnd, to)
+        .replaceFirst(RegExp(r'^[\s.;!,]+'), '')
+        .trim();
+    if (tail.isNotEmpty) tails.add(tail);
+  }
+  final head = t.substring(0, fields.first.start).trim();
+  return [if (head.isNotEmpty) head, ...pieces, ...tails].join('\n');
 }
 
 /// A policy's label followed by only its last digits, in any words
@@ -3453,6 +3737,13 @@ final _issuedWeakRe = RegExp(
 /// received your premium" never counts.
 final _paidCueRe = RegExp(
   r'premium (payment )?receipt|payment receipt|renewal premium receipt|receipt (no|number|#)|'
+  // "Contribution receipt." over a takaful text message's fields (#761).
+  r'\b(takaful )?contribution (payment )?receipt\b|'
+  // "Paid on: 20/11/2026" as its own field (#761): a payment that
+  // happened on that day. "Last paid on" is history.
+  r'^(premium |contribution |amount )?paid on\s*(:-|[:=\-])\s*(\d|'
+  '$_mon'
+  r')|'
   r'(we have |we\x27ve |we )?received (your |the )?(premium|contribution|payment|renewal premium|renewal contribution|amount)|'
   // "We have received your quarterly instalment premium of Rs. 4,167.61"
   // (#688).
