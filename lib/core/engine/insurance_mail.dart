@@ -53,7 +53,11 @@ export '../../data/insurance_models.dart' show PolicyEndReason;
 import 'dates.dart' show CalDate, toDubaiDate;
 import 'institutions.dart' show institutions;
 import 'mail_noise.dart'
-    show isAutoReplyMail, isCorporateExpenseMail, isOneTimeCodeMail;
+    show
+        isAutoReplyMail,
+        isCorporateExpenseMail,
+        isOneTimeCodeMail,
+        isPartnerCoverPerkMail;
 import 'receipts/receipt_parsers.dart' show htmlToLines;
 
 enum InsuranceMailKind {
@@ -227,7 +231,13 @@ InsuranceMailResult? detectInsuranceMail({
       // "Your expense claim has been approved" from SAP Concur (#715): an
       // employer's expense tool, never an insurer.
       isCorporateExpenseMail(sender, subj, lines) ||
-      isCorporateExpenseMail(from, subj, lines)) {
+      isCorporateExpenseMail(from, subj, lines) ||
+      // A gym's, club's or streaming plan's renewal that only says the
+      // plan includes a partner's accident cover (#745): never an
+      // insurer's mail.
+      (_insurerBySender(sender) == null &&
+          !_brokerDomains.any(_domainOf(sender).contains) &&
+          isPartnerCoverPerkMail(subj, lines))) {
     return null;
   }
   final lower = all.map((l) => l.toLowerCase()).toList();
@@ -259,6 +269,7 @@ InsuranceMailResult? detectInsuranceMail({
       weakRef ??
       _findRef(all, _parenRefRe) ??
       _findRef(all, _endingRefRe) ??
+      _findRef(all, _coverMaskRefRe) ??
       _proseRef(all) ??
       (aux.isEmpty ? null : _findRef(aux, _policyRefRe)) ??
       (payee == null ? null : _payeeNoteRef(all, payee));
@@ -489,12 +500,21 @@ InsuranceMailResult? detectInsuranceMail({
   }
   var sumInsured = _pickSumInsured(money) ?? _pickSumInsured(auxMoney);
   // A travel cover's limit in dollars beside a premium in dirhams is the
-  // cover's limit, not the sum insured of this policy (#647).
+  // cover's limit, not the sum insured of this policy (#647), unless the
+  // mail names it as the sum insured or the trip's medical cover (#745).
   if (sumInsured != null &&
       currency != null &&
       kind != InsuranceMailKind.claimUpdate &&
       sumInsured.currency != currency &&
-      !(sumInsured.currency == 'INR' || sumInsured.currency == 'AED')) {
+      !(sumInsured.currency == 'INR' || sumInsured.currency == 'AED') &&
+      !money.any(
+        (m) =>
+            m.minor == sumInsured!.minor &&
+            m.currency == sumInsured.currency &&
+            (RegExp(r'sum (insured|assured)|basic sum|sum covered')
+                    .hasMatch(m.label) ||
+                _medicalCoverRe.hasMatch(m.label.trim())),
+      )) {
     sumInsured = null;
   }
   // A schedule that prints only the sum insured still says its currency.
@@ -566,7 +586,23 @@ InsuranceMailResult? detectInsuranceMail({
     for (final l in cueText.split('\n'))
       if (!_promoCues.any((r) => r.hasMatch(l))) l,
   ].join('\n');
-  final pk = _policyKindOf(subj.toLowerCase(), kindText, insurer, all);
+  // The line that prints the policy's own number names its cover ("[21
+  // Sep] Renewal due: Bike policy ••••6399 expires on Oct 14") over a
+  // digest's other lines (#745).
+  final refKey = policyRef?.toLowerCase();
+  final refLines = refKey == null || refKey.length < 4
+      ? const <String>[]
+      : [
+          for (final l in kindText.split('\n'))
+            if (l.contains(refKey)) l,
+        ];
+  final pk = _policyKindOf(
+    subj.toLowerCase(),
+    kindText,
+    insurer,
+    all,
+    refLines: refLines,
+  );
   final status = kind == InsuranceMailKind.claimUpdate
       ? _claimStatusOf(cueText)
       : null;
@@ -682,21 +718,29 @@ const _histMark = '\uE000';
       l.any((x) => '|'.allMatches(x).length >= 2)
       ? _flattenPipeTables(_markPipeTables(l))
       : l;
+  // "Sum insured ....... AED 63,000", "Policy No . . . . 5257": a dotted
+  // leader between a label and its value reads as "label: value" in HTML
+  // and plain mail alike (#745), before lines are joined or split.
   final raw = isHtml
-      ? htmlLines(
-          htmlToLines(
+      ? htmlLines([
+          for (final l in htmlToLines(
             _flattenHtmlTables(
               _imageAltText(_decodeEntities(body, html: true)),
             ),
-          ),
-        )
+          ))
+            _leaderPair(l),
+        ])
       : _flattenPipeTables([
           for (final l in _flattenColumnTables(
             _rejoinBrokenLabels(
               _markPipeTables(
-                _reflow(
-                  _decodeEntities(body, html: false).split(RegExp(r'\r?\n')),
-                ),
+                _reflow([
+                  for (final l in _decodeEntities(
+                    body,
+                    html: false,
+                  ).split(RegExp(r'\r?\n')))
+                    _leaderPair(l),
+                ]),
               ),
             ),
           ))
@@ -1166,14 +1210,26 @@ final _digitRe = RegExp(r'\d');
 
 /// "Policy No", a tab, "1234": a label and its value split by tabs, as a plain
 /// text table prints them, become "Policy No: 1234".
+/// A leader of dots, spaced dots, middle dots, an ellipsis, underscores or
+/// dashes between a label and its value.
+final _leaderRe = RegExp(
+  r'^(\s*[A-Za-z\u0600-\u06ff][^:_.…·]{0,40}?(?:\.(?! ?\.)[^:_.…·]{0,30}?)?)\s*'
+  r'(?:\.{3,}|(?:\. ?){3,}|_{3,}|…+\.*|·{3,}|(?<=\s)-{4,}(?=\s))\s*:?\s*(?=\S)',
+);
+
+/// "Premium amount ........ AED 1,200", "Policy No . . . . 52579761":
+/// "Premium amount: AED 1,200".
+String _leaderPair(String l) {
+  final m = _leaderRe.firstMatch(l);
+  if (m == null) return l;
+  final label = m.group(1)!.trim();
+  if (!RegExp(r'[A-Za-z\u0600-\u06ff]{2,}').hasMatch(label)) return l;
+  return '${m[1]!.trimRight()}: ${l.substring(m.end)}';
+}
+
 String _tabPair(String l) {
   // "Premium amount ........ AED 1,200": dot or underscore leaders.
-  l = l.replaceFirstMapped(
-    RegExp(
-      r'^(\s*[A-Za-z\u0600-\u06ff][^:_]{1,40}?)\s*(?:\.{3,}|_{3,}|…+)\s*:?\s*(?=\S)',
-    ),
-    (m) => '${m[1]}: ',
-  );
+  l = _leaderPair(l);
   final m = RegExp(r'^\s*([^\t:|]{2,40}?)[ ]*\t+\s*(\S.*)$').firstMatch(l);
   if (m == null) return l;
   final label = m.group(1)!.trim();
@@ -1812,8 +1868,9 @@ const _insurers = <_Insurer>[
     ],
     ['awnic', 'alwathba'],
   ),
+  // The brand it prints today: "QIC Insurance" (#745).
   _Insurer(
-    'Qatar Insurance',
+    'QIC Insurance',
     ['qatar insurance', 'qic'],
     ['qic', 'qatarinsurance'],
   ),
@@ -2110,6 +2167,32 @@ bool _headerFits(String code, String d) {
   return true;
 }
 
+/// Every known insurer a text message's sender header fits, the exact
+/// code first: "VM-TATAAI" fits both Tata AIA and Tata AIG (#745).
+List<_Insurer> _headerInsurers(String from) {
+  final h = _smsHeaderRe.firstMatch(from);
+  if (h == null || _domainOf(from).isNotEmpty) return const [];
+  final code = h.group(1)!.toLowerCase();
+  final exact = <_Insurer>[];
+  final fits = <_Insurer>[];
+  for (final i in _insurers) {
+    for (final d in i.domains) {
+      if (d.contains('.')) continue;
+      final t = d.replaceAll(RegExp(r'[^a-z0-9]'), '');
+      if (t == code) {
+        if (!exact.contains(i)) exact.add(i);
+      } else if (_headerFits(code, t)) {
+        if (!fits.contains(i)) fits.add(i);
+      }
+    }
+  }
+  return [
+    ...exact,
+    for (final i in fits)
+      if (!exact.contains(i)) i,
+  ];
+}
+
 /// The known insurer the sender's own domain belongs to, never a broker's.
 _Insurer? _insurerBySender(String from) {
   final domain = _domainOf(from);
@@ -2117,15 +2200,7 @@ _Insurer? _insurerBySender(String from) {
     // A text message from the insurer's own header (#715).
     final h = _smsHeaderRe.firstMatch(from);
     if (h == null) return null;
-    final code = h.group(1)!.toLowerCase();
-    for (final i in _insurers) {
-      for (final d in i.domains) {
-        if (d.contains('.')) continue;
-        final t = d.replaceAll(RegExp(r'[^a-z0-9]'), '');
-        if (t == code || _headerFits(code, t)) return i;
-      }
-    }
-    return null;
+    return _headerInsurers(from).firstOrNull;
   }
   if (_brokerDomains.any(domain.contains)) return null;
   // Longest token first, so "bajajallianzlife" beats "bajajallianz"; a
@@ -2359,6 +2434,14 @@ String _insurerOf(String from, String subject, List<String> lines) {
     final named = _insurerInText([subject, ...lines].join('\n'), skipTpa: true);
     return (named ?? bySender).name;
   }
+  // A sender header that fits two insurers whose names differ by a letter
+  // ("VM-TATAAI": Tata AIA or Tata AIG) is the one the message names
+  // (#745).
+  final heads = _headerInsurers(from);
+  if (heads.length > 1) {
+    final named = _insurerInText([subject, ...lines].join('\n'));
+    if (named != null && heads.contains(named)) return named.name;
+  }
   if (bySender != null) {
     // "Zurich International Life <renewals@zurich.ae>" (#715): a group's
     // shared domain, with a sender name that names the group's own company
@@ -2482,7 +2565,9 @@ final _policyRefRe = RegExp(
     _spacedTail,
     r'|\d{4}(?: \d{4}){2,4}(?![A-Z0-9])|\d{6,12}(?: \d{2,3}){1,2}',
     _spacedTail,
-    r'|[*•xX]{2,}\s[A-Z0-9]{3,8}(?![A-Z0-9])|[A-Z0-9*•][A-Z0-9/\-*•xX]{4,34})',
+    // "HDFC LIFE Policy ...7766" in a bank's debit alert (#745): dots as
+    // the mask.
+    r'|[*•xX]{2,}\s[A-Z0-9]{3,8}(?![A-Z0-9])|(?:\.{2,}|…)\s?\d{3,8}(?![A-Z0-9])|[A-Z0-9*•][A-Z0-9/\-*•xX]{4,34})',
   ].join(),
   caseSensitive: false,
 );
@@ -2521,6 +2606,14 @@ final _parenRefRe = RegExp(
 /// account's ("card ending 3192").
 final _endingRefRe = RegExp(
   r'(?<![a-z])(?:policy|pol\.?|certificate|contract)\s*(?:no\.?\s*|number\s*)?(?:ending|ending with|ending in|ends with|ending no\.?)\s*[:\-]?\s*(?:x+|\*+|•+)?\s*(\d{4,6})(?![\d,.]?\d)',
+  caseSensitive: false,
+);
+
+/// "Private Car Insurance XXXXXXXX6844 (TS42Q8522) is expiring" (#745):
+/// a masked number right after the cover's name, with no "policy no."
+/// label.
+final _coverMaskRefRe = RegExp(
+  r'(?<![a-z])(?:insurance|policy|plan|cover|takaful)\s*(?:no\.?|number|#)?\s*[:\-]?\s*((?:[*•]{2,}|[xX]{3,}|\.{3,}|…)\s?\d{3,8})(?![\dA-Z])',
   caseSensitive: false,
 );
 
@@ -2810,6 +2903,13 @@ final _issuedStrongRe = RegExp(
   r'\b(policy|insurance|cover|plan|certificate|takaful)\b( (no\.?|number|#))?\s*[:#]?\s*([a-z0-9/\-]*\d[a-z0-9/\-]*\s)?(for|of|on|covering) (?!(renewal|payment|the premium|premium)\b)[^.\n]{1,40}? (has been|is|was) (successfully |now )?(issued|generated|renewed|confirmed)\b(?! (soon|shortly|later|once|after|on payment))|'
   r'\b(insurance|cover|policy|takaful)( no\.?| number)?\s*[:#]?\s*[a-z0-9/\-]*\d[a-z0-9/\-]*\s(has been |is |was )(successfully )?(issued|generated|renewed)\b(?! (soon|shortly|later|once|after|on payment))|'
   r'\bcertificate of (travel )?insurance\b[^.\n]{0,40}\b(for|covering) (your |the )?(trip|travel|journey|visit|holiday|tour)\b|'
+  // "Your Home Insurance policy, underwritten by Orient Insurance, has
+  // been issued" (#745): a clause between the cover and its verb.
+  r'\b(policy|plan|cover|insurance|takaful|certificate)\b, [^,.\n]{2,80}, (has been|is|was) (successfully |now )?(issued|renewed|generated)\b(?! (soon|shortly|later|once|after|on payment))|'
+  // "Your Overseas Travel has been issued", "Your Optima Secure has been
+  // renewed" (#745): a product known by its own name. Never a ticket, a
+  // refund, a card or any other paper a shop, airline or bank issues.
+  r"\byour ((?!(order|orders|refund|ticket|tickets|e-?tickets?|boarding|pass|visa|invoice|receipt|voucher|gift|credit|debit|cheque|check|payment|reimbursement|statement|tax|bill|quote|quotation|proposal|mandate|otp|pin|password|card|cards|claim|settlement|letter|loan|deposit|fd|account|membership|subscription|licen[cs]e|permit|noc|cashback|reward|rewards|points|coupon|code|bond|bonds|units?|dividend|salary|payslip|form|booking|reservation|itinerary|e-?visa|insurance|policy|plan|cover|certificate|document|documents|copy|kit|schedule|contract|warranty|protection|assistance|service|request|application|endorsement|cheques|draft|interest|tds|80d|80c)\b)[a-z0-9&+\-]+ ){1,4}(has been|was) (successfully )?(issued|renewed)\b(?! (soon|shortly|later|once|after|on payment))|"
   r'تم إصدار|تم تجديد',
 );
 
@@ -3546,8 +3646,15 @@ const _num =
     r'(\d{1,3}(?:,\d{2})+,\d{3}(?:\.\d{1,2})?|\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)';
 const _scale = r'(?:\s*(lakhs?|lacs?|lac|crores?|cr\b|l(?![a-z0-9])))?';
 
+/// [_num] beside a currency mark, which may also be written the European
+/// way (#745): "EUR 652,00", "€ 1.234,56", "USD 12.500".
+const _numMoney =
+    r'(\d{1,3}(?:,\d{2})+,\d{3}(?:\.\d{1,2})?|\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|'
+    r'\d{1,3}(?:\.\d{3})+,\d{2}(?![\d,.])|\d{1,7},\d{2}(?![\d,.])|\d{1,3}(?:\.\d{3})+(?![\d,.])|'
+    r'\d+(?:\.\d{1,2})?)';
+
 final _moneyRe = RegExp(
-  '(?:($_curMark)\\s*$_num$_scale(?:/-)?|$_num$_scale(?:/-)?\\s*($_curMark))',
+  '(?:($_curMark)\\s*$_numMoney$_scale(?:/-)?|$_numMoney$_scale(?:/-)?\\s*($_curMark))',
   caseSensitive: false,
 );
 
@@ -3590,6 +3697,13 @@ String? _isoOf(String mark) {
 }
 
 int? _minorOf(String n, String? scale) {
+  // "1.234,56" and "652,00": a European decimal comma; "12.500": a
+  // European thousands point.
+  if (RegExp(r'^\d{1,3}(\.\d{3})*,\d{2}$|^\d{1,7},\d{2}$').hasMatch(n)) {
+    n = n.replaceAll('.', '').replaceAll(',', '.');
+  } else if (RegExp(r'^\d{1,3}(\.\d{3})+$').hasMatch(n)) {
+    n = n.replaceAll('.', '');
+  }
   final v = double.tryParse(n.replaceAll(',', ''));
   if (v == null) return null;
   var mult = 1.0;
@@ -4126,7 +4240,8 @@ int _premiumScore(String label, InsuranceMailKind kind) {
   // In prose: "Pay AED 465 before then", "Renew it for Dhs 272".
   if (RegExp(
     // "renew for another year at INR 9,067.00" (#696).
-    r'\b(please |kindly )?pay\s*$|\brenew\w*( (it|this|your|the) ?(policy|cover|plan|insurance)?)?( (now|today|online|instantly))?( in (\d+|a few|few|two|three|a couple of) (mins?|minutes|secs?|seconds|clicks|steps|taps))?( for (another|one more|a further|the next|one|a) (year|term|period|12 months))? (for|at)( just| only)?\s*$|'
+    // "Renew now @ Rs 2406" in a text message (#745): "@" is "at".
+    r'\b(please |kindly )?pay( (now|today|online))?( @)?\s*$|\brenew\w*( (it|this|your|the) ?(policy|cover|plan|insurance)?)?( (now|today|online|instantly))?( in (\d+|a few|few|two|three|a couple of) (mins?|minutes|secs?|seconds|clicks|steps|taps))?( for (another|one more|a further|the next|one|a) (year|term|period|12 months))? ?(for|at|@)( just| only)?\s*$|'
     // "A/c XX4410 debited with INR 6,120.00" (#740).
     r'(debited|deducted|charged|collected)( for| with| by)?\s*$|'
     // "We will charge Rs. 29,076.78 to your card ending 3192" (#696).
@@ -4276,9 +4391,21 @@ List<_Money> _withoutGroupTotal(List<_Money> current, List<_Money> all) {
   ];
 }
 
+/// A travel certificate's medical cover, the one sum it insures (#745):
+/// "Medical cover ..... USD 100,000.00", "Overseas medical cover: EUR
+/// 30,000". Read only where no sum insured is labelled as such.
+final _medicalCoverRe = RegExp(
+  r'^[\-•*►▪·\s]*((overseas|emergency|travel|trip) )?medical (cover(age)?|expenses cover(age)?|sum insured)( amount)?\s*[:\-]?\s*$',
+);
+
 ({int minor, String currency})? _pickSumInsured(List<_Money> money) {
   for (final m in money) {
     if (_sumInsuredRe.hasMatch(m.label)) {
+      return (minor: m.minor, currency: m.currency);
+    }
+  }
+  for (final m in money) {
+    if (_medicalCoverRe.hasMatch(m.label.trim())) {
       return (minor: m.minor, currency: m.currency);
     }
   }
@@ -4323,8 +4450,12 @@ List<_Money> _withoutGroupTotal(List<_Money> current, List<_Money> all) {
     // "Amount Reimbursed" after "Approved Amount" and a co-pay: the money
     // that moved is what a paid claim is about.
     if (RegExp(
-          r'(amount|sum) (paid|credited|transferred|reimbursed|settled|released|remitted)|'
-          r'(paid|credited|transferred|reimbursed|settled|released|remitted) amount|net amount|'
+          r'(amount|sum) (paid|credited|transferred|reimbursed|settled|released|remitted|disbursed)|'
+          r'(paid|credited|transferred|reimbursed|settled|released|remitted|disbursed) amount|net amount|'
+          // "Settlement amount: USD 2,274.50", "Claim payout: EUR 652,00"
+          // (#745): what a settled claim paid.
+          r'\b(settlement|payout|disbursement|disbursal|reimbursement) (amount|value|sum)\b|\bamount (of )?(settlement|payout|disbursement|reimbursement)\b|'
+          r'^\W*(claim )?(settlement|payout|disbursement|reimbursement)\s*[:\-]?\s*$|'
           r'payment amount|amount of (the )?payment',
         ).hasMatch(m.label) &&
         !RegExp(r'to be|will be|payable').hasMatch(m.label)) {
@@ -4797,11 +4928,17 @@ final _kindWords = <PolicyKind, RegExp>{
   ),
   PolicyKind.lifeTerm: RegExp(
     r'term (plan|insurance|life|cover|policy|assurance|protect\w*|shield)|\be-?term\b|life cover|pure (risk|protection)|'
-    r'iprotect|e-?shield|smart shield|click ?2 ?protect|sampoorna raksha|life shield|death benefit|saral jeevan bima',
+    r'iprotect|e-?shield|smart shield|click ?2 ?protect|sampoorna raksha|life shield|death benefit|saral jeevan bima|'
+    // Term plans known by their product names alone (#745): "Plan/Term:
+    // Tech Term (954) / 25", "LIC's Jeevan Amar", "Max Life Smart Secure
+    // Plus", "Aditya Birla DigiShield", "Aegon iTerm", "PNB MetLife Mera
+    // Term Plan", "Canara HSBC iSelect", "Edelweiss Zindagi Plus".
+    r'\btech term\b|\bjeevan (amar|kiran)\b|\bsmart secure plus\b|\bdigi ?shield\b|\bi-?term\b|\bmera term\b|\bi-?select (star|smart|term)\b|'
+    r'\bzindagi plus\b|\bpoorna suraksha\b|\bsaral suraksha\b|\bflexi term\b|\bonline term\b|\bsmart term\b|\bterm with (return of premium|rop)\b|\biprotect\b|\bsmart protect goal\b',
   ),
   PolicyKind.lifeSavings: RegExp(
     r'endowment|\bulip\b|unit[- ]linked|money ?back|savings plan|fund value|maturity|(?<!claim )(?<!cumulative )(?<!announcing )bonus|'
-    r'(?<!saral )\bjeevan|guaranteed (income|savings|returns|benefit)|pension|annuity|investment plan|surrender value|'
+    r'(?<!saral )\bjeevan(?! (amar|kiran)\b)|guaranteed (income|savings|returns|benefit)|pension|annuity|investment plan|surrender value|'
     r'whole life|child plan|wealth plan|'
     // Offshore savings plans (#740): "Plan: Wealth Builder Plus", "99% to
     // your chosen funds".
@@ -4824,7 +4961,8 @@ final _kindWords = <PolicyKind, RegExp>{
 final _productLabelRe = RegExp(
   // "* Product: Home Insurance", "• Plan: iSecure Term Plus": a bullet
   // before the label (#696).
-  r'^[\-•*►▪·\s]*(?:product(?: name)?|plan(?: name)?|policy (?:type|name|product|plan)|cover(?:age)? type|'
+  // "Plan/Term: Tech Term (954) / 25" on a life insurer's due notice (#745).
+  r'^[\-•*►▪·\s]*(?:product(?: name)?|plan(?: name|\s*/\s*term)?|policy (?:type|name|product|plan)|cover(?:age)? type|'
   r'type of (?:policy|cover|insurance)|scheme(?: name)?|line of business|insurance type|product type)'
   r'\s*(?::-|[:\-=])\s*(.+)$',
   caseSensitive: false,
@@ -4842,8 +4980,9 @@ PolicyKind _policyKindOf(
   String subject,
   String text,
   String insurer,
-  List<String> lines,
-) {
+  List<String> lines, {
+  List<String> refLines = const [],
+}) {
   final products = [
     for (final l in lines)
       if (_productLabelRe.firstMatch(l) case final m?)
@@ -4875,6 +5014,7 @@ PolicyKind _policyKindOf(
       final re = RegExp('(?<![a-z0-9])${RegExp.escape(a)}(?![a-z0-9])');
       subject = subject.replaceAll(re, ' ');
       text = text.replaceAll(re, ' ');
+      refLines = [for (final l in refLines) l.replaceAll(re, ' ')];
     }
   }
   final score = <PolicyKind, int>{};
@@ -4893,6 +5033,9 @@ PolicyKind _policyKindOf(
           RegExp(r'\b(savings?|pension|retirement|endowment)\b').hasMatch(p)) {
         s += 6;
       }
+    }
+    for (final l in refLines) {
+      s += 3 * e.value.allMatches(l).length;
     }
     for (final p in named) {
       s += 2 * e.value.allMatches(p).length;

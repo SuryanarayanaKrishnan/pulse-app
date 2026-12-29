@@ -162,3 +162,49 @@ bool isCorporateExpenseMail(
   }
   return _expenseReportRe.hasMatch(text);
 }
+
+/// A membership or subscription: a gym, a club, a streaming or app plan.
+final _membershipRe = RegExp(
+  r'\b(membership|member id|members?\x27|subscription|subscriber|gym|fitness|health club|sports club|\bclub\b|streaming|season pass|loyalty)\b',
+  caseSensitive: false,
+);
+
+/// The words of an insurance cover.
+final _coverWordRe = RegExp(
+  r'insur|takaful|assuranc|\b(accident|medical|health|life|travel|device|gadget|injury) (cover|protection)\b',
+  caseSensitive: false,
+);
+
+/// A cover the membership includes, from someone else (#745): "Your plan
+/// includes ... the members' accident cover from our partner insurer",
+/// "comes with complimentary personal accident insurance".
+final _perkCoverRe = RegExp(
+  r'\b(includes?|including|included|comes with|come with|bundled|complimentary|free|bonus|benefits? of)\b[^.\n]{0,120}(insur|takaful|cover|protection)|'
+  r'\b(our |a |the )?partner(ed)? (insurer|insurance|company|provider)\b|\bfrom (our|a|the) partners?\b|\bprovided by (our|a|the) partner',
+  caseSensitive: false,
+);
+
+/// The facts of a policy of the person's own: its number or premium.
+final _ownPolicyFactRe = RegExp(
+  r'\bpolicy\s*(no\.?|number|#)|\bpremium\b|\bsum (insured|assured)\b|\bclaim (no\.?|number|#|ref)',
+  caseSensitive: false,
+);
+
+/// True for a non-insurance membership or subscription mail (a gym, a
+/// club, a streaming plan) whose only insurance words speak of a cover it
+/// includes from a partner (#745): "Your annual membership (member ID
+/// 2896367) will auto renew on 26/12/2026 ... Your plan includes ... the
+/// members' accident cover from our partner insurer". Its renewal is the
+/// membership's, never a policy's. A mail that prints a policy number,
+/// a premium, a sum insured or a claim number is never this.
+bool isPartnerCoverPerkMail(String subject, Iterable<String> lines) {
+  final text = '$subject\n${lines.join('\n')}';
+  if (!_membershipRe.hasMatch(text)) return false;
+  if (_ownPolicyFactRe.hasMatch(text)) return false;
+  final sentences = text
+      .split(RegExp(r'(?<=[.!?])\s+|\n'))
+      .where((s) => _coverWordRe.hasMatch(s))
+      .toList();
+  if (sentences.isEmpty) return false;
+  return sentences.every(_perkCoverRe.hasMatch);
+}
