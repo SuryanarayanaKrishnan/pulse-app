@@ -140,6 +140,11 @@ Future<void> main() async {
       'seed-v1',
       'vault paper (synthetic)',
     );
+    // Kept in preferences before, in the encrypted database since #747.
+    final token =
+        await db.setting('device.ingest_token') ??
+        await SharedPrefsKvStore().read('ingest_token');
+    _check('Shortcut token kept', token == 'upgrade-token', '$token');
     await db.close();
 
     _check(

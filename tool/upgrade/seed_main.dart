@@ -84,6 +84,7 @@ Future<void> main() async {
         await kv.write('session.$k', '1');
       }
       await kv.write('session.demo', '0');
+      await kv.write('ingest_token', 'upgrade-token');
       await kv.write('start.choice', 'fresh');
 
       await SecureStatementPasswordStore().save('upgrade-test', 'kept-1234');
