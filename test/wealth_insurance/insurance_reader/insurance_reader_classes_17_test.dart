@@ -62,6 +62,16 @@ void main() {
       expect(r, isNull);
     });
 
+    test('an airline tier status with a member number', () {
+      final r = _read(
+        'Sample Airline <club@sampleair.example.ae>',
+        'Your tier renews',
+        'Your Premium tier status (member no. 554411209) renews on 1 '
+            'February 2027. Keep flying to enjoy premium lounges.',
+      );
+      expect(r, isNull);
+    });
+
     test('isMembershipOnlyMail keeps a mail that names insurance', () {
       expect(
         isMembershipOnlyMail('Your gym membership renews', [

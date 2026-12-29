@@ -212,9 +212,10 @@ bool isPartnerCoverPerkMail(String subject, Iterable<String> lines) {
 /// A membership's or a loyalty programme's own words (#758): a gym, a
 /// club, a streaming or shopping plan, a loyalty tier.
 final _membershipOwnRe = RegExp(
-  r'\b(membership|member id|member number|members?\x27|subscription|subscriber|'
+  r'\b(membership|member (id|no|number)|members?\x27|subscription|subscriber|'
   r'gym|fitness|health club|sports club|club|streaming|season pass|loyalty|'
-  r'rewards? (programme|program|tier|club)|prime)\b',
+  r'rewards? (programme|program|tier|club)|prime|frequent flyer|'
+  r'tier (status|membership|benefits?))\b|\bmember\s*#',
   caseSensitive: false,
 );
 
