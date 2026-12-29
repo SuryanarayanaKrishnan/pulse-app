@@ -59,7 +59,7 @@ List<Override> qaOverrides = const [];
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   registerFontLicences();
-  // "Sign out" runs main again to rebuild everything: set these up only once.
+  // "Erase everything" runs main again to rebuild everything: set these up only once.
   if (!_started) {
     _started = true;
     BugLog.instance.installErrorHooks();
@@ -68,6 +68,14 @@ Future<void> main() async {
     unawaited(VoiceLaunch.start());
   }
   appRestartHook = main;
+  appQuiesceHook = () async {
+    runApp(const _Erasing());
+    // In the background no frame comes; erasing must not wait for one.
+    await WidgetsBinding.instance.endOfFrame.timeout(
+      const Duration(seconds: 1),
+      onTimeout: () {},
+    );
+  };
   if (Env.hasSupabase) {
     // The sign-in session lives in the Keychain/Keystore. Started outside the
     // once-only block so "Try again" can retry a read that failed.
@@ -275,6 +283,25 @@ Future<void> main() async {
         ...qaOverrides,
       ],
       child: const PulseApp(),
+    ),
+  );
+}
+
+/// Shown for the moment the app's storage is being erased.
+class _Erasing extends StatelessWidget {
+  const _Erasing();
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    darkTheme: ThemeData(brightness: Brightness.dark),
+    home: Scaffold(
+      body: Center(
+        child: Semantics(
+          liveRegion: true,
+          child: const Text('Erasing this phone…'),
+        ),
+      ),
     ),
   );
 }

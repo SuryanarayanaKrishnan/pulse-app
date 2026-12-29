@@ -13,6 +13,9 @@ import '../env/env.dart';
 /// the service fails, so the next try can come later.
 typedef LogoFetch = Future<Uint8List?> Function(String domain);
 
+/// The folder, inside Application Support, where saved logos are kept.
+const merchantLogosFolder = 'merchant_logos';
+
 /// Real shop logos, fetched from Logo.dev and kept on the phone.
 ///
 /// On by default (the owner's choice, Dec 16), with an off switch under
@@ -250,7 +253,7 @@ class MerchantLogos extends ChangeNotifier {
 
   static Future<Directory?> _defaultCacheDir() async {
     final base = await getApplicationSupportDirectory();
-    return Directory('${base.path}/merchant_logos');
+    return Directory('${base.path}/$merchantLogosFolder');
   }
 
   Future<void> _write(File? f, Uint8List bytes) async {

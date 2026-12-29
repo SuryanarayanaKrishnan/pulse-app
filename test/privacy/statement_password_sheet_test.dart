@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/core/engine/dates.dart';
+import 'package:pulse/core/privacy/reset_everything.dart' show pulseDataFolders;
 import 'package:pulse/core/engine/statement_import.dart';
 import 'package:pulse/core/engine/statement_passwords.dart';
 import 'package:pulse/data/local/database.dart';
@@ -134,10 +135,8 @@ void main() {
     expect(src, contains('await store.save(_inst!, previous);'));
   });
 
-  test('reset everything deletes locked statement files', () {
-    final src = File('lib/core/privacy/reset_everything.dart')
-        .readAsStringSync();
-    expect(src, contains('PrivateLockedFileStore.wipeAll'));
+  test('erasing the phone deletes locked statement files', () {
+    expect(pulseDataFolders, contains(lockedStatementsFolder));
   });
 
   test('locked statement files are kept out of iOS backup', () {

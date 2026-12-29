@@ -122,11 +122,21 @@ void main() {
         expect((await after.saved()).single.institution, 'synthbank');
       });
 
-      test('"Reset everything" still finds and clears them', () async {
+      test('erasing the phone still finds and clears them', () async {
         await _oldFirstUnlock.write(key: 'pulse.household.key.v1', value: 'x');
         await _oldFirstUnlock.write(key: 'pulse.db.key.v1', value: 'k');
-        await wipeSecureStorage(pulseSecureStorage);
+        await _oldStatementPasswords.write(
+          key: 'pulse.statement_pw.v1.synthbank',
+          value: 'p',
+        );
+        await _oldReset.write(key: 'pulse.backup.datakey.v1', value: 'd');
+        expect(
+          await wipeSecureStorage(pulseSecureStorage, keep: isDatabaseKey),
+          isEmpty,
+        );
         expect(fake.everything.keys, ['pulse.db.key.v1']);
+        expect(await wipeSecureStorage(pulseSecureStorage), isEmpty);
+        expect(fake.everything, isEmpty);
       });
     });
   }
