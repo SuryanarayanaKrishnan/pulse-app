@@ -405,7 +405,7 @@ final _noMoneyMoved = RegExp(
   caseSensitive: false,
 );
 final _cameBack = RegExp(
-  r'\b(?:has been|was|is|been) (?:credited|refunded|reversed)\b|\bcredited (?:to|back|in)\b|\bwe(?: have|[\x27’]ve) (?:credited|refunded)\b|\b(?:was|has been) returned to your (?:account|a/c)\b',
+  r'\b(?:has been|was|is|been) (?:credited|refunded|reversed)\b|\bcredited (?:to|back|in)\b|\bwe(?: have|[\x27’]ve) (?:credited|refunded)\b|\b(?:was|has been) returned to your (?:account|a/c)\b|\breversal amount\b|\bre-?credited to your\b',
   caseSensitive: false,
 );
 

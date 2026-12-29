@@ -63,11 +63,11 @@ final _between = RegExp(
   caseSensitive: false,
 );
 final _beforeLabel = RegExp(
-  r'\b(?:previous|opening|last (?:month|statement|bill)|brought forward|b/f|balance (?:on|as (?:on|of|at)|at start))\b',
+  r'\b(?:previous|opening|started with|last (?:month|statement|bill)|brought forward|b/f|balance (?:on|as (?:on|of|at)|at start))\b',
   caseSensitive: false,
 );
 final _afterLabel = RegExp(
-  r'\b(?:closing|carried forward|c/f|new balance|current balance|total (?:amount |payment )?(?:due|dues|outstanding|balance)|statement balance|outstanding|amount due|total dues|available balance|balance (?:on|as (?:on|of|at)|at end|due)|you owe)\b',
+  r'\b(?:closing|ended with|carried forward|c/f|new balance|current balance|total (?:amount |payment )?(?:due|dues|outstanding|balance)|statement balance|outstanding|amount due|total dues|available balance|balance (?:on|as (?:on|of|at)|at end|due)|you owe)\b',
   caseSensitive: false,
 );
 final _notARow = RegExp(
@@ -76,11 +76,14 @@ final _notARow = RegExp(
 );
 
 class _Sum {
-  const _Sum(this.value, this.mark, this.end);
+  const _Sum(this.value, this.mark, this.end, this.cell);
   final int value;
 
   /// '+', '-', 'c', 'd' or ''.
   final String mark;
+
+  /// Which cell of a table drawn with bars it stands in.
+  final int cell;
 
   /// Where on its line the digits end.
   final int end;
@@ -225,7 +228,14 @@ List<_Item> _items(String text) {
       }
       final n = f.namedGroup('n')!;
       out.add(
-        _Item.sum(_Sum(v, mark, shift + f.start + f[0]!.indexOf(n) + n.length)),
+        _Item.sum(
+          _Sum(
+            v,
+            mark,
+            shift + f.start + f[0]!.indexOf(n) + n.length,
+            '|'.allMatches(t.substring(0, f.start)).length,
+          ),
+        ),
       );
       from = f.end;
     }
@@ -332,6 +342,7 @@ List<ProvenRow>? provenRows(String text, {required bool card}) {
       ];
       final read =
           _byBalance(rows, outside, card: card) ??
+          _byCells(rows, outside, card: card) ??
           _byTotals(rows, outside, card: card);
       if (read != null) return read;
     }
@@ -419,6 +430,41 @@ Direction? _said(_Row r, _Sum s) {
       : Direction.debit;
 }
 
+/// Money in and money out in cells of their own, between bars.
+List<ProvenRow>? _byCells(
+  List<_Row> rows,
+  List<(int, String)> outside, {
+  required bool card,
+}) {
+  final one = [for (final r in rows) r.sums.where((s) => s.value > 0).toList()];
+  if (one.any((s) => s.length != 1)) return null;
+  final cells = {for (final s in one) s.single.cell};
+  if (cells.length != 2) return null;
+  final before = {
+    for (final (v, l) in outside)
+      if (_beforeLabel.hasMatch(l)) v,
+  };
+  final after = {
+    for (final (v, l) in outside)
+      if (_afterLabel.hasMatch(l)) v,
+  };
+  for (final inCell in cells) {
+    final read = [
+      for (var i = 0; i < rows.length; i++)
+        _made(rows[i], one[i].single.value, one[i].single.cell == inCell, null),
+    ];
+    var net = 0;
+    for (final r in read) {
+      net += r.direction == Direction.credit ? r.amountMinor : -r.amountMinor;
+    }
+    if (net != 0 &&
+        before.any((b) => after.contains(card ? b - net : b + net))) {
+      return read;
+    }
+  }
+  return null;
+}
+
 /// One sum in every row is the amount, by its sign or mark.
 List<ProvenRow>? _byTotals(
   List<_Row> rows,
@@ -434,51 +480,58 @@ List<ProvenRow>? _byTotals(
     for (final (v, l) in outside)
       if (_afterLabel.hasMatch(l)) v,
   };
-  for (var i = 0; i < 3; i++) {
-    for (final fromEnd in [true, false]) {
-      _Sum? at(_Row r) => i < r.sums.length
-          ? r.sums[fromEnd ? r.sums.length - 1 - i : i]
-          : null;
-      if (!rows.every((r) => at(r) != null)) continue;
-      final marks = {for (final r in rows) at(r)!.mark};
-      if (marks.length < 2 && marks.contains('')) continue;
-      for (final minusIsBack in card ? [true, false] : [false]) {
-        final read = <ProvenRow>[];
-        for (final r in rows) {
-          final s = at(r)!;
-          if (s.value == 0) continue;
-          final credit = switch (s.mark) {
-            'c' => true,
-            'd' => false,
-            '+' => !minusIsBack,
-            '-' => minusIsBack,
-            // No mark: the other one of the two that are used.
-            _ =>
-              marks.contains('c') || marks.contains('+') && !minusIsBack
-                  ? false
-                  : marks.contains('d')
-                  ? true
-                  : marks.contains('-')
-                  ? !minusIsBack
-                  : false,
-          };
-          read.add(_made(r, s.value, credit, null));
-        }
-        var out = 0, back = 0;
-        for (final r in read) {
-          r.direction == Direction.debit
-              ? out += r.amountMinor
-              : back += r.amountMinor;
-        }
-        if (out == back || read.length < 3) continue;
-        final net = card ? out - back : back - out;
-        if ((out > 0 && back > 0 && all.contains(out) && all.contains(back)) ||
-            before.any((b) => after.contains(b + net))) {
-          return read;
+  // The balances before and after say which way is which; the two totals alone
+  // fit either way round, so they come second.
+  for (final byBalances in [true, false])
+    for (var i = 0; i < 3; i++) {
+      for (final fromEnd in [true, false]) {
+        _Sum? at(_Row r) => i < r.sums.length
+            ? r.sums[fromEnd ? r.sums.length - 1 - i : i]
+            : null;
+        if (!rows.every((r) => at(r) != null)) continue;
+        final marks = {for (final r in rows) at(r)!.mark};
+        if (marks.length < 2 && marks.contains('')) continue;
+        for (final minusIsBack in card ? [true, false] : [false]) {
+          final read = <ProvenRow>[];
+          for (final r in rows) {
+            final s = at(r)!;
+            if (s.value == 0) continue;
+            final credit = switch (s.mark) {
+              'c' => true,
+              'd' => false,
+              '+' => !minusIsBack,
+              '-' => minusIsBack,
+              // No mark: the other one of the two that are used.
+              _ =>
+                marks.contains('c') || marks.contains('+') && !minusIsBack
+                    ? false
+                    : marks.contains('d')
+                    ? true
+                    : marks.contains('-')
+                    ? !minusIsBack
+                    : false,
+            };
+            read.add(_made(r, s.value, credit, null));
+          }
+          var out = 0, back = 0;
+          for (final r in read) {
+            r.direction == Direction.debit
+                ? out += r.amountMinor
+                : back += r.amountMinor;
+          }
+          if (out == back || read.length < 3) continue;
+          final net = card ? out - back : back - out;
+          if (byBalances
+              ? before.any((b) => after.contains(b + net))
+              : out > 0 &&
+                    back > 0 &&
+                    all.contains(out) &&
+                    all.contains(back)) {
+            return read;
+          }
         }
       }
     }
-  }
   return null;
 }
 

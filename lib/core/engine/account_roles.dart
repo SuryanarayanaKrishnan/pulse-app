@@ -38,20 +38,37 @@ class EndInText {
 }
 
 final _outOf = RegExp(
-  r'\b(?:from|debit(?:ed)?(?!\s+card)|sold|source|out of|left|withdrawn|deducted|taken|paid using|using|sender)\b',
+  r'\b(?:from|debit(?:ed)?(?!\s+card)|sold|source|out of|left|withdrawn|deducted|taken|paid using|using|sender|dr)\b',
   caseSensitive: false,
 );
 final _into = RegExp(
   r'\b(?:to|into|credit(?:ed)?(?!\s+card)|bought|received?|receives|destination|deposit(?:ed)?|towards|beneficiary|payee|recipient|topped up|added|'
-  r'(?:in|on) (?:your|a/c|account|acct)|arrived|landed|reached)\b',
+  r'(?:in|on) (?:your|a/c|account|acct)|arrived|landed|reached|cr)\b',
   caseSensitive: false,
 );
 final _anAccount = RegExp(
-  r'(?:[xX*•·#.…]{2,}[ \-]?|\b(?:a/c|ac|acct?|account|card|iban|ending|ends|no|number)\b[^\d]{0,16}\(?|\(|: ?|\b(?:from|to|into) )$',
+  r'(?:[xX*•·#.…]{2,}[ \-]?|[*•#]|\b(?:a/c|ac|acct?|account|card|iban|ending|ends|no|number)\b[^\d]{0,16}\(?|\(|: ?|\b(?:from|to|into) )$',
   caseSensitive: false,
 );
 
 final _stop = RegExp(r'[;!?]|\.(?=\s+[A-Z])');
+
+/// "to your Active Saver A/C XXX3058", "from your account 1618": said of the
+/// account itself, with nothing in between.
+Direction? saidOf(String text, String digits) {
+  final t = text.replaceAll(RegExp(r'\s+'), ' ');
+  final m = RegExp(
+    '\\b(to|into|from|out of) your (?:[\\w&-]+ ){0,4}?(?:a/c|account|acct)\\b[^\\d.;:]{0,16}$digits(?!\\d)',
+    caseSensitive: false,
+  ).allMatches(t).toList();
+  final ways = {
+    for (final x in m)
+      const {'to', 'into'}.contains(x[1]!.toLowerCase())
+          ? Direction.credit
+          : Direction.debit,
+  };
+  return ways.length == 1 ? ways.single : null;
+}
 
 /// The own accounts [text] names, in the order it names them.
 List<EndInText> ownEndsIn(String text, List<OwnEnd> own) {
@@ -62,7 +79,7 @@ List<EndInText> ownEndsIn(String text, List<OwnEnd> own) {
     // Two of the person's accounts can share digits: then nobody can tell.
     if (own.where((o) => o.digits == e.digits).length > 1) continue;
     for (final m in RegExp(
-      '(?<![\\d.,/:])${e.digits}(?!\\d|[.,/:]\\d)',
+      '(?<!\\d|\\d[.,/:]|(?<!\\.)[.]|[,/:])${e.digits}(?!\\d|[.,/:]\\d)',
     ).allMatches(t)) {
       final before = t.substring(m.start < 30 ? 0 : m.start - 30, m.start);
       if (!_anAccount.hasMatch(before)) continue;
@@ -89,11 +106,7 @@ List<EndInText> ownEndsIn(String text, List<OwnEnd> own) {
       EndInText(
         e,
         _nearest(own, last: true) ??
-            _nearest(
-              next < 0 ? after : after.substring(0, next),
-              last: false,
-            ) ??
-            _nearest(before, last: true),
+            _nearest(next < 0 ? after : after.substring(0, next), last: false),
         start,
       ),
     );
@@ -163,8 +176,10 @@ String _code(String s) {
   return c == 'RS' || c == '₹' || c == 'RUPEES' ? 'INR' : c;
 }
 
+final _arrow = RegExp(r'\d{4}\)?\s*(?:>|→|->|=>|»)\s*[^\d>]{0,24}\d{4}');
+
 final _onTheCard = RegExp(
-  r'\bpayment (?:has been |was )?(?:received|credited|posted)\b[^.]{0,30}\bcard\b|\bcard\b[^.]{0,40}\b(?:payment (?:received|credited)|has been credited|was credited)\b',
+  r'\bpayment\b(?:[^.]|\.(?=\d)){0,30}?\b(?:received|credited|posted)\b[^.]{0,30}\bcard\b|\bcard\b[^.]{0,40}\b(?:payment (?:is |was |has been )?(?:received|credited)|has been credited|was credited)\b',
   caseSensitive: false,
 );
 
@@ -193,7 +208,12 @@ OwnTransferNotice? moveBetween(String text, List<OwnEnd> own) {
   }
 
   final a = ends.values.first, b = ends.values.last;
-  final wa = way(a), wb = way(b);
+  var wa = way(a), wb = way(b);
+  // "acct *4406 > acct *4417".
+  if (_arrow.hasMatch(text)) {
+    wa = Direction.debit;
+    wb = Direction.credit;
+  }
   if (wa == wb) return null;
   final from = wa == Direction.debit || wb == Direction.credit ? a : b;
   if (from.isCard) return null;

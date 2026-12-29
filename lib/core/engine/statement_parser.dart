@@ -326,7 +326,7 @@ StatementKind detectKind(String text) =>
     ? StatementKind.bankAccount
     : RegExp(
         r'credit card statement|credit card\s*-?\s*statement|minimum due|card number|minimum (?:payment|amount)|'
-        r'payment due date|credit limit|main card|\b\d{4,6}[ ]?x{4,}[ x]*\d{4}\b',
+        r'payment due date|credit limit|main card|\b\d{4} \d{2}[x*]{2} [x*]{4} \d{4}\b|\b\d{4,6}[ ]?x{4,}[ x]*\d{4}\b',
         caseSensitive: false,
       ).hasMatch(text)
     ? StatementKind.creditCard
@@ -1428,6 +1428,7 @@ List<ParsedStatement> parseStatements(
   }
   text = joinCellLines(dayFirstDates(text));
   text = _purchaseDayOnly(_plainDates(text));
+  final full = _withYears(text);
   text = _withYears(withoutSideTables(text));
   if (kind != StatementKind.creditCard && isHsbcAccountText(text)) {
     final h = parseHsbcAccount(text);
@@ -1460,7 +1461,7 @@ List<ParsedStatement> parseStatements(
       if (out.isNotEmpty && !summaryOnly) return out;
     }
   }
-  final one = _parseOne(text, institution: institution, kind: k);
+  final one = _parseOne(text, institution: institution, kind: k, full: full);
   return one == null ? const [] : [one];
 }
 
@@ -1618,7 +1619,7 @@ final _bookedFirst = RegExp(
 
 /// A hotel's folio, a fund's units: lists of dated amounts on no bank account.
 final _notABank = RegExp(
-  r'\b(?:guest folio|folio no\b|registration no\b[^\n]*\bguest\b|tax invoice|unit balance|nav on|itinerary|booking id|credit report|credit bureau|inpatient|outpatient|patient name|final bill|proforma|quotation|policy schedule|benefit illustration|sum assured|investor leaflet|hypothetical example|salary slip|pay ?slip|specimen|sample (?:account )?statement)\b',
+  r'\b(?:guest folio|folio no\b|registration no\b[^\n]*\bguest\b|tax invoice|unit balance|nav on|itinerary|booking id|credit report|credit bureau|inpatient|outpatient|patient name|final bill|proforma|quotation|policy schedule|benefit illustration|sum assured|investor leaflet|hypothetical example|salary slip|pay ?slip|specimen|(?:customer|member|vendor|supplier|tenant) ledger|cust(?:omer|\.)? code|amount receivable|ageing\b|sample (?:account )?statement)\b',
   caseSensitive: false,
 );
 
@@ -1839,17 +1840,22 @@ String? _headingDigits(String text) {
   );
   // "Account 1911 5520 7733 68 (AED)", "Account: 1002983154".
   final plain = RegExp(
-    r'\b(?:account|a/c|(?:transactions? list|statement)(?= -))(?: (?:no\.?|number))?\s*[:\-]?\s*(?:[A-Z]{2}\d{2} )?(\d(?:[ \-]?\d){7,21})(?![\d,./\-]|\s*(?:to|-)\s*\d)',
+    r'\b(?:account|a/c|(?:transactions? list|statement)(?= -))(?: (?:no\.?|number))?(?: \((?:AED|INR)\))?\s*[:\-]?\s*(?:[A-Z]{2}\d{2} )?(\d(?:[ \-]?\d){7,21})(?![\d,./\-]|\s*(?:to|-)\s*\d)',
     caseSensitive: false,
   );
   final dashed = RegExp(r'\b\d{4}(?:[- ][xX*#]{4}){2}[- ](\d{4})(?!\d)');
+  // "Transactions List - A NAME (INR) - 623501559045".
+  final atEnd = RegExp(
+    r'\b(?:list|account|statement)\b[^\n]* - (\d{9,18})\s*$',
+    caseSensitive: false,
+  );
   final amex = RegExp(r'\b[xX*]{4}-[xX*]{6}-\d(\d{4})\b');
   final person = RegExp(
     r'\b(?:customer|cust\.?|cif|pan|mobile|phone|crn|user) ?(?:id|no\.?|number)?\s*:',
     caseSensitive: false,
   );
   String? alone;
-  final head = text.split('\n').take(25).toList();
+  final head = text.split('\n').take(45).toList();
   for (var i = 0; i < head.length; i++) {
     var l = head[i];
     // "Account number" with the number on the next line.
@@ -1870,7 +1876,9 @@ String? _headingDigits(String text) {
         dashed.firstMatch(l) ??
         amex.firstMatch(l);
     if (m != null) return m[1];
-    final p = person.hasMatch(l) ? null : plain.firstMatch(l)?[1];
+    final p = person.hasMatch(l)
+        ? null
+        : plain.firstMatch(l)?[1] ?? atEnd.firstMatch(l)?[1];
     if (p != null) {
       final digits = p.replaceAll(RegExp(r'\D'), '');
       return digits.substring(digits.length - 4);
@@ -2020,6 +2028,8 @@ ParsedStatement? _parseOne(
   String text, {
   String? institution,
   StatementKind? kind,
+  // The page with its side tables, for when a payment table was taken for one.
+  String? full,
 }) {
   var k = kind ?? detectKind(text);
   final whole = text;
@@ -2143,7 +2153,9 @@ ParsedStatement? _parseOne(
         kind == StatementKind.creditCard ||
         stmt.kind == StatementKind.creditCard ||
         _headedAsCard(whole);
-    final rows = provenRows(whole, card: card);
+    final rows =
+        provenRows(whole, card: card) ??
+        (full == null ? null : provenRows(full, card: card));
     if (rows != null && !_sameProven(rows, stmt.lines)) {
       final kept = stmt;
       stmt = parseStatementText(
@@ -2167,7 +2179,8 @@ ParsedStatement? _parseOne(
         ]);
     }
   }
-  stmt.last4 ??= _headingDigits(text);
+  stmt.last4 ??=
+      _headingDigits(text) ?? (full == null ? null : _headingDigits(full));
   stmt.institution = institution;
   // No "Currency:" label, and the heading is an Indian bank's: rupees (#699).
   // "FOREIGN CURRENCY TXN" is no label.
@@ -2185,6 +2198,15 @@ ParsedStatement? _parseOne(
       !RegExp(r'\bAED\b').hasMatch(text) &&
       (_rupeeColumn.hasMatch(text) ||
           RegExp(r'(?<![A-Za-z])(?:Rs\b|₹|INR\b)').hasMatch(text))) {
+    stmt.currency = 'INR';
+  }
+  if (institution == null &&
+      !labelled &&
+      !RegExp(
+        r'\b(?:AED|UAE|DUBAI|ABU DHABI|dirhams?)\b',
+        caseSensitive: false,
+      ).hasMatch(text) &&
+      RegExp(r'\.co\.in\b|\bIndia\b|\bGST\b').hasMatch(text)) {
     stmt.currency = 'INR';
   }
   if (institution == null && !labelled) {

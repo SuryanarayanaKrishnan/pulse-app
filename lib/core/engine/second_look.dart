@@ -66,6 +66,16 @@ ParsedTransaction? secondLook(
         clearMerchant: otherPartyIn(text, s.way) == null,
       );
     }
+    // The account's own bank says "to your account": it came.
+    final named = {
+      for (final e in seen)
+        if (!e.end.isCard && (sender == null || e.end.bank == sender))
+          e.end.digits,
+    };
+    final said = named.length == 1 ? saidOf(text, named.single) : null;
+    if (sender != null && said != null && said != p.direction) {
+      p = p.copyWith(direction: said);
+    }
     // The words beside the account and the whole message, against a keyword.
     final kept = {
       for (final e in seen)
@@ -146,15 +156,18 @@ ParsedTransaction? _anew(
 ) {
   if (sender == null || !saysFinishedMove(text)) return null;
   final s = MessageSense.of(text);
-  if (s.moved < _sureMoved || s.waySure < _sureWay) return null;
+  if (s.moved < _sureMoved) return null;
   final mine = _account(s.way, sender, own, seen);
   if (mine == null) return null;
   final said = {
     for (final e in seen)
       if (e.end.id == mine.id && e.way != null) e.way,
   };
-  // The words beside the account and the whole message must not disagree.
-  if (said.length == 1 && said.single != s.way) return null;
+  // The words beside the account and the whole message must not disagree, and
+  // one of them has to be sure.
+  if (said.length == 1 ? said.single != s.way : s.waySure < _sureWay) {
+    return null;
+  }
   final sums = movedSums(text);
   if (sums.isEmpty) return null;
   final sum =

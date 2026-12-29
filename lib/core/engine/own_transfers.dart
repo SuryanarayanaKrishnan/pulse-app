@@ -178,7 +178,7 @@ final _billWords = RegExp(
 
 /// "Card payment of AED 23.50 made at COSTA COFFEE": bought with a card.
 final _paidAtAShop = RegExp(
-  r'\bcard payment\b(?:[^.]|\.(?=\d)){0,40}?\bat\s+(?!your\b|the\b|any\b|\d)[A-Z]',
+  r'\bdebit card payment\b|\bcard payment\b(?:[^.]|\.(?=\d)){0,40}?\bat\s+(?!your\b|the\b|any\b|\d)[A-Z]',
   caseSensitive: false,
 );
 
@@ -469,7 +469,7 @@ OwnTransferVerdict? classifyOwnTransfer({
 }
 
 final _payOrProfit = RegExp(
-  r'\b(?:salary|payroll|wps|interest|profit|dividend|cash ?back|cheque(?! deposits? in))\b',
+  r'\b(?:salary|payroll|wps|interest|profit|dividend|cash ?back|cheque(?! deposits?))\b',
   caseSensitive: false,
 );
 

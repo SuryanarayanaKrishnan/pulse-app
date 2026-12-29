@@ -39,7 +39,7 @@ final _refused = RegExp(
   caseSensitive: false,
 );
 final _backAgain = RegExp(
-  r'\b(?:put|placed|credited|added|paid|moved|returned|reversed|sent|it.s|money is|now)\b[^!?]{0,60}?\bback\b|\bback (?:in|into|to|with|on)\b',
+  r'\b(?:put|placed|credited|added|paid|moved|returned|reversed|sent|it.s|money is|now)\b[^!?]{0,60}?\bback\b|\bback (?:in|into|to|with|on)\b|\bre-?credited\b|\breversal\b|\bavailable in your account\b',
   caseSensitive: false,
 );
 

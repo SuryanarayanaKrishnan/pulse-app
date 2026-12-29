@@ -6,7 +6,7 @@
 library;
 
 final _greeting = RegExp(
-  r'\b(?:dear|hello|hi|hey|assalamu alaikum)\s+(?:(?:mr|mrs|ms|miss|dr)\b\.?\s*)?(?<n>[A-Za-z][A-Za-z .\x27\-]{4,60}?)\s*(?:[,:!]|\b(?:we|your|you|thank)\b|\b[A-Z]{3} ?\d)',
+  r'\b(?:dear|hello|hi|hey|assalamu alaikum)\s+(?:(?:valued )?customer\s+(?=[A-Za-z]))?(?:(?:mr|mrs|ms|miss|dr)\b\.?\s*)?(?<n>[A-Za-z][A-Za-z .\x27\-]{4,60}?)\s*(?:[,:!]|\b(?:we|your|you|thank|remittance|transfer|the|this|an?|kindly|please)\b|\b[A-Z]{3} ?\d)',
   caseSensitive: false,
 );
 const _nobody = {
@@ -65,6 +65,12 @@ final _justAName = RegExp(
   caseSensitive: false,
 );
 
+/// "ANAND DEMO will receive INR 97,240.00 in HDFC BANK".
+final _gets = RegExp(
+  r'^ (?:will (?:get|receive|have)|gets|receives|should now have|has (?:received|got))\b',
+  caseSensitive: false,
+);
+
 /// The person a bank greets is also the one it says was paid.
 bool namesOwnPayee(String text) {
   final me = greetedName(text);
@@ -106,6 +112,7 @@ bool otherEndIs(String text, String owner) {
   );
   return re.allMatches(t).any((m) {
     final before = t.substring(m.start < 60 ? 0 : m.start - 60, m.start);
-    return !_justAName.hasMatch(before) && _otherEnd.hasMatch(before);
+    return !_justAName.hasMatch(before) &&
+        (_otherEnd.hasMatch(before) || _gets.hasMatch(t.substring(m.end)));
   });
 }
