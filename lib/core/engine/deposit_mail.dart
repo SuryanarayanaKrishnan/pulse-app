@@ -1530,100 +1530,100 @@ const _maturityPaidRe =
     r'\b(paid|credited|transferred)\b(?! (on|in) (the )?(future|due course))';
 final _openedRe = _ci(
   r'(has been|have been|is|was|been)\s+(successfully\s+)?'
-          r'(booked|opened|created|placed|issued)|booked successfully|'
-          r'opened successfully|successfully (booked|opened|created|placed)|'
-          r"\b(we have|we've)\s+(successfully\s+)?(booked|opened|created|placed)|"
-          r'booking (confirmation|advice)|confirm the booking|'
-          r'(deposit|FD|TD) (advice|confirmation)|confirmation: new|'
-          r'(is|now) active\b|deposit opening|new (fixed |term |time )?deposit|'
-          r'processed successfully|receipt \(?fdr\)? issued|\bFDR issued|'
-          r'deposit receipt|investing in our|'
-          // A company deposit's acknowledgement: "Thank you for investing in the
-          // Bajaj Finance Fixed Deposit. Your deposit has been accepted and the
-          // e-receipt is attached."
-          r'\b(deposit|investment|FD)\s+(has been|is)\s+(accepted|received|'
-          r'confirmed|registered)\b|'
-          r'\bthank you for (investing|placing|choosing|booking|opening)\b'
-          r'[^\n.]{0,60}\b((fixed|term|time|company|corporate)\s+deposit|FD|TD)\b|'
-          // "FD of Rs.10,00,000.00 created successfully", "Auto sweep FD XX0600 of
-          // Rs.2,50,000.00 created from your Savings A/c": a decimal point inside
-          // an amount is no end of the sentence.
-          r'\b(FD|TD|deposit)\b(?:[^\n.]|\.(?=\d)){0,60}?'
-          r'\b(created|opened|booked|placed) successfully\b|'
-          r'\b(auto[ \-]?sweep|sweep[ \-]?in|swept)\b(?:[^\n.]|\.(?=\d)){0,40}?'
-          r'\b(FD|TD|deposit)\b(?:[^\n.]|\.(?=\d)){0,60}?'
-          r'(?<!\bbe )(?<!\bto )(?<!\bcan )\b(created|opened|booked)\b|'
-          // "Your FD with YES BANK is open", never "our FD window is open".
-          r'\byour (fixed |term |time )?(FD|TD|deposit)\b[^\n.]{0,40}'
-          r'\bis (now )?(open|active)\b|'
-          r'\bFD receipt (no|number)\b|'
-          r'\bdeposit\s+[Xx*•]{2,}\d{2,4}\b[^\n]{0,60}(?<!\bbe )(?<!\bto )(?<!\bget )'
-          r'\b(opened|booked|placed)\b|'
-          r'\b(is )?now earning (interest|profit)\b|'
-          r'^(?:(?:fwd?|fw|re)\s*:\s*)*(FD|TD|fixed deposit|term deposit|deposit)\s+'
-          r'(booked|opened|placed)\b|'
-          // An app notification's headline (#749): "Fixed Saving Space created" on
-          // a line of its own.
-          r'(?:^|\n)\s*(your |new )?' +
-      _fixedSpaceRe +
-      r'\s+(created|opened|booked|set up|started)\s*[.!]?\s*(?:\n|$)|'
-          // "We are pleased to confirm the placement of your term deposit",
-          // "We confirm the opening of your Fixed Deposit".
-          // "We confirm placement of Term Deposit No. ..." (#741): "the" left out.
-          r'\bconfirm(ing)? (the )?(placement|opening|booking) of\b|'
-          // "Sub: Confirmation of Fixed Deposit booked through Internet Banking"
-          // (#745).
-          r'\bconfirmation of (your |the )?(new )?((fixed|term|time) deposit|FD|TD)'
-          r'\s+(booked|opened|placed)\b|'
-          r'\b(placement|opening) (confirmation|advice)\b|'
-          // A company deposit's acceptance letter (#741): "We have accepted your
-          // deposit", a "Deposit acceptance letter" subject. Never a request or an
-          // application that was accepted for processing.
-          r"\b(we have|we've|we)\s+(duly\s+)?accepted\s+your\s+(fixed |term |"
-          r"company |corporate |public )?deposit\b(?!\s+(request|application|form|"
-          r"slip|instruction))|"
-          r'^(?:(?:fwd?|fw|re)\s*:\s*)*(fixed |term |company |corporate |public )?'
-          r'deposit acceptance (letter|advice)\b|'
-          // A bilingual alert in its own language only (#741): "आपकी FD XX1234
-          // Rs. 50,000.00 @ 7.10% पर खोली गई", "تم فتح وديعة ثابتة رقم XXXX1234".
-          '(?:\\b(?:FD|TD)\\b|$_nativeFixedRe)[^\\n]{0,80}?(?:$_nativeOpenedRe)|'
-          '(?:$_nativeOpenedRe)[^\\n]{0,30}?(?:\\b(?:FD|TD)\\b|$_nativeFixedRe)|'
-          // A one-line alert that ends the fact with the verb (#741): "Your FD
-          // XX6912 for Rs. 3,41,000.00 at 7.05% opened, maturity 18/04/2027", "FD
-          // of ₹2,20,000 booked. Rate 7.80%". Never "can be opened.", "will be
-          // booked.", "not opened".
-          r'\b(FD|TD|e-?TDR|S?TDR|FDR|fixed deposit|term deposit)\b'
-          r'(?:[^\n.]|\.(?=\d)|(?<=\b(?:no|a/c|rs|inr))\.){0,60}?'
-          r'(?<!\bbe )(?<!\bto )(?<!\bget )(?<!\bcan )(?<!\bnot )(?<!\bbeen )'
-          r'(?<!\bif )(?<!\bonce )(?<!\bwhen )'
-          r'\b(opened|booked|placed)(?=\s*[,.;!]|\s*$)|'
-          // "the advice for deposit XXXX6397 opened today".
-          r'\bdeposit\b[^\n.]{0,40}(?<!\bbe )\bopened (today|on\b)|'
-          // "Your fixed deposit is open", "Tax Saver Fixed Deposit opened", "FD A/C
-          // NO 6704... OPENED FOR RS 25,000.00", never "can be opened".
-          r'\b(FD|TD|deposit)\s+(is\s+)?(now\s+)?(open|opened|booked|placed)\b'
-          r'(?!\s+(online|through|via|at|with us|in minutes|instantly))|'
-          // A masked "..7247" is no sentence end.
-          r'\b(FD|TD|e-?TDR|S?TDR|FDR|deposit)\b(?:[^\n.]|\.(?=[.\d])){0,40}'
-          r'(?<!\bbe )(?<!\bto )'
-          r'(?<!\bget )(?<!\bcan )(?<!\bbeen )\b(opened|booked) (for|with|on|at|from)\b|'
-          // A public sector bank's one-line alert (#696): "FD of Rs.1,30,000.00
-          // booked in A/c No. XXXX2483 on 02-12-26", "TDR A/c XXXX2657 credited
-          // with INR 5,40,000.00 on 13-12-2026" (the deposit itself credited,
-          // never with its interest).
-          r'\b(FD|TD|e-?TDR|S?TDR|FDR)\b(?:[^\n.]|\.(?=\d)){0,40}?(?<!\bbe )'
-          // "FD of Rs 3,00,000.00 created in a/c ...4538 on 21-Dec-2026".
-          r'(?<!\bto )(?<!\bget )(?<!\bcan )(?<!\bbeen )\b(booked|opened|placed|'
-          r'created) (in|into|under|vide)\b|'
-          r'\b(e-?TDR|S?TDR|FDR?|TD)\s*(a/?c\.?|account)?\s*(no\.?)?\s*[:#.\-]?\s*'
-          r'[Xx*•.]*\d{2,}\s+(has been |is |was )?credited with\b'
-          r'(?!\s+(the\s+)?(interest|int\b|profit|tds))|'
-          // A digital bank's own words: "Your Mashreq Neo Fixed Deposit is live",
-          // "your FD is now live", "Your Fixed Saving Space is set up / is ready".
-          // Never "our FD rates are live" (no "your") or "can be set up".
-          r'\byour\b[^\n.]{0,30}\b((fixed|term|time) deposit|FD|TD|'
-          r'fixed sav(ing|ings|er) (space|pot|vault|jar|box))\b[^\n.]{0,30}'
-          r'\b(is|has been) (now )?(live|set up|ready|up and running)\b',
+  r'(booked|opened|created|placed|issued)|booked successfully|'
+  r'opened successfully|successfully (booked|opened|created|placed)|'
+  r"\b(we have|we've)\s+(successfully\s+)?(booked|opened|created|placed)|"
+  r'booking (confirmation|advice)|confirm the booking|'
+  r'(deposit|FD|TD) (advice|confirmation)|confirmation: new|'
+  r'(is|now) active\b|deposit opening|new (fixed |term |time )?deposit|'
+  r'processed successfully|receipt \(?fdr\)? issued|\bFDR issued|'
+  r'deposit receipt|investing in our|'
+  // A company deposit's acknowledgement: "Thank you for investing in the
+  // Bajaj Finance Fixed Deposit. Your deposit has been accepted and the
+  // e-receipt is attached."
+  r'\b(deposit|investment|FD)\s+(has been|is)\s+(accepted|received|'
+  r'confirmed|registered)\b|'
+  r'\bthank you for (investing|placing|choosing|booking|opening)\b'
+  r'[^\n.]{0,60}\b((fixed|term|time|company|corporate)\s+deposit|FD|TD)\b|'
+  // "FD of Rs.10,00,000.00 created successfully", "Auto sweep FD XX0600 of
+  // Rs.2,50,000.00 created from your Savings A/c": a decimal point inside
+  // an amount is no end of the sentence.
+  r'\b(FD|TD|deposit)\b(?:[^\n.]|\.(?=\d)){0,60}?'
+  r'\b(created|opened|booked|placed) successfully\b|'
+  r'\b(auto[ \-]?sweep|sweep[ \-]?in|swept)\b(?:[^\n.]|\.(?=\d)){0,40}?'
+  r'\b(FD|TD|deposit)\b(?:[^\n.]|\.(?=\d)){0,60}?'
+  r'(?<!\bbe )(?<!\bto )(?<!\bcan )\b(created|opened|booked)\b|'
+  // "Your FD with YES BANK is open", never "our FD window is open".
+  r'\byour (fixed |term |time )?(FD|TD|deposit)\b[^\n.]{0,40}'
+  r'\bis (now )?(open|active)\b|'
+  r'\bFD receipt (no|number)\b|'
+  r'\bdeposit\s+[Xx*•]{2,}\d{2,4}\b[^\n]{0,60}(?<!\bbe )(?<!\bto )(?<!\bget )'
+  r'\b(opened|booked|placed)\b|'
+  r'\b(is )?now earning (interest|profit)\b|'
+  r'^(?:(?:fwd?|fw|re)\s*:\s*)*(FD|TD|fixed deposit|term deposit|deposit)\s+'
+  r'(booked|opened|placed)\b|'
+  // An app notification's headline (#749): "Fixed Saving Space created" on
+  // a line of its own.
+  r'(?:^|\n)\s*(your |new )?'
+  '$_fixedSpaceRe'
+  r'\s+(created|opened|booked|set up|started)\s*[.!]?\s*(?:\n|$)|'
+  // "We are pleased to confirm the placement of your term deposit",
+  // "We confirm the opening of your Fixed Deposit".
+  // "We confirm placement of Term Deposit No. ..." (#741): "the" left out.
+  r'\bconfirm(ing)? (the )?(placement|opening|booking) of\b|'
+  // "Sub: Confirmation of Fixed Deposit booked through Internet Banking"
+  // (#745).
+  r'\bconfirmation of (your |the )?(new )?((fixed|term|time) deposit|FD|TD)'
+  r'\s+(booked|opened|placed)\b|'
+  r'\b(placement|opening) (confirmation|advice)\b|'
+  // A company deposit's acceptance letter (#741): "We have accepted your
+  // deposit", a "Deposit acceptance letter" subject. Never a request or an
+  // application that was accepted for processing.
+  r"\b(we have|we've|we)\s+(duly\s+)?accepted\s+your\s+(fixed |term |"
+  r"company |corporate |public )?deposit\b(?!\s+(request|application|form|"
+  r"slip|instruction))|"
+  r'^(?:(?:fwd?|fw|re)\s*:\s*)*(fixed |term |company |corporate |public )?'
+  r'deposit acceptance (letter|advice)\b|'
+  // A bilingual alert in its own language only (#741): "आपकी FD XX1234
+  // Rs. 50,000.00 @ 7.10% पर खोली गई", "تم فتح وديعة ثابتة رقم XXXX1234".
+  '(?:\\b(?:FD|TD)\\b|$_nativeFixedRe)[^\\n]{0,80}?(?:$_nativeOpenedRe)|'
+  '(?:$_nativeOpenedRe)[^\\n]{0,30}?(?:\\b(?:FD|TD)\\b|$_nativeFixedRe)|'
+  // A one-line alert that ends the fact with the verb (#741): "Your FD
+  // XX6912 for Rs. 3,41,000.00 at 7.05% opened, maturity 18/04/2027", "FD
+  // of ₹2,20,000 booked. Rate 7.80%". Never "can be opened.", "will be
+  // booked.", "not opened".
+  r'\b(FD|TD|e-?TDR|S?TDR|FDR|fixed deposit|term deposit)\b'
+  r'(?:[^\n.]|\.(?=\d)|(?<=\b(?:no|a/c|rs|inr))\.){0,60}?'
+  r'(?<!\bbe )(?<!\bto )(?<!\bget )(?<!\bcan )(?<!\bnot )(?<!\bbeen )'
+  r'(?<!\bif )(?<!\bonce )(?<!\bwhen )'
+  r'\b(opened|booked|placed)(?=\s*[,.;!]|\s*$)|'
+  // "the advice for deposit XXXX6397 opened today".
+  r'\bdeposit\b[^\n.]{0,40}(?<!\bbe )\bopened (today|on\b)|'
+  // "Your fixed deposit is open", "Tax Saver Fixed Deposit opened", "FD A/C
+  // NO 6704... OPENED FOR RS 25,000.00", never "can be opened".
+  r'\b(FD|TD|deposit)\s+(is\s+)?(now\s+)?(open|opened|booked|placed)\b'
+  r'(?!\s+(online|through|via|at|with us|in minutes|instantly))|'
+  // A masked "..7247" is no sentence end.
+  r'\b(FD|TD|e-?TDR|S?TDR|FDR|deposit)\b(?:[^\n.]|\.(?=[.\d])){0,40}'
+  r'(?<!\bbe )(?<!\bto )'
+  r'(?<!\bget )(?<!\bcan )(?<!\bbeen )\b(opened|booked) (for|with|on|at|from)\b|'
+  // A public sector bank's one-line alert (#696): "FD of Rs.1,30,000.00
+  // booked in A/c No. XXXX2483 on 02-12-26", "TDR A/c XXXX2657 credited
+  // with INR 5,40,000.00 on 13-12-2026" (the deposit itself credited,
+  // never with its interest).
+  r'\b(FD|TD|e-?TDR|S?TDR|FDR)\b(?:[^\n.]|\.(?=\d)){0,40}?(?<!\bbe )'
+  // "FD of Rs 3,00,000.00 created in a/c ...4538 on 21-Dec-2026".
+  r'(?<!\bto )(?<!\bget )(?<!\bcan )(?<!\bbeen )\b(booked|opened|placed|'
+  r'created) (in|into|under|vide)\b|'
+  r'\b(e-?TDR|S?TDR|FDR?|TD)\s*(a/?c\.?|account)?\s*(no\.?)?\s*[:#.\-]?\s*'
+  r'[Xx*•.]*\d{2,}\s+(has been |is |was )?credited with\b'
+  r'(?!\s+(the\s+)?(interest|int\b|profit|tds))|'
+  // A digital bank's own words: "Your Mashreq Neo Fixed Deposit is live",
+  // "your FD is now live", "Your Fixed Saving Space is set up / is ready".
+  // Never "our FD rates are live" (no "your") or "can be set up".
+  r'\byour\b[^\n.]{0,30}\b((fixed|term|time) deposit|FD|TD|'
+  r'fixed sav(ing|ings|er) (space|pot|vault|jar|box))\b[^\n.]{0,30}'
+  r'\b(is|has been) (now )?(live|set up|ready|up and running)\b',
 );
 
 /// A company deposit's acknowledgement of a new deposit: "We acknowledge
