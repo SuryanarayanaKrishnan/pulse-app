@@ -442,6 +442,18 @@ String countryForText(String text) {
   return '';
 }
 
+/// The country a chat sender's phone number points to (#752): a WhatsApp
+/// business number "+971 ..." is a UAE number, "+91 ..." an Indian one.
+/// '' for any other sender.
+String countryForPhoneSender(String from) {
+  final m = RegExp(
+    r'(?:whatsapp|wa|tel|phone)\s*:\s*\+?\s*(971|91)(?=[\s\d\-])',
+    caseSensitive: false,
+  ).firstMatch(from);
+  if (m == null) return '';
+  return m[1] == '971' ? 'AE' : 'IN';
+}
+
 /// The country an unlisted bank's own name points to: India for a
 /// co-operative, sahakari, nagari, gramin or small finance bank (a kind of
 /// bank only India licenses under that name); the UAE for a name with an

@@ -309,10 +309,15 @@ String _domainOf(String from) =>
       : isSmsHeader(from)
       ? 'IN'
       : countryForDomain(domain);
-  (String, String) of(DepositBank b) => (
-    b.name,
-    b.country.isEmpty ? countryForText(lines.join('\n')) : b.country,
-  );
+  // A global bank's country: its mail's words, else the country of the
+  // chat number it wrote from (#752).
+  String globalCountry() {
+    final c = countryForText(lines.join('\n'));
+    return c.isNotEmpty ? c : countryForPhoneSender(from);
+  }
+
+  (String, String) of(DepositBank b) =>
+      (b.name, b.country.isEmpty ? globalCountry() : b.country);
   // An Indian bank's registered SMS header ("JD-PNBSMS", #715).
   final header = depositBankForSmsHeader(from);
   if (header != null) return of(header);
@@ -1019,6 +1024,47 @@ List<String> _barFields(String line) {
   return out;
 }
 
+/// A PDF's two-column field rows (#752): "Deal Reference: 1844...5820
+/// Amount Deposited: Rs 1,79,000", "TD Account No : TD/6284/4940 Amount :
+/// INR 787,794.00" read one field to a line. Only a line that opens with a
+/// known label and its colon, and only at a later known label with its
+/// own colon right after a value, so a sentence is never cut.
+List<String> _fieldRuns(String line) {
+  if (line.contains('\t') || ':'.allMatches(line).length < 2) return [line];
+  final first = RegExp(r'^\s*([A-Za-z][^:\n]{0,44}?)\s*:\s*\S')
+      .firstMatch(line);
+  if (first == null || !_knownLabel(first[1]!)) return [line];
+  final cuts = <int>[];
+  for (final c in RegExp(r'\s*:\s+').allMatches(line)) {
+    if (c.start <= first.end) continue;
+    final before = line.substring(0, c.start);
+    final words = before.split(' ');
+    for (var k = words.length - 1 < 6 ? words.length - 1 : 6; k >= 1; k--) {
+      final label = words.sublist(words.length - k).join(' ');
+      if (!RegExp(r'^[A-Za-z]').hasMatch(label) || !_knownLabel(label)) {
+        continue;
+      }
+      final head = words.sublist(0, words.length - k).join(' ').trimRight();
+      // The label follows a value: a figure, a mask, a date or a word that
+      // ends a value ("Quarterly", "Monthly").
+      if (head.isEmpty || head.endsWith(':')) break;
+      final last = head.split(' ').last;
+      if (!RegExp(r'[\dXx*%)]$|^[A-Z][a-z]+$').hasMatch(last)) break;
+      cuts.add(head.length);
+      break;
+    }
+  }
+  if (cuts.isEmpty) return [line];
+  final out = <String>[];
+  var from = 0;
+  for (final c in cuts) {
+    out.add(line.substring(from, c).trim());
+    from = c;
+  }
+  out.add(line.substring(from).trim());
+  return out;
+}
+
 /// A message's text in one way of writing (#752): a chat message's bold
 /// and italic marks and emoji go (see [plainChannelText]), a text message's
 /// bar-joined fields go one to a line (see [splitBarFields]) and a footer
@@ -1036,6 +1082,9 @@ String _channelText(String text) {
         else
           ls[i],
     ].join('\n');
+  }
+  if (':'.allMatches(t).length >= 2) {
+    t = [for (final l in t.split('\n')) ..._fieldRuns(l)].join('\n');
   }
   if (_smsTailRe.hasMatch(t)) {
     t = [
@@ -1415,6 +1464,13 @@ final _conditionalRenewRe = _ci(
   r' to )?(change|modify|amend|cancel|revise|update|alter|stop)\b)|\bif (you do not|you don.t|we do not|we don.t)\b|'
   r'\bin (the )?absence of (any |your )?instructions?|'
   r'\bfailing (any |your )?instructions?',
+);
+
+/// A reminder asks for the customer's instruction: "please give your
+/// maturity instruction", "kindly submit your renewal instructions".
+final _askInstructionRe = _ci(
+  r'\b(please|kindly|request you to)\s+(give|submit|provide|send|share|'
+  r'update|place|register|let us know)\b[^.\n]{0,40}\binstructions?\b',
 );
 
 /// A booking confirmation, even if it says the deposit will renew itself.
@@ -2762,6 +2818,13 @@ _Pairs _pairs(List<String> lines, {bool notice = false, bool paidOut = true}) {
     if (f == _F.number && _isAmountNotNumber(value)) {
       f = _F.principal;
     }
+    // "FD A/c No." over "3368" (#752): a deposit number label over four bare
+    // digits is the deposit's last four.
+    if (f == _F.number &&
+        RegExp(r'^\d{4}$').hasMatch(value.trim()) &&
+        RegExp(r'\b(no|number|num|#)$|#').hasMatch(_normLabel(label))) {
+      return put(label, 'XXXX${value.trim()}');
+    }
     // A closure or maturity alert's bare "Amount Rs 1,05,000.00 paid
     // through pay order" (#692): the amount paid out, not the amount
     // placed.
@@ -3167,11 +3230,14 @@ DepositAdvice? detectDepositAdvice({
                   _autoRenewNoticeRe.hasMatch(both))) ||
           _advanceIntimationRe.hasMatch(both)) &&
       !_renewedPastRe.hasMatch(both) &&
-      // "If we don't hear from you, it will be rolled over": a renewal by
-      // default is still the bank's notice, unless the subject itself calls
-      // the mail a reminder ("maturing soon").
+      // "If we don't hear from you, it will be rolled over", "maturing soon
+      // and will be renewed automatically ... unless you instruct us
+      // otherwise" (#752): a renewal by default is still the bank's notice,
+      // unless the mail is a reminder that asks for the customer's
+      // instruction ("Reminder: please give your maturity instruction").
       !(_conditionalRenewRe.hasMatch(both) &&
-          _reminderSubjectRe.hasMatch(subj)) &&
+          _reminderSubjectRe.hasMatch(subj) &&
+          _askInstructionRe.hasMatch(both)) &&
       !_bookedRe.hasMatch(both) &&
       !_closedEarlyRe.hasMatch(decide) &&
       !_closedRe.hasMatch(decide) &&
@@ -3728,9 +3794,9 @@ DepositAdvice? detectDepositAdvice({
   if (currency == null) return _no(15);
   // Rupees are only placed with Indian banks, dirhams with UAE banks.
   // A global bank's country stays what its mail says.
-  if (country.isEmpty &&
-      bank.isNotEmpty &&
-      !globalDepositBanks.any((g) => g.name == bank)) {
+  // A dirham or rupee deposit at a global bank is held in that country too
+  // (#752): only its other currencies say nothing of where.
+  if (country.isEmpty && bank.isNotEmpty) {
     if (currency == 'INR') country = 'IN';
     if (currency == 'AED') country = 'AE';
   }
