@@ -1549,11 +1549,13 @@ String _flattenHtmlTables(String html) {
 List<String> _flattenPipeTables(List<String> raw) {
   final out = <String>[];
   final run = <List<String>>[];
+  final headRows = <int>{};
   var heading = '';
   void flush() {
     if (run.isEmpty) return;
-    out.addAll(_tableRowsToLines(run, heading));
+    out.addAll(_tableRowsToLines(run, heading, headRows: {...headRows}));
     run.clear();
+    headRows.clear();
   }
 
   for (final l in raw) {
@@ -1569,8 +1571,14 @@ List<String> _flattenPipeTables(List<String> raw) {
       var inner = t.substring(1);
       if (inner.endsWith('|')) inner = inner.substring(0, inner.length - 1);
       final cells = [for (final c in inner.split('|')) _clean(c)];
-      // A separator row ("|---|---|") carries nothing.
-      if (cells.every((c) => RegExp(r'^[\s:\-=+]*$').hasMatch(c))) continue;
+      // A separator row ("|---|---|") carries nothing but says the row
+      // above it, the table's first, names the columns (#758).
+      if (cells.every((c) => RegExp(r'^[\s:\-=+]*$').hasMatch(c))) {
+        if (run.length == 1 && cells.any((c) => c.contains('-'))) {
+          headRows.add(0);
+        }
+        continue;
+      }
       run.add(cells);
       continue;
     }
@@ -3138,7 +3146,7 @@ final _ownClaimNewsRe = RegExp(
 final _issuedStrongRe = RegExp(
   // "Your motor certificate has been issued" (#740); never a premium
   // paid or tax certificate, which is a statement.
-  r'(policy|plan|cover|(?<!(paid|tax|premium|interest|80d|80c|income|balance|unit) )certificate)( (no\.?|number)?\s*[:#]?\s*[a-z0-9/\-]*\d[a-z0-9/\-]*)? (has been|is|was) (successfully )?(issued|renewed|generated)|'
+  r'(policy|plan|cover|(?<!(paid|tax|premium|interest|80d|80c|income|balance|unit) )certificate)( (no\.?|number)?\s*[:#]?\s*[a-z0-9/\-]*\d[a-z0-9/\-]*)? (has been|is|was) (successfully )?(issued|renewed|generated)(?! (soon|shortly|later|once|after|on payment))|'
   r'(has|have) been (successfully )?renewed|successfully renewed|renewal (confirmation|confirmed|successful)|'
   // "Get your policy issued instantly" is a selling point (#740).
   r'policy is (now )?active|\bpolicy (issued|generated|renewed)\b(?! (instantly|immediately|in minutes|within minutes|in (a few|\d+) (minutes|mins|seconds)|on the spot))|(is|are) now active|'
@@ -3172,7 +3180,7 @@ final _issuedStrongRe = RegExp(
   // "Your car insurance is ready!" in a WhatsApp message (#749): the
   // cover itself, never a quote, renewal or payment that is ready.
   r'\byour ((?!(quote|quotation|offer|renewal|payment|proposal|application|claim|refund|estimate)\b)[a-z\-]+ ){0,2}(insurance|takaful|cover)( policy)? is (now )?ready\b(?! (for|to) (renew|renewal|pay|payment|review|buy|purchase))|'
-  r'\bpolicy [a-z0-9/\-]*\d[a-z0-9/\-]* (has been |is |was )?(issued|generated|renewed)\b|'
+  r'\bpolicy [a-z0-9/\-]*\d[a-z0-9/\-]* (has been |is |was )?(issued|generated|renewed)\b(?! (soon|shortly|later|once|after|on payment))|'
   // "Motor Policy No 2856 1001 8086 2484 000 issued successfully" in a
   // short text message (#740).
   r'\b(policy|plan|certificate)( (no\.?|number|#))?\s*[:#]?\s*(?:[a-z0-9/\-]*\d[a-z0-9/\-]*\s){1,6}(has been |is |was )?(successfully )?(issued|generated|renewed)\b(?! (soon|shortly|later|once|after|on payment))|'

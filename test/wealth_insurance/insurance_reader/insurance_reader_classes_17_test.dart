@@ -190,6 +190,19 @@ void main() {
       expect(r.currency, 'AED');
     });
 
+    test('a WhatsApp message: claim not payable, with its sum', () {
+      final r = _read(
+        '+971500000000',
+        '',
+        '*Claim update*\nClaim CLM-77120 under policy MED/2026/44120 for '
+            'AED 3,200.00 is not payable as per policy exclusions. - Sukoon',
+      );
+      expect(r, isNotNull);
+      expect(r!.kind, InsuranceMailKind.claimUpdate);
+      expect(r.claimStatus, ClaimStatus.rejected);
+      expect(r.claimAmountMinor, 320000);
+    });
+
     test('a claim repudiated though a premium is mentioned', () {
       final r = _read(
         'Sample General Insurance <claims@samplegeneral.example.in>',
@@ -240,6 +253,39 @@ void main() {
     });
   });
 
+  group('a text message issuance with a masked number', () {
+    test('policy XXXX8812 is issued, with its cover dates', () {
+      final r = _read(
+        'AD-ORIENT',
+        '',
+        'Your Orient Insurance Home policy XXXX8812 is issued. Cover '
+            '01/12/2026 to 30/11/2027. Premium AED 1,120.00. -Orient',
+      );
+      expect(r, isNotNull);
+      expect(r!.kind, InsuranceMailKind.policyIssued);
+      expect(r.policyRefLast4, '8812');
+      expect(r.premiumMinor, 112000);
+      expect(r.renewsOn?.year, 2027);
+    });
+
+    test('guard: a document still to be issued is not issued', () {
+      final r = _read(
+        'AD-ORIENT',
+        '',
+        'Your Orient Insurance Home policy **** 8812 is issued soon after '
+            'payment of AED 1,120.00. -Orient',
+      );
+      expect(r?.kind, isNot(InsuranceMailKind.policyIssued));
+      final later = _read(
+        'AD-ORIENT',
+        '',
+        'Your Orient Insurance Home policy XXXX8812 is issued soon after '
+            'payment of AED 1,120.00. -Orient',
+      );
+      expect(later?.kind, isNot(InsuranceMailKind.policyIssued));
+    });
+  });
+
   group('header rows and the underwriter', () {
     test('an HTML header row over one value row', () {
       final r = _read(
@@ -258,6 +304,24 @@ void main() {
       expect(r.policyKind, PolicyKind.health);
       expect(r.claimAmountMinor, 5430000);
       expect(r.claimStatus, ClaimStatus.approved);
+    });
+
+    test('a text table: header row, separator row, one value row', () {
+      final r = _read(
+        'Sample TPA <care@sampletpa.example.com>',
+        'Claim rejected',
+        'Hello,\n\n| Underwritten by | Claim ID | Policyholder | Plan Name | '
+            'Policy Type | Hospital | Claim Amount |\n|---|---|---|---|---|---|---|\n'
+            '| HDFC ERGO | CLM-2026-9900127 | A Sample | Comprehensive Care | '
+            'Individual Health Policy | Sample Clinic | INR 72,400.00 |\n\n'
+            'After review, claim CLM-2026-9900127 is rejected under '
+            'exclusion 4.2.',
+      );
+      expect(r, isNotNull);
+      expect(r!.insurer, 'HDFC ERGO');
+      expect(r.policyKind, PolicyKind.health);
+      expect(r.claimStatus, ClaimStatus.rejected);
+      expect(r.claimAmountMinor, 7240000);
     });
 
     test('a broker digest item led by the insurer\'s own name', () {
