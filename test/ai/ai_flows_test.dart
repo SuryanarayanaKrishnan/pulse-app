@@ -27,7 +27,7 @@ const odd2 =
 const oddJson =
     '{"is_transaction":true,"amount":"1250.75","currency":"QAR","direction":"debit","merchant":"BLUE FALCON CAFE","last4":"4821"}';
 const readable =
-    'Your Mashreq Cashback Card ending with 9333 was used for a purchase of AED 56.50 at CARREFOUR MOE on 25-NOV-2026 05:01 PM. Available limit is AED 32,596.10';
+    'Your Mashreq Cashback Card ending with 7302 was used for a purchase of AED 56.50 at CARREFOUR MOE on 25-NOV-2026 05:01 PM. Available limit is AED 32,596.10';
 const otp = 'Your OTP is 123456. Do not share it with anyone. Zeta Bank.';
 
 void main() {
@@ -59,7 +59,7 @@ void main() {
     await catalog.loadBundled();
     // The cards the texts below are about (a text with no matching card waits
     // in "needs review" until one is added, which is tested elsewhere).
-    for (final last4 in ['4821', '1111', '9333']) {
+    for (final last4 in ['4821', '1111', '7302']) {
       await db
           .into(db.accounts)
           .insert(

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../backup/backup_keystore.dart';
 import '../capture/kv_store.dart';
 import '../core/analytics/analytics.dart';
+import '../core/network/connection_errors.dart';
 import '../core/sync/sync_engine.dart';
 import '../core/sync/sync_scheduler.dart';
 import '../core/sync/sync_transport.dart';
@@ -84,11 +85,7 @@ class SyncStatus {
   if (e is SyncUnavailable) {
     return (reason: 'signed_out', message: 'Sign in to sync your devices.');
   }
-  final t = e.runtimeType.toString();
-  if (t.contains('Socket') ||
-      t.contains('Timeout') ||
-      t.contains('ClientException') ||
-      t.contains('Handshake')) {
+  if (isConnectionProblem(e)) {
     return (
       reason: 'offline',
       message: "You're offline. Changes sync when you're back.",

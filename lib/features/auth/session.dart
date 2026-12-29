@@ -10,15 +10,18 @@ import 'auth_link.dart';
 /// not configured, sign-in succeeds locally.
 class SessionController extends ChangeNotifier {
   SessionController({
-    this.onboarded = Env.devSkipOnboarding,
-    this.signedIn = Env.devSkipOnboarding,
-    this.connected = Env.devSkipOnboarding,
+    bool? onboarded,
+    bool? signedIn,
+    bool? connected,
     this.demo = false,
     this.welcomed = true,
     this.introFilmPending = false,
     bool? requireSignIn,
     KvStore? store,
-  }) : requireSignIn = requireSignIn ?? Env.hasSupabase,
+  }) : onboarded = onboarded ?? Env.devSkipOnboarding,
+       signedIn = signedIn ?? Env.devSkipOnboarding,
+       connected = connected ?? Env.devSkipOnboarding,
+       requireSignIn = requireSignIn ?? Env.hasSupabase,
        // ignore: prefer_initializing_formals
        _store = store;
 

@@ -86,7 +86,7 @@ final _arabic = RegExp('[\u0621-\u064A]');
 
 /// [maxLines] keeps a report small; a layout shows itself in a page or two.
 String maskStatementText(String text, {int maxLines = 300, Random? random}) {
-  final rnd = random ?? Random();
+  final rnd = random ?? Random.secure();
   String digits(String s) =>
       s.replaceAllMapped(_digit, (_) => '${rnd.nextInt(10)}');
   String word(String w) {

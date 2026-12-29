@@ -577,32 +577,37 @@ class HelpSettings extends ConsumerWidget {
           ],
         ),
       ],
-      const SectionHeader('Beta tools'),
-      RowGroup(
-        indent: ListRow.leadingInset,
-        children: [
-          ListRow(
-            key: const Key('settings_shake_row'),
-            leading: const IconWell(Icons.vibration_rounded),
-            title: 'Shake to report a bug',
-            subtitle: 'Shake your phone to send feedback with a screenshot',
-            trailing: Switch(
-              key: const Key('settings_shake_switch'),
-              value: ref.watch(shakeEnabledProvider),
-              onChanged: (v) => ref.read(shakeEnabledProvider.notifier).set(v),
+      // Store builds leave the beta tools out (Env.betaBuild).
+      if (Env.betaBuild) ...[
+        const SectionHeader('Beta tools'),
+        RowGroup(
+          indent: ListRow.leadingInset,
+          children: [
+            ListRow(
+              key: const Key('settings_shake_row'),
+              leading: const IconWell(Icons.vibration_rounded),
+              title: 'Shake to report a bug',
+              subtitle: 'Shake your phone to send feedback with a screenshot',
+              trailing: Switch(
+                key: const Key('settings_shake_switch'),
+                value: ref.watch(shakeEnabledProvider),
+                onChanged: (v) =>
+                    ref.read(shakeEnabledProvider.notifier).set(v),
+              ),
             ),
-          ),
-          const LearningStatsRow(),
-          ListRow(
-            key: const Key('settings_report_bug'),
-            leading: const IconWell(Icons.bug_report_outlined),
-            title: 'Report a bug',
-            subtitle: 'For when shaking is not an option',
-            chevron: true,
-            onTap: () => ref.read(bugReportLauncherProvider).launch('settings'),
-          ),
-        ],
-      ),
+            const LearningStatsRow(),
+            ListRow(
+              key: const Key('settings_report_bug'),
+              leading: const IconWell(Icons.bug_report_outlined),
+              title: 'Report a bug',
+              subtitle: 'For when shaking is not an option',
+              chevron: true,
+              onTap: () =>
+                  ref.read(bugReportLauncherProvider).launch('settings'),
+            ),
+          ],
+        ),
+      ],
       const SizedBox(height: Space.lg),
       DisclosureSection(
         key: const Key('settings_about_disclosure'),
