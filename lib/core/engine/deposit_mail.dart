@@ -3928,12 +3928,20 @@ DepositAdvice? detectDepositAdvice({
   // A payout notice's own invitation to renew instead (#761): "Renew now
   // and get an additional 0.25%" beside "If no renewal instruction is
   // received, the maturity amount will be paid to your registered bank
-  // account". A reminder that only asks to renew stays out.
+  // account". Only a notice that prints the deposit's own field block
+  // with its maturity date (its number, amount and day) counts; a
+  // reminder that only asks to renew, or a payout line beside a pitch with
+  // no maturity date, stays out.
+  final renewPitchOk =
+      payoutNotice &&
+      _pairs(lines).map.keys
+          .toSet()
+          .containsAll(const {_F.number, _F.principal, _F.maturity});
   if (_rejectBodyRe.hasMatch(
     notice || payoutNotice
         ? both
               .replaceAll(_maturingWordsRe, ' ')
-              .replaceAll(payoutNotice ? _ci(r'\brenew now\b') : _never, ' ')
+              .replaceAll(renewPitchOk ? _ci(r'\brenew now\b') : _never, ' ')
         : both,
   )) {
     return null;

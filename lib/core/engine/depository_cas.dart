@@ -1374,10 +1374,28 @@ List<String> _oneCellRows(List<String> ls) {
       final isin = cells.isEmpty
           ? null
           : _isinAloneRe.firstMatch(cells.first)?[1];
+      // A figure cell is short: a sentence after the table is no cell.
       if (isin == null ||
-          cells.length != heads.length ||
-          cells.skip(1).any((c) => c.contains('|'))) {
+          cells.skip(1).any((c) => c.contains('|')) ||
+          cells.skip(2).any((c) => c.length > 30)) {
         break;
+      }
+      if (cells.length != heads.length) {
+        // A cell is missing (the next ISIN came too soon): which one can't
+        // be told, so only the ISIN and the name are kept, its figures
+        // left empty (it gives a warning, never wrong units). The end of
+        // the table (a short last record) ends the rebuild.
+        if (m >= ls.length || cells.length < 2) break;
+        final ni = cols.indexOf(_Col.name);
+        rows.add(
+          [
+            isin.toUpperCase(),
+            for (var c = 1; c < heads.length; c++)
+              c == ni && cells.length > 1 ? cells[1] : '',
+          ].join(' | '),
+        );
+        k = m;
+        continue;
       }
       rows.add([isin.toUpperCase(), ...cells.skip(1)].join(' | '));
       k = m;
