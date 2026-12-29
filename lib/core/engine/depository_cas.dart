@@ -1644,6 +1644,12 @@ List<String>? _delimitedCells(String l) {
       }
       break;
     }
+    // Cells that label their own figures ("ISIN: ... | Name: ... | Units:
+    // 40 | Value: 41,200.00"), with or without a heading row.
+    for (final c in cells) {
+      final lab = _leadLabel(c);
+      if (lab != null) f.putIfAbsent(lab.$1, () => lab.$2);
+    }
     name = f.remove('name') ?? '';
     if (name.isEmpty) {
       // The cell with the most words is the name.

@@ -187,6 +187,20 @@ void main() {
       expect(c.skippedFunds, 1);
     });
 
+    test('cells that label their own figures need no heading row', () {
+      final r = parseDepositoryCas(
+        'NSDL Consolidated Account Statement\n'
+        'Statement Date: 31/12/2026\n'
+        'ISIN: INE999G07512 | Name: SAMPLE HOUSING 8.20 NCD 10NV30 | '
+        'Units: 20 | Value: 20,600.00\n',
+      );
+      final b = _by(r, 'INE999G07512');
+      expect(b.units, 20);
+      expect(b.valueMinor, 2060000);
+      expect(b.couponBps, 820);
+      expect(r.warnings, isEmpty);
+    });
+
     test('guard: rows with no heading row give no figures, only a warning', () {
       final r = parseDepositoryCas(
         'CDSL Consolidated Account Statement\n'

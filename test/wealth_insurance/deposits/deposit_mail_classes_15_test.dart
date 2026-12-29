@@ -9,7 +9,7 @@ import 'package:pulse/core/engine/deposit_mail.dart';
 /// account"), read as matured; deposits booked through a fintech platform
 /// with a named partner bank (the bank is the partner, never the app);
 /// a digital bank's fixed saving space announced by a headline; an SMS
-/// "opened for Rs. ... @ 8.10% p.a. on <date>"; and a bare rate under a
+/// "opened for Rs. ... @ 8.10% p.a. on (a date)"; and a bare rate under a
 /// "(% p.a.)" column label in PDF text. Each class has an overreach guard.
 /// Synthetic only: made-up names, numbers and amounts.
 
