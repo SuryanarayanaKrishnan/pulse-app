@@ -225,16 +225,21 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> signOut() async {
+  /// Signs out of the Pulse account. [keepSetup] (Settings > Sign out) keeps
+  /// the steps already done, since everything on this phone stays; erasing
+  /// the phone forgets them too.
+  Future<void> signOut({bool keepSetup = false}) async {
     if (Env.hasSupabase) {
       try {
         await Supabase.instance.client.auth.signOut();
       } catch (_) {}
     }
     signedIn = false;
-    connected = false;
     _remember(_kSignedIn, false);
-    _remember(_kConnected, false);
+    if (!keepSetup) {
+      connected = false;
+      _remember(_kConnected, false);
+    }
     notifyListeners();
   }
 

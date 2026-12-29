@@ -16,6 +16,7 @@ import 'app.dart';
 import 'core/theme/font_licences.dart';
 import 'core/logos/merchant_logos.dart';
 import 'bugreport/bug_log.dart';
+import 'capture/inbox_files.dart';
 import 'capture/kv_store.dart';
 import 'core/analytics/analytics.dart';
 import 'core/analytics/gated_analytics.dart';
@@ -27,6 +28,7 @@ import 'core/packs/content_packs.dart';
 import 'core/packs/parser_rules.dart';
 import 'core/remote_config/remote_config.dart';
 import 'core/privacy/app_lock.dart';
+import 'core/privacy/protected_kv_store.dart';
 import 'core/privacy/reset_everything.dart';
 import 'core/privacy/secure_session_storage.dart';
 import 'core/privacy/secure_storage.dart';
@@ -57,7 +59,7 @@ List<Override> qaOverrides = const [];
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   registerFontLicences();
-  // "Sign out" runs main again to rebuild everything: set these up only once.
+  // "Erase everything" runs main again to rebuild everything: set these up only once.
   if (!_started) {
     _started = true;
     BugLog.instance.installErrorHooks();
@@ -66,6 +68,14 @@ Future<void> main() async {
     unawaited(VoiceLaunch.start());
   }
   appRestartHook = main;
+  appQuiesceHook = () async {
+    runApp(const _Erasing());
+    // In the background no frame comes; erasing must not wait for one.
+    await WidgetsBinding.instance.endOfFrame.timeout(
+      const Duration(seconds: 1),
+      onTimeout: () {},
+    );
+  };
   if (Env.hasSupabase) {
     // The sign-in session lives in the Keychain/Keystore. Started outside the
     // once-only block so "Try again" can retry a read that failed.
@@ -183,6 +193,15 @@ Future<void> main() async {
       } on Object catch (e) {
         debugPrint('Preference restore skipped: $e');
       }
+      // Queued bank texts, Ask Pulse chats and memory, and household invites
+      // that earlier versions kept in preferences move into the database
+      // before anything reads them. A failed move keeps the old copy.
+      try {
+        await migrateProtectedKv(plain: kv0, db: db);
+      } on Object catch (e) {
+        debugPrint('Moving personal values into the database skipped: $e');
+      }
+      unawaited(keepAppleInboxOutOfDeviceBackup());
       // A newer catalog is a bonus; never block start-up on the network.
       unawaited(catalog.checkForUpdate());
       // Registers the daily backup task with the OS (no-op where unsupported).
@@ -264,6 +283,25 @@ Future<void> main() async {
         ...qaOverrides,
       ],
       child: const PulseApp(),
+    ),
+  );
+}
+
+/// Shown for the moment the app's storage is being erased.
+class _Erasing extends StatelessWidget {
+  const _Erasing();
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    darkTheme: ThemeData(brightness: Brightness.dark),
+    home: Scaffold(
+      body: Center(
+        child: Semantics(
+          liveRegion: true,
+          child: const Text('Erasing this phone…'),
+        ),
+      ),
     ),
   );
 }
