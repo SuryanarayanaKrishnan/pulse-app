@@ -677,7 +677,7 @@ class _BudgetTile extends ConsumerWidget {
       return _compactRow(
         context,
         title: 'Spent so far',
-        subtitle: 'No budget set · ${b.daysLeft} days to go',
+        subtitle: 'No budget set · ${counted(b.daysLeft, 'day')} to go',
         trailing: KeyedSubtree(
           key: const Key('home_spent_no_budget'),
           child: Text(money(b.spent), style: _num(context)),

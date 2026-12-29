@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/core/ai/assistant_providers.dart';
 import 'package:pulse/core/engine/dates.dart';
 import 'package:pulse/core/engine/recurring_overrides.dart';
 import 'package:pulse/data/insights.dart';
@@ -76,6 +77,17 @@ void main() {
     s = await safe(f);
     expect(s.billsInPlan, 5000);
     expect(s.available, 2600);
+  });
+
+  test('Ask Pulse says the very number Home shows', () async {
+    final f = await open(balance: 20000);
+    await f.c.read(recurringOverridesProvider.notifier).save(rent(5000));
+    final home = await safe(f);
+    final env = f.c.read(assistantEnvProvider)((_) {});
+    final asked = await env.safeToSpend();
+    expect(asked.available, home.available);
+    expect(asked.basis, home.basis);
+    expect(asked.billsInPlan, 5000);
   });
 
   test('the cash limit keeps the rent back until it is paid, once', () async {
