@@ -65,6 +65,13 @@ final _undone = RegExp(
   caseSensitive: false,
 );
 
+/// Money that leaves the country: a fee may be added to what was asked for.
+bool sendsAbroad(String text) => _abroad.hasMatch(text);
+final _abroad = RegExp(
+  r'\b(?:international|overseas|swift|telegraphic|remit(?:tance)?|charges (?:&|and) vat)\b',
+  caseSensitive: false,
+);
+
 final _cardPayment = RegExp(
   r'\bcredit card payment (?:was|is|has been|request)\b',
   caseSensitive: false,
@@ -84,6 +91,46 @@ String? paidCardDigits(String text) {
   if (!_cardPayment.hasMatch(t) || _from.hasMatch(t)) return null;
   return _paidCard.firstMatch(t)?.namedGroup('d');
 }
+
+final _booked = RegExp(
+  r'\b(?:is|was|has been|have been) debited\b|\bdebited (?:from|with|by|for)\b',
+  caseSensitive: false,
+);
+
+/// A bank often tells one transfer twice by the same channel: first what the
+/// person asked for, then the account's own debit minutes or hours later.
+enum MoveNotice {
+  /// "Your transfer request was successful": what was asked for.
+  request,
+
+  /// "Your account is debited with": what left.
+  alert;
+
+  String get tag => switch (this) {
+    request => 'told_request',
+    alert => 'told_alert',
+  };
+
+  MoveNotice get other => this == request ? alert : request;
+
+  static MoveNotice? of(String text) =>
+      parseTransferForm(text) != null || paidCardDigits(text) != null
+      ? request
+      : _booked.hasMatch(text)
+      ? alert
+      : null;
+}
+
+/// How long after the request the account's debit may come, and the little it
+/// may seem to come before it.
+const noticeLag = Duration(hours: 26);
+const noticeEarly = Duration(minutes: 15);
+
+/// Whether a debit of [alert] can be the request for [asked] with the bank's
+/// fee added. A fee is small, and only money sent abroad carries one.
+bool withTransferFee(int asked, int alert, {required bool abroad}) =>
+    alert == asked ||
+    (abroad && alert > asked && alert - asked <= 5000 + asked * 2 ~/ 100);
 
 /// Null unless the text names both ends by their digits, a labelled amount and
 /// a result that is not a failure. [homeCurrency] is used when the form prints

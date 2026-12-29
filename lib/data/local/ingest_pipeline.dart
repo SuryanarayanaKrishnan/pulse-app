@@ -28,6 +28,7 @@ import '../../core/engine/rule_engine.dart';
 import '../../core/engine/salary.dart';
 import '../../core/engine/sms_parser.dart';
 import '../../core/engine/superapps.dart';
+import '../../core/engine/transfer_form.dart';
 import '../../core/engine/types.dart';
 import '../../core/engine/unread_message.dart';
 import 'card_cycles.dart';
@@ -1493,6 +1494,11 @@ class IngestPipeline {
     String text, {
     List<String> extraTags = const [],
   }) async {
+    final notice = p.direction == Direction.debit ? MoveNotice.of(text) : null;
+    if (notice != null) {
+      final told = await _toldAlready(rawId, input, p, text, notice);
+      if (told != null) return told;
+    }
     final accounts = await (db.select(
       db.accounts,
     )..where((a) => a.deletedAt.isNull())).get();
@@ -1818,6 +1824,7 @@ class IngestPipeline {
     final tagList = [
       ...enrichment.tags,
       ...extraTags,
+      ?notice?.tag,
       if (asHold) holdTag,
       if (direction == Direction.credit && looksLikeRefund(text)) refundTag,
     ];
@@ -1956,6 +1963,120 @@ class IngestPipeline {
       transactionId: txId,
       reward: reward,
       reason: transfer == null ? null : 'own_transfer',
+    );
+  }
+
+  /// The same transfer told a second time by the bank: what was asked for and
+  /// the account's debit for it are two messages about one movement, also when
+  /// both come by email. Each kind claims a payment once, so two equal
+  /// transfers stay two. Null when this is news.
+  Future<IngestOutcome?> _toldAlready(
+    String rawId,
+    IngestInput input,
+    ParsedTransaction p,
+    String text,
+    MoveNotice notice,
+  ) async {
+    final at = (p.postedAt ?? input.receivedAt ?? _clock()).toUtc();
+    final seen = (input.receivedAt ?? at).toUtc();
+    final isRequest = notice == MoveNotice.request;
+    final accounts = {
+      for (final a in await (db.select(
+        db.accounts,
+      )..where((a) => a.deletedAt.isNull())).get())
+        a.id: a,
+    };
+    final mine = p.last4 == null
+        ? null
+        : _resolveAccount(accounts.values.toList(), p);
+    final rows =
+        await (db.select(db.transactions)..where(
+              (t) =>
+                  t.direction.equals('debit') &
+                  t.currency.equals(p.currency) &
+                  t.tags.like('%"${notice.other.tag}"%') &
+                  t.tags.like('%"${notice.tag}"%').not() &
+                  (t.deletedAt.isNull() |
+                      t.tags.like('%"$mergedIntoTagPrefix%')) &
+                  t.postedAt.isBetweenValues(
+                    seen.subtract(isRequest ? noticeEarly : noticeLag),
+                    seen.add(isRequest ? noticeLag : noticeEarly),
+                  ),
+            ))
+            .get();
+    TxRow? best;
+    for (final t in rows) {
+      final a = accounts[t.accountId];
+      // A request that names no paying account fits any of them; one that
+      // does fits its own account only.
+      final sameAccount = mine == null
+          ? isRequest && p.last4 == null
+          : t.accountId == mine.id || (a != null && isUnknownCard(a));
+      if (!sameAccount) continue;
+      final abroad = sendsAbroad('${t.merchantRaw ?? ''} $text');
+      final (asked, left) = isRequest
+          ? (p.amountMinor, t.amountMinor)
+          : (t.amountMinor, p.amountMinor);
+      if (!withTransferFee(asked, left, abroad: abroad)) continue;
+      int off(TxRow x) => (x.amountMinor - p.amountMinor).abs();
+      Duration gap(TxRow x) => x.postedAt.difference(seen).abs();
+      if (best == null ||
+          off(t) < off(best) ||
+          (off(t) == off(best) && gap(t) < gap(best))) {
+        best = t;
+      }
+    }
+    if (best == null) return null;
+    final fee = (best.amountMinor - p.amountMinor).abs();
+    final into = mergedInto(best);
+    final tags = [
+      for (final x in jsonDecode(best.tags) as List) '$x',
+      notice.tag,
+      if (fee > 0) '$moveFeeTagPrefix$fee',
+    ];
+    final sources = {
+      for (final s in jsonDecode(best.sources) as List) '$s',
+      input.channel.wire,
+    }.toList();
+    // The request knows who was paid; the debit only knows how.
+    final name = p.merchantRaw?.trim() ?? '';
+    final rename = isRequest && name.isNotEmpty && !best.reviewed;
+    final onUnknown = switch (accounts[best.accountId]) {
+      final a? => isUnknownCard(a),
+      null => false,
+    };
+    await (db.update(
+      db.transactions,
+    )..where((t) => t.id.equals(best!.id))).write(
+      TransactionsCompanion(
+        // What left the account, fee and all.
+        amountMinor: isRequest || fee == 0
+            ? const Value.absent()
+            : Value(p.amountMinor),
+        accountId: onUnknown && mine != null
+            ? Value(mine.id)
+            : const Value.absent(),
+        merchantRaw: rename ? Value(name) : const Value.absent(),
+        merchantNormalized: rename ? Value(name) : const Value.absent(),
+        sources: Value(jsonEncode(sources)),
+        tags: Value(jsonEncode(tags)),
+      ),
+    );
+    await _markRaw(rawId, 'parsed', txId: into ?? best.id);
+    if (into == null && isRequest) {
+      final moved = await detectOwnTransfer(db, best.id, text: text);
+      if (moved == null) {
+        try {
+          await detectRemittance(db, best.id, text: text, now: _clock());
+        } on Object catch (e) {
+          debugPrint('Remittance detection failed: $e');
+        }
+      }
+    }
+    return IngestOutcome(
+      IngestStatus.merged,
+      transactionId: into ?? best.id,
+      reason: 'told_twice',
     );
   }
 
