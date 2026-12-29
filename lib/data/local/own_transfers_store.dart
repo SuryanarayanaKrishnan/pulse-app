@@ -269,7 +269,9 @@ Future<OwnTransferVerdict?> detectOwnTransfer(
             // The card's own receipt now says it was paid.
             (linkTo != null &&
                 (s.startsWith(paysCardTagPrefix) ||
-                    s.startsWith(maybePaysTagPrefix))),
+                    s.startsWith(maybePaysTagPrefix) ||
+                    // The open question about it is answered.
+                    s.startsWith(maybeLinkTagPrefix))),
       )
       ..addAll([
         ownTransferTag,

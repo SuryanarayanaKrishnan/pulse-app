@@ -358,4 +358,144 @@ OPENING BALANCE 1,00,000.00
       (15000000, 'debit'),
     ]);
   });
+
+  group('told twice by email: the request, then the debit', () {
+    const from = 'alerts@mashreq.com';
+    Future<IngestOutcome> mail(String text, int minutes) => pipeline.ingest(
+      IngestInput(
+        channel: TxnSource.email,
+        sender: from,
+        rawText: text,
+        receivedAt: now.add(Duration(minutes: minutes)),
+        externalId: 'gmail:$minutes:${text.hashCode}',
+      ),
+    );
+    String debit(String amount, {String why = 'Instant Payments'}) =>
+        'Transaction Notification. Your AC No:XXXXXXXX1234 is debited with AED '
+        '$amount for $why. Login to Online Banking for details';
+    String request(String to, String digits, String amount) =>
+        'Transfer request. Dear ASHA RAO MENON, We would like to inform you '
+        'that your transfer has been processed successfully. Transfer type '
+        'Local AED From Account ********1234 To account $to '
+        '************$digits Rate 1 AED = 1.00000 AED Transfer amount AED '
+        '$amount Amount to be debited AED $amount Status Success';
+    String cardPaid(String digits, String amount) =>
+        'Your Credit Card Payment was successful! Your credit card payment was '
+        'initiated and ended with success. From ****1234 To Other Credit Card '
+        '****$digits Amount $amount';
+
+    for (final order in ['as they come', 'newest first']) {
+      Future<void> run(List<(String, int)> mails) async {
+        final l = order == 'newest first' ? mails.reversed : mails;
+        for (final (t, m) in l) {
+          await mail(t, m);
+        }
+      }
+
+      test('$order: one payment, named after who was paid', () async {
+        await run([
+          (request('OMAR HADDAD', '7001', '640.00'), 0),
+          (debit('640.00'), 5),
+        ]);
+        final t = (await live()).single;
+        expect((t.amountMinor, t.merchantRaw), (64000, 'OMAR HADDAD'));
+        expect(counts(t), isTrue);
+      });
+
+      test('$order: two equal transfers stay two', () async {
+        await run([
+          (request('OMAR HADDAD', '7001', '404.00'), 0),
+          (request('LINA FARES', '7002', '404.00'), 1),
+          (debit('404.00'), 6),
+          (debit('404.00'), 7),
+        ]);
+        expect((await live()).map((t) => t.merchantRaw).toSet(), {
+          'OMAR HADDAD',
+          'LINA FARES',
+        });
+      });
+
+      test('$order: each card bill is paid on its own card', () async {
+        await account('c1', 'credit_card', 'Emirates NBD', '5501');
+        await account('c2', 'credit_card', 'ADCB', '5502');
+        await account('c3', 'credit_card', 'Mashreq', '5503');
+        await run([
+          (cardPaid('5501', '900.00'), 0),
+          (cardPaid('5502', '900.00'), 2),
+          (debit('900.00', why: 'Other bank card payment'), 6),
+          (debit('900.00', why: 'Other bank card payment'), 7),
+        ]);
+        final rows = await live();
+        expect(rows, hasLength(2));
+        expect(rows.where(counts), isEmpty);
+        expect(
+          {
+            for (final r in rows)
+              ...tags(r).where((t) => t.startsWith('pays:')),
+          },
+          {'pays:c1', 'pays:c2'},
+        );
+      });
+
+      test('$order: a payment that names no paying account', () async {
+        await account('c1', 'credit_card', 'ADCB', '5502');
+        await account('c3', 'credit_card', 'Mashreq', '5503');
+        await account('m2', 'bank', 'Mashreq', '1299');
+        await run([
+          (
+            'Your credit card payment has been initiated. Reference number : '
+                'MP9 Amount : AED 310.00 Beneficiary nickname : Blue Card '
+                'number : ****5502 Bank name : ADCB',
+            0,
+          ),
+          (debit('310.00'), 4),
+        ]);
+        final t = (await live()).single;
+        expect(t.accountId, 'uae');
+        expect(tags(t), contains('pays:c1'));
+      });
+
+      test('$order: money to an account in your own name', () async {
+        await run([
+          (request('Asha Rao Menon', '7009', '2,500.00'), 0),
+          (debit('2500.00'), 5),
+        ]);
+        final t = (await live()).single;
+        expect(counts(t), isFalse);
+        expect(tags(t), contains(ownAccountTag));
+      });
+
+      test('$order: a fee the bank adds abroad', () async {
+        await run([
+          (
+            'International Transfer request. Your transfer has been processed '
+                'successfully. Transfer type International From Account '
+                '********1234 To account RAVI MENON *******8822 Rate 1 USD = '
+                '3.69000 AED Transfer amount USD 1,000.00 Amount to be debited '
+                'AED 3,690.00 Status Success',
+            0,
+          ),
+          (
+            debit(
+              '3768.75',
+              why:
+                  'Online International Funds Transfer (Charges & VAT incl. if '
+                  'applicable)',
+            ),
+            4,
+          ),
+        ]);
+        final t = (await live()).single;
+        expect(t.amountMinor, 376875);
+        expect(tags(t), contains('move_fee:7875'));
+      });
+    }
+
+    test('the next day is another payment', () async {
+      await mail(request('OMAR HADDAD', '7001', '640.00'), 0);
+      await mail(debit('640.00'), 5);
+      await mail(debit('640.00'), 60 * 24);
+      expect(await live(), hasLength(2));
+    });
+  });
 }

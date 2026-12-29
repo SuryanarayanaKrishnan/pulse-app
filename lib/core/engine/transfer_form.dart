@@ -92,6 +92,28 @@ String? paidCardDigits(String text) {
   return _paidCard.firstMatch(t)?.namedGroup('d');
 }
 
+final _greeting = RegExp(
+  r'\b(?:dear|hello|hi)\s+(?:(?:mr|mrs|ms|dr)\b\.?\s*)?(?<n>[A-Za-z][A-Za-z .\x27\-]{4,60}?)\s*(?:,|:|!|\bwe\b)',
+  caseSensitive: false,
+);
+
+/// The bank greets the person by the same full name as the payee: the money
+/// went to an account of their own somewhere else, in Pulse or not. One name
+/// alone is no proof.
+bool sentToOwnName(String text) {
+  final to = parseTransferForm(text)?.toName;
+  final me = _greeting
+      .firstMatch(text.replaceAll(RegExp(r'\s+'), ' '))
+      ?.namedGroup('n');
+  if (to == null || me == null) return false;
+  List<String> words(String s) => [
+    for (final w in s.toLowerCase().split(RegExp('[^a-z]+')))
+      if (w.length > 1) w,
+  ]..sort();
+  final a = words(to), b = words(me);
+  return a.length >= 2 && a.join(' ') == b.join(' ');
+}
+
 final _booked = RegExp(
   r'\b(?:is|was|has been|have been) debited\b|\bdebited (?:from|with|by|for)\b',
   caseSensitive: false,

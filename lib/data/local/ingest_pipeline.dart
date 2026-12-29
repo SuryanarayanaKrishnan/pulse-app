@@ -1503,6 +1503,21 @@ class IngestPipeline {
       db.accounts,
     )..where((a) => a.deletedAt.isNull())).get();
     var found = _resolveAccount(accounts, p);
+    // "Your credit card payment has been initiated" names the card being paid
+    // and no paying account: never put it on some other card of that bank.
+    if (notice == MoveNotice.request && p.last4 == null) {
+      if (found?.type != 'bank') {
+        final banks = [
+          for (final a in accounts)
+            if (a.type == 'bank' &&
+                a.institution != null &&
+                p.institution != null &&
+                _bankKey(a.institution!) == _bankKey(p.institution!))
+              a,
+        ];
+        found = banks.length == 1 ? banks.single : await _autoCard(p, text);
+      }
+    }
     // A debit card spend can name the card and the account behind it. It is
     // read as the card's; someone who only has the account here has the same
     // money under the account's digits (#699).
@@ -1923,17 +1938,15 @@ class IngestPipeline {
     // Money between the user's own accounts, or paying one of their cards, is
     // not spending: keep it out of budgets and ask once. A card paid through a
     // wallet (Tabby repaid from SIB) still earns on the paying card.
+    // Money sent home to one's own account is both.
+    if (!asHold && notice == MoveNotice.request && sendsAbroad(text)) {
+      await _tagRemittance(txId, text);
+    }
     final transfer = asHold
         ? null
         : await detectOwnTransfer(db, txId, text: text);
     // Money sent abroad is tagged for the remittance tracker.
-    if (!asHold && transfer == null) {
-      try {
-        await detectRemittance(db, txId, text: text, now: _clock());
-      } on Object catch (e) {
-        debugPrint('Remittance detection failed: $e');
-      }
-    }
+    if (!asHold && transfer == null) await _tagRemittance(txId, text);
     final paysCardBill =
         transfer?.kind == OwnTransferKind.cardBill &&
         direction == Direction.debit &&
@@ -1964,6 +1977,14 @@ class IngestPipeline {
       reward: reward,
       reason: transfer == null ? null : 'own_transfer',
     );
+  }
+
+  Future<void> _tagRemittance(String txId, String text) async {
+    try {
+      await detectRemittance(db, txId, text: text, now: _clock());
+    } on Object catch (e) {
+      debugPrint('Remittance detection failed: $e');
+    }
   }
 
   /// The same transfer told a second time by the bank: what was asked for and
@@ -2029,11 +2050,30 @@ class IngestPipeline {
     if (best == null) return null;
     final fee = (best.amountMinor - p.amountMinor).abs();
     final into = mergedInto(best);
-    final tags = [
-      for (final x in jsonDecode(best.tags) as List) '$x',
-      notice.tag,
-      if (fee > 0) '$moveFeeTagPrefix$fee',
-    ];
+    var tags = [for (final x in jsonDecode(best.tags) as List) '$x'];
+    // "Card payment" alone was a guess at which card. The request names it, so
+    // the guess goes unless a receipt or the person already settled it.
+    final guessed =
+        isRequest &&
+        !best.reviewed &&
+        tags.contains(cardBillTag) &&
+        !tags.any(
+          (x) =>
+              x.startsWith(linkTagPrefix) ||
+              x.startsWith(mergedTagPrefix) ||
+              x.startsWith(mergedIntoTagPrefix),
+        );
+    if (guessed) {
+      tags.removeWhere(
+        (x) =>
+            x == ownTransferTag ||
+            x == cardBillTag ||
+            x.startsWith(paysCardTagPrefix) ||
+            x.startsWith(maybePaysTagPrefix) ||
+            x.startsWith(origCategoryTagPrefix),
+      );
+    }
+    tags = [...tags, notice.tag, if (fee > 0) '$moveFeeTagPrefix$fee'];
     final sources = {
       for (final s in jsonDecode(best.sources) as List) '$s',
       input.channel.wire,
@@ -2045,10 +2085,26 @@ class IngestPipeline {
       final a? => isUnknownCard(a),
       null => false,
     };
+    // Filed by how it was paid ("Instant Payments") until the payee was known.
+    final refile = rename && !tags.contains(ownTransferTag);
+    final category = !refile
+        ? null
+        : (await _resolver())
+              .enrich(
+                name,
+                Direction.debit,
+                accountId: mine?.id ?? best.accountId,
+                amountMinor: p.amountMinor,
+                source: input.channel,
+                notes: null,
+              )
+              .categoryId;
     await (db.update(
       db.transactions,
     )..where((t) => t.id.equals(best!.id))).write(
       TransactionsCompanion(
+        categoryId: refile ? Value(category) : const Value.absent(),
+        excludeFromBudget: guessed ? const Value(false) : const Value.absent(),
         // What left the account, fee and all.
         amountMinor: isRequest || fee == 0
             ? const Value.absent()
@@ -2064,14 +2120,9 @@ class IngestPipeline {
     );
     await _markRaw(rawId, 'parsed', txId: into ?? best.id);
     if (into == null && isRequest) {
+      if (sendsAbroad(text)) await _tagRemittance(best.id, text);
       final moved = await detectOwnTransfer(db, best.id, text: text);
-      if (moved == null) {
-        try {
-          await detectRemittance(db, best.id, text: text, now: _clock());
-        } on Object catch (e) {
-          debugPrint('Remittance detection failed: $e');
-        }
-      }
+      if (moved == null) await _tagRemittance(best.id, text);
     }
     return IngestOutcome(
       IngestStatus.merged,

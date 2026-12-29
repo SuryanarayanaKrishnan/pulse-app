@@ -14,6 +14,7 @@ library;
 
 import 'institutions.dart';
 import 'split_settle.dart' show extractTransferIds;
+import 'transfer_form.dart' show sentToOwnName;
 import 'types.dart';
 import 'wallet_parser.dart'
     show EMoneyWalletParser, walletMentioned, walletNamed;
@@ -336,6 +337,13 @@ OwnTransferVerdict? classifyOwnTransfer({
         OwnTransferKind.ownAccount,
         'A transfer between your own accounts',
         counterpartyId: named?.id,
+      );
+    }
+    // 3b. The payee carries the person's own full name.
+    if (named == null && !source.isCard && sentToOwnName(text ?? '')) {
+      return const OwnTransferVerdict(
+        OwnTransferKind.ownAccount,
+        'Sent to an account in your own name',
       );
     }
     // 4. A transfer to an account number that is one of the user's own.
