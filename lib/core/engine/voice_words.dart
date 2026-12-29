@@ -656,12 +656,27 @@ int _solid(String s) => s.split('').where((c) => !_isVowel(c)).length;
 /// The one of [names] that [heard] sounds like, or null when none is near or
 /// two are as near. Hindi and Arabic letters are only a recogniser's way of
 /// writing a name, so they may be further off than Latin ones.
-String? voiceSoundsLike(String heard, Iterable<String> names) {
+String? voiceSoundsLike(
+  String heard,
+  Iterable<String> names, {
+  double? within,
+}) {
   final k = voiceKey(heard).replaceAll(' ', '');
   if (k.length < 3) return null;
   final s = voiceSound(k), n = _solid(s);
   if (n < 2) return null;
-  final most = _nonLatin(k) ? (n > 2 ? .31 : .16) : (n > 2 ? .16 : .1);
+  // "Swiggy" is heard as "Wiggie": an s before a consonant is easily lost.
+  if (s.length > 3 && !_isVowel(s[0])) {
+    for (final name in names) {
+      if (voiceSound(voiceKey(name).replaceAll(' ', '')) == 's$s') return name;
+    }
+  }
+  if (within != null && n < 3) return null;
+  final most =
+      within ??
+      (k.codeUnits.any((o) => o > 0x300)
+          ? (n > 2 ? .31 : .16)
+          : (n > 2 ? .16 : .1));
   String? best;
   var gap = most + .001, second = 9.0;
   for (final name in names) {
@@ -973,6 +988,15 @@ class VoiceNames {
     for (final m in ctx.merchants) {
       if (voiceKey(m).length >= 3) _put(table, m, VoiceUnitKind.shop, m);
     }
+    for (final n in [
+      for (final a in ctx.accounts) voiceKey(a.name),
+      for (final c in ctx.cards) voiceKey(c.issuer),
+    ]) {
+      for (final e in _initials.entries) {
+        final full = voiceKey(e.value);
+        if (n.split(' ').contains(e.key) || n.contains(full)) banks.add(full);
+      }
+    }
     for (final a in ctx.accounts) {
       final k = voiceKey(a.name);
       if (k.split(' ').contains('wio')) hasWio = true;
@@ -1012,6 +1036,9 @@ class VoiceNames {
   final initials = <String, String>{}, cardOutlines = <String, String>{};
   final long = <String>[];
   late final int maxPhrase;
+
+  /// The own banks, of cards and accounts.
+  final banks = <String>{};
 
   /// Whether one of the accounts is with Wio, often misheard.
   bool hasWio = false;
@@ -1081,7 +1108,11 @@ const _prefixable = {
 (int, String)? _personAt(List<String> t, int i, VoiceNames names) {
   var s = '';
   for (var j = i; j < t.length && j - i < 3; j++) {
-    final l = _letters[t[j]];
+    final l =
+        _letters[t[j]] ??
+        (j == i && t[j].length > 2 && t[j].startsWith('و')
+            ? _letters[t[j].substring(1)]
+            : null);
     if (l == null) break;
     s += l;
     if (s.length < 2) continue;
@@ -1181,6 +1212,159 @@ String? _nearName(String w, VoiceNames names) {
     if (x != null) return (i + x.$1, x.$2);
   }
   return null;
+}
+
+/// A shop's name heard as two or three words: "जो मैटो" is Zomato, "kara
+/// for" Carrefour.
+(int, String)? _splitShop(List<String> t, int i) {
+  for (var n = 3; n > 1; n--) {
+    if (i + n > t.length) continue;
+    final w = t.sublist(i, i + n);
+    if (w.any((x) => x.length < 2) ||
+        w.any((x) => _nonLatin(x) != _nonLatin(w.first))) {
+      continue;
+    }
+    // Everyday words side by side are only themselves.
+    if (w.every((x) => _common.contains(x) || _cueWords.contains(x))) continue;
+    final j = w.join();
+    if (j.length < (_nonLatin(j) ? 5 : 7)) continue;
+    final hit = _table[j]?[VoiceUnitKind.shop];
+    if (hit is String) return (i + n, hit);
+  }
+  return null;
+}
+
+/// The initials of banks, by the name the lexicon gives them.
+final _initials = {
+  for (final e in _table.entries)
+    if (e.value[VoiceUnitKind.bank] != null &&
+        RegExp(r'^[a-z]{3,5}$').hasMatch(e.key) &&
+        (RegExp(r'^[^aeiou]+$').hasMatch(e.key) ||
+            const {'adcb', 'icici', 'adib', 'enbd', 'sbi'}.contains(e.key)))
+      e.key: e.value[VoiceUnitKind.bank]! as String,
+};
+
+/// "एचजीएफसी", "s p i": an own bank's initials with one letter heard wrong.
+(int, String)? _spelledBank(List<String> t, int i, VoiceNames names) {
+  String? letters;
+  var end = i + 1;
+  final w = t[i];
+  if (_nonLatin(w)) {
+    letters = _spelled(w);
+  } else {
+    var k = i;
+    while (k < t.length &&
+        t[k].length == 1 &&
+        !_nonLatin(t[k]) &&
+        !_digits(t[k])) {
+      k++;
+    }
+    if (k - i > 2) {
+      letters = t.sublist(i, k).join();
+      end = k;
+    }
+  }
+  if (letters == null || letters.length < 3 || _table.containsKey(letters)) {
+    return null;
+  }
+  String? hit;
+  for (final e in _initials.entries) {
+    if (!names.banks.contains(voiceKey(e.value)) ||
+        _edits(e.key, letters) != 1) {
+      continue;
+    }
+    if (e.key.length != letters.length && e.key.length < 4) continue;
+    if (e.key.length == 3) {
+      final x = [
+        for (var k = 0; k < 3; k++)
+          if (e.key[k] != letters[k]) '${e.key[k]}${letters[k]}',
+      ].single;
+      if (!const [
+        'bcdegptv',
+        'mn',
+        'sfx',
+        'ajk',
+      ].any((g) => g.contains(x[0]) && g.contains(x[1]))) {
+        continue;
+      }
+    }
+    if (hit != null && hit != e.value) return null;
+    hit = e.value;
+  }
+  return hit == null ? null : (end, hit);
+}
+
+/// English letters as Hindi and Arabic write their names.
+final _letterNames = () {
+  const names =
+      'a:ए,ऐ,ايه b:बी,بي c:सी,سي d:डी,دي e:ई,اي f:एफ,اف g:जी,جي h:एच,हेच,اتش '
+      'i:आई,اي j:जे,جيه k:के,كي,كيه l:एल,ال m:एम,ام n:एन,ان o:ओ,او p:पी q:क्यू '
+      'r:आर,ار s:एस,اس t:टी,تي u:यू,يو v:वी,في x:एक्स,اكس y:वाई,واي z:जेड,زد';
+  return {
+    for (final e in names.split(' '))
+      for (final w in e.substring(2).split(',')) voiceKey(w): e[0],
+  };
+}();
+
+/// The letters a Hindi or Arabic word spells out, or null: "केएफसी" is kfc.
+String? _spelled(String w) {
+  if (w.isEmpty) return '';
+  for (var k = math.min(4, w.length); k > 0; k--) {
+    final l = _letterNames[w.substring(0, k)];
+    if (l == null) continue;
+    final rest = _spelled(w.substring(k));
+    if (rest != null) return '$l$rest';
+  }
+  return null;
+}
+
+/// [spelled] for the readings of one sentence.
+String? voiceSpelled(String w) => _nonLatin(w) ? _spelled(w) : null;
+
+/// Russian and Greek letters some recognisers mix in, written in Latin, and
+/// no other stray script: such letters never reach the ledger.
+String voicePlainScript(String t) {
+  if (!t.codeUnits.any(_stray)) return t;
+  final b = StringBuffer();
+  for (final c in t.split('')) {
+    final x = _strayMap[c.toLowerCase()];
+    if (x != null) {
+      b.write(x);
+    } else if (!_stray(c.codeUnitAt(0))) {
+      b.write(c);
+    }
+  }
+  return b.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+}
+
+bool _stray(int o) =>
+    o >= 0x370 && o <= 0x52F ||
+    o >= 0x980 && o <= 0x1FFF ||
+    o >= 0x2E80 && o <= 0xD7FF;
+final _strayMap = () {
+  const ru = 'абвгдежзийклмнопрстуфхцчшщъыьэюя';
+  const to =
+      'a b v g d e zh z i y k l m n o p r s t u f h ts ch sh sh _ y _ e yu ya';
+  final l = to.split(' ');
+  return {
+    for (var i = 0; i < ru.length; i++) ru[i]: l[i] == '_' ? '' : l[i],
+    'ё': 'yo', 'і': 'i', 'є': 'e', 'ї': 'i', //
+  };
+}();
+
+/// How near [name] comes to sounding like some part of [reading], 0 the same.
+double voiceSoundWithin(String name, String reading) {
+  final a = voiceSound(voiceKey(name).replaceAll(' ', ''));
+  final b = voiceSound(voiceTokens(reading).join());
+  if (a.isEmpty || b.isEmpty) return 9;
+  var best = 9.0;
+  for (var i = 0; i < b.length; i++) {
+    for (var n = math.max(1, a.length - 1); n <= a.length + 1; n++) {
+      if (i + n > b.length) break;
+      best = math.min(best, voiceSoundGap(a, b.substring(i, i + n)));
+    }
+  }
+  return best;
 }
 
 /// [tokens] as units, longest known phrase first.
@@ -1287,6 +1471,16 @@ List<VoiceUnit> voiceUnits(List<String> t, VoiceNames names) {
     }
     if (hit != null) {
       add(hit.$1, hit.$2);
+      continue;
+    }
+    final split = _splitShop(t, i);
+    if (split != null) {
+      add(split.$1, {VoiceUnitKind.shop: split.$2});
+      continue;
+    }
+    final bank = _spelledBank(t, i, names);
+    if (bank != null) {
+      add(bank.$1, {VoiceUnitKind.bank: bank.$2});
       continue;
     }
     final w = t[i];

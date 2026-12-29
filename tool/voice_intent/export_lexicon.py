@@ -30,8 +30,8 @@ strs('vxCategoryNames', {c: [k for k, v in L.CATEGORY_NAMES.items() if v == c] f
 strs('vxCurrency', L.CUR, 'Currency words.')
 out.append('/// What recognisers write for "AED", only straight after a number.\nconst vxDirhamHeard = <String>[' + ', '.join(d(x) for x in L.CUR_AFTER_NUM) + '];\n')
 out.append('/// The same for rupees.\nconst vxRupeeHeard = <String>[' + ', '.join(d(x) for x in L.RUPEE_AFTER_NUM) + '];\n')
-import names as N, round4_words as R
-out.append('/// First names, to know a person nobody told us about.\nconst vxFirstNames = ' + d(' '.join(sorted({*N.FIRST, *N.HI_FIRST, *N.AR_FIRST, *R.FIRST}))) + ';\n')
+import names as N, round4_words as R, round6_words as R6
+out.append('/// First names, to know a person nobody told us about.\nconst vxFirstNames = ' + d(' '.join(sorted({*N.FIRST, *N.HI_FIRST, *N.AR_FIRST, *R.FIRST, *R6.FIRST}))) + ';\n')
 strs('vxBanks', L.BANKS, 'Banks.')
 strs('vxCardNames', L.CARD_PRODUCTS, 'Card products.')
 strs('vxAccountKinds', L.ACC_PRODUCTS, 'Account kinds.')
