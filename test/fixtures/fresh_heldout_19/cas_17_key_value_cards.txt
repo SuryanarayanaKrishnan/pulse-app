@@ -1,0 +1,79 @@
+Central Depository Services (India) Limited
+CONSOLIDATED ACCOUNT STATEMENT (CAS)
+For the period 01-11-2026 to 30-11-2026
+Name : RIYA RATHORE   PAN : XXXXX8485G
+Statement generated on : 05-12-2026
+
+Holdings valued as on : 30 Nov 2026
+
+ISIN                : INE052Z01903
+Security            : EMBASSY OFFICE PARKS REIT
+Balance             : 281
+Valuation (Rs.)     : 8,30,498.31
+--------------------------------------------------
+ISIN                : IN0020214295
+Security            : SOVEREIGN GOLD BOND 2.50% 2031 SERIES II
+Coupon rate         : 2.50 %
+Maturity date       : 13 Jan 2031
+Balance             : 38
+Valuation (Rs.)     : 5,33,721.78
+--------------------------------------------------
+ISIN                : INE658P01304
+Security            : INDIA GRID TRUST (INVIT)
+Balance             : 87
+Valuation (Rs.)     : 2,91,200.31
+--------------------------------------------------
+ISIN                : INE227N01501
+Security            : ITC LIMITED
+Balance             : 158
+Valuation (Rs.)     : 5,96,322.02
+--------------------------------------------------
+ISIN                : IN1520217945
+Security            : 7.70% RAJASTHAN SDL 2032
+Coupon rate         : 7.70 %
+Maturity date       : 14 Sep 2032
+Face value          : Rs. 100.00
+Balance             : 547
+Valuation (Rs.)     : 53,414.55
+--------------------------------------------------
+ISIN                : INE287M01564
+Security            : ITC LIMITED
+Balance             : 53
+Valuation (Rs.)     : 1,91,498.54
+--------------------------------------------------
+ISIN                : INF720K01N74
+Security            : PARAG PARIKH FLEXI CAP FUND - DIRECT PLAN - GROWTH
+Balance             : 728.738
+Valuation (Rs.)     : 4,01,738.68
+--------------------------------------------------
+ISIN                : IN0020234871
+Security            : GOI 7.54% 2040 G-SEC
+Coupon rate         : 7.54 %
+Maturity date       : 1 Jun 2040
+Face value          : Rs. 100.00
+Balance             : 970
+Valuation (Rs.)     : 1,00,511.40
+--------------------------------------------------
+ISIN                : INE332U01132
+Security            : INFOSYS LIMITED
+Balance             : 392
+Valuation (Rs.)     : 9,07,272.24
+--------------------------------------------------
+ISIN                : IN0020196203
+Security            : GOI 7.54% 2028 G-SEC
+Coupon rate         : 7.54 %
+Maturity date       : 8 Oct 2028
+Face value          : Rs. 100.00
+Balance             : 1228
+Valuation (Rs.)     : 1,25,882.28
+--------------------------------------------------
+ISIN                : INE127G08C11
+Security            : 9.50% IIFL FINANCE LIMITED SEC NCD SR XI
+Coupon rate         : 9.50 %
+Maturity date       : 26 May 2029
+Face value          : Rs. 1,000.00
+Balance             : 26
+Valuation (Rs.)     : 26,622.96
+--------------------------------------------------
+
+This statement is for information. Please verify holdings with your DP. Values are based on the closing price on the valuation date; securities without a price are shown at face value where available.

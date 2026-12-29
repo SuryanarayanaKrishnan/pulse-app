@@ -1,0 +1,19 @@
+NSDL Consolidated Account Statement
+National Securities Depository Limited
+Statement for the period from 01-Feb-2027 to 28-Feb-2027
+AARAV MENON
+PAN : XXXXX8808H
+CAS ID : NSDL650760772
+
+### Holdings as on 28 February 2027
+
+| # | ISIN | Name of security | Quantity | Price (₹) | Market value (₹) |
+|--:|:--|:--|--:|--:|--:|
+| 1 | INE235Z01904 | BHARTI AIRTEL LIMITED | 245 | 2,169.46 | 5,31,517.70 |
+| 2 | INF279U01DT3 | PARAG PARIKH FLEXI CAP FUND - DIRECT PLAN - GROWTH | 2,244.793 | 309.96 | 6,95,796.04 |
+| 3 | INF383E01D31 | AXIS ELSS TAX SAVER FUND - DIRECT - IDCW | 273.997 | 282.27 | 77,341.13 |
+| 4 | INE555G01434 | EMBASSY OFFICE PARKS REIT | 170 | 2,519.71 | 4,28,350.70 |
+| 5 | INE810Q07QG0 | 8.75% CANARA BANK BASEL III AT1 PERPETUAL BONDS SR II | 3 | 9,97,099.00 | 29,91,297.00 |
+| 6 | INE069Y07DL5 | 8.75% STATE BANK OF INDIA BASEL III AT1 PERPETUAL BONDS SR I | 3 | 10,09,879.00 | 30,29,637.00 |
+
+This statement is for information. Please verify holdings with your DP. Values are based on the closing price on the valuation date; securities without a price are shown at face value where available.

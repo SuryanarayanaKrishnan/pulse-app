@@ -1,0 +1,36 @@
+NSDL Consolidated Account Statement
+National Securities Depository Limited
+Statement for the period from 01-Feb-2027 to 28-Feb-2027
+KARTHIK PILLAI
+PAN : XXXXX3156G
+CAS ID : NSDL271276442
+
+HOLDINGS  (Valuation as on 28 Feb 2027)
+------------------------------------------------------------------------------------------
+Security                                                       Units     Price         Value
+------------------------------------------------------------------------------------------
+AXIS ELSS TAX SAVER FUND - DIRECT - IDCW                    2891.290    827.39    2392224.43
+  ISIN: INF740L017C1
+10.00% EDELWEISS FINANCIAL SERVICES LTD SEC NCD SR II             76   1013.47      77023.72
+  ISIN: INE702C08AB2
+INFOSYS LIMITED                                                   75   3007.42     225556.50
+  ISIN: INE681R01138
+8.20% NHPC LIMITED TAX FREE BONDS 2034                           142   1056.10     149966.20
+  ISIN: INE238U08532
+COAL INDIA LTD                                                   123    607.22      74688.06
+  ISIN: INE786S01380
+8.30% NTPC LIMITED TAX FREE BONDS 2032                           452   1147.87     518837.24
+  ISIN: INE739Y07Z21
+MIRAE ASSET LARGE CAP FUND - REGULAR - GROWTH               1596.302    569.44     908998.21
+  ISIN: INF157M01GZ8
+9.50% MUTHOOT FINANCE LIMITED SEC NCD SR XXIX                    120   1010.54     121264.80
+  ISIN: INE191O07SM4
+ICICI PRUDENTIAL CORPORATE BOND FUND - GROWTH                393.406    131.45      51713.22
+  ISIN: INF648T01HW6
+TITAN COMPANY LIMITED                                            288   1069.36     307975.68
+  ISIN: INE618O01160
+EMBASSY OFFICE PARKS REIT                                        192   1497.85     287587.20
+  ISIN: INE149J01760
+------------------------------------------------------------------------------------------
+
+This statement is for information. Please verify holdings with your DP. Values are based on the closing price on the valuation date; securities without a price are shown at face value where available.

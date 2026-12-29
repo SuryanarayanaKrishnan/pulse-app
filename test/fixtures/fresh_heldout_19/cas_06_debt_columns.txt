@@ -1,0 +1,26 @@
+Central Depository Services (India) Limited
+CONSOLIDATED ACCOUNT STATEMENT (CAS)
+For the period 01-01-2027 to 31-01-2027
+Name : SOURAV VENKATRAMAN   PAN : XXXXX3830H
+Statement generated on : 11-02-2027
+
+Valuation date: 31-Jan-2027
+
+A. EQUITY SHARES
+  INE030K01455  HDFC BANK LIMITED                                           162      3,06,082.80
+  INE471X01280  SUN PHARMACEUTICAL INDUSTRIES LTD                           396     10,35,437.04
+  INE293S01452  TITAN COMPANY LIMITED                                       185      7,16,075.80
+  INE230O01693  BHARTI AIRTEL LIMITED                                        26        36,753.08
+  INE429S01981  TITAN COMPANY LIMITED                                       111      2,97,290.19
+  INE547V01430  COAL INDIA LTD                                              131      1,62,463.58
+  INE827P01073  SUN PHARMACEUTICAL INDUSTRIES LTD                           220      2,45,856.60
+  INF338G017B8  PARAG PARIKH FLEXI CAP FUND - DIRECT PLAN - GROWTH     1675.375      4,36,921.05
+
+B. DEBT INSTRUMENTS (BONDS / DEBENTURES / GOVERNMENT SECURITIES)
+  ISIN          Instrument                                                  Coupon     Maturity           FV     Qty           Value
+  IN0020202670  7.10% GOI 2046                                               7.10%   15/03/2046          100    1299     1,29,250.50
+  IN0020198597  GOI 7.18% 2042 G-SEC                                         7.18%   27/11/2042          100    1627     1,67,141.71
+  IN0020182773  SGB 2.50% 2032 SR II                                         2.50%   26/06/2032            -      37     4,87,774.70
+  IN0020239185  GOI FRB 2029                                                   VAR   14/02/2029          100     503       50,601.80
+
+This statement is for information. Please verify holdings with your DP. Values are based on the closing price on the valuation date; securities without a price are shown at face value where available.

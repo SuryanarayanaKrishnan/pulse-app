@@ -1,0 +1,29 @@
+NSDL Consolidated Account Statement
+National Securities Depository Limited
+Statement for the period from 01-Feb-2027 to 28-Feb-2027
+VIVAAN SUBRAMANIAN
+PAN : XXXXX1718B
+CAS ID : NSDL679063896
+
+Valuation date: 28-Feb-2027
+
+A. EQUITY SHARES
+  INF564J01LD8  ICICI PRUDENTIAL CORPORATE BOND FUND - GROWTH           285.595      2,22,792.66
+  INF260W012B1  AXIS ELSS TAX SAVER FUND - DIRECT - IDCW               2586.254        39,595.55
+  INE048H01065  RELIANCE INDUSTRIES LTD                                     298      5,45,652.90
+  INF901A01SD6  AXIS ELSS TAX SAVER FUND - DIRECT - IDCW               2845.948      7,31,380.18
+  INE400N01298  BHARTI AIRTEL LIMITED                                        24        80,804.64
+  INE759O01709  MARUTI SUZUKI INDIA LTD                                     245      4,99,216.90
+  INE704Y01738  TATA MOTORS LIMITED                                         142      5,48,198.10
+  INE598T01718  MARUTI SUZUKI INDIA LTD                                     320      5,77,318.40
+
+B. DEBT INSTRUMENTS (BONDS / DEBENTURES / GOVERNMENT SECURITIES)
+  ISIN          Instrument                                                  Coupon     Maturity           FV     Qty           Value
+  IN002026X776  364 DAY T-BILL 09-SEP-2027                                       -   09/09/2027          100    4005     3,90,847.95
+  INE316M08087  9.50% MUTHOOT FINANCE LIMITED SEC NCD SR XI                  9.50%   07/08/2032        1,000     167     1,71,377.07
+  IN0020243682  7.34% GS 2032                                                7.34%   09/03/2032          100     477       47,909.88
+  INE930I08DX4  7.90% HDFC BANK BONDS 2030                                   7.90%   08/07/2030     1,00,000       5     4,98,695.00
+  INE933O08374  7.35% POWER FIN CORP LTD TAX FREE BONDS 2029                 7.35%   09/12/2029        1,000      64       74,026.24
+  IN0020200096  GOI FRB 2032                                                   VAR   28/06/2032          100    1300     1,32,106.00
+
+This statement is for information. Please verify holdings with your DP. Values are based on the closing price on the valuation date; securities without a price are shown at face value where available.

@@ -1,0 +1,16 @@
+Central Depository Services (India) Limited
+CONSOLIDATED ACCOUNT STATEMENT (CAS)
+For the period 01-10-2026 to 31-10-2026
+Name : VIVAAN RATHORE   PAN : XXXXX9618F
+Statement generated on : 09-11-2026
+
+Holding as on	31-OCT-2026
+Value (INR)	Qty	ISIN	Security Name	Face Value
+3,14,909.76	88	INE507Z01963	MARUTI SUZUKI INDIA LTD	1.00
+69,566.63	727	IN002026X818	182 DAY T-BILL 11-NOV-2027	100.00
+8,93,706.66	357	INE624S01482	INFOSYS LIMITED	10.00
+4,98,740.00	5	INE460S08387	7.90% SIDBI BONDS 2030	100000.00
+5,00,145.00	5	INE610Y07V45	7.50% SIDBI BONDS 2031	100000.00
+1,19,054.00	1235	IN002026X362	182 DAY T-BILL 17-AUG-2027	100.00
+
+This statement is for information. Please verify holdings with your DP. Values are based on the closing price on the valuation date; securities without a price are shown at face value where available.

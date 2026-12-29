@@ -1,0 +1,62 @@
+Central Depository Services (India) Limited
+CONSOLIDATED ACCOUNT STATEMENT (CAS)
+For the period 01-11-2026 to 30-11-2026
+Name : ISHITA SAXENA   PAN : XXXXX2543F
+Statement generated on : 06-12-2026
+
+Holdings valued as on : 30 Nov 2026
+
+ISIN                : INE760P01357
+Security            : TATA MOTORS LIMITED
+Balance             : 392
+Valuation (Rs.)     : 12,77,567.20
+--------------------------------------------------
+ISIN                : INE710S01257
+Security            : MARUTI SUZUKI INDIA LTD
+Balance             : 291
+Valuation (Rs.)     : 10,80,881.67
+--------------------------------------------------
+ISIN                : INE246Z01646
+Security            : BHARTI AIRTEL LIMITED
+Balance             : 333
+Valuation (Rs.)     : 4,19,656.59
+--------------------------------------------------
+ISIN                : IN0020199595
+Security            : SGB 2.50% 2027 SR II
+Coupon rate         : 2.50 %
+Maturity date       : 18 Oct 2027
+Balance             : 19
+Valuation (Rs.)     : 2,61,561.03
+--------------------------------------------------
+ISIN                : IN0020244359
+Security            : GOI FRB 2034
+Maturity date       : 6 May 2034
+Face value          : Rs. 100.00
+Balance             : 1100
+Valuation (Rs.)     : 1,10,781.00
+--------------------------------------------------
+ISIN                : IN0020268226
+Security            : GOI 6.54% 2039 G-SEC
+Coupon rate         : 6.54 %
+Maturity date       : 10 Feb 2039
+Face value          : Rs. 100.00
+Balance             : 1523
+Valuation (Rs.)     : 1,53,137.65
+--------------------------------------------------
+ISIN                : INE142Z08YZ1
+Security            : 9.25% L&T FINANCE LIMITED SEC NCD SR II
+Coupon rate         : 9.25 %
+Maturity date       : 7 Jun 2031
+Face value          : Rs. 1,000.00
+Balance             : 79
+Valuation (Rs.)     : 77,983.27
+--------------------------------------------------
+ISIN                : IN002026X479
+Security            : 364 DAY T-BILL 03-MAR-2027
+Maturity date       : 3 Mar 2027
+Face value          : Rs. 100.00
+Balance             : 4760
+Valuation (Rs.)     : 4,56,388.80
+--------------------------------------------------
+
+This statement is for information. Please verify holdings with your DP. Values are based on the closing price on the valuation date; securities without a price are shown at face value where available.

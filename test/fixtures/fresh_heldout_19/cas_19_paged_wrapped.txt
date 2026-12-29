@@ -1,0 +1,33 @@
+Central Depository Services (India) Limited
+CONSOLIDATED ACCOUNT STATEMENT (CAS)
+For the period 01-01-2027 to 31-01-2027
+Name : LAVANYA RATHORE   PAN : XXXXX3682D
+Statement generated on : 11-02-2027
+
+Statement of holdings as on 31/01/2027
+
+ISIN          Company / Security Name                         Balance         Rate           Value
+IN2220249113  7.38% MAHARASHTRA SDL 2036                          362       104.01       37,651.62
+IN0020231513  GOI FRB 2033                                        241       100.57       24,237.37
+INE409B01393  TATA MOTORS LIMITED                                 144     1,086.18     1,56,409.92
+INE657W01153  HDFC BANK LIMITED                                   327     1,392.95     4,55,494.65
+
+                                                                                     Page 1 of ?
+
+CDSL CAS (continued)  Holdings as on 31/01/2027
+ISIN          Company / Security Name                         Balance         Rate           Value
+INE769R07SR9  9.50% TATA CAPITAL LIMITED SEC NCD SR XXIX           22     1,010.23       22,225.06
+INE806S01063  SUN PHARMACEUTICAL INDUSTRIES LTD                   307     1,180.86     3,62,524.02
+INE592P01487  EMBASSY OFFICE PARKS REIT                            67     2,256.71     1,51,199.57
+INE535F01776  INFOSYS LIMITED                                     199     1,788.05     3,55,821.95
+
+                                                                                     Page 2 of ?
+
+CDSL CAS (continued)  Holdings as on 31/01/2027
+ISIN          Company / Security Name                         Balance         Rate           Value
+INE807W01097  HDFC BANK LIMITED                                   230     2,788.75     6,41,412.50
+INE359D082H9  10.00% SHRIRAM FINANCE LIMITED SEC NCD SR II        179     1,006.88     1,80,231.52
+INF456U013X9  MIRAE ASSET LARGE CAP FUND - REGULAR -          462.738       241.88     1,11,927.07
+              GROWTH
+
+This statement is for information. Please verify holdings with your DP. Values are based on the closing price on the valuation date; securities without a price are shown at face value where available.

@@ -1,0 +1,41 @@
+NSDL Consolidated Account Statement
+National Securities Depository Limited
+Statement for the period from 01-Jan-2027 to 31-Jan-2027
+TANVI DESHPANDE
+PAN : XXXXX7291G
+CAS ID : NSDL137977824
+
+Transactions for the period ending 31-Jan-2027
+
+INE550M070F4 - 9.50% SHRIRAM FINANCE LIMITED SEC NCD SR II
+   Opening Balance                                         3
+   19-Jan-2027  By Market Purchase / Credit             3
+   Closing Balance                                         6   Value as on 31-Jan-2027: Rs. 6,107.46
+
+INE646H081W9 - 7.50% STATE BANK OF INDIA BASEL III AT1 PERPETUAL BONDS SR III
+   Opening Balance                                         1
+   11-Jan-2027  By Market Purchase / Credit             1
+   Closing Balance                                         2   Value as on 31-Jan-2027: Rs. 20,12,878.00
+
+IN0020249457 - GOI 7.54% 2052 G-SEC
+   Opening Balance                                      1549
+   21-Jan-2027  By Market Purchase / Credit            76
+   Closing Balance                                      1625   Value as on 31-Jan-2027: Rs. 1,66,611.25
+
+IN002026X826 - 364 DAY T-BILL 18-JUN-2027
+   Opening Balance                                      3761
+   09-Jan-2027  By Market Purchase / Credit           358
+   Closing Balance                                      4119   Value as on 31-Jan-2027: Rs. 3,96,948.03
+
+INF283N011U7 - SBI GILT FUND - DIRECT - GROWTH
+   Opening Balance                                     0.000
+   23-Jan-2027  By Market Purchase / Credit      2932.850
+   Closing Balance                                  2932.850   Value as on 31-Jan-2027: Rs. 20,49,651.55
+
+INE595W01627 - ASIAN PAINTS LIMITED
+   Opening Balance                                       239
+   06-Jan-2027  By Market Purchase / Credit            18
+   Closing Balance                                       257   Value as on 31-Jan-2027: Rs. 10,06,453.12
+
+
+This statement is for information. Please verify holdings with your DP. Values are based on the closing price on the valuation date; securities without a price are shown at face value where available.

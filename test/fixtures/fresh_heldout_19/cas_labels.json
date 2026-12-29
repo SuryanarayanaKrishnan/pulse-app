@@ -1,0 +1,978 @@
+{
+ "generator": "tool/gen_fresh_heldout_19.py",
+ "seed": 190261229,
+ "note": "Synthetic. Every person, number and address is made up. Frozen before measurement.",
+ "samples": [
+  {
+   "id": "h19-cas-01",
+   "file": "cas_01_nsdl_sections.txt",
+   "depository": "nsdl",
+   "statement_date": "2027-03-31",
+   "equities": 1,
+   "funds": 1,
+   "tags": [
+    "nsdl_sections"
+   ],
+   "holdings": [
+    {
+     "isin": "IN2220257983",
+     "security": "government",
+     "units": 804,
+     "value_minor": 8289240,
+     "name": "7.26% UTTAR PRADESH SDL 2038",
+     "coupon_bps": 726,
+     "face_value_minor": 10000,
+     "maturity_year": 2038
+    },
+    {
+     "isin": "INE141M08AX6",
+     "security": "corporateBond",
+     "units": 123,
+     "value_minor": 12741693,
+     "name": "8.30% NHPC LIMITED TAX FREE BONDS 2036",
+     "coupon_bps": 830,
+     "face_value_minor": 100000,
+     "maturity_year": 2036
+    },
+    {
+     "isin": "IN0020224021",
+     "security": "government",
+     "units": 967,
+     "value_minor": 9850829,
+     "name": "GOI FRB 2031",
+     "face_value_minor": 10000,
+     "maturity_year": 2031
+    }
+   ]
+  },
+  {
+   "id": "h19-cas-02",
+   "file": "cas_02_vertical_cells.txt",
+   "depository": "nsdl",
+   "statement_date": "2027-02-28",
+   "equities": 3,
+   "funds": 5,
+   "tags": [
+    "vertical_cells"
+   ],
+   "holdings": [
+    {
+     "isin": "INE013L08553",
+     "security": "corporateBond",
+     "units": 45,
+     "value_minor": 4573395,
+     "name": "9.25% EDELWEISS FINANCIAL SERVICES LTD SEC NCD SR II",
+     "coupon_bps": 925
+    },
+    {
+     "isin": "IN0020198589",
+     "security": "goldBond",
+     "units": 25,
+     "value_minor": 36386325,
+     "name": "SGB 2017-18 SERIES IV"
+    },
+    {
+     "isin": "INE464J08YK5",
+     "security": "corporateBond",
+     "units": 5,
+     "value_minor": 50461000,
+     "name": "7.90% SIDBI BONDS 2029",
+     "coupon_bps": 790,
+     "maturity_year": 2029
+    },
+    {
+     "isin": "INE099O08R67",
+     "security": "corporateBond",
+     "units": 1,
+     "value_minor": 10139600,
+     "name": "7.35% HDFC BANK BONDS 2030",
+     "coupon_bps": 735,
+     "maturity_year": 2030
+    }
+   ]
+  },
+  {
+   "id": "h19-cas-03",
+   "file": "cas_03_semicolon_export.txt",
+   "depository": "nsdl",
+   "statement_date": "2026-11-30",
+   "equities": 5,
+   "funds": 2,
+   "tags": [
+    "semicolon_export"
+   ],
+   "holdings": [
+    {
+     "isin": "IN3320204792",
+     "security": "government",
+     "units": 262,
+     "value_minor": 2720870,
+     "name": "7.88% KARNATAKA SDL 2030",
+     "coupon_bps": 788,
+     "matures_on": "2030-02-28"
+    },
+    {
+     "isin": "IN0020249861",
+     "security": "government",
+     "units": 784,
+     "value_minor": 7772576,
+     "name": "GOI FRB 2031",
+     "matures_on": "2031-10-07"
+    },
+    {
+     "isin": "INE237J08J42",
+     "security": "corporateBond",
+     "units": 94,
+     "value_minor": 9297352,
+     "name": "9.00% MUTHOOT FINANCE LIMITED SEC NCD SR VII",
+     "coupon_bps": 900,
+     "matures_on": "2031-01-04"
+    }
+   ]
+  },
+  {
+   "id": "h19-cas-04",
+   "file": "cas_04_markdown_table.txt",
+   "depository": "nsdl",
+   "statement_date": "2027-02-28",
+   "equities": 2,
+   "funds": 2,
+   "tags": [
+    "markdown_table"
+   ],
+   "holdings": [
+    {
+     "isin": "INE810Q07QG0",
+     "security": "corporateBond",
+     "units": 3,
+     "value_minor": 299129700,
+     "name": "8.75% CANARA BANK BASEL III AT1 PERPETUAL BONDS SR II",
+     "coupon_bps": 875,
+     "perpetual": true
+    },
+    {
+     "isin": "INE069Y07DL5",
+     "security": "corporateBond",
+     "units": 3,
+     "value_minor": 302963700,
+     "name": "8.75% STATE BANK OF INDIA BASEL III AT1 PERPETUAL BONDS SR I",
+     "coupon_bps": 875,
+     "perpetual": true
+    }
+   ]
+  },
+  {
+   "id": "h19-cas-05",
+   "file": "cas_05_key_value_cards.txt",
+   "depository": "cdsl",
+   "statement_date": "2026-11-30",
+   "equities": 3,
+   "funds": 0,
+   "tags": [
+    "key_value_cards",
+    "generated_date"
+   ],
+   "holdings": [
+    {
+     "isin": "IN002026X479",
+     "security": "government",
+     "units": 4760,
+     "value_minor": 45638880,
+     "name": "364 DAY T-BILL 03-MAR-2027",
+     "face_value_minor": 10000,
+     "matures_on": "2027-03-03"
+    },
+    {
+     "isin": "IN0020268226",
+     "security": "government",
+     "units": 1523,
+     "value_minor": 15313765,
+     "name": "GOI 6.54% 2039 G-SEC",
+     "coupon_bps": 654,
+     "face_value_minor": 10000,
+     "matures_on": "2039-02-10"
+    },
+    {
+     "isin": "IN0020244359",
+     "security": "government",
+     "units": 1100,
+     "value_minor": 11078100,
+     "name": "GOI FRB 2034",
+     "face_value_minor": 10000,
+     "matures_on": "2034-05-06"
+    },
+    {
+     "isin": "IN0020199595",
+     "security": "goldBond",
+     "units": 19,
+     "value_minor": 26156103,
+     "name": "SGB 2.50% 2027 SR II",
+     "coupon_bps": 250,
+     "matures_on": "2027-10-18"
+    },
+    {
+     "isin": "INE142Z08YZ1",
+     "security": "corporateBond",
+     "units": 79,
+     "value_minor": 7798327,
+     "name": "9.25% L&T FINANCE LIMITED SEC NCD SR II",
+     "coupon_bps": 925,
+     "face_value_minor": 100000,
+     "matures_on": "2031-06-07"
+    }
+   ]
+  },
+  {
+   "id": "h19-cas-06",
+   "file": "cas_06_debt_columns.txt",
+   "depository": "cdsl",
+   "statement_date": "2027-01-31",
+   "equities": 7,
+   "funds": 1,
+   "tags": [
+    "debt_columns",
+    "generated_date"
+   ],
+   "holdings": [
+    {
+     "isin": "IN0020202670",
+     "security": "government",
+     "units": 1299,
+     "value_minor": 12925050,
+     "name": "7.10% GOI 2046",
+     "coupon_bps": 710,
+     "face_value_minor": 10000,
+     "matures_on": "2046-03-15"
+    },
+    {
+     "isin": "IN0020198597",
+     "security": "government",
+     "units": 1627,
+     "value_minor": 16714171,
+     "name": "GOI 7.18% 2042 G-SEC",
+     "coupon_bps": 718,
+     "face_value_minor": 10000,
+     "matures_on": "2042-11-27"
+    },
+    {
+     "isin": "IN0020182773",
+     "security": "goldBond",
+     "units": 37,
+     "value_minor": 48777470,
+     "name": "SGB 2.50% 2032 SR II",
+     "coupon_bps": 250,
+     "matures_on": "2032-06-26"
+    },
+    {
+     "isin": "IN0020239185",
+     "security": "government",
+     "units": 503,
+     "value_minor": 5060180,
+     "name": "GOI FRB 2029",
+     "face_value_minor": 10000,
+     "matures_on": "2029-02-14"
+    }
+   ]
+  },
+  {
+   "id": "h19-cas-07",
+   "file": "cas_07_paged_wrapped.txt",
+   "depository": "cdsl",
+   "statement_date": "2027-02-28",
+   "equities": 4,
+   "funds": 0,
+   "tags": [
+    "paged_wrapped",
+    "generated_date"
+   ],
+   "holdings": [
+    {
+     "isin": "INE724R08DV6",
+     "security": "corporateBond",
+     "units": 26,
+     "value_minor": 3050606,
+     "name": "8.19% NHPC LIMITED TAX FREE BONDS 2031",
+     "coupon_bps": 819,
+     "maturity_year": 2031
+    },
+    {
+     "isin": "IN0020174911",
+     "security": "goldBond",
+     "units": 22,
+     "value_minor": 30966276,
+     "name": "SGB 2.50% 2027 SR II",
+     "coupon_bps": 250,
+     "maturity_year": 2027
+    },
+    {
+     "isin": "IN0020171958",
+     "security": "goldBond",
+     "units": 40,
+     "value_minor": 52117040,
+     "name": "SGB 2.50% 2032 SR VI",
+     "coupon_bps": 250,
+     "maturity_year": 2032
+    },
+    {
+     "isin": "INE377H08FC9",
+     "security": "corporateBond",
+     "units": 2,
+     "value_minor": 20212000,
+     "name": "7.50% HDFC BANK BONDS 2034",
+     "coupon_bps": 750,
+     "maturity_year": 2034
+    }
+   ]
+  },
+  {
+   "id": "h19-cas-08",
+   "file": "cas_08_value_first_tabs.txt",
+   "depository": "cdsl",
+   "statement_date": "2026-10-31",
+   "equities": 4,
+   "funds": 4,
+   "tags": [
+    "value_first_tabs",
+    "generated_date"
+   ],
+   "holdings": [
+    {
+     "isin": "IN002026X321",
+     "security": "government",
+     "units": 3398,
+     "value_minor": 33786314,
+     "name": "91 DAY T-BILL 25-AUG-2027",
+     "face_value_minor": 10000,
+     "matures_on": "2027-08-25"
+    },
+    {
+     "isin": "IN0020231158",
+     "security": "goldBond",
+     "units": 49,
+     "value_minor": 63845481,
+     "name": "SGB 2023-24 SERIES IV"
+    },
+    {
+     "isin": "INE349O07S40",
+     "security": "corporateBond",
+     "units": 1,
+     "value_minor": 101301400,
+     "name": "8.25% CANARA BANK BASEL III AT1 PERPETUAL BONDS SR II",
+     "coupon_bps": 825,
+     "face_value_minor": 100000000,
+     "perpetual": true
+    }
+   ]
+  },
+  {
+   "id": "h19-cas-09",
+   "file": "cas_09_mixed_accounts.txt",
+   "depository": "nsdl",
+   "statement_date": "2027-01-31",
+   "equities": 1,
+   "funds": 1,
+   "tags": [
+    "mixed_accounts"
+   ],
+   "holdings": [
+    {
+     "isin": "IN002026X826",
+     "security": "government",
+     "units": 4672,
+     "value_minor": 46635904,
+     "name": "91 DAY T-BILL 10-JUL-2027",
+     "matures_on": "2027-07-10"
+    },
+    {
+     "isin": "INE901Y07VS6",
+     "security": "corporateBond",
+     "units": 2,
+     "value_minor": 19904200,
+     "name": "7.90% SIDBI BONDS 2031",
+     "coupon_bps": 790,
+     "maturity_year": 2031
+    },
+    {
+     "isin": "IN0020223635",
+     "security": "goldBond",
+     "units": 46,
+     "value_minor": 60386776,
+     "name": "SGB 2023-24 SERIES X"
+    }
+   ]
+  },
+  {
+   "id": "h19-cas-10",
+   "file": "cas_10_isin_below_name.txt",
+   "depository": "nsdl",
+   "statement_date": "2027-02-28",
+   "equities": 4,
+   "funds": 3,
+   "tags": [
+    "isin_below_name"
+   ],
+   "holdings": [
+    {
+     "isin": "INE191O07SM4",
+     "security": "corporateBond",
+     "units": 120,
+     "value_minor": 12126480,
+     "name": "9.50% MUTHOOT FINANCE LIMITED SEC NCD SR XXIX",
+     "coupon_bps": 950
+    },
+    {
+     "isin": "INE702C08AB2",
+     "security": "corporateBond",
+     "units": 76,
+     "value_minor": 7702372,
+     "name": "10.00% EDELWEISS FINANCIAL SERVICES LTD SEC NCD SR II",
+     "coupon_bps": 1000
+    },
+    {
+     "isin": "INE739Y07Z21",
+     "security": "corporateBond",
+     "units": 452,
+     "value_minor": 51883724,
+     "name": "8.30% NTPC LIMITED TAX FREE BONDS 2032",
+     "coupon_bps": 830,
+     "maturity_year": 2032
+    },
+    {
+     "isin": "INE238U08532",
+     "security": "corporateBond",
+     "units": 142,
+     "value_minor": 14996620,
+     "name": "8.20% NHPC LIMITED TAX FREE BONDS 2034",
+     "coupon_bps": 820,
+     "maturity_year": 2034
+    }
+   ]
+  },
+  {
+   "id": "h19-cas-11",
+   "file": "cas_11_transactions_closing.txt",
+   "depository": "nsdl",
+   "statement_date": "2027-01-31",
+   "equities": 1,
+   "funds": 1,
+   "tags": [
+    "transactions_closing"
+   ],
+   "holdings": [
+    {
+     "isin": "INE550M070F4",
+     "security": "corporateBond",
+     "units": 6,
+     "value_minor": 610746,
+     "name": "9.50% SHRIRAM FINANCE LIMITED SEC NCD SR II",
+     "coupon_bps": 950
+    },
+    {
+     "isin": "INE646H081W9",
+     "security": "corporateBond",
+     "units": 2,
+     "value_minor": 201287800,
+     "name": "7.50% STATE BANK OF INDIA BASEL III AT1 PERPETUAL BONDS SR III",
+     "coupon_bps": 750,
+     "perpetual": true
+    },
+    {
+     "isin": "IN0020249457",
+     "security": "government",
+     "units": 1625,
+     "value_minor": 16661125,
+     "name": "GOI 7.54% 2052 G-SEC",
+     "coupon_bps": 754,
+     "maturity_year": 2052
+    },
+    {
+     "isin": "IN002026X826",
+     "security": "government",
+     "units": 4119,
+     "value_minor": 39694803,
+     "name": "364 DAY T-BILL 18-JUN-2027",
+     "matures_on": "2027-06-18"
+    }
+   ]
+  },
+  {
+   "id": "h19-cas-12",
+   "file": "cas_12_bullet_sentences.txt",
+   "depository": "cdsl",
+   "statement_date": "2026-10-31",
+   "equities": 3,
+   "funds": 2,
+   "tags": [
+    "bullet_sentences",
+    "generated_date"
+   ],
+   "holdings": [
+    {
+     "isin": "IN0020182294",
+     "security": "government",
+     "units": 1018,
+     "value_minor": 10180000,
+     "name": "GOI FRB 2034",
+     "maturity_year": 2034
+    },
+    {
+     "isin": "IN0020245182",
+     "security": "government",
+     "units": 1456,
+     "value_minor": 14867216,
+     "name": "7.54% GOI 2034",
+     "coupon_bps": 754,
+     "maturity_year": 2034
+    },
+    {
+     "isin": "INE812O078X2",
+     "security": "corporateBond",
+     "units": 3,
+     "value_minor": 30426300,
+     "name": "7.35% LIC HOUSING FINANCE BONDS 2034",
+     "coupon_bps": 735,
+     "maturity_year": 2034
+    }
+   ]
+  },
+  {
+   "id": "h19-cas-13",
+   "file": "cas_13_nsdl_sections.txt",
+   "depository": "nsdl",
+   "statement_date": "2026-12-31",
+   "equities": 4,
+   "funds": 0,
+   "tags": [
+    "nsdl_sections"
+   ],
+   "holdings": [
+    {
+     "isin": "INE943Y07GV3",
+     "security": "corporateBond",
+     "units": 381,
+     "value_minor": 44178855,
+     "name": "8.66% IRFC LTD TAX FREE BONDS 2033",
+     "coupon_bps": 866,
+     "face_value_minor": 100000,
+     "maturity_year": 2033
+    },
+    {
+     "isin": "IN2920201430",
+     "security": "government",
+     "units": 885,
+     "value_minor": 8791590,
+     "name": "7.88% KARNATAKA SDL 2030",
+     "coupon_bps": 788,
+     "face_value_minor": 10000,
+     "maturity_year": 2030
+    },
+    {
+     "isin": "IN0020249572",
+     "security": "government",
+     "units": 886,
+     "value_minor": 9063780,
+     "name": "GOI FRB 2032",
+     "face_value_minor": 10000,
+     "maturity_year": 2032
+    },
+    {
+     "isin": "INE011X07XB8",
+     "security": "corporateBond",
+     "units": 1,
+     "value_minor": 10205200,
+     "name": "7.75% HDFC BANK BONDS 2034",
+     "coupon_bps": 775,
+     "face_value_minor": 10000000,
+     "maturity_year": 2034
+    }
+   ]
+  },
+  {
+   "id": "h19-cas-14",
+   "file": "cas_14_vertical_cells.txt",
+   "depository": "nsdl",
+   "statement_date": "2026-12-31",
+   "equities": 2,
+   "funds": 2,
+   "tags": [
+    "vertical_cells"
+   ],
+   "holdings": [
+    {
+     "isin": "IN0020228360",
+     "security": "goldBond",
+     "units": 13,
+     "value_minor": 17817098,
+     "name": "SGB 2021-22 SERIES III"
+    },
+    {
+     "isin": "INE226N08XR7",
+     "security": "corporateBond",
+     "units": 1,
+     "value_minor": 100573700,
+     "name": "7.50% BANK OF BARODA BASEL III AT1 PERPETUAL BONDS SR III",
+     "coupon_bps": 750,
+     "perpetual": true
+    },
+    {
+     "isin": "INE743V08AK7",
+     "security": "corporateBond",
+     "units": 118,
+     "value_minor": 11920006,
+     "name": "10.25% INDEL MONEY LIMITED SEC NCD SR IV",
+     "coupon_bps": 1025
+    },
+    {
+     "isin": "INE746G08JG0",
+     "security": "corporateBond",
+     "units": 338,
+     "value_minor": 37248614,
+     "name": "7.49% IRFC LTD TAX FREE BONDS 2036",
+     "coupon_bps": 749,
+     "maturity_year": 2036
+    },
+    {
+     "isin": "INE544Y072Y6",
+     "security": "corporateBond",
+     "units": 182,
+     "value_minor": 18218746,
+     "name": "9.50% MUTHOOT FINANCE LIMITED SEC NCD SR IV",
+     "coupon_bps": 950
+    }
+   ]
+  },
+  {
+   "id": "h19-cas-15",
+   "file": "cas_15_semicolon_export.txt",
+   "depository": "cdsl",
+   "statement_date": "2027-01-31",
+   "equities": 1,
+   "funds": 2,
+   "tags": [
+    "semicolon_export",
+    "generated_date"
+   ],
+   "holdings": [
+    {
+     "isin": "INE183R08KW8",
+     "security": "corporateBond",
+     "units": 3,
+     "value_minor": 30498000,
+     "name": "7.75% HDFC BANK BONDS 2034",
+     "coupon_bps": 775,
+     "matures_on": "2034-03-28"
+    },
+    {
+     "isin": "IN0020202647",
+     "security": "government",
+     "units": 854,
+     "value_minor": 8870498,
+     "name": "7.34% GS 2046",
+     "coupon_bps": 734,
+     "matures_on": "2046-09-08"
+    },
+    {
+     "isin": "INE044J08XW2",
+     "security": "corporateBond",
+     "units": 26,
+     "value_minor": 2599844,
+     "name": "8.75% MUTHOOT FINANCE LIMITED SEC NCD SR XI",
+     "coupon_bps": 875,
+     "matures_on": "2027-10-14"
+    },
+    {
+     "isin": "IN1020244902",
+     "security": "government",
+     "units": 694,
+     "value_minor": 7017034,
+     "name": "7.70% RAJASTHAN SDL 2034",
+     "coupon_bps": 770,
+     "matures_on": "2034-07-12"
+    }
+   ]
+  },
+  {
+   "id": "h19-cas-16",
+   "file": "cas_16_markdown_table.txt",
+   "depository": "cdsl",
+   "statement_date": "2027-01-31",
+   "equities": 1,
+   "funds": 2,
+   "tags": [
+    "markdown_table",
+    "generated_date"
+   ],
+   "holdings": [
+    {
+     "isin": "IN0020206259",
+     "security": "government",
+     "units": 1782,
+     "value_minor": 17738028,
+     "name": "GOI 6.18% 2052 G-SEC",
+     "coupon_bps": 618,
+     "maturity_year": 2052
+    },
+    {
+     "isin": "IN0020195379",
+     "security": "goldBond",
+     "units": 55,
+     "value_minor": 80051565,
+     "name": "SGB 2.50% 2028 SR III",
+     "coupon_bps": 250,
+     "maturity_year": 2028
+    },
+    {
+     "isin": "IN0020197110",
+     "security": "goldBond",
+     "units": 58,
+     "value_minor": 78650262,
+     "name": "SOVEREIGN GOLD BOND 2.50% 2029 SERIES IV",
+     "coupon_bps": 250,
+     "maturity_year": 2029
+    },
+    {
+     "isin": "INE028X087G7",
+     "security": "corporateBond",
+     "units": 471,
+     "value_minor": 54887985,
+     "name": "7.49% POWER FIN CORP LTD TAX FREE BONDS 2029",
+     "coupon_bps": 749,
+     "maturity_year": 2029
+    }
+   ]
+  },
+  {
+   "id": "h19-cas-17",
+   "file": "cas_17_key_value_cards.txt",
+   "depository": "cdsl",
+   "statement_date": "2026-11-30",
+   "equities": 5,
+   "funds": 1,
+   "tags": [
+    "key_value_cards",
+    "generated_date"
+   ],
+   "holdings": [
+    {
+     "isin": "IN0020214295",
+     "security": "goldBond",
+     "units": 38,
+     "value_minor": 53372178,
+     "name": "SOVEREIGN GOLD BOND 2.50% 2031 SERIES II",
+     "coupon_bps": 250,
+     "matures_on": "2031-01-13"
+    },
+    {
+     "isin": "IN0020196203",
+     "security": "government",
+     "units": 1228,
+     "value_minor": 12588228,
+     "name": "GOI 7.54% 2028 G-SEC",
+     "coupon_bps": 754,
+     "face_value_minor": 10000,
+     "matures_on": "2028-10-08"
+    },
+    {
+     "isin": "IN0020234871",
+     "security": "government",
+     "units": 970,
+     "value_minor": 10051140,
+     "name": "GOI 7.54% 2040 G-SEC",
+     "coupon_bps": 754,
+     "face_value_minor": 10000,
+     "matures_on": "2040-06-01"
+    },
+    {
+     "isin": "IN1520217945",
+     "security": "government",
+     "units": 547,
+     "value_minor": 5341455,
+     "name": "7.70% RAJASTHAN SDL 2032",
+     "coupon_bps": 770,
+     "face_value_minor": 10000,
+     "matures_on": "2032-09-14"
+    },
+    {
+     "isin": "INE127G08C11",
+     "security": "corporateBond",
+     "units": 26,
+     "value_minor": 2662296,
+     "name": "9.50% IIFL FINANCE LIMITED SEC NCD SR XI",
+     "coupon_bps": 950,
+     "face_value_minor": 100000,
+     "matures_on": "2029-05-26"
+    }
+   ]
+  },
+  {
+   "id": "h19-cas-18",
+   "file": "cas_18_debt_columns.txt",
+   "depository": "nsdl",
+   "statement_date": "2027-02-28",
+   "equities": 5,
+   "funds": 3,
+   "tags": [
+    "debt_columns"
+   ],
+   "holdings": [
+    {
+     "isin": "IN002026X776",
+     "security": "government",
+     "units": 4005,
+     "value_minor": 39084795,
+     "name": "364 DAY T-BILL 09-SEP-2027",
+     "face_value_minor": 10000,
+     "matures_on": "2027-09-09"
+    },
+    {
+     "isin": "INE316M08087",
+     "security": "corporateBond",
+     "units": 167,
+     "value_minor": 17137707,
+     "name": "9.50% MUTHOOT FINANCE LIMITED SEC NCD SR XI",
+     "coupon_bps": 950,
+     "face_value_minor": 100000,
+     "matures_on": "2032-08-07"
+    },
+    {
+     "isin": "IN0020243682",
+     "security": "government",
+     "units": 477,
+     "value_minor": 4790988,
+     "name": "7.34% GS 2032",
+     "coupon_bps": 734,
+     "face_value_minor": 10000,
+     "matures_on": "2032-03-09"
+    },
+    {
+     "isin": "INE930I08DX4",
+     "security": "corporateBond",
+     "units": 5,
+     "value_minor": 49869500,
+     "name": "7.90% HDFC BANK BONDS 2030",
+     "coupon_bps": 790,
+     "face_value_minor": 10000000,
+     "matures_on": "2030-07-08"
+    },
+    {
+     "isin": "INE933O08374",
+     "security": "corporateBond",
+     "units": 64,
+     "value_minor": 7402624,
+     "name": "7.35% POWER FIN CORP LTD TAX FREE BONDS 2029",
+     "coupon_bps": 735,
+     "face_value_minor": 100000,
+     "matures_on": "2029-12-09"
+    },
+    {
+     "isin": "IN0020200096",
+     "security": "government",
+     "units": 1300,
+     "value_minor": 13210600,
+     "name": "GOI FRB 2032",
+     "face_value_minor": 10000,
+     "matures_on": "2032-06-28"
+    }
+   ]
+  },
+  {
+   "id": "h19-cas-19",
+   "file": "cas_19_paged_wrapped.txt",
+   "depository": "cdsl",
+   "statement_date": "2027-01-31",
+   "equities": 6,
+   "funds": 1,
+   "tags": [
+    "paged_wrapped",
+    "generated_date"
+   ],
+   "holdings": [
+    {
+     "isin": "IN2220249113",
+     "security": "government",
+     "units": 362,
+     "value_minor": 3765162,
+     "name": "7.38% MAHARASHTRA SDL 2036",
+     "coupon_bps": 738,
+     "maturity_year": 2036
+    },
+    {
+     "isin": "INE769R07SR9",
+     "security": "corporateBond",
+     "units": 22,
+     "value_minor": 2222506,
+     "name": "9.50% TATA CAPITAL LIMITED SEC NCD SR XXIX",
+     "coupon_bps": 950
+    },
+    {
+     "isin": "IN0020231513",
+     "security": "government",
+     "units": 241,
+     "value_minor": 2423737,
+     "name": "GOI FRB 2033",
+     "maturity_year": 2033
+    },
+    {
+     "isin": "INE359D082H9",
+     "security": "corporateBond",
+     "units": 179,
+     "value_minor": 18023152,
+     "name": "10.00% SHRIRAM FINANCE LIMITED SEC NCD SR II",
+     "coupon_bps": 1000
+    }
+   ]
+  },
+  {
+   "id": "h19-cas-20",
+   "file": "cas_20_value_first_tabs.txt",
+   "depository": "cdsl",
+   "statement_date": "2026-10-31",
+   "equities": 2,
+   "funds": 0,
+   "tags": [
+    "value_first_tabs",
+    "generated_date"
+   ],
+   "holdings": [
+    {
+     "isin": "IN002026X818",
+     "security": "government",
+     "units": 727,
+     "value_minor": 6956663,
+     "name": "182 DAY T-BILL 11-NOV-2027",
+     "face_value_minor": 10000,
+     "matures_on": "2027-11-11"
+    },
+    {
+     "isin": "IN002026X362",
+     "security": "government",
+     "units": 1235,
+     "value_minor": 11905400,
+     "name": "182 DAY T-BILL 17-AUG-2027",
+     "face_value_minor": 10000,
+     "matures_on": "2027-08-17"
+    },
+    {
+     "isin": "INE460S08387",
+     "security": "corporateBond",
+     "units": 5,
+     "value_minor": 49874000,
+     "name": "7.90% SIDBI BONDS 2030",
+     "coupon_bps": 790,
+     "face_value_minor": 10000000,
+     "maturity_year": 2030
+    },
+    {
+     "isin": "INE610Y07V45",
+     "security": "corporateBond",
+     "units": 5,
+     "value_minor": 50014500,
+     "name": "7.50% SIDBI BONDS 2031",
+     "coupon_bps": 750,
+     "face_value_minor": 10000000,
+     "maturity_year": 2031
+    }
+   ]
+  }
+ ]
+}

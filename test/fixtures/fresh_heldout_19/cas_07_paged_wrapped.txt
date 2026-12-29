@@ -1,0 +1,24 @@
+Central Depository Services (India) Limited
+CONSOLIDATED ACCOUNT STATEMENT (CAS)
+For the period 01-02-2027 to 28-02-2027
+Name : SNEHA IYENGAR   PAN : XXXXX5918A
+Statement generated on : 09-03-2027
+
+Statement of holdings as on 28/02/2027
+
+ISIN          Company / Security Name                         Balance         Rate           Value
+IN0020174911  SGB 2.50% 2027 SR II                                 22    14,075.58     3,09,662.76
+INE379P01877  BHARTI AIRTEL LIMITED                               226       142.61       32,229.86
+INE724R08DV6  8.19% NHPC LIMITED TAX FREE BONDS 2031               26     1,173.31       30,506.06
+INE948W01479  HDFC BANK LIMITED                                    82       942.08       77,250.56
+
+                                                                                     Page 1 of ?
+
+CDSL CAS (continued)  Holdings as on 28/02/2027
+ISIN          Company / Security Name                         Balance         Rate           Value
+INE275A01655  TATA MOTORS LIMITED                                 397     1,528.58     6,06,846.26
+INE257W01525  INDIA GRID TRUST (INVIT)                            124       968.47     1,20,090.28
+IN0020171958  SGB 2.50% 2032 SR VI                                 40    13,029.26     5,21,170.40
+INE377H08FC9  7.50% HDFC BANK BONDS 2034                            2  1,01,060.00     2,02,120.00
+
+This statement is for information. Please verify holdings with your DP. Values are based on the closing price on the valuation date; securities without a price are shown at face value where available.

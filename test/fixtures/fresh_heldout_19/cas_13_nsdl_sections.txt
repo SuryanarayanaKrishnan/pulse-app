@@ -1,0 +1,30 @@
+NSDL Consolidated Account Statement
+National Securities Depository Limited
+Statement for the period from 01-Dec-2026 to 31-Dec-2026
+POOJA MENON
+PAN : XXXXX8620B
+CAS ID : NSDL710460822
+
+Summary of value of holdings as on 31-Dec-2026
+
+NSDL Demat Account   DP Name: ICICI SECURITIES LTD   DP ID: IN302981  Client ID: 89750014
+
+Equities (E)
+ISIN          Security                                                        Face Value  No. of Securities  Market Price    Value in Rs.
+INE467F01616  TATA MOTORS LIMITED                                                  10.00                 33      3,842.13     1,26,790.29
+INE931J01175  EMBASSY OFFICE PARKS REIT                                             2.00                135      2,727.75     3,68,246.25
+INE401F01623  BHARTI AIRTEL LIMITED                                                 5.00                397      1,075.84     4,27,108.48
+INE770X01731  EMBASSY OFFICE PARKS REIT                                             1.00                117      3,044.89     3,56,252.13
+
+Corporate Bonds (CB)
+ISIN          Security                                                        Face Value  No. of Securities  Market Price    Value in Rs.
+INE943Y07GV3  8.66% IRFC LTD TAX FREE BONDS 2033                                1,000.00                381      1,159.55     4,41,788.55
+INE011X07XB8  7.75% HDFC BANK BONDS 2034                                     1,00,000.00                  1   1,02,052.00     1,02,052.00
+
+Government Securities (GS)
+ISIN          Security                                                        Face Value  No. of Securities  Market Price    Value in Rs.
+IN2920201430  7.88% KARNATAKA SDL 2030                                            100.00                885         99.34       87,915.90
+IN0020249572  GOI FRB 2032                                                        100.00                886        102.30       90,637.80
+
+
+This statement is for information. Please verify holdings with your DP. Values are based on the closing price on the valuation date; securities without a price are shown at face value where available.

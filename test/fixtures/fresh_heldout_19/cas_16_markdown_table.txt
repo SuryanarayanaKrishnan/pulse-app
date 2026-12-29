@@ -1,0 +1,19 @@
+Central Depository Services (India) Limited
+CONSOLIDATED ACCOUNT STATEMENT (CAS)
+For the period 01-01-2027 to 31-01-2027
+Name : ROHIT BHATTACHARJEE   PAN : XXXXX2297E
+Statement generated on : 04-02-2027
+
+### Holdings as on 31 January 2027
+
+| # | ISIN | Name of security | Quantity | Price (₹) | Market value (₹) |
+|--:|:--|:--|--:|--:|--:|
+| 1 | INF580V01TC4 | MIRAE ASSET LARGE CAP FUND - REGULAR - GROWTH | 1,586.065 | 104.10 | 1,65,109.37 |
+| 2 | INF265H01KK3 | MIRAE ASSET LARGE CAP FUND - REGULAR - GROWTH | 1,775.798 | 393.34 | 6,98,492.39 |
+| 3 | INE906T01358 | ASIAN PAINTS LIMITED | 118 | 2,630.33 | 3,10,378.94 |
+| 4 | IN0020206259 | GOI 6.18% 2052 G-SEC | 1,782 | 99.54 | 1,77,380.28 |
+| 5 | IN0020195379 | SGB 2.50% 2028 SR III | 55 | 14,554.83 | 8,00,515.65 |
+| 6 | IN0020197110 | SOVEREIGN GOLD BOND 2.50% 2029 SERIES IV | 58 | 13,560.39 | 7,86,502.62 |
+| 7 | INE028X087G7 | 7.49% POWER FIN CORP LTD TAX FREE BONDS 2029 | 471 | 1,165.35 | 5,48,879.85 |
+
+This statement is for information. Please verify holdings with your DP. Values are based on the closing price on the valuation date; securities without a price are shown at face value where available.

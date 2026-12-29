@@ -1,0 +1,22 @@
+NSDL Consolidated Account Statement
+National Securities Depository Limited
+Statement for the period from 01-Jan-2027 to 31-Jan-2027
+KARTHIK SAXENA
+PAN : XXXXX5654A
+CAS ID : NSDL173599358
+
+Holdings as on 31-Jan-2027 across your demat accounts
+
+NSDL Demat Account  DP ID: IN304370  Client ID: 52029873  DP: KOTAK SECURITIES LTD
+  ISIN         Security                                                         Qty     Value (Rs.)
+  IN002026X826 91 DAY T-BILL 10-JUL-2027                                       4672     4,66,359.04
+  INE991X01691 BHARTI AIRTEL LIMITED                                            389     6,59,086.59
+
+CDSL Demat Account  BO ID: 1208425222279423  DP: GROWW INVEST TECH PVT LTD
+  ISIN         Security                                                         Qty     Value (Rs.)
+  INE901Y07VS6 7.90% SIDBI BONDS 2031                                             2     1,99,042.00
+  IN0020223635 SGB 2023-24 SERIES X                                              46     6,03,867.76
+  INF580T01WG3 NIPPON INDIA ETF NIFTY BEES                                      314     4,77,590.86
+
+
+This statement is for information. Please verify holdings with your DP. Values are based on the closing price on the valuation date; securities without a price are shown at face value where available.

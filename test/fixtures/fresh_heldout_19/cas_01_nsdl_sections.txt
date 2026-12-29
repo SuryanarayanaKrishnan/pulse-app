@@ -1,0 +1,29 @@
+NSDL Consolidated Account Statement
+National Securities Depository Limited
+Statement for the period from 01-Mar-2027 to 31-Mar-2027
+LAVANYA MALHOTRA
+PAN : XXXXX4220F
+CAS ID : NSDL943047553
+
+Summary of value of holdings as on 31-Mar-2027
+
+NSDL Demat Account   DP Name: HDFC SECURITIES LTD   DP ID: IN307841  Client ID: 79712341
+
+Equities (E)
+ISIN          Security                                                        Face Value  No. of Securities  Market Price    Value in Rs.
+INE409Y01213  INFOSYS LIMITED                                                       1.00                 38      3,676.21     1,39,695.98
+
+Corporate Bonds (CB)
+ISIN          Security                                                        Face Value  No. of Securities  Market Price    Value in Rs.
+INE141M08AX6  8.30% NHPC LIMITED TAX FREE BONDS 2036                            1,000.00                123      1,035.91     1,27,416.93
+
+Government Securities (GS)
+ISIN          Security                                                        Face Value  No. of Securities  Market Price    Value in Rs.
+IN2220257983  7.26% UTTAR PRADESH SDL 2038                                        100.00                804        103.10       82,892.40
+IN0020224021  GOI FRB 2031                                                        100.00                967        101.87       98,508.29
+
+Mutual Fund Units held in demat (MF)
+ISIN          Security                                                        Face Value  No. of Securities  Market Price    Value in Rs.
+INF854U018H9  SBI ETF GOLD                                                         10.00                194        381.29       73,970.26
+
+This statement is for information. Please verify holdings with your DP. Values are based on the closing price on the valuation date; securities without a price are shown at face value where available.
