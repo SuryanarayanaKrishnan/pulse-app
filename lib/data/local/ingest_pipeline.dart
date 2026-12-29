@@ -478,6 +478,15 @@ class IngestPipeline {
     return outcome;
   }
 
+  /// Both digits are accounts of the person's at the one bank that wrote.
+  static bool _sameBank(List<AccountRow> banks, OwnTransferNotice n) {
+    final at = {
+      for (final a in banks)
+        if (a.last4 == n.fromDigits || a.last4 == n.toDigits) a.institution,
+    };
+    return at.length == 1 && at.single != null;
+  }
+
   /// Books both sides of a transfer the bank told in one message, on the
   /// accounts that are in Pulse. Null when neither is: the message is then
   /// left out as before, so nobody gets accounts they never added.
@@ -501,7 +510,8 @@ class IngestPipeline {
           mine(two.toDigits, two.arrivedCurrency ?? two.currency) &&
           (sentToOwnName(text) ||
               namesOwnPayee(text) ||
-              saysOwnAccounts(text))) {
+              saysOwnAccounts(text) ||
+              _sameBank(banks, two))) {
         return two;
       }
       if (two.arrivedCurrency != null) return null;

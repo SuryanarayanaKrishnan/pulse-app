@@ -11,6 +11,7 @@ import 'dates.dart';
 import 'indian_banks.dart' show indianStatementHeading;
 import 'statement_balance.dart';
 import 'statement_cells.dart';
+import 'statement_lines.dart';
 import 'statement_card.dart';
 import 'dedupe.dart' as dd show merchantScore;
 import 'types.dart';
@@ -1421,6 +1422,7 @@ List<ParsedStatement> parseStatements(
   StatementKind? kind,
 }) {
   if (_isSchedule(text)) return const [];
+  text = joinCellLines(dayFirstDates(text));
   text = _purchaseDayOnly(_plainDates(text));
   text = _withYears(withoutSideTables(text));
   if (kind != StatementKind.creditCard && isHsbcAccountText(text)) {
@@ -1612,7 +1614,7 @@ final _bookedFirst = RegExp(
 
 /// A hotel's folio, a fund's units: lists of dated amounts on no bank account.
 final _notABank = RegExp(
-  r'\b(?:guest folio|folio no\b|registration no\b[^\n]*\bguest\b|tax invoice|unit balance|nav on|itinerary|booking id|credit report|credit bureau|inpatient|outpatient|patient name|final bill|proforma|quotation)\b',
+  r'\b(?:guest folio|folio no\b|registration no\b[^\n]*\bguest\b|tax invoice|unit balance|nav on|itinerary|booking id|credit report|credit bureau|inpatient|outpatient|patient name|final bill|proforma|quotation|policy schedule|benefit illustration|sum assured|investor leaflet|hypothetical example)\b',
   caseSensitive: false,
 );
 
@@ -1736,16 +1738,21 @@ bool _farApart(ParsedStatement s) {
   return true;
 }
 
-bool _sameCardRows(List<CardRow> a, List<StatementLine> b) {
+bool _sameCardRows(
+  List<CardRow> a,
+  List<StatementLine> b, {
+  bool ownLayout = false,
+}) {
   if (a.length != b.length) return false;
   // The same rows, the bank's layout knowing which of two dates is the day of
   // the purchase.
-  if ([
-    for (var i = 0; i < a.length; i++)
-      a[i].amountMinor == b[i].amountMinor &&
-          a[i].direction == b[i].direction &&
-          a[i].date.daysSince(b[i].postedOn).abs() <= 5,
-  ].every((x) => x)) {
+  if (ownLayout &&
+      [
+        for (var i = 0; i < a.length; i++)
+          a[i].amountMinor == b[i].amountMinor &&
+              a[i].direction == b[i].direction &&
+              a[i].date.daysSince(b[i].postedOn).abs() <= 5,
+      ].every((x) => x)) {
     return true;
   }
   String key(CalDate d, int m, Direction x) => '${d.toIso()} $m ${x.name}';
@@ -1848,7 +1855,7 @@ String _withYears(String text) {
   if (end == null) return text;
   final close = end;
   final postFirst = RegExp(
-    r'post(?:ing|ed)?\s*date\b.{0,12}\btran',
+    r'post(?:ing|ed)?\s*date\b.{0,12}\btran(?!\S*\s+(?:details|desc|particulars))',
     caseSensitive: false,
   ).hasMatch(text);
   for (var i = 0; i < lines.length; i++) {
@@ -2051,7 +2058,8 @@ ParsedStatement? _parseOne(
       stmt = bank;
     }
   }
-  if (byTotals != null && !_sameCardRows(byTotals, stmt.lines)) {
+  if (byTotals != null &&
+      !_sameCardRows(byTotals, stmt.lines, ownLayout: institution != null)) {
     final had = [...stmt.lines];
     stmt.lines
       ..clear()

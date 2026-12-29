@@ -82,7 +82,8 @@ List<BalancedRow>? rowsByRunningBalance(String text) =>
     // often than a row of its own.
     _read(text, undatedRows: false) ??
     _read(text, undatedRows: true) ??
-    _read(text, undatedRows: true, headings: true);
+    _read(text, undatedRows: true, headings: true) ??
+    _read(text, undatedRows: true, flush: true);
 
 /// Whether the rows carry a running balance that adds up, even where the
 /// first row could be money in or out.
@@ -95,6 +96,7 @@ List<BalancedRow>? _read(
   String text, {
   required bool undatedRows,
   bool headings = false,
+  bool flush = false,
   bool any = false,
 }) {
   final clean = text
@@ -205,7 +207,8 @@ List<BalancedRow>? _read(
         } else if (undatedRows &&
             // Far to the left of every amount: a foreign amount or a rate in
             // the narration.
-            !(ends.isNotEmpty &&
+            !(!flush &&
+                ends.isNotEmpty &&
                 raws.first.ends.isNotEmpty &&
                 ends.last + 20 <
                     raws.map((r) => r.ends.lastOrNull ?? 0).reduce(math.max) &&
@@ -214,7 +217,7 @@ List<BalancedRow>? _read(
                   (r) => r.ends.any((e) => (e - ends.last).abs() < 2),
                 )) &&
             RegExp(r'[A-Za-z]{2}').hasMatch(t) &&
-            line.startsWith(RegExp(r'\s'))) {
+            (flush ? values.length > 1 : line.startsWith(RegExp(r'\s')))) {
           // The date is printed once for all of a day's rows.
           raws.add(_Raw(last.date, _words(t), values, ends));
         }

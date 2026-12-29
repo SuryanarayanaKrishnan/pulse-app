@@ -71,9 +71,9 @@ final _creditHead = RegExp(
 );
 
 class _Cell {
-  const _Cell(this.value, this.negative, this.mark);
+  const _Cell(this.value, this.negative, this.mark, {this.plus = false});
   final int value;
-  final bool negative;
+  final bool negative, plus;
 
   /// 'c', 'd' or ''.
   final String mark;
@@ -99,6 +99,7 @@ _Cell? _cell(RegExpMatch m) {
         const {'-', '−'}.contains(m.namedGroup('s')) ||
         m.namedGroup('s2') == '-',
     mark.isEmpty ? '' : mark[0],
+    plus: m.namedGroup('s') == '+',
   );
 }
 
@@ -309,6 +310,9 @@ List<CardRow>? cardRowsByCells(String text) {
 
   for (var i = 0; i < 3; i++) {
     if (!rows.every((r) => at(r, i) != null)) continue;
+    // "+ 2,140.00" for money back, and no sign on what was spent.
+    final plusBack =
+        rows.any((r) => at(r, i)!.plus) && !rows.any((r) => at(r, i)!.negative);
     for (final minusIsCredit in [true, false]) {
       final read = [
         for (final r in rows)
@@ -316,7 +320,11 @@ List<CardRow>? cardRowsByCells(String text) {
             made(
               r,
               c.value,
-              c.mark.isNotEmpty ? c.mark == 'c' : c.negative == minusIsCredit,
+              c.mark.isNotEmpty
+                  ? c.mark == 'c'
+                  : plusBack
+                  ? c.plus == minusIsCredit
+                  : c.negative == minusIsCredit,
             ),
       ];
       if (read.length >= 3 && proven(read)) return read;

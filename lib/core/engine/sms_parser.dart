@@ -337,7 +337,7 @@ final _moved = RegExp(
 final _cameToYou = RegExp(
   r'\b(?:has been|have been|was|were) (?:successfully )?(?:paid|recovered|collected|sent|transferred|settled|posted|received|cleared|executed|debited|credited|charged|deducted|withdrawn)\b'
   r'|\b(?:we|you)(?:[\x27’]ve| have)? (?:successfully )?(?:received|recharged|sent|paid|spent|withdrew|withdrawn|credited|debited|collected|charged|refunded|deducted)\b'
-  r'|\b(?:has |just )+(?:landed|arrived)\b',
+  r'|\b(?:has |just )+(?:landed|arrived|came in)\b',
   caseSensitive: false,
 );
 
@@ -923,7 +923,7 @@ final _genDebit = RegExp(
   caseSensitive: false,
 );
 final _genCredit = RegExp(
-  r'\b(credit (?:has been )?posted|is (?:now )?in your|earned(?= [a-z]{3} ?[\d,.]+ in (?:interest|profit))|credited|received|deposit(?:ed)?|refund(?:ed)?|salary|reversal|reversed|inward|incoming|returned|landed in|arrived in)\b',
+  r'\b(credit (?:has been )?posted|just came in|just got(?= [a-z]{3} ?\d)|is (?:now )?in your|earned(?= [a-z]{3} ?[\d,.]+ in (?:interest|profit))|credited|received|deposit(?:ed)?|refund(?:ed)?|salary|reversal|reversed|inward|incoming|returned|landed in|arrived in)\b',
   caseSensitive: false,
 );
 
@@ -1506,7 +1506,7 @@ final _longMask = RegExp(r'\b\d{4}[ \-](?:[xX*•]{4}[ \-]){2}(\d{4})\b');
 
 /// Words of a movement that took place, as a bank says it.
 final _happened = RegExp(
-  r'\b(?:debited|credited|deducted|withdrawn|withdrew|withdrawal|spent|purchased?|is accepted|accepted on|charged|refund(?:ed)?|revers(?:ed|al)|received|deposited|collected|settled|posted|added|loaded|topped up|recharged|returned|landed|arrived|recovered|taken|cleared|executed|completed?|is done|reached|has left|paid out|went through|deposit of|(?:cash|cheque) deposit|(?:incoming|inward|neft|rtgs|imps) (?:transfer )?of|transfer(?: (?:to|from)|(?= [a-z]{3} ?\d))|receipt of|payment of|transfer of(?= [a-z]{3} ?[\d,.]+\d was made)|(?:payment|transfer) (?:has been|was) made|made the payment|successful(?:ly)?|processed|confirmed|approved|authori[sz]ed|used|swiped|tapped|sent|paid|moved|exchanged|is (?:now )?in your|transferred|remitted|left your|went out|gone to|card usage|card purchase|came in|billed|telegraphic|thank you for using|transaction|txn|trxn?|pos|atm|direct debit|salary|cashback|remittance|debit|credit)\b',
+  r'\b(?:debited|credited|deducted|withdrawn|withdrew|withdrawal|spent|purchased?|is accepted|accepted on|charged|refund(?:ed)?|revers(?:ed|al)|received|deposited|collected|settled|posted|added|loaded|topped up|recharged|returned|landed|arrived|recovered|taken|cleared|executed|completed?|is done|reached|has left|paid out|went through|deposit of|(?:cash|cheque) deposit|(?:incoming|inward|neft|rtgs|imps) (?:transfer )?of|transfer(?: (?:to|from)|(?= [a-z]{3} ?\d))|receipt of|payment of|transfer of(?= [a-z]{3} ?[\d,.]+\d was made)|(?:payment|transfer) (?:has been|was) made|made the payment|successful(?:ly)?|processed|confirmed|approved|authori[sz]ed|used|swiped|tapped|sent|paid|moved|exchanged|converted|submitted(?=\W[\s\S]*\bdebit(?:ed)? account\b)|is (?:now )?in your|transferred|remitted|left your|went out|gone to|card usage|card purchase|came in|billed|telegraphic|thank you for using|transaction|txn|trxn?|pos|atm|direct debit|salary|cashback|remittance|debit|credit)\b',
   caseSensitive: false,
 );
 
@@ -1698,7 +1698,7 @@ final _asPriced = RegExp(
   caseSensitive: false,
 );
 final _politely = RegExp(
-  r'\bplease (?:note|be (?:advised|informed)|find)\b|\bdue on [\w/\-.]+(?= (?:has been|was)\b)|\bas the minimum payment was not received[^,]{0,30},',
+  r'\b(?:beneficiary|recipient|they)(?:.ll| will) (?:receive|get)\b|\bplease (?:note|be (?:advised|informed)|find)\b|\bdue on [\w/\-.]+(?= (?:has been|was)\b)|\bas the minimum payment was not received[^,]{0,30},',
   caseSensitive: false,
 );
 final _landedBack = RegExp(

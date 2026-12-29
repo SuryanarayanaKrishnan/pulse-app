@@ -122,7 +122,7 @@ final _type = RegExp(
 );
 final _cameIn = RegExp(
   r'\byou got paid\b|\bsent [A-Z]{3} ?[\d,.]+ to your\b'
-  r'|\b(?:has|have) (?:just |now )?(?:arrived|landed)\b|\bjust (?:arrived|landed)\b'
+  r'|\b(?:has|have) (?:just |now )?(?:arrived|landed)\b|\bjust (?:arrived|landed|came in)\b'
   r'|\b(?:has been|have been|was|were|is|just) credited (?:(?:to|in|into) (?:your|ur)|with|by|on)\b'
   r'|\bcredit transaction\b|\bcredited to your\b|\btransferred to your (?:account|a/c)\b'
   r'|\brefunded\b(?:[^.]|\.(?=\d)){0,40}?\b(?:to|on) your\b',
@@ -139,6 +139,9 @@ final _wentOut = RegExp(
 /// where the message also names what it came from.
 final _surelyIn = RegExp(
   r'^\s*credit (?:alert|notification|advice)\b|^\s*credit\s*:\s*[a-z]{3} ?\d|\ba credit of [a-z]{3} ?[\d,.]+ (?:was|has|is)\b'
+  r'|\bpaid you [a-z]{3} ?\d|\byou.ve been paid\b|\baccount\b[^.]{0,16}? was topped up with\b'
+  r'|\bcard\b[^.]{0,30}? (?:got|received) a payment of\b'
+  r'|\bthank you for your payment\b(?=[\s\S]*\bcard\b)(?![\s\S]*\b(?:from|debit(?:ed)? account|account ending)\b)'
   r'|\bpayment of (?:[a-z]{3}|rs\.?) ?[\d,.]+ (?:was |has been )?received (?:for|towards|on|against)\b[^.]{0,30}?\bcard\b'
   r'|(?:^|[:.] ?)credit of [a-z]{3} ?[\d,.]+ (?:on|to|in|into) (?:your )?(?:a/c|account)\b'
   r'|\bmoney in(?:to your\b|\s*:)|\bincoming transfer\b|\bcredited account\s*:'

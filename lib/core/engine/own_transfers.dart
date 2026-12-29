@@ -153,7 +153,7 @@ final _ownWords = RegExp(
 
 /// "Your transfer between own accounts".
 bool saysOwnAccounts(String text) => RegExp(
-  r'\bbetween (?:your )?own accounts\b|\b(?:from|to) (?:your )?own account\b',
+  r'\bbetween (?:your )?own accounts\b|\bbetween your accounts\b|\b(?:from|to) (?:your )?own account\b',
   caseSensitive: false,
 ).hasMatch(text);
 
@@ -306,7 +306,7 @@ OwnTransferVerdict? classifyOwnTransfer({
             named.isCard &&
             !_shopping.hasMatch(body) &&
             RegExp(
-              '\\bcredit card\\b[^.]{0,20}?${named.last4}\\b',
+              '\\bcard\\b[^.]{0,20}?${named.last4}\\b',
               caseSensitive: false,
             ).hasMatch(body))) {
       final card = named != null && named.isCard

@@ -336,6 +336,10 @@ final _inName = RegExp(
   caseSensitive: false,
 );
 
+final _sentYou = RegExp(
+  r"\b([A-Z][A-Za-z.']+(?: [A-Z][A-Za-z.']+){1,3}) (?:has )?(?:sent|paid) you\b",
+);
+
 /// "; VASANTHA SESHADRI credited", "from prakash.shop@ybl".
 final _thenName = RegExp(
   r';\s*([A-Za-z][A-Za-z. ]{2,40}?)\s+credited',
@@ -368,6 +372,8 @@ List<Set<String>> _namesIn(String text, Direction direction) {
   final hits = [
     ...re.allMatches(text).map((m) => m[1]!),
     ..._slashName.allMatches(text).map((m) => m[1]!),
+    if (direction == Direction.credit)
+      ..._sentYou.allMatches(text).map((m) => m[1]!),
     if (direction == Direction.debit)
       ..._thenName.allMatches(text).map((m) => m[1]!),
     ..._refName.allMatches(text).map((m) => m[1]!),

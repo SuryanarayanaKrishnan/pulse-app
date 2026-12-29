@@ -128,10 +128,19 @@ final _payee = RegExp(
   caseSensitive: false,
 );
 
+/// "Beneficiary account XXXX2097", "Beneficiary: A NAME Bank: ICICI Bank Ltd,
+/// account ending 3318".
+final _payeeField = RegExp(
+  r'\bbeneficiary (?:account|a/c|iban)(?: (?:no\.?|number))?\s*:?\s*[A-Z0-9*•]*?(\d{4})(?!\d)'
+  r'|\bbeneficiary\s*:[^.;]{2,60}?\bbank\s*:[^:;]{2,50}?\b(?:account|a/c)(?: ending| no\.?)? [xX*•]*(\d{4})(?!\d)',
+  caseSensitive: false,
+);
+
 /// The digits of the account money was sent to, given in brackets after the
 /// payee: "to OMAR HADDAD (IBAN ending 9917)".
 String? payeeDigits(String text) {
-  final m = _payee.firstMatch(text.replaceAll(RegExp(r'\s+'), ' '));
+  final t = text.replaceAll(RegExp(r'\s+'), ' ');
+  final m = _payee.firstMatch(t) ?? _payeeField.firstMatch(t);
   return m?.group(1) ?? m?.group(2);
 }
 
@@ -201,6 +210,13 @@ final _exchanged = RegExp(
   caseSensitive: false,
 );
 
+/// "You converted AED 2,150.00 to EUR 500.00. From your account ending 6673 to
+/// your account ending 6681".
+final _converted = RegExp(
+  r'\byou (?:converted|exchanged) (?<c>[A-Z]{3}) ?(?<a>\d[\d,]*\.\d\d) (?:in)?to (?<c2>[A-Z]{3}) ?(?<a2>\d[\d,]*\.\d\d)[\s\S]{0,10}?\bfrom your [^.:]{0,30}?(?<f>\d{4})(?!\d) to your [^.:]{0,30}?(?<t>\d{4})(?!\d)',
+  caseSensitive: false,
+);
+
 final _bothOwn = RegExp(
   r'\bfrom\s+(?:your\s+)?(?<f>[^.;]{0,60}?\d{3,4})(?![\dXx*])\s*,?\s*to\s+your\s+(?<t>[^.;]{0,60}?\d{3,4})(?![\dXx*])'
   r'|\bbetween\s+your\s+(?:own\s+)?(?<f2>[^.;]{0,50}?\d{3,4})(?!\d)\s+and\s+(?<t2>[^.;]{0,50}?\d{3,4})(?!\d)',
@@ -230,8 +246,11 @@ OwnTransferNotice? parseOwnTransferNotice(String text) {
         (m) => m[1]!,
       )
       .trim();
-  final two = _bothAmounts.firstMatch(t) ?? _exchanged.firstMatch(t);
-  if (two != null && _done.hasMatch(t) && !_notDone.hasMatch(t)) {
+  final conv = _converted.firstMatch(t);
+  final two = conv ?? _bothAmounts.firstMatch(t) ?? _exchanged.firstMatch(t);
+  if (two != null &&
+      (conv != null || _done.hasMatch(t)) &&
+      !_notDone.hasMatch(t)) {
     return OwnTransferNotice(
       amountMinor: parseMinorUnits(two.namedGroup('a')!)!,
       currency: two.namedGroup('c')!.toUpperCase(),
@@ -279,7 +298,17 @@ OwnTransferNotice? parseTwoAmountForm(String text) {
     r'\bdebited from\b[^:]{0,20}:\s*[\dXx*•]*?(?<f>\d{4})(?![\dXx*]) amount debited\s*:\s*(?<c>[A-Z]{3}) ?(?<a>\d[\d,]*\.\d\d)[\s\S]{0,20}?\bcredited to\s*:[^:]{0,90}?(?<t>\d{4})(?![\dXx*]) amount credited\s*:\s*(?<c2>[A-Z]{3}) ?(?<a2>\d[\d,]*\.\d\d)',
     caseSensitive: false,
   ).firstMatch(t);
-  if (!_done.hasMatch(t) || _notDone.hasMatch(t)) return null;
+  if (_notDone.hasMatch(t)) return null;
+  final sbi = _debitedAndCredited.firstMatch(t);
+  if (sbi != null) {
+    return OwnTransferNotice(
+      amountMinor: parseMinorUnits(sbi.namedGroup('a')!)!,
+      currency: 'INR',
+      fromDigits: sbi.namedGroup('f')!,
+      toDigits: sbi.namedGroup('t')!,
+    );
+  }
+  if (!_done.hasMatch(t)) return null;
   if (m == null) return _labelledEnds(t);
   return OwnTransferNotice(
     amountMinor: parseMinorUnits(m.namedGroup('a')!)!,
@@ -290,6 +319,13 @@ OwnTransferNotice? parseTwoAmountForm(String text) {
     arrivedCurrency: m.namedGroup('c2')!.toUpperCase(),
   );
 }
+
+/// "your A/C XXXXX4405 is debited by Rs 60,000.00 on 10/12/26 and A/C
+/// XXXXX9718 is credited".
+final _debitedAndCredited = RegExp(
+  r'\ba/c [xX*]*(?<f>\d{4}) (?:is |has been )?debited (?:by|with|for) (?:Rs\.?|INR) ?(?<a>\d[\d,]*(?:\.\d\d)?)[^.]{0,30}? and a/c [xX*]*(?<t>\d{4}) (?:is |has been )?credited\b',
+  caseSensitive: false,
+);
 
 /// The same fields in any order and under any bank's labels: "From: ***-***4478
 /// Amount debited: AED 6,000.00 To: ..., account ending 0963 Amount credited:
