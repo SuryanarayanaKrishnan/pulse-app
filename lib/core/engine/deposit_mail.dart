@@ -409,14 +409,19 @@ String _htmlToText(String html) => _decodeEntities(
       // A table row's cells stay on one line, split by tabs.
       .replaceAll(_ci(r'<\s*/(td|th)\s*>'), '\t')
       // A paragraph ends a run of hard-wrapped lines, as a blank line does
-      // in plain text (#752): a line of the next paragraph never joins it.
-      .replaceAll(_ci(r'<\s*/(p|h\d)\s*>'), '\n\n')
+      // in plain text (#752): the next paragraph's line starts with a
+      // paragraph mark, so it never joins it (see [_reflow]).
+      .replaceAll(_ci(r'<\s*/(p|h\d)\s*>'), '\n$_paraMark')
       .replaceAll(
         _ci(r'<\s*(br|/p|/pre|/div|/tr|/li|/h\d|/table)\b[^>]*>'),
         '\n',
       )
       .replaceAll(RegExp(r'<[^>]+>'), ' '),
 );
+
+/// Opens a line that starts a new HTML paragraph (whitespace to every other
+/// rule).
+const _paraMark = '\u2029';
 
 const _namedEntities = {
   'nbsp': ' ',
@@ -885,6 +890,7 @@ List<String> _reflow(List<String> raw) {
               !_labelLike(n.split(RegExp(r'\s*:')).first)) &&
           !_knownLabelLine(n) &&
           !_knownLabelLine(p) &&
+          !l.startsWith(_paraMark) &&
           !_hdrRe.hasMatch(n) &&
           !RegExp(r'^[•·▪*\-–>]').hasMatch(n) &&
           // An app digest's next event starts with its day ("3 Nov Your FD
@@ -1483,6 +1489,14 @@ final _conditionalRenewRe = _ci(
   r' to )?(change|modify|amend|cancel|revise|update|alter|stop)\b)|\bif (you do not|you don.t|we do not|we don.t)\b|'
   r'\bin (the )?absence of (any |your )?instructions?|'
   r'\bfailing (any |your )?instructions?',
+);
+
+/// The deposit renews by itself, said in so many words: "auto renewed",
+/// "will be renewed automatically", "automatic rollover".
+final _automaticRenewRe = _ci(
+  r'\bauto(matic(ally)?)?[ \-]?(renew|roll)|'
+  r'\b(renewed|rolled over|renew|roll ?over)\s+automatically\b|'
+  r'\bautomatic (renewal|rollover|roll-over)\b',
 );
 
 /// A reminder asks for the customer's instruction: "please give your
@@ -3264,14 +3278,19 @@ DepositAdvice? detectDepositAdvice({
                   _autoRenewNoticeRe.hasMatch(both))) ||
           _advanceIntimationRe.hasMatch(both)) &&
       !_renewedPastRe.hasMatch(both) &&
-      // "If we don't hear from you, it will be rolled over", "maturing soon
-      // and will be renewed automatically ... unless you instruct us
-      // otherwise" (#752): a renewal by default is still the bank's notice,
-      // unless the mail is a reminder that asks for the customer's
-      // instruction ("Reminder: please give your maturity instruction").
+      // "If we don't hear from you, it will be rolled over": a renewal by
+      // default is still the bank's notice, unless the subject itself calls
+      // the mail a reminder ("maturing soon"). A reminder subject over the
+      // deposit's labelled field block (number, amount, rate, dates) that
+      // asks for nothing is the bank's advance notice all the same (#752):
+      // "maturing soon and will be renewed automatically ... unless you
+      // instruct us otherwise" over "TD Account No / Investment Amount /
+      // Interest Rate / Due Date".
       !(_conditionalRenewRe.hasMatch(both) &&
           _reminderSubjectRe.hasMatch(subj) &&
-          _askInstructionRe.hasMatch(both)) &&
+          (_askInstructionRe.hasMatch(both) ||
+              !_automaticRenewRe.hasMatch(both) ||
+              _pairs(lines).map.length < 3)) &&
       !_bookedRe.hasMatch(both) &&
       !_closedEarlyRe.hasMatch(decide) &&
       !_closedRe.hasMatch(decide) &&

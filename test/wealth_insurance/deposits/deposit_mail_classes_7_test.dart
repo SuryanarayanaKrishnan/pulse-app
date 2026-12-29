@@ -355,12 +355,14 @@ void main() {
     });
 
     test('guard: a global bank keeps the country its mail says', () {
+      // A US dollar deposit at a global bank names no country. (A dirham
+      // or rupee deposit is held in the UAE or India, #752.)
       final a = _read(
         'Citibank <alerts@citi.com>',
         'Time deposit booked',
         'Your time deposit has been booked successfully.\n'
             'Deposit no.: XXXX7702\n'
-            'Amount: AED 90,000.00\n'
+            'Amount: USD 90,000.00\n'
             'Maturity date: 10/09/2027\n',
       )!;
       expect(a.country, '');
