@@ -15,6 +15,7 @@ adb logcat -c; start
 if ! wait_for "UPGRADE-SEED \(DONE\|FAILED\)" 180 "$OUT/seed.txt" || ! grep -q "UPGRADE-SEED DONE" "$OUT/seed.txt"; then
   echo "seeding the previous build failed"; tail -60 "$OUT/seed.txt"; exit 1
 fi
+grep "UPGRADE-SEED" "$OUT/seed.txt"
 adb exec-out screencap -p > "$OUT/before.png"
 adb shell am force-stop "$PKG"
 adb install -r new.apk || { echo "the new build does not install over the old one"; exit 1; }

@@ -19,6 +19,7 @@ import 'package:pulse/data/local/open_native.dart';
 import 'package:pulse/data/statement_password_store.dart';
 import 'package:pulse/main.dart' as app;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'upgrade_fixture.g.dart';
 
@@ -122,6 +123,11 @@ Future<void> main() async {
     }
     await app.main();
     await Future<void>.delayed(const Duration(seconds: 12));
+    // What the previous build itself makes of the sign-in, for comparison.
+    _say(
+      'signed in as '
+      '${Supabase.instance.client.auth.currentSession?.user.email}',
+    );
     _say('DONE');
   } catch (e, s) {
     _say('FAILED $e\n$s');

@@ -24,6 +24,12 @@ on:
 permissions:
   contents: read
 
+# The sign-in in this test is made up, so the live server would rightly end
+# it. Both builds point at addresses that do not exist: what is tested is what
+# the update does to a saved sign-in. The signin job talks to the live service.
+env:
+  OFFLINE: --dart-define=SUPABASE_URL=https://upgrade-check.invalid --dart-define=API_BASE_URL=https://api.upgrade-check.invalid
+
 concurrency:
   group: upgrade-check-${{ github.ref }}
   cancel-in-progress: true
@@ -100,7 +106,7 @@ jobs:
 
       - name: Build both
         run: |
-          D="--debug --target-platform android-x64 --dart-define-from-file=deploy/app.defines.json"
+          D="--debug --target-platform android-x64 --dart-define-from-file=deploy/app.defines.json $OFFLINE"
           (cd old && flutter pub get && flutter build apk $D -t tool/upgrade/seed_main.dart --build-number 1)
           mv old/build/app/outputs/flutter-apk/app-debug.apk old.apk
           rm -rf old/build
@@ -184,7 +190,7 @@ jobs:
 
       - name: Build both
         run: |
-          D="--simulator --debug --dart-define-from-file=deploy/app.defines.json"
+          D="--simulator --debug --dart-define-from-file=deploy/app.defines.json $OFFLINE"
           (cd old && flutter pub get && flutter build ios $D -t tool/upgrade/seed_main.dart --build-number 1)
           mv old/build/ios/iphonesimulator/Runner.app old.app
           flutter pub get

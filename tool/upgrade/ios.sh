@@ -14,6 +14,7 @@ run() { # logfile pattern seconds
 xcrun simctl install "$UDID" old.app || exit 1
 run "$OUT/seed.txt" "UPGRADE-SEED \(DONE\|FAILED\)" 180
 grep -q "UPGRADE-SEED DONE" "$OUT/seed.txt" || { echo "seeding the previous build failed"; tail -60 "$OUT/seed.txt"; exit 1; }
+grep "UPGRADE-SEED" "$OUT/seed.txt"
 xcrun simctl install "$UDID" new.app || { echo "the new build does not install over the old one"; exit 1; }
 run "$OUT/check.txt" "UPGRADE-CHECK RESULT" 180
 grep "UPGRADE-CHECK" "$OUT/check.txt" || tail -60 "$OUT/check.txt"
