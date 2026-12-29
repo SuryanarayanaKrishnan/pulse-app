@@ -76,7 +76,10 @@ void main() {
       final app = await _launch(tester, kv: kv);
       await qaGuard(app, () async {
         expect(find.byKey(const Key('home-found-link')), findsOneWidget);
-        expect(find.text('13 payments in the last 30 days · 2 to look at'), findsOneWidget);
+        expect(
+          find.text('13 payments in the last 30 days · 2 to look at'),
+          findsOneWidget,
+        );
 
         await tester.tap(find.text('See everything found'));
         await app.settle(6);
@@ -195,7 +198,11 @@ void main() {
         location: '/connect',
         session: _settingUp(),
         mail: const [
-          EmailConnection(id: 'g1', email: 'test@example.com', status: 'active'),
+          EmailConnection(
+            id: 'g1',
+            email: 'test@example.com',
+            status: 'active',
+          ),
         ],
       );
       await qaGuard(app, () async {

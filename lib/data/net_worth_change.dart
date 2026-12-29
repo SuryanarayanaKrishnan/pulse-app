@@ -18,7 +18,7 @@ import 'models.dart';
     return (text: moved ? '$what · the rest $by' : what, tone: tone);
   }
   if (!nw.hasEarlier) {
-    return (text: 'No earlier month to compare with yet', tone: 0);
+    return (text: 'Nothing to compare with yet', tone: 0);
   }
   if (moved) return (text: '$by this month', tone: tone);
   // From nothing to something has no percentage.

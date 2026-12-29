@@ -106,7 +106,7 @@ void main() {
     final (r, _) = await open();
     await account(r, 2600, nov);
     await snapshot(r, '2026-11-20', 100000, rebuilt: true);
-    expect(await line(r), 'No earlier month to compare with yet');
+    expect(await line(r), 'Nothing to compare with yet');
   });
 
   test(
