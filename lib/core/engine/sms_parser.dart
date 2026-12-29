@@ -932,6 +932,17 @@ final _merchantReceipt = RegExp(
   caseSensitive: false,
 );
 
+/// Who was at the other end, by the generic wordings. Null when unnamed.
+String? otherPartyIn(String text, Direction direction) =>
+    (_genLabelThenLabel.firstMatch(text) ??
+            _genLabelMerchant.firstMatch(text) ??
+            (direction == Direction.credit
+                    ? _genMerchantCredit
+                    : _genMerchantDebit)
+                .firstMatch(text))
+        ?.namedGroup('m')
+        ?.trim();
+
 class GenericParser implements MessageParser {
   GenericParser();
   static final _common = SmsParser('generic', const []);

@@ -70,7 +70,8 @@ final _undone = RegExp(
 /// Money that leaves the country: a fee may be added to what was asked for.
 bool sendsAbroad(String text) => _abroad.hasMatch(text);
 final _abroad = RegExp(
-  r'\b(?:international|overseas|swift|telegraphic|remit(?:tance)?|charges (?:&|and) vat|tt outward|(?:send|transfer of) (?:gbp|usd|eur|inr|pkr|php|sar) ?\d)',
+  r'\b(?:international|overseas|swift|telegraphic|remit(?:tance)?|charges (?:&|and) vat|tt outward|(?:send|transfer of) (?:gbp|usd|eur|inr|pkr|php|sar) ?\d)'
+  r'|\((?:gbp|usd|eur|inr|pkr|php|lkr|bdt|npr|egp) ?\d',
   caseSensitive: false,
 );
 

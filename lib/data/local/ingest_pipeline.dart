@@ -12,6 +12,7 @@ import '../../core/engine/dedupe.dart';
 import '../../core/engine/habit_model.dart';
 import '../../core/engine/holds.dart';
 import '../../core/engine/account_digits.dart';
+import '../../core/engine/account_roles.dart';
 import '../../core/engine/indian_banks.dart'
     show indianBankFromSender, indianBankNamed;
 import '../../core/engine/institutions.dart';
@@ -20,6 +21,7 @@ import '../../core/engine/receipts/receipt_booking.dart';
 import '../../core/engine/receipts/receipt_matcher.dart' show Charge;
 import '../digit_suggestion.dart';
 import '../../core/engine/merchants.dart';
+import '../../core/engine/message_sense.dart';
 import '../../core/engine/own_transfers.dart';
 import '../../core/engine/owner_name.dart' show namesOwnPayee;
 import '../../core/engine/wallet_parser.dart' show walletNamed;
@@ -28,6 +30,7 @@ import '../../core/learning/merchant_memory.dart';
 import '../../core/engine/rewards.dart';
 import '../../core/engine/rule_engine.dart';
 import '../../core/engine/salary.dart';
+import '../../core/engine/second_look.dart';
 import '../../core/engine/sms_parser.dart';
 import '../../core/engine/superapps.dart';
 import '../../core/engine/transfer_form.dart';
@@ -211,12 +214,15 @@ enum IngestStatus {
 /// net it against that category's spend.
 const refundTag = 'refund';
 
-/// On a credit known only from a message about both accounts, until the
-/// receiving account's own alert is here.
+/// On the side known only from a message about both accounts, until that
+/// account's own alert is here.
 const assumedSideTag = 'assumed_side';
 
-/// On that credit once both have told of it.
+/// On that side once both have told of it.
 const assumedMetTag = 'assumed_met';
+
+/// Money sent abroad can take days to land.
+const _onItsWay = Duration(days: 5);
 
 final _atAShop = RegExp(
   r'\b(?:purchase|spent|pos|merchant|card (?:ending )?(?:with )?[xX*]*\d{4} (?:was|has been) used)\b',
@@ -380,8 +386,14 @@ class IngestPipeline {
     if (input.fields == null) {
       final own =
           parseOwnTransferNotice(text) ?? await _formBetweenOwn(input, text);
-      if (own != null) {
-        final done = await _ingestOwnTransfer(input, own, text);
+      final byRole = own == null ? await _betweenByRoles(input, text) : null;
+      if (own != null || byRole != null) {
+        final done = await _ingestOwnTransfer(
+          input,
+          own ?? byRole!.$1,
+          text,
+          told: byRole?.$2 ?? Direction.debit,
+        );
         if (done != null) return done;
       }
     }
@@ -390,6 +402,16 @@ class IngestPipeline {
         ? parseHoldNotice(text, sender: input.sender, subject: input.title)
         : null;
     var parsed = notice == null ? _parse(input) : null;
+    if (notice == null && input.fields == null) {
+      parsed = secondLook(
+        parsed,
+        text,
+        sender: _senderBank(input),
+        own: await _ownEnds(),
+        receivedAt: input.receivedAt,
+        knownSender: !registry.isStrangerSender(input.sender),
+      );
+    }
     var viaAi = false;
     final knownSender =
         input.institution != null || !registry.isStrangerSender(input.sender);
@@ -478,6 +500,68 @@ class IngestPipeline {
     return outcome;
   }
 
+  Future<List<OwnEnd>> _ownEnds() async => [
+    for (final a in await (db.select(
+      db.accounts,
+    )..where((a) => a.deletedAt.isNull())).get())
+      if ((a.type == 'bank' || a.type == 'credit_card') && a.last4 != null)
+        OwnEnd(
+          id: a.id,
+          digits: a.last4!,
+          currency: a.currency,
+          isCard: a.type == 'credit_card',
+          bank: a.institution == null ? null : _bankKey(a.institution!),
+        ),
+  ];
+
+  /// The bank that wrote, when the sender or the caller says so.
+  static String? _senderBank(IngestInput input) {
+    final named =
+        input.institution ??
+        (input.sender == null
+            ? null
+            : institutions.fromSender(input.sender!) ??
+                  bankFromEmailSender(input.sender) ??
+                  indianBankFromSender(input.sender)?.key);
+    return named == null ? null : _bankKey(named);
+  }
+
+  /// One message about two of the person's bank accounts, worded in a way
+  /// nobody wrote down: found by the accounts it names and what the words
+  /// next to each say. With it, which of the two the message is an alert of.
+  Future<(OwnTransferNotice, Direction)?> _betweenByRoles(
+    IngestInput input,
+    String text,
+  ) async {
+    final own = await _ownEnds();
+    final n = moveBetween(text, own);
+    if (n == null || !saysFinishedMove(text)) return null;
+    OwnEnd end(String d) => own.firstWhere((e) => e.digits == d);
+    final from = end(n.fromDigits), to = end(n.toDigits);
+    // Digits alone can be a stranger's: the name or the bank has to agree.
+    if (from.bank != to.bank &&
+        !sentToOwnName(text) &&
+        !namesOwnPayee(text) &&
+        !saysOwnAccounts(text) &&
+        !namesBank(text, to.bank) &&
+        !namesBank(text, from.bank)) {
+      return null;
+    }
+    final by = _senderBank(input);
+    final sense = MessageSense.of(text);
+    // The bank that keeps only one of them wrote about that one.
+    final told = by == to.bank && by != from.bank
+        ? Direction.credit
+        : by == from.bank && by != to.bank
+        ? Direction.debit
+        : statedDirection(text) ??
+              (sense.waySure > .6 ? sense.way : Direction.debit);
+    // The bank it reached names where it came from; that bank tells its own
+    // side.
+    if (told == Direction.credit && from.bank != to.bank) return null;
+    return (n, told);
+  }
+
   /// Both digits are accounts of the person's at the one bank that wrote.
   static bool _sameBank(List<AccountRow> banks, OwnTransferNotice n) {
     final at = {
@@ -547,8 +631,9 @@ class IngestPipeline {
   Future<IngestOutcome?> _ingestOwnTransfer(
     IngestInput input,
     OwnTransferNotice n,
-    String text,
-  ) async {
+    String text, {
+    Direction told = Direction.debit,
+  }) async {
     final accounts = await (db.select(
       db.accounts,
     )..where((a) => a.deletedAt.isNull())).get();
@@ -588,8 +673,16 @@ class IngestPipeline {
     if (await _isRedelivery(input, text)) {
       return const IngestOutcome(IngestStatus.duplicate, reason: 'redelivered');
     }
+    // The account the message is an alert of comes first: told of already, so
+    // was the other side, and it is not booked again.
+    known.sort((a, b) => a.$1.direction == told ? -1 : 1);
     IngestOutcome? first;
-    for (final (p, _) in known) {
+    for (final (p, at) in known) {
+      if (p.direction != told &&
+          first?.status == IngestStatus.merged &&
+          await _sideKnown(at, p)) {
+        continue;
+      }
       final hash = computeExternalHash(
         input.channel,
         externalId: input.externalId == null
@@ -627,13 +720,35 @@ class IngestPipeline {
         input,
         p,
         text,
-        extraTags: [if (p.direction == Direction.credit) assumedSideTag],
+        extraTags: [if (p.direction != told) assumedSideTag],
       );
       if (o.isNew && !input.historic) _results.add(o);
       first ??= o;
     }
     if (first?.transactionId case final id?) await dropAssumedSide(db, id);
     return first;
+  }
+
+  /// The other side of a transfer told again is in Pulse already.
+  Future<bool> _sideKnown(AccountRow at, ParsedTransaction p) async {
+    final seen = (p.postedAt ?? _clock()).toUtc();
+    final rows =
+        await (db.select(db.transactions)..where(
+              (t) =>
+                  t.accountId.equals(at.id) &
+                  t.direction.equals(p.direction.name) &
+                  t.currency.equals(p.currency) &
+                  t.amountMinor.equals(p.amountMinor) &
+                  t.deletedAt.isNull() &
+                  (t.tags.like('%"$assumedMetTag"%') |
+                      t.tags.like('%"$assumedSideTag"%')) &
+                  t.postedAt.isBetweenValues(
+                    seen.subtract(noticeLag),
+                    seen.add(noticeLag),
+                  ),
+            ))
+            .get();
+    return rows.isNotEmpty;
   }
 
   // ---- the "Couldn't read" list -------------------------------------------
@@ -1605,7 +1720,7 @@ class IngestPipeline {
       final told = await _toldAlready(rawId, input, p, text, notice);
       if (told != null) return told;
     }
-    if (p.direction == Direction.credit) {
+    if (p.direction == Direction.credit || p.last4 != null) {
       final met = await _assumedSide(
         rawId,
         input,
@@ -2207,13 +2322,19 @@ class IngestPipeline {
     final mine = _resolveAccount(accounts, p);
     if (mine == null) return null;
     final seen = (input.receivedAt ?? p.postedAt ?? _clock()).toUtc();
+    final slack = p.amountMinor ~/ 50;
     final rows =
         await (db.select(db.transactions)..where(
               (t) =>
                   t.accountId.equals(mine.id) &
-                  t.direction.equals('credit') &
+                  t.direction.equals(p.direction.name) &
                   t.currency.equals(p.currency) &
-                  t.amountMinor.equals(p.amountMinor) &
+                  (p.currency == 'AED'
+                      ? t.amountMinor.equals(p.amountMinor)
+                      : t.amountMinor.isBetweenValues(
+                          p.amountMinor - slack,
+                          p.amountMinor + slack,
+                        )) &
                   t.deletedAt.isNull() &
                   t.source.isNotIn(const ['statement', 'manual']) &
                   t.tags.like('%"$assumedMetTag"%').not() &
@@ -2221,17 +2342,18 @@ class IngestPipeline {
                       ? t.tags.like('%"$assumedSideTag"%').not()
                       : t.tags.like('%"$assumedSideTag"%')) &
                   t.postedAt.isBetweenValues(
-                    seen.subtract(noticeLag),
-                    seen.add(noticeLag),
+                    seen.subtract(assumed ? noticeLag : _onItsWay),
+                    seen.add(assumed ? _onItsWay : noticeLag),
                   ),
             ))
             .get();
     if (rows.isEmpty) return null;
+    int off(TxRow r) => (r.amountMinor - p.amountMinor).abs();
+    Duration gap(TxRow r) => r.postedAt.difference(seen).abs();
     rows.sort(
-      (a, b) => a.postedAt
-          .difference(seen)
-          .abs()
-          .compareTo(b.postedAt.difference(seen).abs()),
+      (a, b) => off(a) != off(b)
+          ? off(a).compareTo(off(b))
+          : gap(a).compareTo(gap(b)),
     );
     final row = rows.first;
     // Who told of the arrival itself: a copy of that alert by another channel
@@ -2239,6 +2361,8 @@ class IngestPipeline {
     final alone = assumed ? row.sources : jsonEncode([input.channel.wire]);
     await (db.update(db.transactions)..where((t) => t.id.equals(row.id))).write(
       TransactionsCompanion(
+        // What came is what the account says; the rate was a promise.
+        amountMinor: assumed ? const Value.absent() : Value(p.amountMinor),
         sources: Value(alone),
         tags: Value(
           jsonEncode([
