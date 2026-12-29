@@ -10,6 +10,7 @@ library;
 import 'dates.dart';
 import 'indian_banks.dart' show indianStatementHeading;
 import 'statement_balance.dart';
+import 'statement_card.dart';
 import 'dedupe.dart' as dd show merchantScore;
 import 'types.dart';
 
@@ -25,10 +26,10 @@ class Money {
 /// Two decimals is the norm; Mashreq NEO accounts print three ("25,000.000")
 /// and SIB's transaction history one ("4593.0").
 const amountRe =
-    r'-?\(?\d{1,3}(?:,\d{3})*(?:\.\d{2,3})\)?(?:\s?(?:CR|DR|Cr|Dr|cr|dr))?'
+    r'-?\(?\d{1,3}(?:,\d{2,3})*(?:\.\d{2,3})\)?(?:\s?(?:CR|DR|Cr|Dr|cr|dr))?'
     r'|-?\(?\d+\.\d{1,3}\)?(?:\s?(?:CR|DR|Cr|Dr|cr|dr))?';
 final _moneyToken = RegExp(
-  r'^(-)?(\()?(\d{1,3}(?:,\d{3})*\.\d{2,3}|\d+\.\d{1,3})\)?(?:\s?(CR|DR))?$',
+  r'^(-)?(\()?(\d{1,3}(?:,\d{2,3})*\.\d{2,3}|\d+\.\d{1,3})\)?(?:\s?(CR|DR))?$',
   caseSensitive: false,
 );
 final _amountToken = RegExp('^(?:$amountRe)\$');
@@ -809,15 +810,15 @@ void _extractSummary(List<String> lines, ParsedStatement stmt, Layout layout) {
     final inRewards = lines
         .sublist(li < 4 ? 0 : li - 4, li + 1)
         .any(rewardRe.hasMatch);
-    if (_rowStart.hasMatch(ln) ||
-        (layout.yearlessDates && _rowStartYearless.hasMatch(ln))) {
-      continue;
-    }
     final cc = _ccyLabel.firstMatch(ln);
     // "Currency UAE Dirham" names a country first.
     if (cc != null) {
       final c = cc[1]!.toUpperCase();
       if (_knownCcy.contains(c)) stmt.currency = c;
+    }
+    if (_rowStart.hasMatch(ln) ||
+        (layout.yearlessDates && _rowStartYearless.hasMatch(ln))) {
+      continue;
     }
     if (stmt.last4 == null) {
       if (kind == StatementKind.creditCard) {
@@ -1419,6 +1420,7 @@ List<ParsedStatement> parseStatements(
   StatementKind? kind,
 }) {
   if (_isSchedule(text)) return const [];
+  text = _plainDates(text);
   text = _withYears(withoutSideTables(text));
   if (kind != StatementKind.creditCard && isHsbcAccountText(text)) {
     final h = parseHsbcAccount(text);
@@ -1490,23 +1492,52 @@ ParsedStatement? parseStatement(
   return all.isEmpty ? null : all.first;
 }
 
+/// Rows dated "Nov 30, 2026", "15 Jan '26" or "03Mar26" as "30 Nov 2026".
+String _plainDates(String text) => text
+    .replaceAllMapped(
+      RegExp(
+        '^(\\s*)($_month) (\\d{1,2}),? (\\d{4})(?=\\s)(?!\\s*(?:-|–|to\\b|till\\b))',
+        caseSensitive: false,
+        multiLine: true,
+      ),
+      (m) => '${m[1]}${m[3]!.padLeft(2, '0')} ${m[2]} ${m[4]} ',
+    )
+    .replaceAllMapped(
+      RegExp("(\\d{1,2} $_month) ['’](\\d{2})(?!\\d)", caseSensitive: false),
+      (m) => '${m[1]} 20${m[2]}',
+    )
+    .replaceAllMapped(
+      RegExp(
+        '^(\\s*)(\\d{2})($_month)(\\d{2})(?=\\s)',
+        caseSensitive: false,
+        multiLine: true,
+      ),
+      (m) => '${m[1]}${m[2]} ${m[3]} 20${m[4]}',
+    );
+
 /// A loan's repayment table: instalments with their principal and interest,
 /// none of them paid. Not a statement, whatever the page is called.
 bool _isSchedule(String text) =>
+    // "Premium due date   Base premium   GST   Total premium".
     RegExp(
-      r'^(?=[^\n]*\bprincipal\b)(?=[^\n]*\binterest\b)(?=[^\n]*\b(?:emi|instal?l?ment|repayments?|due date|opening|closing|outstanding|remaining)\b)[^\n]*$',
+      r'^\s*(?:premium|instal?l?ment|emi|rent|fee) due (?:date|on)\b[^\n]*\b(?:premium|instal?l?ment|emi|rent|fee|amount)\b',
       caseSensitive: false,
       multiLine: true,
-    ).hasMatch(text) &&
-    !RegExp(
-      r'\b(?:card statement|statement of account|account statement|closing balance|total amount due|minimum (?:amount |payment )?due)\b',
-      caseSensitive: false,
-    ).hasMatch(text);
+    ).hasMatch(text) ||
+    RegExp(
+          r'^(?=[^\n]*\bprincipal\b)(?=[^\n]*\binterest\b)(?=[^\n]*\b(?:emi|instal?l?ment|repayments?|due date|opening|closing|outstanding|remaining)\b)[^\n]*$',
+          caseSensitive: false,
+          multiLine: true,
+        ).hasMatch(text) &&
+        !RegExp(
+          r'\b(?:card statement|statement of account|account statement|closing balance|total amount due|minimum (?:amount |payment )?due)\b',
+          caseSensitive: false,
+        ).hasMatch(text);
 
 /// The title of a table that lists no payments: instalments still to come,
 /// deposits held, cheques in clearing, points.
 final _sideTitle = RegExp(
-  r'\b(?:instal?l?ments? (?:yet|not yet|to be|still|due|remaining|schedule)|amorti[sz]ation|repayment schedule|upcoming|reminders?|due to run|to be billed|(?:fixed|time|term|recurring|wakala) deposits?|deposits? (?:held|summary|as on)|subject to (?:realisation|clearance)|cheques? (?:status|deposited|in clearing|issued)|uncleared|unposted|pending|not yet (?:posted|billed|cleared)|points|rewards?|miles|(?:rate|fee|charge|tariff)s? (?:change|revision)s?|revised (?:rates?|fees?|charges)|future|scheduled)\b',
+  r'\b(?:(?:easy )?(?:payment|instal?l?ment) plans?(?: summary)?$|plan summary|emi (?:balances?|details|summary)|emi\b.{0,30}\bon credit cards?|fee type|instal?l?ments? (?:yet|not yet|to be|still|due|remaining|schedule)|amorti[sz]ation|repayment schedule|upcoming|reminders?|due to run|to be billed|(?:fixed|time|term|recurring|wakala) deposits?|deposits? (?:held|summary|as on)|subject to (?:realisation|clearance)|cheques? (?:status|deposited|in clearing|issued)|uncleared|unposted|pending|not yet (?:posted|billed|cleared)|points|rewards?|miles|(?:rate|fee|charge|tariff)s? (?:change|revision)s?|revised (?:rates?|fees?|charges)|future|scheduled)\b',
   caseSensitive: false,
 );
 
@@ -1555,6 +1586,18 @@ final _printsMinimum = RegExp(
   caseSensitive: false,
 );
 
+final _aCard = RegExp(
+  r'\b(?:(?:credit|covered|cash ?back|titanium|platinum|signature|infinite) card|card (?:statement|ending|no|number))\b',
+  caseSensitive: false,
+);
+
+bool _sameCardRows(List<CardRow> a, List<StatementLine> b) {
+  if (a.length != b.length) return false;
+  String key(CalDate d, int m, Direction x) => '${d.toIso()} $m ${x.name}';
+  final left = [for (final l in b) key(l.postedOn, l.amountMinor, l.direction)];
+  return a.every((r) => left.remove(key(r.date, r.amountMinor, r.direction)));
+}
+
 bool _sameRows(List<BalancedRow> a, List<StatementLine> b) {
   if (a.length != b.length) return false;
   for (var i = 0; i < a.length; i++) {
@@ -1576,7 +1619,7 @@ bool _sameRows(List<BalancedRow> a, List<StatementLine> b) {
 /// no label gave them ("Account ending 2931", "Savings Account - XXXX9473").
 String? _headingDigits(String text) {
   final re = RegExp(
-    r'\b(?:account|a/c|card)\b[^\n]{0,40}?(?:\bending(?: with| in)?\s+|[xX*•]{2,}[xX*• \-]*)(\d{4})(?!\d)',
+    r'\b(?:account|a/c|acct|card)\b[^\n]{0,40}?(?:\bending(?: with| in)?\s+|[xX*•]{2,}[xX*• \-]*)(\d{4})(?!\d)',
     caseSensitive: false,
   );
   // A masked number on a line of its own, or the first thing under its label.
@@ -1731,7 +1774,14 @@ ParsedStatement? _parseOne(
   String? institution,
   StatementKind? kind,
 }) {
-  final k = kind ?? detectKind(text);
+  var k = kind ?? detectKind(text);
+  // The totals printed on a card statement settle its rows for certain.
+  final byTotals =
+      k == StatementKind.creditCard ||
+          (_aCard.hasMatch(text) && !carriesRunningBalance(text))
+      ? cardRowsByTotals(text)
+      : null;
+  if (byTotals != null) k = StatementKind.creditCard;
   if (k == StatementKind.creditCard) {
     text = _spellMarkers(_creditColumn(_joinSplitRows(_withoutDueRow(text))));
   }
@@ -1808,6 +1858,30 @@ ParsedStatement? _parseOne(
         ..closingMinor = rows.last.balanceMinor;
       stmt = bank;
     }
+  }
+  if (byTotals != null && !_sameCardRows(byTotals, stmt.lines)) {
+    final had = [...stmt.lines];
+    stmt.lines
+      ..clear()
+      ..addAll([
+        for (final r in byTotals)
+          // The layout's own reading of the row knows more about it.
+          had
+                  .where(
+                    (l) =>
+                        l.postedOn == r.date &&
+                        l.amountMinor == r.amountMinor &&
+                        l.direction == r.direction,
+                  )
+                  .firstOrNull ??
+              StatementLine(
+                postedOn: r.date,
+                description: _cleanDescription(r.description),
+                amountMinor: r.amountMinor,
+                direction: r.direction,
+              ),
+      ]);
+    stmt.warnings.clear();
   }
   stmt.last4 ??= _headingDigits(text);
   stmt.institution = institution;

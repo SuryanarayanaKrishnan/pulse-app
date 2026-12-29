@@ -41,7 +41,7 @@ final _purchaseNote = RegExp('^$_date\\s+[\\d,]+\\.\\d{2}\\s?,\\s?[A-Z]{3}\$');
 
 /// A figure with two decimals: references and counts have none.
 final _figure = RegExp(
-  r'(?<![\w.,/+\-])(?<s>[+\-]?)(?<n>\d[\d,]*\.\d{2})(?!\d)\s*(?<m>(?:cr|dr|c|d)(?![\w.]))?(?![\d])\.?',
+  r'(?<![\w.,/+\-])(?<s>[+\-]?)(?<n>\d[\d,]*\.\d{2})(?!\d|\.\d)\s*(?<m>(?:cr|dr|c|d)(?![\w.]))?(?![\d])\.?',
   caseSensitive: false,
 );
 final _open = RegExp(
@@ -154,7 +154,15 @@ List<BalancedRow>? _read(
       }
       continue;
     }
-    if (_close.hasMatch(t) && (m == null || figures.length < 2)) continue;
+    if (_close.hasMatch(t) &&
+        (m == null ||
+            figures.length < 2 ||
+            RegExp(
+              r'^\s*(?:closing balance|carried forward|c/f|grand total)\b',
+              caseSensitive: false,
+            ).hasMatch(m.namedGroup('rest')!))) {
+      continue;
+    }
     if (m == null) {
       if (raws.isEmpty) continue;
       final last = raws.last;
