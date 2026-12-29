@@ -287,4 +287,23 @@ void main() {
       expect(best(['', ' ']).intent, VoiceIntent.none);
     });
   });
+
+  test('a reading that stopped early does not cost the split', () {
+    const full = 'ONE HUNDRED AED ADVANCE SPLIT WITH KP EQUALLY';
+    const short = 'ONE HUNDRED AED ADVANCE';
+    // KP is new here, the first time anything is split with them.
+    for (final readings in [
+      [full, short],
+      [short, full],
+    ]) {
+      final d = bestVoiceReading(
+        readings,
+        VoiceContext(),
+        model: model,
+      ).drafts.single;
+      expect(d.merchant, 'VOX Cinemas');
+      expect(d.amount, 100);
+      expect(d.splitWith, ['KP']);
+    }
+  });
 }

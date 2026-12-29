@@ -154,6 +154,14 @@ VoiceCommand bestVoiceReading(
         .03 * i;
     if (score > top) (best, top) = (x, score);
   }
+  // "100 at Vox split with KP" next to "100 at Vox": the second only stopped
+  // early, and a name the phone has not met must not cost the split.
+  for (final x in all) {
+    if (_cutShort(best.c, x.c)) {
+      best = x;
+      break;
+    }
+  }
   final peers = [
     for (final x in all)
       if (x.c.intent == best.c.intent &&
@@ -206,6 +214,22 @@ double _realWords(String t, VoiceNames names, VoiceIntentModel? model) {
 bool _alike(String a, String b) {
   final x = voiceTokens(a).toSet(), y = voiceTokens(b).toSet();
   return x.intersection(y).length >= .6 * math.max(x.length, y.length);
+}
+
+/// Whether [short] is [full] with its end missing, and with it who the
+/// payment was split with.
+bool _cutShort(VoiceCommand short, VoiceCommand full) {
+  if (full.intent != short.intent) return false;
+  if (short.drafts.length != 1 || full.drafts.length != 1) return false;
+  final a = short.drafts.first, b = full.drafts.first;
+  if (a.splitWith.isNotEmpty || b.splitWith.isEmpty) return false;
+  if (a.amount != b.amount) return false;
+  final x = voiceTokens(short.transcript), y = voiceTokens(full.transcript);
+  if (x.length >= y.length) return false;
+  for (var i = 0; i < x.length; i++) {
+    if (x[i] != y[i]) return false;
+  }
+  return true;
 }
 
 double? _amountOf(VoiceCommand c) => c.drafts.length == 1
