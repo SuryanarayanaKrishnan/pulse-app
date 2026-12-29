@@ -31,7 +31,7 @@ import '../../core/engine/salary.dart';
 import '../../core/engine/sms_parser.dart';
 import '../../core/engine/superapps.dart';
 import '../../core/engine/transfer_form.dart';
-import '../../core/engine/transfer_match.dart' show namesBank;
+import '../../core/engine/transfer_match.dart' show moveReferences, namesBank;
 import '../../core/engine/types.dart';
 import '../../core/engine/unread_message.dart';
 import 'card_cycles.dart';
@@ -217,6 +217,11 @@ const assumedSideTag = 'assumed_side';
 
 /// On that credit once both have told of it.
 const assumedMetTag = 'assumed_met';
+
+final _atAShop = RegExp(
+  r'\b(?:purchase|spent|pos|merchant|card (?:ending )?(?:with )?[xX*]*\d{4} (?:was|has been) used)\b',
+  caseSensitive: false,
+);
 
 final _refundWords = RegExp(
   r'\b(refund(?:ed)?|reversal|reversed|returned to your card)\b',
@@ -1778,6 +1783,15 @@ class IngestPipeline {
               ? emailCaptureWindow
               : captureWindow,
         ) ??
+        await _sameMoveTold(
+          stored,
+          told,
+          account,
+          p,
+          text,
+          channel,
+          (input.receivedAt ?? postedAt).toUtc(),
+        ) ??
         await _typedInSameDay(
           channel,
           p.amountMinor,
@@ -2107,6 +2121,66 @@ class IngestPipeline {
     }
   }
 
+  /// A bank account's move told by text and by email at the same moment. The
+  /// two word the other side in their own way ("IMPS/6347.../ASIF LAKHANI",
+  /// "from ASIF LAKHANI"), so the names need not agree: the account, the
+  /// amount, the way it went and the minute do, or the bank's own reference.
+  Future<StoredTxn?> _sameMoveTold(
+    List<StoredTxn> stored,
+    Map<String, Set<String>> told,
+    AccountRow account,
+    ParsedTransaction p,
+    String text,
+    TxnSource channel,
+    DateTime seen,
+  ) async {
+    const by = {TxnSource.sms, TxnSource.email, TxnSource.notification};
+    if (!by.contains(channel) || account.type != 'bank') return null;
+    if (_atAShop.hasMatch(text)) return null;
+    final open = [
+      for (final t in stored)
+        if (t.amountMinor == p.amountMinor &&
+            t.currency == p.currency &&
+            t.direction == p.direction &&
+            by.contains(t.source) &&
+            told.containsKey(t.id))
+          t,
+    ];
+    if (open.isEmpty) return null;
+    final texts = <String, List<Map<dynamic, dynamic>>>{};
+    for (final r
+        in await (db.select(
+              db.rawIngests,
+            )..where((r) => r.transactionId.isIn([for (final t in open) t.id])))
+            .get()) {
+      (texts[r.transactionId!] ??= []).add(jsonDecode(r.payload) as Map);
+    }
+    final mine = moveReferences(text);
+    StoredTxn? best;
+    Duration? near;
+    for (final t in open) {
+      for (final m in texts[t.id] ?? const <Map<dynamic, dynamic>>[]) {
+        final other = '${m['raw_text'] ?? ''}';
+        if (_atAShop.hasMatch(other)) continue;
+        final refs = moveReferences(other);
+        final same = refs.intersection(mine).isNotEmpty;
+        // Told twice by one channel only where the bank's reference says so.
+        final again = t.sources.contains(channel.wire);
+        if (!same && (again || (refs.isNotEmpty && mine.isNotEmpty))) continue;
+        final at = DateTime.tryParse('${m['received_at'] ?? ''}');
+        final gap = (at ?? t.postedAt).toUtc().difference(seen).abs();
+        if (gap > (same && !again ? noticeLag : const Duration(minutes: 20))) {
+          continue;
+        }
+        if (near == null || gap < near) {
+          best = t;
+          near = gap;
+        }
+      }
+    }
+    return best;
+  }
+
   /// One message about both accounts booked the money's arrival before the
   /// receiving account's own alert (or the alert came first): one credit. Each
   /// alert meets one such credit, so two equal transfers stay two.
@@ -2150,13 +2224,12 @@ class IngestPipeline {
           .compareTo(b.postedAt.difference(seen).abs()),
     );
     final row = rows.first;
-    final sources = {
-      for (final s in jsonDecode(row.sources) as List) '$s',
-      input.channel.wire,
-    };
+    // Who told of the arrival itself: a copy of that alert by another channel
+    // is then found like any other.
+    final alone = assumed ? row.sources : jsonEncode([input.channel.wire]);
     await (db.update(db.transactions)..where((t) => t.id.equals(row.id))).write(
       TransactionsCompanion(
-        sources: Value(jsonEncode(sources.toList())),
+        sources: Value(alone),
         tags: Value(
           jsonEncode([
             for (final t in jsonDecode(row.tags) as List)

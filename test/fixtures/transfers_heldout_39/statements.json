@@ -2,24 +2,26 @@
  "cases": [
   {
    "id": "b39_stmt_aed_01",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "Understanding your FAB credit card statement\nA short guide for new customers\nYour statement has five parts. Below is a made-up example.\nSAMPLE - NOT A REAL STATEMENT\nDate Description Debit Credit\n05/01 Example Supermarket 100.00\n12/01 Example Petrol Station 80.00\n20/01 Payment - thank you 500.00\n22/01 Example Airline 1,000.00\nA Previous balance: what you owed last month\nB Purchases: what you spent since then\nC Minimum payment: 5% of the balance or AED 100, whichever is higher\nD Interest is charged at 3.39% a month if you do not pay in full\nHow long will it take to pay off AED 1,000 with minimum payments only? About 19 months.\nCall 600 52 5500 to learn more.",
-   "expect": null
+   "expect": null,
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_02",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "GULF CRESCENT AUTO SERVICES LLC\nPRICE LIST effective 01/12/2026\nAll prices in AED including 5% VAT\nCode Description Small Car SUV\nS-101 Oil and filter change, synthetic 189.00 239.00\nS-102 Brake pads front 320.00 410.00\nS-103 Brake pads rear 295.00 385.00\nS-104 AC gas refill 150.00 180.00\nS-105 Battery 70Ah with fitting 365.00 365.00\nS-106 Wheel alignment 95.00 125.00\nS-107 Full interior detailing 275.00 350.00\nS-108 Pre-registration check 60.00 60.00\nS-109 Tyre rotation and balancing 80.00 110.00\nPrices may change without notice. Payment by cash, card or bank transfer.",
-   "expect": null
+   "expect": null,
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_03",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "Emirates NBD\nCredit Card Statement\nHAROUN DAKKAK\nCard Number 4581 XXXX XXXX 3390\nStatement Date 30/11/2026\nPayment Due Date 25/12/2026\nCredit Limit 50,000.00 Available Limit 45,275.94\nPrevious Balance 6,370.10\nTransaction Date Posting Date Description Amount (AED)\n01/11/2026 01/11/2026 REFUND NOON.COM DUBAI AE 198.31CR\n02/11/2026 02/11/2026 SMART DUBAI GOV DUBAI AE 145.63\n07/11/2026 08/11/2026 ASTER PHARMACY 77 DUBAI AE 147.26\n08/11/2026 08/11/2026 PARKIN DUBAI AE 39.13\n09/11/2026 09/11/2026 NAMSHI.COM DUBAI AE 233.12\n11/11/2026 12/11/2026 SHARAF DG LLC DUBAI AE 303.10\n12/11/2026 12/11/2026 FOREIGN TRANSACTION FEE 26.63\n12/11/2026 12/11/2026 EMARAT 3056 SHARJAH AE 138.72\n13/11/2026 14/11/2026 OPENAI *CHATGPT SUBSCR SAN FRANCISCO US 116.88\n13/11/2026 13/11/2026 EMIRATES AIRLINE DUBAI AE TICKET 1762214408813 1,900.00\n13/11/2026 13/11/2026 PAYMENT RECEIVED - THANK YOU 5,900.00CR\n14/11/2026 15/11/2026 VOX CINEMAS DUBAI AE 90.41\n14/11/2026 14/11/2026 DECATHLON DUBAI AE 331.68\n14/11/2026 14/11/2026 LULU HYPERMARKET AL QUSAIS DUBAI AE 280.02\n16/11/2026 17/11/2026 SPINNEYS MARINA DUBAI AE 357.00\n16/11/2026 16/11/2026 APPLE.COM/BILL ITUNES.COM IE 289.84\n28/11/2026 28/11/2026 COSTA COFFEE DIFC DUBAI AE 52.85\nPurchases and charges 4,452.27\nPayments and credits 6,098.31CR\nTotal Amount Due 4,724.06\nMinimum Amount Due 236.20",
    "expect": {
-    "kind": "card",
     "currency": "AED",
-    "last": "3390",
+    "last4": "3390",
+    "kind": "credit_card",
     "lines": [
      {
       "date": "2026-11-01",
@@ -124,16 +126,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_04",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "Dubai Islamic Bank\nStatement of Account\nName : ABEER TALHOUNI\nA/C No : 001520998810726\nBranch : Al Muraqqabat\nA/C Type : SAVINGS ACCOUNT\nCurrency : UAE DIRHAM\nFrom Date : 01-11-2026 To Date : 30-11-2026\nS.No Txn Date Narration Dr/Cr Amount Balance\n1 05-11-2026 STANDING ORDER SUNRISE NURSERY DR 3,300.00 9,214.11\nFEES\n2 08-11-2026 NOON.COM ONLINE PURCHASE DUBAI DR 278.30 8,935.81\nARE\n3 08-11-2026 VISA PURCHASE BOOKING.COM DR 163.61 8,772.20\nAMSTERDAM NL\n4 11-11-2026 RTA NOL TOPUP METRO STATION DR 150.00 8,622.20\n5 11-11-2026 DEWA BILL PAYMENT 2044871930 DR 294.39 8,327.81\n6 11-11-2026 POS PURCHASE ENOC 1092 AL QUOZ DR 174.50 8,153.31\nDUBAI\n7 14-11-2026 SALARY NOV 2026 ORBIT FACILITIES CR 23,202.00 31,355.31\nLLC\n8 15-11-2026 POS PURCHASE LIFE PHARMACY JLT DR 281.64 31,073.67\nDUBAI\n9 17-11-2026 OUTWARD REMITTANCE TT REF DR 2,900.00 28,173.67\n2650018834 CHARGES INCLUDED\n10 21-11-2026 TRANSFER TO SAMIR WAKIM FAMILY DR 1,000.00 27,173.67\nSUPPORT\n11 21-11-2026 TALABAT.COM DUBAI AE DR 307.72 26,865.95\nOpening Balance : 12,514.11\nTotal Dr : 8,850.16\nTotal Cr : 23,202.00\nClosing Balance : 26,865.95\nThis is a computer generated statement and does not require a signature.",
    "expect": {
-    "kind": "account",
     "currency": "AED",
-    "last": "0726",
+    "last4": "0726",
+    "kind": "bank_account",
     "lines": [
      {
       "date": "2026-11-05",
@@ -202,16 +205,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_05",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "ADIB\nAccount Statement\nCustomer: KENNETH ODUYA\nAccount: 18830046640 Smart Banking Account\nStatement date: 30/11/2026\nPrevious balance: AED 6,344.98\nDate Details Withdrawals Deposits Balance\n01/11/2026 ETISALAT EVISION DIRECT DEBIT 333.31 6,011.67\nDDA 00913\n01/11/2026 NOON.COM ONLINE PURCHASE DUBAI 287.36 5,724.31\nARE\n01/11/2026 CAREEM RIDE DUBAI AE 287.03 5,437.28\n03/11/2026 DU POSTPAID 0550001182 88.77 5,348.51\n03/11/2026 TRANSFER TO SAMIR WAKIM FAMILY 2,400.00 2,948.51\nSUPPORT\n09/11/2026 TALABAT.COM DUBAI AE 54.83 2,893.68\n12/11/2026 CHEQUE DEPOSIT 000871 CLEARING 3,300.00 6,193.68\n12/11/2026 STANDING ORDER SUNRISE NURSERY 1,300.00 4,893.68\nFEES\nBalance carried forward 4,893.68\nPage 1 of 2\nADIB\nAccount Statement\nAccount: 18830046640\nDate Details Withdrawals Deposits Balance\n16/11/2026 DEWA BILL PAYMENT 2044871930 184.19 4,709.49\n16/11/2026 OUTWARD REMITTANCE TT REF 600.00 4,109.49\n2650018834 CHARGES INCLUDED\n18/11/2026 VISA PURCHASE BOOKING.COM 178.38 3,931.11\nAMSTERDAM NL\n21/11/2026 SALARY NOV 2026 ORBIT 9,922.00 13,853.11\nFACILITIES LLC\n25/11/2026 POS REEL CINEMAS DUBAI MALL 359.78 13,493.33\n26/11/2026 IPP TRANSFER TO HUDA RAMZI 3,100.00 10,393.33\nRENT SHARE NOVEMBER\n26/11/2026 PROFIT CREDIT 15.31 10,408.64\n28/11/2026 CHEQUE NO 000214 PAID CLEARING 1,500.00 8,908.64\nTotals 10,673.65 13,237.31\nCurrent balance: AED 8,908.64\nAbu Dhabi Islamic Bank PJSC\nBalance carried forward 8,908.64",
    "expect": {
-    "kind": "account",
     "currency": "AED",
-    "last": "6640",
+    "last4": "6640",
+    "kind": "bank_account",
     "lines": [
      {
       "date": "2026-11-01",
@@ -310,16 +314,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_06",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "ADCB\nCredit Card e-Statement\nCard number: XXXXXXXXXXXX6607\nTouchPoints Titanium\nStatement date: 16/11/2026\nDue date: 11/12/2026\nTotal due: AED 5,778.51\nDate Details Amount AED Balance AED\nBalance from last statement 6,532.44\n17-10-2026 OPENAI *CHATGPT SUBSCR SAN 392.13 6,924.57\nFRANCISCO US\n20-10-2026 ASTER PHARMACY 77 DUBAI AE 353.91 7,278.48\n22-10-2026 NAMSHI.COM DUBAI AE 62.00 7,340.48\n23-10-2026 AMAZON.AE DUBAI AE 240.72 7,581.20\n23-10-2026 APPLE.COM/BILL ITUNES.COM IE 313.71 7,894.91\n01-11-2026 VOX CINEMAS DUBAI AE 372.87 8,267.78\n04-11-2026 PAYMENT RECEIVED - THANK YOU -4,600.00 3,667.78\n05-11-2026 EMIRATES AIRLINE DUBAI AE 2,500.00 6,167.78\nTICKET 1762214408813\n06-11-2026 PAYMENT VIA MOBILE APP -800.00 5,367.78\nPage 1 of 2\nADCB\nCard number: XXXXXXXXXXXX6607\nDate Details Amount AED Balance AED\n07-11-2026 FOREIGN TRANSACTION FEE 37.05 5,404.83\n08-11-2026 EMARAT 3056 SHARJAH AE 110.55 5,515.38\n09-11-2026 PARKIN DUBAI AE 41.57 5,556.95\n09-11-2026 KIBSONS INTERNATIONAL DUBAI AE 395.00 5,951.95\n10-11-2026 REFUND NOON.COM DUBAI AE -351.82 5,600.13\n13-11-2026 SMART DUBAI GOV DUBAI AE 178.38 5,778.51\nNew charges 4,997.89\nPayments and refunds 5,751.82\nTotal due 5,778.51\nTouchPoints earned this month 2,214\nPage 2 of 2",
    "expect": {
-    "kind": "card",
     "currency": "AED",
-    "last": "6607",
+    "last4": "6607",
+    "kind": "credit_card",
     "lines": [
      {
       "date": "2026-10-17",
@@ -412,22 +417,24 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_07",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "Commercial Bank of Dubai\nLIST OF ACTIVE STANDING ORDERS\nCustomer: WALEED BARAKAT Account: 1004417720\nPrinted on 12/12/2026\nNo Beneficiary Amount AED Frequency Next Date End Date\n1 AL FAY REAL ESTATE 4,500.00 Monthly 01/01/2027 01/08/2027\n2 KIDS ZONE NURSERY 2,150.00 Monthly 05/01/2027 05/06/2027\n3 HANAN BARAKAT 1,000.00 Monthly 28/12/2026 Until cancelled\n4 DUBAI CARES 100.00 Monthly 15/01/2027 Until cancelled\n5 SAVINGS ACCOUNT 1004417738 750.00 Weekly 14/12/2026 Until cancelled\nTotal standing orders: 5\nTo change an order please use the CBD app or visit a branch.",
-   "expect": null
+   "expect": null,
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_08",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "Emirates Islamic\nSkyWards Black Credit Card\nCard No. 4119 XXXX XXXX 9946\nPeriod 01/11/26 - 30/11/26\nMost recent first\nOutstanding 2,831.67\nDate Description Amount\n26/11/26 ASTER PHARMACY 77 DUBAI AE AED 113.35 debit\n25/11/26 AMAZON.AE DUBAI AE AED 348.72 debit\n22/11/26 EMARAT 3056 SHARJAH AE AED 280.35 debit\n22/11/26 SPINNEYS MARINA DUBAI AE AED 98.10 debit\n21/11/26 DELIVEROO DUBAI AE AED 70.43 debit\n20/11/26 PAYMENT RECEIVED - THANK YOU AED 2,000.00 credit\n19/11/26 IKEA FESTIVAL CITY DUBAI AE AED 214.87 debit\n19/11/26 NETFLIX.COM LOS GATOS US AED 36.17 debit\n15/11/26 DECATHLON DUBAI AE AED 411.98 debit\n15/11/26 NAMSHI.COM DUBAI AE AED 48.45 debit\n13/11/26 SHARAF DG LLC DUBAI AE AED 176.04 debit\n13/11/26 REFUND NOON.COM DUBAI AE AED 307.17 credit\n13/11/26 APPLE.COM/BILL ITUNES.COM IE AED 197.91 debit\n12/11/26 UNION COOP AL QUOZ DUBAI AE AED 195.98 debit\n10/11/26 PARKIN DUBAI AE AED 69.76 debit\n03/11/26 KIBSONS INTERNATIONAL DUBAI AE AED 381.46 debit\nLast statement 2,495.27\nSpent 2,643.57\nPaid or refunded 2,307.17\nOutstanding 2,831.67",
    "expect": {
-    "kind": "card",
     "currency": "AED",
-    "last": "9946",
+    "last4": "9946",
+    "kind": "credit_card",
     "lines": [
      {
       "date": "2026-11-26",
@@ -526,16 +533,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_09",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "Standard Chartered Bank\nConsolidated Statement\nClient name HIROSHI TANABE\nManhattan Platinum Credit Card\nAccount number 4987-XXXX-XXXX-4058\nBilling cycle 01 Nov 2026 to 30 Nov 2026\nPosting Date\nDescription\nAmount\nPREVIOUS BALANCE\n6,468.20\n02 Nov 2026\nAMAZON.AE DUBAI AE\n385.47\n02 Nov 2026\nDELIVEROO DUBAI AE\n68.86\n10 Nov 2026\nPARKIN DUBAI AE\n25.36\n12 Nov 2026\nNAMSHI.COM DUBAI AE\n311.38\n13 Nov 2026\nPAYMENT RECEIVED - THANK YOU\n5,800.00 CR\n16 Nov 2026\nFOREIGN TRANSACTION FEE\n38.09\n17 Nov 2026\nIKEA FESTIVAL CITY DUBAI AE\n201.36\n19 Nov 2026\nUNION COOP AL QUOZ DUBAI AE\n358.20\n22 Nov 2026\nEMIRATES AIRLINE DUBAI AE TICKET 1762214408813\n2,100.00\n26 Nov 2026\nKIBSONS INTERNATIONAL DUBAI AE\n249.43\nSummary\nPrevious balance 6,468.20\nTotal new transactions 3,738.15\nTotal payments 5,800.00 CR\nNew balance 4,406.35\nMinimum payment due 220.31",
    "expect": {
-    "kind": "card",
     "currency": "AED",
-    "last": "4058",
+    "last4": "4058",
+    "kind": "credit_card",
     "lines": [
      {
       "date": "2026-11-02",
@@ -598,22 +606,24 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_10",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "Dubai Islamic Bank\nWAKALA INVESTMENT DEPOSIT ADVICE\nDate 02/12/2026\nDear MS RABAB HIJAZI,\nWe confirm the following deposit placed with us.\nDeposit number 0015WD2263310\nPrincipal amount AED 75,000.00\nPlacement date 02/12/2026\nMaturity date 02/12/2027\nTenor 365 days\nExpected profit rate 4.15% p.a.\nExpected profit AED 3,112.50\nMaturity amount AED 78,112.50\nProfit payment dates\n02/03/2027 767.47\n02/06/2027 784.52\n02/09/2027 784.52\n02/12/2027 775.99\nMaturity instruction Renew principal, credit profit to account ending 2207",
-   "expect": null
+   "expect": null,
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_11",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "RAKBANK\nThe National Bank of Ras Al Khaimah (P.S.C.)\nACCOUNT STATEMENT\nOLIVER STANTON\nRAKvalue Account 0082449317781\n01-Nov-2026 to 30-Nov-2026 AED\nTransaction Date|Description|Cheque No|Withdrawal|Deposit|Balance\n03-Nov-26|DEWA BILL PAYMENT 2044871930||38.04||11,030.73\n08-Nov-26|TALABAT.COM DUBAI AE||295.18||10,735.55\n10-Nov-26|CASH DEPOSIT CDM DEIRA CITY CENTRE|||1,100.00|11,835.55\n12-Nov-26|POS PURCHASE AL SAFEER CENTER SHARJAH AE||23.20||11,812.35\n12-Nov-26|SALIK RECHARGE 71120934||150.00||11,662.35\n13-Nov-26|OUTWARD REMITTANCE TT REF 2650018834 CHARGES INCLUDED||3,700.00||7,962.35\n13-Nov-26|TRANSFER TO SAMIR WAKIM FAMILY SUPPORT||3,600.00||4,362.35\n17-Nov-26|ATM CASH WITHDRAWAL AL BARSHA MALL||500.00||3,862.35\n18-Nov-26|POS REFUND CENTREPOINT DUBAI AE|||164.42|4,026.77\n21-Nov-26|SALARY NOV 2026 ORBIT FACILITIES LLC|||23,436.00|27,462.77\n23-Nov-26|CHEQUE NO 000214 PAID CLEARING||1,100.00||26,362.77\n25-Nov-26|NOON.COM ONLINE PURCHASE DUBAI ARE||255.13||26,107.64\n25-Nov-26|CREDIT CARD PAYMENT CARD ENDING 4410||1,700.00||24,407.64\n||Total|11,361.55|24,700.42|24,407.64\nOpening Balance 11,068.77\nClosing Balance 24,407.64",
    "expect": {
-    "kind": "account",
     "currency": "AED",
-    "last": "7781",
+    "last4": "7781",
+    "kind": "bank_account",
     "lines": [
      {
       "date": "2026-11-03",
@@ -694,22 +704,24 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_12",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "ORIENT CREST INSURANCE PJSC\nMOTOR INSURANCE POLICY SCHEDULE\nPolicy No. MOT/26/0098127 Insured: DIMAS PRASETYO\nPeriod of insurance 06/12/2026 to 05/01/2028\nVehicle Nissan X-Trail 2023 Plate Dubai K 48813\nSum insured AED 72,000.00\nCover Limit Premium\nOwn damage 72,000.00 1,440.00\nThird party liability 5,000,000.00 390.00\nDriver personal accident 200,000.00 120.00\nPassengers personal accident 800,000.00 100.00\nRoadside assistance Included 50.00\nTotal premium 2,100.00\nVAT 5% 105.00\nPremium payable AED 2,205.00\nExcess AED 700.00 each claim",
-   "expect": null
+   "expect": null,
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_13",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "HSBC Bank Middle East Limited\nYour Current Account statement\nMS INGRID HALVORSEN\nAccount number 021-558426-013\nStatement period 01 Nov 2026 to 30 Nov 2026\nAccount details AED\nDate Payment type and details Paid out Paid in Balance\n01 Nov 26 BALANCE BROUGHT FORWARD 5,825.91\n02 Nov 26 POS PURCHASE ZOOM 114 BUSINESS BAY 300.61 5,525.30\n03 Nov 26 IPP TRANSFER TO HUDA RAMZI RENT SHARE NOVEMBER 1,600.00 3,925.30\n13 Nov 26 CAREEM RIDE DUBAI AE 248.05 3,677.25\n13 Nov 26 CREDIT CARD PAYMENT CARD ENDING 4410 1,500.00 2,177.25\n14 Nov 26 ETISALAT EVISION DIRECT DEBIT DDA 00913 58.63 2,118.62\n16 Nov 26 SALARY NOV 2026 ORBIT FACILITIES LLC 14,022.00 16,140.62\n16 Nov 26 RTA NOL TOPUP METRO STATION 100.00 16,040.62\n24 Nov 26 VISA PURCHASE BOOKING.COM AMSTERDAM NL 418.91 15,621.71\n27 Nov 26 TRANSFER TO SAMIR WAKIM FAMILY SUPPORT 3,300.00 12,321.71\nBALANCE CARRIED FORWARD 12,321.71\nPayments out 7,526.20\nPayments in 14,022.00",
    "expect": {
-    "kind": "account",
     "currency": "AED",
-    "last": "6013",
+    "last4": "6013",
+    "kind": "bank_account",
     "lines": [
      {
       "date": "2026-11-02",
@@ -766,22 +778,24 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_14",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "MERIDIAN HOSPITALITY GROUP\nPAYSLIP - NOVEMBER 2026\nEmployee: CHIDI EZEKWE Employee No: 20418\nDesignation: Sous Chef Date of joining: 11/02/2023\nBank: RAKBANK Account ending 4415 Pay date: 28/11/2026\nEarnings Amount Deductions Amount\nBasic Salary 5,500.00 Salary Advance 500.00\nHousing Allowance 2,200.00 Staff Meals 150.00\nTransport Allowance 700.00 Unpaid Leave 0.00\nOvertime 412.50\nTotal Earnings 8,812.50 Total Deductions 650.00\nNet Salary AED 8,162.50\nAmount in words: Eight thousand one hundred sixty two dirhams and fifty fils",
-   "expect": null
+   "expect": null,
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_15",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "First Abu Dhabi Bank\nStatement of Account / كشف حساب\nLEO MARCHETTI\nAccount 1911 5520 7733 68 (AED)\nFrom 01 Nov 2026 to 30 Nov 2026\nOpening balance 4,723.81\nDATE\nVALUE DATE\nDESCRIPTION\nDEBIT\nCREDIT\nBALANCE\n02 Nov 2026 02 Nov 2026 DU POSTPAID 0550001182\n263.60 - 4,460.21\n02 Nov 2026 02 Nov 2026 STANDING ORDER SUNRISE NURSERY FEES\n600.00 - 3,860.21\n12 Nov 2026 13 Nov 2026 SALARY NOV 2026 ORBIT FACILITIES LLC\n- 12,905.00 16,765.21\n14 Nov 2026 14 Nov 2026 TALABAT.COM DUBAI AE\n131.62 - 16,633.59\n16 Nov 2026 16 Nov 2026 POS REEL CINEMAS DUBAI MALL\n149.61 - 16,483.98\n16 Nov 2026 17 Nov 2026 MAINTENANCE FEE INCL VAT\n24.77 - 16,459.21\n18 Nov 2026 18 Nov 2026 SALIK RECHARGE 71120934\n50.00 - 16,409.21\nPage 1 of 2\nDATE\nVALUE DATE\nDESCRIPTION\nDEBIT\nCREDIT\nBALANCE\n22 Nov 2026 22 Nov 2026 DEWA BILL PAYMENT 2044871930\n207.56 - 16,201.65\n24 Nov 2026 25 Nov 2026 POS PURCHASE CARREFOUR MOE DUBAI AE\n231.28 - 15,970.37\n24 Nov 2026 24 Nov 2026 CREDIT CARD PAYMENT CARD ENDING 4410\n2,300.00 - 13,670.37\n26 Nov 2026 26 Nov 2026 ATM CASH WITHDRAWAL AL BARSHA MALL\n400.00 - 13,270.37\n27 Nov 2026 28 Nov 2026 POS REFUND CENTREPOINT DUBAI AE\n- 195.96 13,466.33\nClosing balance 13,466.33\nNumber of debits 10 total 4,358.44\nNumber of credits 2 total 13,100.96\nFAB PJSC, licensed by the Central Bank of the UAE\nPage 2 of 2",
    "expect": {
-    "kind": "account",
     "currency": "AED",
-    "last": "3368",
+    "last4": "3368",
+    "kind": "bank_account",
     "lines": [
      {
       "date": "2026-11-02",
@@ -856,16 +870,17 @@
       "direction": "credit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_16",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "mashreq\nHello Priti, here is your e-statement\nNEO Current Account\nAccount number 019100785512\nStatement period 01 November 2026 to 30 November 2026\nMoney in AED 19,738.00\nMoney out AED 14,718.27\nBalance at the end AED 8,975.08\nDate Transaction Amount (AED) Balance (AED)\n01 Nov POS PURCHASE LIFE PHARMACY JLT DUBAI -296.51 3,658.84\n04 Nov VISA PURCHASE BOOKING.COM AMSTERDAM -337.08 3,321.76\nNL\n07 Nov INWARD TRANSFER FROM LEO MARCHETTI +3,700.00 7,021.76\nREF INV 208\n08 Nov CASH DEPOSIT CDM DEIRA CITY CENTRE +1,300.00 8,321.76\n08 Nov TRANSFER TO SAMIR WAKIM FAMILY -1,700.00 6,621.76\nSUPPORT\n09 Nov IPP TRANSFER FROM RANA KHOURY +1,600.00 8,221.76\n14 Nov POS REEL CINEMAS DUBAI MALL -342.24 7,879.52\n14 Nov SALARY NOV 2026 ORBIT FACILITIES LLC +13,138.00 21,017.52\n15 Nov STANDING ORDER SUNRISE NURSERY FEES -3,700.00 17,317.52\n1 / 3\nDate Transaction Amount (AED) Balance (AED)\n16 Nov OUTWARD REMITTANCE TT REF 2650018834 -2,500.00 14,817.52\nCHARGES INCLUDED\n19 Nov POS PURCHASE AL SAFEER CENTER -329.58 14,487.94\nSHARJAH AE\n19 Nov ETISALAT EVISION DIRECT DEBIT DDA -128.97 14,358.97\n00913\n19 Nov SALIK RECHARGE 71120934 -150.00 14,208.97\n19 Nov TALABAT.COM DUBAI AE -409.80 13,799.17\n19 Nov CHEQUE NO 000214 PAID CLEARING -3,900.00 9,899.17\n21 Nov MAINTENANCE FEE INCL VAT -11.85 9,887.32\n24 Nov POS PURCHASE CARREFOUR MOE DUBAI AE -417.83 9,469.49\n25 Nov RTA NOL TOPUP METRO STATION -200.00 9,269.49\n2 / 3\nDate Transaction Amount (AED) Balance (AED)\n27 Nov DU POSTPAID 0550001182 -126.11 9,143.38\n28 Nov POS PURCHASE ZOOM 114 BUSINESS BAY -168.30 8,975.08\nBalance at start of period AED 3,955.35\nMashreqbank PSC. For help call 04 424 4444\n3 / 3",
    "expect": {
-    "kind": "account",
     "currency": "AED",
-    "last": "5512",
+    "last4": "5512",
+    "kind": "bank_account",
     "lines": [
      {
       "date": "2026-11-01",
@@ -988,22 +1003,24 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_17",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "TAX INVOICE\nBlue Lagoon Pool Care LLC TRN 100344821900003\nInvoice No. INV-20931 Invoice Date 01/12/2026 Due Date 15/12/2026\nBill To: Anders Nyholm, Arabian Ranches\nDate of visit Service Amount\n03/11/2026 Weekly pool cleaning 120.00\n10/11/2026 Weekly pool cleaning 120.00\n17/11/2026 Weekly pool cleaning 120.00\n20/11/2026 Pump seal replacement 340.00\n24/11/2026 Weekly pool cleaning 120.00\nTotal excluding VAT 820.00\nVAT 5% 41.00\nBalance due AED 861.00\nPlease transfer to ADCB account 10112233445566 quoting the invoice number.",
-   "expect": null
+   "expect": null,
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_18",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "FAB Cashback Credit Card\nMonthly statement\nCard ending 8842\nStatement period 17 Oct - 16 Nov 2026\nClosing balance AED 5,585.65\nMinimum payment AED 279.28\nPay by 11 Dec 2026\nDate Merchant Debit Credit\n17 Oct DECATHLON DUBAI AE 44.74 -\n17 Oct NETFLIX.COM LOS GATOS US 58.04 -\n17 Oct SMART DUBAI GOV DUBAI AE 292.03 -\n18 Oct PAYMENT VIA MOBILE APP - 2,000.00\n21 Oct EMARAT 3056 SHARJAH AE 229.80 -\n25 Oct EMIRATES AIRLINE DUBAI AE 2,500.00 -\nTICKET 1762214408813\n26 Oct KIBSONS INTERNATIONAL DUBAI 66.59 -\nAE\n26 Oct AMAZON.AE DUBAI AE 214.78 -\n28 Oct REFUND NOON.COM DUBAI AE - 319.00\n29 Oct APPLE.COM/BILL ITUNES.COM IE 359.71 -\n01 Nov VOX CINEMAS DUBAI AE 79.33 -\nPage 1 of 3\nDate Merchant Debit Credit\n01 Nov OPENAI *CHATGPT SUBSCR SAN 304.04 -\nFRANCISCO US\n02 Nov LULU HYPERMARKET AL QUSAIS 12.03 -\nDUBAI AE\n03 Nov UNION COOP AL QUOZ DUBAI AE 171.06 -\n05 Nov FOREIGN TRANSACTION FEE 24.10 -\n05 Nov ASTER PHARMACY 77 DUBAI AE 142.49 -\n06 Nov COSTA COFFEE DIFC DUBAI AE 53.08 -\n07 Nov PARKIN DUBAI AE 82.88 -\n09 Nov NAMSHI.COM DUBAI AE 106.56 -\n10 Nov DELIVEROO DUBAI AE 329.32 -\n12 Nov IKEA FESTIVAL CITY DUBAI AE 58.73 -\n13 Nov SHARAF DG LLC DUBAI AE 327.75 -\nPage 2 of 3\nDate Merchant Debit Credit\n13 Nov PAYMENT RECEIVED - THANK YOU - 2,100.00\nOpening balance 4,547.59\nTotal debit 5,457.06\nTotal credit 4,419.00\nClosing balance 5,585.65\nPage 3 of 3",
    "expect": {
-    "kind": "card",
     "currency": "AED",
-    "last": "8842",
+    "last4": "8842",
+    "kind": "credit_card",
     "lines": [
      {
       "date": "2026-10-17",
@@ -1144,16 +1161,17 @@
       "direction": "credit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_19",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "Abu Dhabi Commercial Bank PJSC\nAccount Statement\nCustomer Name: YARA SABBAGH\nAccount No.: 10530912249023\nIBAN: AE740030010530912249023\nPeriod: 01 Nov 2026 - 30 Nov 2026\nCurrency: AED\nPosting Date Value Date Description Ref/Cheque No. Debit Amount Credit Amount Running Balance\n02/11/2026 02/11/2026 POS REFUND CENTREPOINT DUBAI AE 631151809 0.00 362.40 9,321.03\n04/11/2026 04/11/2026 TRANSFER TO SAMIR WAKIM FAMILY SUPPORT 635311441 1,100.00 0.00 8,221.03\n06/11/2026 07/11/2026 SALARY NOV 2026 ORBIT FACILITIES LLC 636614076 0.00 18,017.00 26,238.03\n06/11/2026 06/11/2026 POS PURCHASE ZOOM 114 BUSINESS BAY 634726831 230.57 0.00 26,007.46\n10/11/2026 10/11/2026 POS PURCHASE CARREFOUR MOE DUBAI AE 636857753 416.69 0.00 25,590.77\n17/11/2026 18/11/2026 DEWA BILL PAYMENT 2044871930 638177739 16.39 0.00 25,574.38\n20/11/2026 20/11/2026 OUTWARD REMITTANCE TT REF 2650018834 633899710 1,200.00 0.00 24,374.38\nCHARGES INCLUDED\n20/11/2026 20/11/2026 NOON.COM ONLINE PURCHASE DUBAI ARE 630095939 84.49 0.00 24,289.89\n21/11/2026 22/11/2026 VISA PURCHASE BOOKING.COM AMSTERDAM NL 637413707 291.53 0.00 23,998.36\n22/11/2026 22/11/2026 SALIK RECHARGE 71120934 635371070 150.00 0.00 23,848.36\n25/11/2026 25/11/2026 POS PURCHASE AL SAFEER CENTER SHARJAH AE 634519497 376.76 0.00 23,471.60\n26/11/2026 27/11/2026 STANDING ORDER SUNRISE NURSERY FEES 634001655 1,100.00 0.00 22,371.60\n27/11/2026 27/11/2026 POS PURCHASE LIFE PHARMACY JLT DUBAI 636955365 359.08 0.00 22,012.52\n28/11/2026 28/11/2026 ATM CASH WITHDRAWAL AL BARSHA MALL 633260932 1,100.00 0.00 20,912.52\nSummary\nOpening Balance 8,958.63\nTotal Debit 6,425.51\nTotal Credit 18,379.40\nClosing Balance 20,912.52\n** End of statement **",
    "expect": {
-    "kind": "account",
     "currency": "AED",
-    "last": "9023",
+    "last4": "9023",
+    "kind": "bank_account",
     "lines": [
      {
       "date": "2026-11-02",
@@ -1240,16 +1258,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_20",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "Citibank N.A. - UAE Branch\nCiti Premier Card Statement\nCard number ending 0381\nClosing date Nov 16, 2026\nTotal balance AED 5,831.89\nMinimum due AED 291.59\nPayment due Dec 11, 2026\nSale Date Post Date Description Amount\nOct 21 Oct 21 LULU HYPERMARKET AL QUSAIS DUBAI AE 385.09\nOct 23 Oct 23 APPLE.COM/BILL ITUNES.COM IE 44.43\nOct 25 Oct 26 EMIRATES AIRLINE DUBAI AE TICKET 1762214408813 3,900.00\nOct 30 Oct 30 DECATHLON DUBAI AE 164.65\nNov 01 Nov 01 SHARAF DG LLC DUBAI AE 182.66\nNov 05 Nov 06 PAYMENT RECEIVED - THANK YOU -2,400.00\nNov 07 Nov 07 CASHBACK CREDIT -19.95\nNov 09 Nov 09 FOREIGN TRANSACTION FEE 28.98\nNov 09 Nov 10 DELIVEROO DUBAI AE 140.44\nNov 12 Nov 12 IKEA FESTIVAL CITY DUBAI AE 378.72\nNov 13 Nov 13 PARKIN DUBAI AE 50.92\nOpening balance AED 2,975.95\nPurchases AED 5,275.89\nPayments -AED 2,419.95\nClosing balance AED 5,831.89",
    "expect": {
-    "kind": "card",
     "currency": "AED",
-    "last": "0381",
+    "last4": "0381",
+    "kind": "credit_card",
     "lines": [
      {
       "date": "2026-10-21",
@@ -1318,16 +1337,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_21",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "Emirates NBD\nSTATEMENT OF ACCOUNT\nMR HAROUN DAKKAK\nPO BOX 71190 DUBAI\nAccount Number 1015204884417\nAccount Type CURRENT ACCOUNT\nCurrency AED\nStatement From 01/11/2026 To 30/11/2026\nDate Description Debit Credit Balance\nBROUGHT FORWARD 10,838.40 Cr\n01/11/2026 POS REFUND CENTREPOINT DUBAI AE 391.89 11,230.29 Cr\n02/11/2026 NOON.COM ONLINE PURCHASE DUBAI ARE 246.20 10,984.09 Cr\n06/11/2026 TRANSFER TO SAMIR WAKIM FAMILY 800.00 10,184.09 Cr\nSUPPORT\n06/11/2026 CHEQUE NO 000214 PAID CLEARING 2,500.00 7,684.09 Cr\n10/11/2026 POS PURCHASE ENOC 1092 AL QUOZ 350.15 7,333.94 Cr\nDUBAI\n11/11/2026 TALABAT.COM DUBAI AE 248.68 7,085.26 Cr\n12/11/2026 DEWA BILL PAYMENT 2044871930 203.33 6,881.93 Cr\n17/11/2026 VISA PURCHASE BOOKING.COM 30.74 6,851.19 Cr\nAMSTERDAM NL\n18/11/2026 SALARY NOV 2026 ORBIT FACILITIES 16,973.00 23,824.19 Cr\nLLC\n21/11/2026 STANDING ORDER SUNRISE NURSERY 1,700.00 22,124.19 Cr\nFEES\nPage 1 of 2\nEmirates NBD\nSTATEMENT OF ACCOUNT\nAccount Number 1015204884417\nDate Description Debit Credit Balance\n21/11/2026 SALIK RECHARGE 71120934 250.00 21,874.19 Cr\n21/11/2026 MAINTENANCE FEE INCL VAT 36.00 21,838.19 Cr\n23/11/2026 RTA NOL TOPUP METRO STATION 100.00 21,738.19 Cr\n25/11/2026 CREDIT CARD PAYMENT CARD ENDING 1,000.00 20,738.19 Cr\n4410\n26/11/2026 POS REEL CINEMAS DUBAI MALL 28.11 20,710.08 Cr\n28/11/2026 POS PURCHASE AL SAFEER CENTER 224.29 20,485.79 Cr\nSHARJAH AE\n28/11/2026 IPP TRANSFER TO HUDA RAMZI RENT 1,200.00 19,285.79 Cr\nSHARE NOVEMBER\n28/11/2026 CAREEM RIDE DUBAI AE 176.59 19,109.20 Cr\nCARRIED FORWARD 19,109.20 Cr\nTotal Debits 9,094.09 Total Credits 17,364.89\nPlease report any discrepancy within 30 days.\nEmirates NBD Bank PJSC is licensed by the Central Bank of the UAE\nPage 2 of 2",
    "expect": {
-    "kind": "account",
     "currency": "AED",
-    "last": "4417",
+    "last4": "4417",
+    "kind": "bank_account",
     "lines": [
      {
       "date": "2026-11-01",
@@ -1438,34 +1458,38 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_22",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "AL NOOR INTERIORS FZE\nQUOTATION\nQuote No QT-2026-1183 Date 08/12/2026 Valid until 07/01/2027\nTo: Mrs. Helena Brandt, Villa 14, Mirdif, Dubai\nItem Description Qty Unit Price Amount (AED)\n1 Blackout curtains, linen look 6 420.00 2,520.00\n2 Curtain rail, white 6 85.00 510.00\n3 Wall paint, living room 1 1,850.00 1,850.00\n4 Installation 1 600.00 600.00\nSubtotal 5,480.00\nVAT 5% 274.00\nTotal 5,754.00\n50% advance on confirmation, balance on completion.\nBank: Mashreq, Account 019100336671",
-   "expect": null
+   "expect": null,
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_23",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "Emirates NBD\nPERSONAL LOAN REPAYMENT SCHEDULE\nCustomer Name MR BASHIR KANAAN\nLoan Account 7715520098821\nLinked Account 1014477129908\nLoan Amount AED 60,000.00\nInterest Rate 5.99% p.a. reducing\nMonthly Instalment AED 3,493.63\nNo. Due Date Opening Balance Instalment Principal Interest Closing Balance\n1 05/12/2026 60,000.00 3,493.63 3,194.13 299.50 56,805.87\n2 05/01/2027 56,805.87 3,493.63 3,210.07 283.56 53,595.80\n3 05/02/2027 53,595.80 3,493.63 3,226.10 267.53 50,369.70\n4 05/03/2027 50,369.70 3,493.63 3,242.20 251.43 47,127.50\n5 05/04/2027 47,127.50 3,493.63 3,258.39 235.24 43,869.11\n6 05/05/2027 43,869.11 3,493.63 3,274.65 218.98 40,594.46\n7 05/06/2027 40,594.46 3,493.63 3,291.00 202.63 37,303.46\n8 05/07/2027 37,303.46 3,493.63 3,307.42 186.21 33,996.04\n9 05/08/2027 33,996.04 3,493.63 3,323.93 169.70 30,672.11\n10 05/09/2027 30,672.11 3,493.63 3,340.53 153.10 27,331.58\n11 05/10/2027 27,331.58 3,493.63 3,357.20 136.43 23,974.38\n12 05/11/2027 23,974.38 3,493.63 3,373.96 119.67 20,600.42\n13 05/12/2027 20,600.42 3,493.63 3,390.80 102.83 17,209.62\n14 05/01/2028 17,209.62 3,493.63 3,407.73 85.90 13,801.89\n15 05/02/2028 13,801.89 3,493.63 3,424.74 68.89 10,377.15\n16 05/03/2028 10,377.15 3,493.63 3,441.83 51.80 6,935.32\n17 05/04/2028 6,935.32 3,493.63 3,459.01 34.62 3,476.31\n18 05/05/2028 3,476.31 3,493.66 3,476.31 17.35 0.00\nTotal interest over the term AED 2,885.37\nThis schedule is indicative and may change if instalments are paid late or early.",
-   "expect": null
+   "expect": null,
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_24",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "Abu Dhabi Islamic Bank\nCHEQUE BOOK REQUEST FORM\nDate 09/12/2026 Branch Khalidiyah\nAccount name SOLEIL TRADING EST Account number 10988123307\nType of cheque book\nLeaves Charge (AED) Tick\n25 26.25 [ ]\n50 52.50 [x]\n100 105.00 [ ]\nLast cheque used 000350 dated 30/11/2026\nDeliver to: Branch\nThe charge will be debited from the account number above when the cheque book is issued.\nCustomer signature ____________________\nFor bank use only: Received by ________ Date ________",
-   "expect": null
+   "expect": null,
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_25",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "Commercial Bank of Dubai\ne-Statement\nAccount holder: MOUSTAFA GHALIB\nAccount: 1002983154\nCurrency: AED\nDate range: last 30 days\nLatest transactions are shown first\nAvailable balance 27,861.35\nDate Description Debit Credit Balance\n2026-11-28 ETISALAT EVISION DIRECT DEBIT DDA 289.89 -- 27,861.35\n00913\n2026-11-27 CHEQUE NO 000214 PAID CLEARING 1,000.00 -- 28,151.24\n2026-11-24 OUTWARD REMITTANCE TT REF 2,900.00 -- 29,151.24\n2650018834 CHARGES INCLUDED\n2026-11-20 SALARY NOV 2026 ORBIT FACILITIES -- 20,957.00 32,051.24\nLLC\n2026-11-19 DU POSTPAID 0550001182 340.55 -- 11,094.24\n2026-11-12 IPP TRANSFER FROM RANA KHOURY -- 3,900.00 11,434.79\n2026-11-11 TALABAT.COM DUBAI AE 137.51 -- 7,534.79\n2026-11-09 CREDIT CARD PAYMENT CARD ENDING 2,800.00 -- 7,672.30\n4410\n2026-11-09 IPP TRANSFER TO HUDA RAMZI RENT 2,700.00 -- 10,472.30\nSHARE NOVEMBER\n2026-11-09 DEWA BILL PAYMENT 2044871930 211.62 -- 13,172.30\n2026-11-06 PROFIT CREDIT -- 7.86 13,383.92\n2026-11-06 POS PURCHASE ENOC 1092 AL QUOZ 51.27 -- 13,376.06\nDUBAI\n2026-11-04 POS PURCHASE LIFE PHARMACY JLT 368.25 -- 13,427.33\nDUBAI\n2026-11-01 POS REEL CINEMAS DUBAI MALL 168.52 -- 13,795.58\n2026-11-01 POS PURCHASE CARREFOUR MOE DUBAI AE 20.41 -- 13,964.10\nBalance before first transaction 13,984.51\nSum of debits 10,988.02\nSum of credits 24,864.86",
    "expect": {
-    "kind": "account",
     "currency": "AED",
-    "last": "3154",
+    "last4": "3154",
+    "kind": "bank_account",
     "lines": [
      {
       "date": "2026-11-28",
@@ -1558,16 +1582,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_26",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "Sharjah Islamic Bank\nCovered Card Statement\nCustomer: WAEL TARABISHI\nCard product: SIB Cashback Covered Card\nStatement for November 2026\nTotal outstanding 2,440.44\nMinimum payment 122.02\nDate | Description | Dr | Cr\n02.11.2026 | AMAZON.AE DUBAI AE | 296.14 |\n03.11.2026 | SHARAF DG LLC DUBAI AE | 57.94 |\n06.11.2026 | EMARAT 3056 SHARJAH AE | 390.14 |\n06.11.2026 | DECATHLON DUBAI AE | 237.52 |\n09.11.2026 | OPENAI *CHATGPT SUBSCR SAN FRANCISCO US | 177.38 |\n15.11.2026 | FOREIGN TRANSACTION FEE | 32.82 |\n16.11.2026 | NETFLIX.COM LOS GATOS US | 25.58 |\n17.11.2026 | CASHBACK CREDIT | | 35.88\n18.11.2026 | UNION COOP AL QUOZ DUBAI AE | 28.91 |\n20.11.2026 | PAYMENT RECEIVED - THANK YOU | | 3,900.00\n23.11.2026 | SPINNEYS MARINA DUBAI AE | 49.35 |\n25.11.2026 | VOX CINEMAS DUBAI AE | 415.02 |\n28.11.2026 | KIBSONS INTERNATIONAL DUBAI AE | 186.88 |\nTotal | | 1,897.68 | 3,935.88\nBalance brought forward 4,478.64\nBalance carried forward 2,440.44",
    "expect": {
-    "kind": "card",
     "currency": "AED",
-    "last": null,
+    "last4": null,
+    "kind": "credit_card",
     "lines": [
      {
       "date": "2026-11-02",
@@ -1648,16 +1673,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_27",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "Wio Bank PJSC\nAccount statement\nYolanda Reyes\nCurrent account AE52 0860 0000 0941 1320 95\n01 Nov 2026 to 30 Nov 2026\nOpening balance\n4,759.40 AED\nClosing balance\n1,519.55 AED\nDate Reference Description Amount Balance\n02.11.2026 P638897392 CREDIT CARD PAYMENT CARD ENDING 4410 -2,500.00 2,259.40\n02.11.2026 P635894265 POS REEL CINEMAS DUBAI MALL -98.14 2,161.26\n02.11.2026 P637950733 POS PURCHASE LIFE PHARMACY JLT DUBAI -68.14 2,093.12\n03.11.2026 P639263529 STANDING ORDER SUNRISE NURSERY FEES -1,000.00 1,093.12\n04.11.2026 P632610578 NOON.COM ONLINE PURCHASE DUBAI ARE -291.96 801.16\n08.11.2026 P633599348 POS PURCHASE ZOOM 114 BUSINESS BAY -387.82 413.34\n09.11.2026 P632445811 ETISALAT EVISION DIRECT DEBIT DDA -123.53 289.81\n00913\n09.11.2026 P639413123 SALARY NOV 2026 ORBIT FACILITIES LLC 9,138.00 9,427.81\n09.11.2026 P632799936 SALIK RECHARGE 71120934 -200.00 9,227.81\n11.11.2026 P637785023 POS PURCHASE CARREFOUR MOE DUBAI AE -13.25 9,214.56\n12.11.2026 P631551276 OUTWARD REMITTANCE TT REF 2650018834 -1,700.00 7,514.56\nCHARGES INCLUDED\n14.11.2026 P635641750 POS PURCHASE ENOC 1092 AL QUOZ DUBAI -133.98 7,380.58\nWio Bank PJSC, Abu Dhabi, UAE\n1/2\nDate Reference Description Amount Balance\n14.11.2026 P632416563 CHEQUE DEPOSIT 000871 CLEARING 2,800.00 10,180.58\n17.11.2026 P636488849 IPP TRANSFER TO HUDA RAMZI RENT SHARE -3,100.00 7,080.58\nNOVEMBER\n18.11.2026 P638326888 TRANSFER TO SAMIR WAKIM FAMILY SUPPORT -1,100.00 5,980.58\n18.11.2026 P637356323 PROFIT CREDIT 38.23 6,018.81\n19.11.2026 P639026272 DEWA BILL PAYMENT 2044871930 -282.08 5,736.73\n21.11.2026 P634422797 CAREEM RIDE DUBAI AE -171.47 5,565.26\n22.11.2026 P637030143 DU POSTPAID 0550001182 -280.09 5,285.17\n23.11.2026 P631332927 POS REFUND CENTREPOINT DUBAI AE 237.84 5,523.01\n25.11.2026 P630413909 POS PURCHASE AL SAFEER CENTER SHARJAH -403.46 5,119.55\nAE\n28.11.2026 P630613186 CHEQUE NO 000214 PAID CLEARING -3,600.00 1,519.55\nTotal in 12,214.07 AED\nTotal out 15,453.92 AED\nGenerated in the Wio app\nWio Bank PJSC, Abu Dhabi, UAE",
    "expect": {
-    "kind": "account",
     "currency": "AED",
-    "last": "2095",
+    "last4": "2095",
+    "kind": "bank_account",
     "lines": [
      {
       "date": "2026-11-02",
@@ -1792,16 +1818,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_28",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "DUBAI FIRST\nYour Royale Card statement\nCardmember GABRIELA NUNES\nCard 5298 71** **** 2719\nStatement date 16 November 2026\nWhat you owe AED 3,373.00\nLeast you can pay AED 168.65\nPay before 11 December 2026\nNo. Date Transaction Charges Payments\n01 21/10/2026 KIBSONS INTERNATIONAL DUBAI AE 181.54 0.00\n02 22/10/2026 NETFLIX.COM LOS GATOS US 36.82 0.00\n03 22/10/2026 COSTA COFFEE DIFC DUBAI AE 56.80 0.00\n04 22/10/2026 DELIVEROO DUBAI AE 288.32 0.00\n05 23/10/2026 APPLE.COM/BILL ITUNES.COM IE 225.03 0.00\n06 23/10/2026 VOX CINEMAS DUBAI AE 228.41 0.00\n07 23/10/2026 DECATHLON DUBAI AE 272.72 0.00\n08 25/10/2026 CASHBACK CREDIT 0.00 39.08\n09 25/10/2026 UNION COOP AL QUOZ DUBAI AE 60.32 0.00\n10 26/10/2026 REFUND NOON.COM DUBAI AE 0.00 332.12\n11 26/10/2026 OPENAI *CHATGPT SUBSCR SAN 397.80 0.00\nFRANCISCO US\n12 29/10/2026 SMART DUBAI GOV DUBAI AE 233.77 0.00\n13 04/11/2026 SPINNEYS MARINA DUBAI AE 138.09 0.00\n14 04/11/2026 PAYMENT RECEIVED - THANK YOU 0.00 2,300.00\n15 05/11/2026 ASTER PHARMACY 77 DUBAI AE 202.45 0.00\n16 05/11/2026 AMAZON.AE DUBAI AE 248.62 0.00\n17 07/11/2026 LULU HYPERMARKET AL QUSAIS 30.11 0.00\nDUBAI AE\n18 09/11/2026 PARKIN DUBAI AE 65.00 0.00\n19 10/11/2026 SHARAF DG LLC DUBAI AE 142.99 0.00\nTotal 2,808.79 2,671.20\nBalance from previous month 3,235.41\nBalance now 3,373.00",
    "expect": {
-    "kind": "card",
     "currency": "AED",
-    "last": "2719",
+    "last4": "2719",
+    "kind": "credit_card",
     "lines": [
      {
       "date": "2026-10-21",
@@ -1918,16 +1945,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_29",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "MASHREQ PLATINUM ELITE\nSTATEMENT OF ACCOUNT\nSANDHYA MURTHY\nCARD NO. 5240 12XX XXXX 1276\nSTATEMENT DATE 30-Nov-2026\nYOUR OUTSTANDING AT A GLANCE\nOPENING BALANCE 2,216.73\n+ PURCHASES 1,470.48\n- PAYMENTS 1,664.47\n= OUTSTANDING 2,022.74\nTRANS DATE TRANSACTION DETAILS AMOUNT IN AED\n11-NOV-26 ASTER PHARMACY 77 DUBAI AE 180.94 DR\n11-NOV-26 SMART DUBAI GOV DUBAI AE 255.12 DR\n12-NOV-26 EMARAT 3056 SHARJAH AE 140.12 DR\n12-NOV-26 IKEA FESTIVAL CITY DUBAI AE 32.17 DR\n13-NOV-26 REFUND NOON.COM DUBAI AE 364.47 CR\n15-NOV-26 DECATHLON DUBAI AE 35.17 DR\n17-NOV-26 FOREIGN TRANSACTION FEE 30.35 DR\n17-NOV-26 PAYMENT RECEIVED - THANK YOU 1,300.00 CR\n23-NOV-26 APPLE.COM/BILL ITUNES.COM IE 373.42 DR\n24-NOV-26 SHARAF DG LLC DUBAI AE 253.22 DR\n24-NOV-26 OPENAI *CHATGPT SUBSCR SAN FRANCISCO US 113.06 DR\n27-NOV-26 COSTA COFFEE DIFC DUBAI AE 56.91 DR\nMINIMUM PAYMENT 101.13 DUE 25-Dec-2026\nMASHREQBANK PSC",
    "expect": {
-    "kind": "card",
     "currency": "AED",
-    "last": "1276",
+    "last4": "1276",
+    "kind": "credit_card",
     "lines": [
      {
       "date": "2026-11-11",
@@ -2002,16 +2030,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_aed_30",
-   "source": "stmt_aed",
+   "source": "statement_aed",
    "text": "RAKBANK World Credit Card\nName: PATRICE LEMOINE\nCard: 5123-45XX-XXXX-5534\nStatement: Nov 2026\nLimit: 50,000.00\nPrevious statement balance 5,241.84\nTxn Date Post Date Reference Particulars AED\n01/11 01/11 639369918 PAYMENT VIA MOBILE APP (2,700.00)\n05/11 05/11 632823195 NETFLIX.COM LOS GATOS US 81.19\n05/11 06/11 639663247 DECATHLON DUBAI AE 299.06\n11/11 11/11 639274727 REFUND NOON.COM DUBAI AE (408.24)\n12/11 12/11 634041374 SHARAF DG LLC DUBAI AE 225.30\n14/11 15/11 638373551 APPLE.COM/BILL ITUNES.COM 240.02\nIE\n16/11 16/11 637833588 FOREIGN TRANSACTION FEE 14.15\n18/11 18/11 635684625 COSTA COFFEE DIFC DUBAI AE 24.58\nContinued on next page\nPage 1 of 2\nTxn Date Post Date Reference Particulars AED\n19/11 20/11 638597932 PAYMENT RECEIVED - THANK (1,500.00)\nYOU\n21/11 21/11 631040747 EMARAT 3056 SHARJAH AE 209.68\n22/11 22/11 631582814 IKEA FESTIVAL CITY DUBAI 226.05\nAE\n24/11 25/11 639502064 LULU HYPERMARKET AL QUSAIS 311.47\nDUBAI AE\n26/11 26/11 634465965 EMIRATES AIRLINE DUBAI AE 1,400.00\nTICKET 1762214408813\n27/11 27/11 632370003 OPENAI *CHATGPT SUBSCR SAN 75.16\nFRANCISCO US\nAmounts in brackets are payments or refunds.\nTotal charges 3,106.66\nTotal payments and refunds (4,608.24)\nBalance as of 30/11/2026 3,740.26\nContinued on next page",
    "expect": {
-    "kind": "card",
     "currency": "AED",
-    "last": "5534",
+    "last4": "5534",
+    "kind": "credit_card",
     "lines": [
      {
       "date": "2026-11-01",
@@ -2098,16 +2127,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_01",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "Canara Bank\nStatement for A/c XXXXXXXXX5569 between 01-Nov-2026 and 30-Nov-2026\nCustomer Id 199304482\nName VENKATESH BHAT\nBranch Name MANGALURU HAMPANKATTA\nOpening Balance Rs. 61,054.05\nDate Particulars Deposits Withdrawals Balance\nUPI/DR/633871120045/ZEPTO/YESB/zepto@ybl/PAYMENT\n01-11-2026 245.30 60,808.75\nChq: 630245896\nUPI-RAMESH KIRANA STORE-rameshkirana@okaxis-634188112200\n02-11-2026 76.55 60,732.20\nChq: 637012906\nNEFT CR-SBIN0004412-BRIGHTPATH INFOTECH PVT LTD-SALARY NOV 2026\n12-11-2026 51,440.00 1,12,172.20\nChq: 630879957\nCHQ PAID-MICR CTS-000412-GOPAL ENTERPRISES\n14-11-2026 4,800.00 1,07,372.20\nChq: 639143433\nSMS CHARGES INCL GST QTR ENDING NOV\n15-11-2026 41.24 1,07,330.96\nChq: 635113159\nBIL/BPAY/BESCOM/5512907733\n15-11-2026 1,841.90 1,05,489.06\nChq: 636068387\nUPI/634120887341/SWIGGY/swiggy@axb/Food order\n15-11-2026 192.40 1,05,296.66\nChq: 632617896\nPOS DMART THANE WEST MUMBAI\n16-11-2026 1,245.20 1,04,051.46\nChq: 633803410\nEMI 0088123400 CHQ S008812340017\n18-11-2026 9,600.00 94,451.46\nChq: 637083217\nUPI/CR/633770025518/KAVITA RAO/SBIN/dinner split\n19-11-2026 569.65 95,021.11\nChq: 630932538\nIMPS-631990021177-ANAND JOSHI-SCHOOL FEES\n22-11-2026 3,600.00 91,421.11\nChq: 639344444\nUPI/P2M/633551209981/BLINKIT/groceries\n23-11-2026 253.60 91,167.51\nChq: 631296230\nDEBIT CARD AMC INCL GST\n23-11-2026 143.48 91,024.03\nChq: 638137607\nClosing Balance Rs. 91,024.03\nTotal Deposits Rs. 52,009.65\nTotal Withdrawals Rs. 22,039.67\nUNLESS THE CONSTITUENT BRINGS TO THE NOTICE OF THE BANK IMMEDIATELY ANY DISCREPANCIES, IT WILL BE TREATED AS CORRECT",
    "expect": {
-    "kind": "account",
     "currency": "INR",
-    "last": "5569",
+    "last4": "5569",
+    "kind": "bank_account",
     "lines": [
      {
       "date": "2026-11-01",
@@ -2188,16 +2218,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_02",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "State Bank of India\nAccount Name : Ms. FATIMA BEGUM\nAccount Number : 00000039871129350\nAccount Description : REGULAR SB CHQ-INDIVIDUALS\nBranch : BANJARA HILLS\nIFS Code : SBIN0011742\nBalance as on 01 Nov 2026 : 1,23,531.42\nAccount Statement from 01 Nov 2026 to 30 Nov 2026\nTxn Date Value Date Description Ref No./Cheque No. Debit Credit Balance\n03 Nov 2026 03 Nov 2026 UPI/P2M/633551209981/BLINKIT/groceries\n342.60 1,23,188.82\n04 Nov 2026 04 Nov 2026 INT.PD:01-08-2026 TO 31-10-2026\n34.28 1,23,223.10\n06 Nov 2026 07 Nov 2026 UPI/634120887341/SWIGGY/swiggy@axb/Food order\n192.90 1,23,030.20\n09 Nov 2026 09 Nov 2026 ACH D- HDFC MUTUAL FUND SIP-MF20031\n4,000.00 1,19,030.20\n10 Nov 2026 10 Nov 2026 IMPS-631990021177-ANAND JOSHI-SCHOOL FEES\n16,800.00 1,02,230.20\n16 Nov 2026 17 Nov 2026 ACH D- LIC OF INDIA-LI77120934\n2,000.00 1,00,230.20\n19 Nov 2026 19 Nov 2026 NEFT DR-SUNITA KRISHNAMURTHY-HOUSE RENT NOV\n22,800.00 77,430.20\n21 Nov 2026 21 Nov 2026 NEFT CR-SBIN0004412-BRIGHTPATH INFOTECH PVT LTD-SALARY NOV 2026\n76,490.00 1,53,920.20\n26 Nov 2026 27 Nov 2026 BIL/BPAY/BESCOM/5512907733\n491.30 1,53,428.90\n26 Nov 2026 26 Nov 2026 CHQ PAID-MICR CTS-000412-GOPAL ENTERPRISES\n9,000.00 1,44,428.90\n27 Nov 2026 27 Nov 2026 POS DMART THANE WEST MUMBAI\n1,828.10 1,42,600.80\n28 Nov 2026 29 Nov 2026 UPI-IRCTC-irctc.rail@sbi-633900417720-TRAIN TICKET\n1,671.60 1,40,929.20\nDebits 59,126.50 Credits 76,524.28\nClosing Balance 1,40,929.20\nPlease do not share your ATM, Debit/Credit card number, PIN and OTP with anyone.",
    "expect": {
-    "kind": "account",
     "currency": "INR",
-    "last": "9350",
+    "last4": "9350",
+    "kind": "bank_account",
     "lines": [
      {
       "date": "2026-11-03",
@@ -2272,22 +2303,24 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_03",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "ICICI Bank\nPersonal Loan Offer Letter\nDate: December 03, 2026\nDear Ms. Zoya Merchant,\nWe are happy to offer you a personal loan on the terms below.\nSanctioned amount ₹8,00,000.00\nRate of interest 10.75% p.a. fixed\nProcessing fee 2% ₹16,000.00\nGST on fee ₹2,880.00\nTenure and EMI options\n36 months ₹26,096.00\n48 months ₹20,579.00\n60 months ₹17,294.00\nThe loan will be disbursed to your ICICI Bank account XX3391 after you accept this offer.\nThis offer is valid until January 02, 2027.\nAccepted by ____________________ Date __________",
-   "expect": null
+   "expect": null,
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_04",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "IDFC FIRST Bank\nSTATEMENT OF ACCOUNT\nACCOUNT NUMBER 10077438096\nCUSTOMER NAME Mr. BHAVESH JOBANPUTRA\nSTATEMENT PERIOD 01-Nov-2026 TO 30-Nov-2026\nOpening Balance Total Debit Total Credit Closing Balance\n84,700.80 68,989.89 64,209.55 79,920.46\nTransaction Date Value Date Particulars Cheque No. Debit Credit Balance\n01-Nov-2026 01-Nov-2026 TRANSFER TO RD 40118820 3,600.00 81,100.80\n04-Nov-2026 04-Nov-2026 DEBIT CARD AMC INCL GST 67.40 81,033.40\n06-Nov-2026 07-Nov-2026 UPI/P2M/633551209981/BLINKIT/groceries 970.25 80,063.15\n08-Nov-2026 08-Nov-2026 POS DMART THANE WEST MUMBAI 330.80 79,732.35\n09-Nov-2026 09-Nov-2026 BIL/BPAY/BESCOM/5512907733 502.85 79,229.50\n09-Nov-2026 10-Nov-2026 ACH C- ITC LTD 1,685.95 80,915.45\nDIVIDEND-FINAL26\n10-Nov-2026 10-Nov-2026 NEFT 62,350.00 1,43,265.45\nCR-SBIN0004412-BRIGHTPATH\nINFOTECH PVT LTD-SALARY NOV\n2026\n11-Nov-2026 11-Nov-2026 ACH D- HDFC MUTUAL FUND 2,000.00 1,41,265.45\nSIP-MF20031\n11-Nov-2026 12-Nov-2026 ATM WDL-S1AW0921-MG ROAD 9,000.00 1,32,265.45\nBENGALURU\n12-Nov-2026 12-Nov-2026 CHQ PAID-MICR 14,400.00 1,17,865.45\nCTS-000412-GOPAL ENTERPRISES\nPage 1 of 3\nThis is a system generated statement\nIDFC FIRST Bank\nACCOUNT NUMBER 10077438096\nTransaction Date Value Date Particulars Cheque No. Debit Credit Balance\n13-Nov-2026 13-Nov-2026 INDANE GAS REFILL BOOKING 751.90 1,17,113.55\nONLINE\n13-Nov-2026 14-Nov-2026 MOBILE RECHARGE JIO PREPAID 292.85 1,16,820.70\n9XXXXXX410\n13-Nov-2026 13-Nov-2026 INT.PD:01-08-2026 TO 173.60 1,16,994.30\n31-10-2026\n14-Nov-2026 14-Nov-2026 EMI 0088123400 CHQ 11,400.00 1,05,594.30\nS008812340017\n15-Nov-2026 16-Nov-2026 UPI-RAMESH KIRANA 1,873.30 1,03,721.00\nSTORE-rameshkirana@okaxis-634188112200\n18-Nov-2026 18-Nov-2026 NEFT DR-SUNITA 20,400.00 83,321.00\nKRISHNAMURTHY-HOUSE RENT NOV\n18-Nov-2026 18-Nov-2026 UPI/634120887341/SWIGGY/swiggy@axb/Food 403.30 82,917.70\norder\n22-Nov-2026 23-Nov-2026 SMS CHARGES INCL GST QTR 41.84 82,875.86\nENDING NOV\n24-Nov-2026 24-Nov-2026 ACH D- LIC OF 2,000.00 80,875.86\nINDIA-LI77120934\n25-Nov-2026 25-Nov-2026 UPI-IRCTC-irctc.rail@sbi-633900417720-TRAIN 907.55 79,968.31\nTICKET\nPage 2 of 3\nThis is a system generated statement\nIDFC FIRST Bank\nACCOUNT NUMBER 10077438096\nTransaction Date Value Date Particulars Cheque No. Debit Credit Balance\n25-Nov-2026 26-Nov-2026 UPI/DR/633871120045/ZEPTO/YESB/zepto@ybl/PAYMENT 47.85 79,920.46\nEnd of the statement\nRegistered office: Chennai\nPage 3 of 3",
    "expect": {
-    "kind": "account",
     "currency": "INR",
-    "last": "8096",
+    "last4": "8096",
+    "kind": "bank_account",
     "lines": [
      {
       "date": "2026-11-01",
@@ -2416,28 +2449,31 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_05",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "Order Summary\nKaveri Handlooms Online\nOrder ID KH-7720198 Placed on 11 Dec 2026\nShip to: Tanvi Deshpande, Nagpur 440010\nItem Qty Price\nCotton saree, indigo 1 ₹2,450.00\nTable runner 2 ₹1,180.00\nCushion cover set of 5 1 ₹1,299.00\nItem subtotal ₹4,929.00\nCoupon FESTIVE10 -₹492.90\nDelivery ₹0.00\nOrder total ₹4,436.10\nPayment method: Cash on delivery\nExpected delivery 16 Dec 2026 to 18 Dec 2026",
-   "expect": null
+   "expect": null,
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_06",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "HDFC BANK LIMITED\nRepayment Schedule\nLoan A/c No : 684420917\nCustomer Name : MR SANDEEP WAGHMARE\nProduct : AUTO LOAN\nAmount Financed : Rs. 25,00,000.00\nRate of Interest : 8.60% Tenure : 24 months EMI : Rs. 1,13,753.58\nInstl No. Due Date Opening Principal Instalment Principal Interest Closing Principal\n1 10-Dec-2026 25,00,000.00 1,13,753.58 95,836.91 17,916.67 24,04,163.09\n2 10-Jan-2027 24,04,163.09 1,13,753.58 96,523.74 17,229.84 23,07,639.35\n3 10-Feb-2027 23,07,639.35 1,13,753.58 97,215.50 16,538.08 22,10,423.85\n4 10-Mar-2027 22,10,423.85 1,13,753.58 97,912.21 15,841.37 21,12,511.64\n5 10-Apr-2027 21,12,511.64 1,13,753.58 98,613.91 15,139.67 20,13,897.73\n6 10-May-2027 20,13,897.73 1,13,753.58 99,320.65 14,432.93 19,14,577.08\n7 10-Jun-2027 19,14,577.08 1,13,753.58 1,00,032.44 13,721.14 18,14,544.64\n8 10-Jul-2027 18,14,544.64 1,13,753.58 1,00,749.34 13,004.24 17,13,795.30\n9 10-Aug-2027 17,13,795.30 1,13,753.58 1,01,471.38 12,282.20 16,12,323.92\n10 10-Sep-2027 16,12,323.92 1,13,753.58 1,02,198.59 11,554.99 15,10,125.33\n11 10-Oct-2027 15,10,125.33 1,13,753.58 1,02,931.02 10,822.56 14,07,194.31\n12 10-Nov-2027 14,07,194.31 1,13,753.58 1,03,668.69 10,084.89 13,03,525.62\n13 10-Dec-2027 13,03,525.62 1,13,753.58 1,04,411.65 9,341.93 11,99,113.97\n14 10-Jan-2028 11,99,113.97 1,13,753.58 1,05,159.93 8,593.65 10,93,954.04\n15 10-Feb-2028 10,93,954.04 1,13,753.58 1,05,913.58 7,840.00 9,88,040.46\n16 10-Mar-2028 9,88,040.46 1,13,753.58 1,06,672.62 7,080.96 8,81,367.84\n17 10-Apr-2028 8,81,367.84 1,13,753.58 1,07,437.11 6,316.47 7,73,930.73\n18 10-May-2028 7,73,930.73 1,13,753.58 1,08,207.08 5,546.50 6,65,723.65\n19 10-Jun-2028 6,65,723.65 1,13,753.58 1,08,982.56 4,771.02 5,56,741.09\n20 10-Jul-2028 5,56,741.09 1,13,753.58 1,09,763.60 3,989.98 4,46,977.49\n21 10-Aug-2028 4,46,977.49 1,13,753.58 1,10,550.24 3,203.34 3,36,427.25\n22 10-Sep-2028 3,36,427.25 1,13,753.58 1,11,342.52 2,411.06 2,25,084.73\n23 10-Oct-2028 2,25,084.73 1,13,753.58 1,12,140.47 1,613.11 1,12,944.26\n24 10-Nov-2028 1,12,944.26 1,13,753.69 1,12,944.26 809.43 0.00\n*** This is a system generated schedule and does not need a signature ***",
-   "expect": null
+   "expect": null,
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_07",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "AXIS BANK\nFlipkart Axis Bank Credit Card Statement\nRUPALI GHATGE\nPAYMENT SUMMARY\nTotal Payment Due 35,412.25 Dr\nMinimum Payment Due 1,770.61 Dr\nStatement Period 01/11/2026 - 30/11/2026\nPayment Due Date 25/12/2026\nCredit Card Number 533467******3047\nPrevious Balance 47,443.42 Dr\nDATE TRANSACTION DETAILS MERCHANT CATEGORY AMOUNT (Rs.)\n03/11/2026 MAKEMYTRIP INDIA PVT LTD NEW DELHI 14,400.00 Dr\n04/11/2026 AMAZON PAY INDIA PRIVATE LIMITED BENGALURU 1,408.10 Dr\n05/11/2026 SPOTIFY SI MUMBAI IN 45.30 Dr\n09/11/2026 APOLLO PHARMACY CHENNAI IN 897.30 Dr\n09/11/2026 ZOMATO LIMITED GURGAON 1,517.65 Dr\n10/11/2026 FUEL SURCHARGE WAIVER 43.52 Cr\n10/11/2026 REFUND MYNTRA DESIGNS PVT LTD GURGAON 852.00 Cr\n13/11/2026 RAZ*URBAN COMPANY GURUGRAM 1,263.15 Dr\n13/11/2026 NETBANKING TRANSFER PAYMENT 29,000.00 Cr\n14/11/2026 MYNTRA DESIGNS PVT LTD GURGAON 1,339.75 Dr\n15/11/2026 SWIGGY BENGALURU KA 330.25 Dr\n16/11/2026 FUEL SURCHARGE 23.00 Dr\n17/11/2026 AIRTEL PAYMENTS GURGAON IN 1,429.70 Dr\nPage 1 of 2\nAXIS BANK\nCredit Card Number 533467******3047\nDATE TRANSACTION DETAILS MERCHANT CATEGORY AMOUNT (Rs.)\n19/11/2026 IOCL SHREE FUELS PUNE 2,066.55 Dr\n20/11/2026 CROMA A TATA ENTERPRISE MUMBAI 1,883.95 Dr\n20/11/2026 UBER INDIA SYSTEMS PVT LTD NOIDA 1,528.30 Dr\n21/11/2026 LIFESTYLE INTERNATIONAL KOCHI 1,869.90 Dr\n22/11/2026 PAYMENT RECEIVED BBPS 13,000.00 Cr\n23/11/2026 BPCL HIGHWAY STAR NASHIK 178.70 Dr\n24/11/2026 PVR INOX LTD MUMBAI 467.60 Dr\n24/11/2026 NYKAA E RETAIL MUMBAI IN 215.15 Dr\nPurchase 30,864.35\nPayments 42,895.52\n**** End of Statement ****\nPage 2 of 2",
    "expect": {
-    "kind": "card",
     "currency": "INR",
-    "last": "3047",
+    "last4": "3047",
+    "kind": "credit_card",
     "lines": [
      {
       "date": "2026-11-03",
@@ -2566,16 +2602,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_08",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "RBL BANK\nShopRite Credit Card\nCard No 5243XXXXXXXX5427\nBill Date 16-11-2026\nLast bill 16,195.90\nDate|Details|Debit|Credit|Outstanding\n20-10-2026|ZOMATO LIMITED GURGAON|1,792.30||17,988.20\n20-10-2026|APOLLO PHARMACY CHENNAI IN|907.40||18,895.60\n23-10-2026|FUEL SURCHARGE|77.20||18,972.80\n24-10-2026|IOCL SHREE FUELS PUNE|124.40||19,097.20\n24-10-2026|SPOTIFY SI MUMBAI IN|157.10||19,254.30\n26-10-2026|PAYMENT RECEIVED BBPS||6,000.00|13,254.30\n28-10-2026|NETBANKING TRANSFER PAYMENT||5,500.00|7,754.30\n10-11-2026|RAZ*URBAN COMPANY GURUGRAM|1,463.85||9,218.15\n12-11-2026|SWIGGY BENGALURU KA|154.60||9,372.75\nTotal|4,676.85|11,500.00|9,372.75\nPay by 11-12-2026",
    "expect": {
-    "kind": "card",
     "currency": "INR",
-    "last": "5427",
+    "last4": "5427",
+    "kind": "credit_card",
     "lines": [
      {
       "date": "2026-10-20",
@@ -2632,16 +2669,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_09",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "The Federal Bank Ltd.\nSTATEMENT OF ACCOUNT\nName : JISHA THOMAS\nA/c No : 14870100562231 Scheme : FEDBOOK NRE\nStatement period 01-Nov-2026 to 30-Nov-2026\nDate Value Date Particulars Tran Type Withdrawals Deposits Balance Dr/Cr\nOpening Balance 67,523.20 Cr\n01-NOV-26 01-NOV-26 NEFT CR-SBIN0004412-BRIGHTPATH INFOTECH PVT LTD-SALARY NOV 2026 TFR 68,650.00 1,36,173.20 Cr\n01-NOV-26 01-NOV-26 BIL/BPAY/BESCOM/5512907733 TFR 1,771.85 1,34,401.35 Cr\n06-NOV-26 07-NOV-26 EMI 0088123400 CHQ S008812340017 TFR 10,800.00 1,23,601.35 Cr\n09-NOV-26 09-NOV-26 IMPS-631990021177-ANAND JOSHI-SCHOOL FEES TFR 13,800.00 1,09,801.35 Cr\n10-NOV-26 10-NOV-26 ACH D- LIC OF INDIA-LI77120934 TFR 1,000.00 1,08,801.35 Cr\n16-NOV-26 17-NOV-26 POS DMART THANE WEST MUMBAI TFR 300.85 1,08,500.50 Cr\n18-NOV-26 18-NOV-26 ACH D- HDFC MUTUAL FUND SIP-MF20031 TFR 5,000.00 1,03,500.50 Cr\n18-NOV-26 18-NOV-26 MOBILE RECHARGE JIO PREPAID 9XXXXXX410 TFR 126.30 1,03,374.20 Cr\n24-NOV-26 25-NOV-26 UPI/634120887341/SWIGGY/swiggy@axb/Food order TFR 282.50 1,03,091.70 Cr\n26-NOV-26 26-NOV-26 CASH DEPOSIT SELF KOTHRUD BRANCH TFR 18,000.00 1,21,091.70 Cr\nGRAND TOTAL 33,081.50 86,650.00\nClosing Balance 1,21,091.70 Cr",
    "expect": {
-    "kind": "account",
     "currency": "INR",
-    "last": "2231",
+    "last4": "2231",
+    "kind": "bank_account",
     "lines": [
      {
       "date": "2026-11-01",
@@ -2704,16 +2742,17 @@
       "direction": "credit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_10",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "AU SMALL FINANCE BANK\nLIT Credit Card e-Statement\nCard ending: 7736\nCycle: 17 Oct to 16 Nov 2026\nPayment due by 11 Dec 2026\nTotal due Rs 19,855.10\nNewest transactions first\nDate Description Type Amount\n2026-11-13 NETBANKING TRANSFER PAYMENT Credit Rs 23,500.00\n2026-11-10 FUEL SURCHARGE Debit Rs 76.40\n2026-11-08 BIGBASKET.COM BANGALORE IN Debit Rs 938.85\n2026-11-07 PAYMENT RECEIVED BBPS Credit Rs 15,500.00\n2026-11-05 IOCL SHREE FUELS PUNE Debit Rs 1,508.55\n2026-11-03 MYNTRA DESIGNS PVT LTD GURGAON Debit Rs 1,887.80\n2026-10-31 SPOTIFY SI MUMBAI IN Debit Rs 397.25\n2026-10-29 AIRTEL PAYMENTS GURGAON IN Debit Rs 1,755.95\n2026-10-29 UBER INDIA SYSTEMS PVT LTD NOIDA Debit Rs 900.60\n2026-10-28 SWIGGY BENGALURU KA Debit Rs 168.30\n2026-10-26 CROMA A TATA ENTERPRISE MUMBAI Debit Rs 1,742.55\n2026-10-23 REFUND MYNTRA DESIGNS PVT LTD GURGAON Credit Rs 1,257.75\n2026-10-20 AMAZON PAY INDIA PRIVATE LIMITED BENGALURU Debit Rs 1,705.70\n2026-10-19 ZOMATO LIMITED GURGAON Debit Rs 1,616.80\n2026-10-17 NYKAA E RETAIL MUMBAI IN Debit Rs 707.75\nPrevious due Rs 46,706.35\nTotal debits Rs 13,406.50\nTotal credits Rs 40,257.75\nTotal due Rs 19,855.10",
    "expect": {
-    "kind": "card",
     "currency": "INR",
-    "last": "7736",
+    "last4": "7736",
+    "kind": "credit_card",
     "lines": [
      {
       "date": "2026-11-13",
@@ -2806,16 +2845,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_11",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "Bank of Baroda\nbob World - Mini Passbook\nSavings Account of HARSHAD VAIDYA\nShowing November 2026, newest first\nBalance INR 1,52,244.83\nDate Narration Amount Balance\n28/11/2026 ACH D- LIC OF INDIA-LI77120934 4,000.00 Dr 1,52,244.83 Cr\n20/11/2026 UPI-IRCTC-irctc.rail@sbi-633900417720-TRAIN 850.65 Dr 1,56,244.83 Cr\nTICKET\n20/11/2026 UPI/P2M/633551209981/BLINKIT/groceries 545.40 Dr 1,57,095.48 Cr\n17/11/2026 SMS CHARGES INCL GST QTR ENDING NOV 107.04 Dr 1,57,640.88 Cr\n16/11/2026 UPI/DR/633871120045/ZEPTO/YESB/zepto@ybl/PAYMENT 439.15 Dr 1,57,747.92 Cr\n15/11/2026 POS 512967XXXXXX3304 RELIANCE SMART 2,087.65 Dr 1,58,187.07 Cr\nPUNE\n15/11/2026 CASH DEPOSIT SELF KOTHRUD BRANCH 21,600.00 Cr 1,60,274.72 Cr\n10/11/2026 IMPS-631990021177-ANAND JOSHI-SCHOOL 6,600.00 Dr 1,38,674.72 Cr\nFEES\n09/11/2026 DEBIT CARD AMC INCL GST 114.48 Dr 1,45,274.72 Cr\n09/11/2026 POS DMART THANE WEST MUMBAI 1,157.00 Dr 1,45,389.20 Cr\n09/11/2026 NEFT CR-SBIN0004412-BRIGHTPATH 79,665.00 Cr 1,46,546.20 Cr\nINFOTECH PVT LTD-SALARY NOV 2026\n09/11/2026 MOBILE RECHARGE JIO PREPAID 9XXXXXX410 49.55 Dr 66,881.20 Cr\n08/11/2026 EMI 0088123400 CHQ S008812340017 14,400.00 Dr 66,930.75 Cr\n06/11/2026 TRANSFER TO RD 40118820 17,400.00 Dr 81,330.75 Cr\n06/11/2026 ACH D- HDFC MUTUAL FUND SIP-MF20031 5,000.00 Dr 98,730.75 Cr\n05/11/2026 INDANE GAS REFILL BOOKING ONLINE 1,714.80 Dr 1,03,730.75 Cr\n01/11/2026 BIL/BPAY/BESCOM/5512907733 114.60 Dr 1,05,445.55 Cr\n01/11/2026 CHQ PAID-MICR CTS-000412-GOPAL 16,800.00 Dr 1,05,560.15 Cr\nENTERPRISES\nBalance on 01/11/2026 INR 1,22,360.15\nTotal Dr 71,380.32\nTotal Cr 1,01,265.00",
    "expect": {
-    "kind": "account",
     "currency": "INR",
-    "last": null,
+    "last4": null,
+    "kind": "bank_account",
     "lines": [
      {
       "date": "2026-11-28",
@@ -2926,16 +2966,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_12",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "AXIS BANK\nStatement of Axis Account No :918010033724488 for the period (From : 01-11-2026 To : 30-11-2026)\nRUPALI GHATGE\nCustomer ID :861190337\nTran Date Chq No Particulars Debit Credit Balance Init.Br\nOPENING BALANCE 1,14,800.20\n03-11-2026 INWARD REMITTANCE FROM ABROAD 8,400.00 1,23,200.20 2417\nFIRC 8812\n04-11-2026 CHQ PAID-MICR CTS-000412-GOPAL 22,800.00 1,00,400.20 2417\nENTERPRISES\n04-11-2026 EMI 0088123400 CHQ S008812340017 19,800.00 80,600.20 2417\n05-11-2026 ACH D- LIC OF INDIA-LI77120934 3,000.00 77,600.20 2417\n05-11-2026 NEFT CR-SBIN0004412-BRIGHTPATH 51,440.00 1,29,040.20 2417\nINFOTECH PVT LTD-SALARY NOV 2026\n06-11-2026 UPI/P2M/633551209981/BLINKIT/groceries 1,552.70 1,27,487.50 2417\n07-11-2026 SMS CHARGES INCL GST QTR ENDING 94.40 1,27,393.10 2417\nNOV\n08-11-2026 UPI-IRCTC-irctc.rail@sbi-633900417720-TRAIN 886.10 1,26,507.00 2417\nTICKET\n09-11-2026 POS DMART THANE WEST MUMBAI 1,215.25 1,25,291.75 2417\n10-11-2026 IMPS-631990021177-ANAND 21,600.00 1,03,691.75 2417\nJOSHI-SCHOOL FEES\n12-11-2026 UPI-RAMESH KIRANA 872.35 1,02,819.40 2417\nSTORE-rameshkirana@okaxis-634188112200\n15-11-2026 UPI/CR/633770025518/KAVITA 542.05 1,03,361.45 2417\nRAO/SBIN/dinner split\n19-11-2026 MOBILE RECHARGE JIO PREPAID 425.70 1,02,935.75 2417\n9XXXXXX410\n21-11-2026 DEBIT CARD AMC INCL GST 23.96 1,02,911.79 2417\n26-11-2026 ACH D- HDFC MUTUAL FUND 4,000.00 98,911.79 2417\nSIP-MF20031\n26-11-2026 TRANSFER TO RD 40118820 13,800.00 85,111.79 2417\n27-11-2026 INDANE GAS REFILL BOOKING ONLINE 871.95 84,239.84 2417\nTRANSACTION TOTAL 90,942.41 60,382.05\nCLOSING BALANCE 84,239.84\n++++ End of Statement ++++",
    "expect": {
-    "kind": "account",
     "currency": "INR",
-    "last": "4488",
+    "last4": "4488",
+    "kind": "bank_account",
     "lines": [
      {
       "date": "2026-11-03",
@@ -3040,22 +3081,24 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_13",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "ZENITHRA SOFTWARE PRIVATE LIMITED\nPay Slip for the month of November 2026\nEmp Code ZS-1190 Name PALLAVI KARANTH Location Bengaluru\nBank A/c ICICI Bank XX8830 PAN on file Days Paid 30\nEarnings Amount (Rs.) Deductions Amount (Rs.)\nBasic 48,000.00 Provident Fund 5,760.00\nHRA 24,000.00 Professional Tax 200.00\nSpecial Allowance 31,500.00 Income Tax 9,340.00\nInternet Reimbursement 1,500.00 Health Insurance 1,150.00\nGross Earnings 1,05,000.00 Total Deductions 16,450.00\nNet Pay Rs. 88,550.00\nCredited on 30-11-2026",
-   "expect": null
+   "expect": null,
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_14",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "YES BANK\nAccount Statement: Savings\nPrimary holder: AMRITA CHAWLA\nA/c 012190000780442\n01 Nov 2026 - 30 Nov 2026\nDate | Details | Out (₹) | In (₹) | Balance (₹)\n03 Nov 2026 | ACH D- HDFC MUTUAL FUND SIP-MF20031 | 5,000.00 | - | 57,241.45\n03 Nov 2026 | TRANSFER TO RD 40118820 | 10,800.00 | - | 46,441.45\n05 Nov 2026 | UPI-RAMESH KIRANA STORE-rameshkirana@okaxis-634188112200 | 1,892.85 | - | 44,548.60\n10 Nov 2026 | NEFT CR-SBIN0004412-BRIGHTPATH INFOTECH PVT LTD-SALARY NOV 2026 | - | 1,04,895.00 | 1,49,443.60\n12 Nov 2026 | ATM WDL-S1AW0921-MG ROAD BENGALURU | 2,000.00 | - | 1,47,443.60\n15 Nov 2026 | INDANE GAS REFILL BOOKING ONLINE | 75.05 | - | 1,47,368.55\n16 Nov 2026 | SMS CHARGES INCL GST QTR ENDING NOV | 71.44 | - | 1,47,297.11\n16 Nov 2026 | MOBILE RECHARGE JIO PREPAID 9XXXXXX410 | 275.15 | - | 1,47,021.96\n17 Nov 2026 | DEBIT CARD AMC INCL GST | 137.08 | - | 1,46,884.88\n21 Nov 2026 | ACH D- LIC OF INDIA-LI77120934 | 3,000.00 | - | 1,43,884.88\n28 Nov 2026 | CHQ PAID-MICR CTS-000412-GOPAL ENTERPRISES | 5,400.00 | - | 1,38,484.88\nYou started with ₹62,241.45\nYou received ₹1,04,895.00\nYou spent ₹28,651.57\nYou have ₹1,38,484.88",
    "expect": {
-    "kind": "account",
     "currency": "INR",
-    "last": "0442",
+    "last4": "0442",
+    "kind": "bank_account",
     "lines": [
      {
       "date": "2026-11-03",
@@ -3124,16 +3167,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_15",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "Kotak Mahindra Bank\nKotak 811 Credit Card\nMr Nikhil Sawant\nPrimary Card Number 414767XXXXXX1188\nStatement Date 30-Nov-2026\nRemember to Pay By 25-Dec-2026\nTotal Amount Due (TAD) Rs. 30,132.58\nMinimum Amount Due (MAD) Rs. 1,506.62\nTransaction details from 01-Nov-2026 to 30-Nov-2026\nDate Transaction details Spends Area Amount (Rs.)\n04/11/2026 CROMA A TATA ENTERPRISE MUMBAI\n1,244.30\n08/11/2026 IOCL SHREE FUELS PUNE\n1,457.15\n08/11/2026 NYKAA E RETAIL MUMBAI IN\n123.00\n08/11/2026 PVR INOX LTD MUMBAI\n2,008.35\n09/11/2026 PAYMENT RECEIVED BBPS\n17,000.00 Cr\n10/11/2026 FUEL SURCHARGE\n133.88\n11/11/2026 SWIGGY BENGALURU KA\n342.85\n15/11/2026 REFUND MYNTRA DESIGNS PVT LTD GURGAON\n278.25 Cr\n19/11/2026 BPCL HIGHWAY STAR NASHIK\n412.65\n25/11/2026 MAKEMYTRIP INDIA PVT LTD NEW DELHI\n18,600.00\nPrevious Amount Due 23,088.65\nPurchases 24,322.18\nPayments 17,278.25\nTotal Amount Due 30,132.58",
    "expect": {
-    "kind": "card",
     "currency": "INR",
-    "last": "1188",
+    "last4": "1188",
+    "kind": "credit_card",
     "lines": [
      {
       "date": "2026-11-04",
@@ -3196,22 +3240,24 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_16",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "Bharosa Mutual Fund\nInvest a little every month - SIP brochure\nSee how a monthly SIP of Rs. 5,000.00 could have grown (illustration only)\nYear ended Invested Value at 10% p.a.\n31-03-2022 60,000.00 63,351.00\n31-03-2023 1,20,000.00 1,33,337.00\n31-03-2024 1,80,000.00 2,10,650.00\n31-03-2025 2,40,000.00 2,96,059.00\n31-03-2026 3,00,000.00 3,90,412.00\nPast performance may or may not be sustained in future.\nMutual fund investments are subject to market risks, read all scheme related documents carefully.",
-   "expect": null
+   "expect": null,
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_17",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "ICICI Bank\nDetailed Statement\nAccount Number 001401556275 (INR) - SHALINI VENKAT\nTransactions List - Savings Account\nTransaction Period: From 01/11/2026 To 30/11/2026\nS No. Value Date Transaction Date Cheque Number Transaction Remarks Withdrawal Amount (INR) Deposit Amount (INR) Balance (INR)\n1 01/11/2026 01/11/2026 - UPI-IRCTC-irctc.rail@sbi-633900417720-TRAIN 1,061.50 0.0 87,091.18\nTICKET\n2 03/11/2026 03/11/2026 - SMS CHARGES INCL GST QTR 24.28 0.0 87,066.90\nENDING NOV\n3 05/11/2026 05/11/2026 - TRANSFER TO RD 40118820 22,800.00 0.0 64,266.90\n4 05/11/2026 05/11/2026 - CHQ PAID-MICR CTS-000412-GOPAL 9,000.00 0.0 55,266.90\nENTERPRISES\n5 07/11/2026 07/11/2026 - NEFT CR-SBIN0004412-BRIGHTPATH 0.0 84,955.00 1,40,221.90\nINFOTECH PVT LTD-SALARY NOV\n2026\n6 11/11/2026 11/11/2026 - BIL/BPAY/BESCOM/5512907733 2,029.15 0.0 1,38,192.75\n7 11/11/2026 11/11/2026 - POS DMART THANE WEST MUMBAI 2,037.95 0.0 1,36,154.80\n8 12/11/2026 12/11/2026 - POS 512967XXXXXX3304 RELIANCE 1,849.35 0.0 1,34,305.45\nSMART PUNE\n9 14/11/2026 14/11/2026 - ACH D- LIC OF INDIA-LI77120934 5,000.00 0.0 1,29,305.45\n10 16/11/2026 16/11/2026 - UPI/P2M/633551209981/BLINKIT/groceries 91.55 0.0 1,29,213.90\n11 20/11/2026 20/11/2026 - INDANE GAS REFILL BOOKING 548.30 0.0 1,28,665.60\nONLINE\n12 24/11/2026 24/11/2026 - UPI/DR/633871120045/ZEPTO/YESB/zepto@ybl/PAYMENT 122.15 0.0 1,28,543.45\n13 25/11/2026 25/11/2026 - ACH D- HDFC MUTUAL FUND 4,000.00 0.0 1,24,543.45\nSIP-MF20031\n14 25/11/2026 25/11/2026 - CASH DEPOSIT SELF KOTHRUD 0.0 6,600.00 1,31,143.45\nBRANCH\n15 28/11/2026 28/11/2026 - EMI 0088123400 CHQ 9,600.00 0.0 1,21,543.45\nS008812340017\nTotal withdrawals 58,164.23\nTotal deposits 91,555.00\nOpening balance 88,152.68\nClosing balance 1,21,543.45\nLegends used in account statement: BIL - Internet bill payment, NEFT - National electronic funds transfer",
    "expect": {
-    "kind": "account",
     "currency": "INR",
-    "last": "6275",
+    "last4": "6275",
+    "kind": "bank_account",
     "lines": [
      {
       "date": "2026-11-01",
@@ -3304,16 +3350,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_18",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "American Express Banking Corp.\nAmerican Express Membership Rewards Credit Card\nStatement of Account\nPrepared for PRANAV DESIKAN\nMembership Number XXXX-XXXXXX-94002\nDate 30/11/2026\nOpening Balance Rs 17,037.95\nNew Credits Rs 11,038.25 -\nNew Debits Rs 7,903.75 +\nClosing Balance Rs 13,903.45\nMinimum Payment Rs 1,000.00\nDetails Foreign Spending Amount Rs\nNovember 03 AIRTEL PAYMENTS GURGAON IN 1,879.90\nNovember 04 CROMA A TATA ENTERPRISE MUMBAI 581.35\nNovember 10 IOCL SHREE FUELS PUNE 568.25\nNovember 11 SPOTIFY SI MUMBAI IN 270.95\nNovember 12 ZOMATO LIMITED GURGAON 1,300.10\nNovember 14 MYNTRA DESIGNS PVT LTD GURGAON 426.10\nNovember 16 RAZ*URBAN COMPANY GURUGRAM 68.95\nNovember 19 REFUND MYNTRA DESIGNS PVT LTD GURGAON 2,038.25\nCR\nPage 1 of 2\nDetails Foreign Spending Amount Rs\nNovember 22 LIFESTYLE INTERNATIONAL KOCHI 1,626.55\nNovember 22 BPCL HIGHWAY STAR NASHIK 936.45\nNovember 24 PAYMENT RECEIVED BBPS 9,000.00\nCR\nNovember 26 APOLLO PHARMACY CHENNAI IN 166.75\nNovember 27 FUEL SURCHARGE 78.40\nTotal of new transactions for PRANAV DESIKAN\nDebits 7,903.75 Credits 11,038.25\nPage 2 of 2",
    "expect": {
-    "kind": "card",
     "currency": "INR",
-    "last": "4002",
+    "last4": "4002",
+    "kind": "credit_card",
     "lines": [
      {
       "date": "2026-11-03",
@@ -3394,16 +3441,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_19",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "Kotak Mahindra Bank\nPeriod : 01-11-2026 To 30-11-2026\nCust. Reln. No. : 220914738\nAccount No : 6411987712\nCurrency : INR\nNIKHIL SAWANT\nDate Narration Chq/Ref No Withdrawal (Dr)/ Deposit (Cr) Balance\n03-11-2026 NEFT CR-SBIN0004412-BRIGHTPATH 630066583 1,04,560.00(Cr) 1,09,802.40(Cr)\nINFOTECH PVT LTD-SALARY NOV 2026\n06-11-2026 INT.PD:01-08-2026 TO 31-10-2026 630492893 136.28(Cr) 1,09,938.68(Cr)\n07-11-2026 MOBILE RECHARGE JIO PREPAID 635819972 208.70(Dr) 1,09,729.98(Cr)\n9XXXXXX410\n11-11-2026 UPI/P2M/633551209981/BLINKIT/groceries 638002042 1,871.85(Dr) 1,07,858.13(Cr)\n16-11-2026 UPI-IRCTC-irctc.rail@sbi-633900417720-TRAIN 631904290 1,130.10(Dr) 1,06,728.03(Cr)\nTICKET\n16-11-2026 UPI/634120887341/SWIGGY/swiggy@axb/Food 637905182 321.05(Dr) 1,06,406.98(Cr)\norder\n19-11-2026 UPI-RAMESH KIRANA 638158867 680.15(Dr) 1,05,726.83(Cr)\nSTORE-rameshkirana@okaxis-634188112200\n23-11-2026 ATM WDL-S1AW0921-MG ROAD BENGALURU 639012983 2,500.00(Dr) 1,03,226.83(Cr)\nPage 1 of 2\nDate Narration Chq/Ref No Withdrawal (Dr)/ Deposit (Cr) Balance\n26-11-2026 ACH D- LIC OF INDIA-LI77120934 637285795 4,000.00(Dr) 99,226.83(Cr)\n26-11-2026 UPI/DR/633871120045/ZEPTO/YESB/zepto@ybl/PAYMENT 630380862 83.65(Dr) 99,143.18(Cr)\n26-11-2026 POS 512967XXXXXX3304 RELIANCE SMART 631559314 1,436.30(Dr) 97,706.88(Cr)\nPUNE\n26-11-2026 IMPS-631990021177-ANAND JOSHI-SCHOOL 634404081 20,400.00(Dr) 77,306.88(Cr)\nFEES\n27-11-2026 CHQ PAID-MICR CTS-000412-GOPAL 634212277 11,400.00(Dr) 65,906.88(Cr)\nENTERPRISES\n27-11-2026 DEBIT CARD AMC INCL GST 632001968 150.36(Dr) 65,756.52(Cr)\nStatement Summary\nOpening Balance : 5,242.40(Cr)\nTotal Withdrawal Amount : 44,182.16(Dr)\nTotal Deposit Amount : 1,04,696.28(Cr)\nClosing Balance : 65,756.52(Cr)\nWithdrawal Count : 12\nDeposit Count : 2\nPage 2 of 2",
    "expect": {
-    "kind": "account",
     "currency": "INR",
-    "last": "7712",
+    "last4": "7712",
+    "kind": "bank_account",
     "lines": [
      {
       "date": "2026-11-03",
@@ -3490,22 +3538,24 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_20",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "State Bank of India\nINTEREST CERTIFICATE\nFinancial Year 2026-27 (01/04/2026 to 30/11/2026)\nThis is to certify that MR DEVANSH SAXENA holds the following accounts and that interest has been paid or accrued as below.\nAccount Number Type Interest Paid Interest Accrued TDS\nXXXXXXX4120 Savings Bank 2,318.00 0.00 0.00\nXXXXXXX7755 Term Deposit 18,640.00 3,106.00 1,864.00\nXXXXXXX7802 Term Deposit 9,225.00 1,870.00 922.00\nTotal 30,183.00 4,976.00 2,786.00\nThis certificate is issued at the request of the customer for income tax purposes.\nDate 05/12/2026 Branch HAZRATGANJ",
-   "expect": null
+   "expect": null,
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_21",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "ICICI Bank Credit Card\nCREDIT CARD STATEMENT\nMS SHALINI VENKAT\nSTATEMENT DATE November 30, 2026\nPAYMENT DUE DATE December 25, 2026\nTotal Amount due ₹10,746.03\nMinimum Amount due ₹1,000.00\nPrevious Balance ₹16,629.05\nPurchases / Charges ₹8,906.43\nPayments / Credits ₹14,789.45\n4315XXXXXXXX7003\nDate SerNo. Transaction Details Reward Points Amount (in ₹)\n09/11/2026 11639410307 MYNTRA DESIGNS PVT LTD GURGAON 6 659.60\n10/11/2026 11633085476 AIRTEL PAYMENTS GURGAON IN 0 64.75\n11/11/2026 11637014667 IOCL SHREE FUELS PUNE 8 824.05\n13/11/2026 11632102489 NYKAA E RETAIL MUMBAI IN 1 181.85\n15/11/2026 11631915441 CROMA A TATA ENTERPRISE MUMBAI 2 262.55\n16/11/2026 11636008152 PAYMENT RECEIVED BBPS 0 14,500.00 CR\n16/11/2026 11638349433 RAZ*URBAN COMPANY GURUGRAM 18 1,896.80\n16/11/2026 11630186702 AMAZON PAY INDIA PRIVATE LIMITED BENGALURU 10 1,095.45\n17/11/2026 11635237136 DECATHLON SPORTS INDIA BANGALORE 6 634.65\n17/11/2026 11637609625 BIGBASKET.COM BANGALORE IN 18 1,880.40\n17/11/2026 11632871192 REFUND MYNTRA DESIGNS PVT LTD GURGAON 0 289.45 CR\n23/11/2026 11635945760 UBER INDIA SYSTEMS PVT LTD NOIDA 5 569.50\n25/11/2026 11639343315 BPCL HIGHWAY STAR NASHIK 7 731.55\n27/11/2026 11636860477 FUEL SURCHARGE 1 105.28\n# International Spends\nNone in this period",
    "expect": {
-    "kind": "card",
     "currency": "INR",
-    "last": "7003",
+    "last4": "7003",
+    "kind": "credit_card",
     "lines": [
      {
       "date": "2026-11-09",
@@ -3592,16 +3642,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_22",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "SBI Card\nMONTHLY STATEMENT\nFATIMA BEGUM\nCredit Card Number XXXX XXXX XXXX XX50\nCard ending with 2650\n*Total Amount Due ( ₹ ) 7,175.24\n**Minimum Amount Due ( ₹ ) 1,000.00\nStatement Date 30 Nov 2026\nPayment Due Date 25 Dec 2026\nPrevious Balance 7,785.60\nDate Transaction Details Amount ( ₹ )\n01 Nov 26 ZOMATO LIMITED GURGAON 414.00 D\n02 Nov 26 AIRTEL PAYMENTS GURGAON IN 1,429.30 D\n03 Nov 26 AMAZON PAY INDIA PRIVATE 164.90 D\nLIMITED BENGALURU\n06 Nov 26 UBER INDIA SYSTEMS PVT LTD 735.65 D\nNOIDA\n10 Nov 26 PVR INOX LTD MUMBAI 545.90 D\n17 Nov 26 NYKAA E RETAIL MUMBAI IN 354.35 D\n19 Nov 26 LIFESTYLE INTERNATIONAL 127.45 D\nKOCHI\n20 Nov 26 BPCL HIGHWAY STAR NASHIK 328.30 D\n21 Nov 26 CROMA A TATA ENTERPRISE 1,850.45 D\nMUMBAI\n21 Nov 26 IOCL SHREE FUELS PUNE 413.70 D\n24 Nov 26 FUEL SURCHARGE 25.64 D\n26 Nov 26 PAYMENT RECEIVED BBPS 7,000.00 C\nC=Credit; D=Debit\nPurchases & Other Debits 6,389.64\nPayments, Reversals & other Credits 7,000.00\nTotal Outstanding 7,175.24",
    "expect": {
-    "kind": "card",
     "currency": "INR",
-    "last": "2650",
+    "last4": "2650",
+    "kind": "credit_card",
     "lines": [
      {
       "date": "2026-11-01",
@@ -3676,22 +3727,24 @@
       "direction": "credit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_23",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "TAX DEDUCTED AT SOURCE - ANNEXURE TO CERTIFICATE\nDeductor: Canara Bank, Mysuru Deductee: LALITHA GOWDA\nAssessment Year 2027-28 Period 01-Jul-2026 to 30-Sep-2026\nSl Date of payment Nature Amount paid/credited Tax deducted Date of deposit\n1 31-07-2026 Interest 194A 14,200.00 1,420.00 07-08-2026\n2 31-08-2026 Interest 194A 14,200.00 1,420.00 07-09-2026\n3 30-09-2026 Interest 194A 13,740.00 1,374.00 07-10-2026\nTotal 42,140.00 4,214.00\nVerified by the person responsible for deduction of tax",
-   "expect": null
+   "expect": null,
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_24",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "IndusInd Bank\nLegend Credit Card\nSUDHA RAGHAVAN\nXXXX XXXX XXXX 3865\nStatement Period 01/11/2026 To 30/11/2026\nPrevious Balance Purchases & Other Charges Payments & Other Credits Total Amount Due\n61,852.70 DR 22,594.87 DR 56,000.00 CR 28,447.57 DR\nDate Transaction Details Merchant Category Reward Points Amount (in Rs)\n01/11/2026 MAKEMYTRIP INDIA PVT LTD 48 9,600.00 DR\nNEW DELHI\n04/11/2026 SPOTIFY SI MUMBAI IN 0 163.80 DR\n04/11/2026 SWIGGY BENGALURU KA 0 90.45 DR\n06/11/2026 BIGBASKET.COM BANGALORE 4 963.05 DR\nIN\n08/11/2026 FUEL SURCHARGE 0 84.48 DR\n09/11/2026 IGST-VPS2633100912 RATE 0 149.04 DR\n18.0\n11/11/2026 IOCL SHREE FUELS PUNE 4 948.05 DR\n12/11/2026 CROMA A TATA ENTERPRISE 9 1,922.60 DR\nMUMBAI\n17/11/2026 BPCL HIGHWAY STAR NASHIK 2 497.90 DR\n18/11/2026 UBER INDIA SYSTEMS PVT 4 819.45 DR\nLTD NOIDA\n19/11/2026 ZOMATO LIMITED GURGAON 9 1,891.20 DR\n20/11/2026 PVR INOX LTD MUMBAI 4 935.30 DR\n22/11/2026 DECATHLON SPORTS INDIA 2 459.65 DR\nBANGALORE\n24/11/2026 NYKAA E RETAIL MUMBAI IN 2 503.60 DR\n24/11/2026 PAYMENT RECEIVED BBPS 0 26,500.00 CR\n26/11/2026 NETBANKING TRANSFER 0 29,500.00 CR\nPAYMENT\n27/11/2026 AMAZON PAY INDIA PRIVATE 6 1,306.70 DR\nLIMITED BENGALURU\n28/11/2026 APOLLO PHARMACY CHENNAI 8 1,600.20 DR\nIN\n28/11/2026 AIRTEL PAYMENTS GURGAON 3 659.40 DR\nIN\nMinimum Amount Due 1,422.37\nPage 1 of 1",
    "expect": {
-    "kind": "card",
     "currency": "INR",
-    "last": "3865",
+    "last4": "3865",
+    "kind": "credit_card",
     "lines": [
      {
       "date": "2026-11-01",
@@ -3808,16 +3861,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_25",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "IDFC FIRST Bank\nFIRST Classic Credit Card\nCard Number: XXXX 9201\nStatement 01 Nov 2026 - 30 Nov 2026\nTotal Amount Due ₹32,383.04\nMinimum Amount Due ₹1,619.15\nTransaction Date & Time Transactional Details FX Transactions Amount (₹)\n01 Nov 26 • 15:17 IOCL SHREE FUELS PUNE 827.05 DR\n02 Nov 26 • 10:34 MAKEMYTRIP INDIA PVT LTD NEW 16,800.00 DR\nDELHI\n03 Nov 26 • 17:51 PAYMENT RECEIVED BBPS 17,500.00 CR\n04 Nov 26 • 12:08 CROMA A TATA ENTERPRISE MUMBAI 1,140.10 DR\n05 Nov 26 • 19:25 AMAZON PAY INDIA PRIVATE 1,354.50 DR\nLIMITED BENGALURU\n05 Nov 26 • 14:42 IGST-VPS2633100912 RATE 18.0 64.84 DR\n11 Nov 26 • 09:59 FUEL SURCHARGE WAIVER 177.04 CR\n13 Nov 26 • 16:16 BIGBASKET.COM BANGALORE IN 94.55 DR\n14 Nov 26 • 11:33 SWIGGY BENGALURU KA 401.55 DR\nPage 1 of 2\nTransaction Date & Time Transactional Details FX Transactions Amount (₹)\n17 Nov 26 • 18:50 PVR INOX LTD MUMBAI 2,059.65 DR\n18 Nov 26 • 13:07 BPCL HIGHWAY STAR NASHIK 990.70 DR\n18 Nov 26 • 08:24 DECATHLON SPORTS INDIA 402.40 DR\nBANGALORE\n21 Nov 26 • 15:41 APOLLO PHARMACY CHENNAI IN 1,589.30 DR\n24 Nov 26 • 10:58 REFUND MYNTRA DESIGNS PVT LTD 1,956.65 CR\nGURGAON\n24 Nov 26 • 17:15 LIFESTYLE INTERNATIONAL KOCHI 1,818.20 DR\n25 Nov 26 • 12:32 UBER INDIA SYSTEMS PVT LTD 439.80 DR\nNOIDA\nOpening Balance 24,034.09\nTotal Purchases 27,982.64\nTotal Credits 19,633.69\nClosing Balance 32,383.04\nPage 2 of 2",
    "expect": {
-    "kind": "card",
     "currency": "INR",
-    "last": "9201",
+    "last4": "9201",
+    "kind": "credit_card",
     "lines": [
      {
       "date": "2026-11-01",
@@ -3916,16 +3970,17 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_26",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "HDFC Bank Credit Cards\nRegalia Gold Credit Card Statement\nName : ALOK TRIPATHI\nCard No: 4893 77XX XXXX 6119\nStatement Date:16/11/2026\nPayment Due Date Total Dues Minimum Amount Due\n11/12/2026 14,402.16 1,000.00\nOpening Balance Payment/Credits Purchase/Debits Total Dues\n15,243.90 13,215.60 12,373.86 14,402.16\nDomestic Transactions\nDate Transaction Description Amount (in Rs.)\n18/10/2026 11:13:29 FUEL SURCHARGE WAIVER 84.80 Cr\n19/10/2026 16:26:58 BPCL HIGHWAY STAR NASHIK 1,232.75\n22/10/2026 06:39:27 AMAZON PAY INDIA PRIVATE LIMITED BENGALURU 372.90\n24/10/2026 11:52:56 PAYMENT RECEIVED BBPS 11,500.00 Cr\n24/10/2026 16:05:25 NYKAA E RETAIL MUMBAI IN 266.00\n25/10/2026 06:18:54 SWIGGY BENGALURU KA 242.80\n27/10/2026 11:31:23 DECATHLON SPORTS INDIA BANGALORE 1,549.75\n28/10/2026 16:44:52 LIFESTYLE INTERNATIONAL KOCHI 873.50\n29/10/2026 06:57:21 FUEL SURCHARGE 77.16\n29/10/2026 11:10:50 IOCL SHREE FUELS PUNE 1,203.45\nPage 1 of 2\nDomestic Transactions\nDate Transaction Description Amount (in Rs.)\n30/10/2026 16:23:19 UBER INDIA SYSTEMS PVT LTD NOIDA 1,446.00\n30/10/2026 06:36:48 APOLLO PHARMACY CHENNAI IN 1,855.25\n03/11/2026 11:49:17 AIRTEL PAYMENTS GURGAON IN 603.20\n05/11/2026 16:02:46 CROMA A TATA ENTERPRISE MUMBAI 376.85\n06/11/2026 06:15:15 MYNTRA DESIGNS PVT LTD GURGAON 1,899.70\n07/11/2026 11:28:44 SPOTIFY SI MUMBAI IN 214.45\n09/11/2026 16:41:13 PVR INOX LTD MUMBAI 160.10\n13/11/2026 06:54:42 REFUND MYNTRA DESIGNS PVT LTD GURGAON 1,630.80 Cr\nReward Points Summary\nOpening Balance Earned Redeemed Closing Balance\n3,410 612 0 4,022\nPage 2 of 2",
    "expect": {
-    "kind": "card",
     "currency": "INR",
-    "last": "6119",
+    "last4": "6119",
+    "kind": "credit_card",
     "lines": [
      {
       "date": "2026-10-18",
@@ -4036,28 +4091,31 @@
       "direction": "credit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_27",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "TAX INVOICE\nVaigai Computers, Anna Nagar, Madurai GSTIN 33ABCDE1234F1Z5\nInvoice No VC/26-27/0881 Date 04-12-2026\nBuyer: Ilango Subramanian\nDescription HSN Qty Rate Amount\nLaptop 14 inch 16GB 8471 1 54,237.29 54,237.29\nWireless mouse 8471 1 593.22 593.22\nLaptop bag 4202 1 847.46 847.46\nTaxable value 55,677.97\nCGST 9% 5,011.02\nSGST 9% 5,011.02\nRound off -0.01\nGrand Total Rs. 65,700.00\nPaid by: Card XX4471 Rs. 65,700.00\nGoods once sold will not be taken back.",
-   "expect": null
+   "expect": null,
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_28",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "Federal Bank\nFIXED DEPOSIT CONFIRMATION ADVICE\nDepositor BIJOY CHACKO A/c 14870400019933\nDeposit Amount Rs. 5,00,000.00\nDate of Deposit 01-DEC-2026 Period 24 Months\nRate of Interest 7.10% p.a. compounded quarterly\nDate of Maturity 01-DEC-2028\nMaturity Value Rs. 5,75,571.00\nNomination Registered: Yes\nAuto Renewal: Principal and interest\nPremature closure: interest at 1% less than the applicable rate\nPlease keep this advice safely and quote the deposit number in all letters.",
-   "expect": null
+   "expect": null,
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_29",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "HDFC BANK LIMITED\nMR ALOK TRIPATHI\nAccount Branch : KORAMANGALA\nAccount No : 50100442391804\nA/C Open Date : 14/03/2019\nStatement From : 01/11/2026 To : 30/11/2026\nDate Narration Chq./Ref.No. Value Dt Withdrawal Amt. Deposit Amt. Closing Balance\n03/11/26 EMI 0088123400 CHQ S008812340017 0000636625219 03/11/26 3,600.00 78,870.55\n06/11/26 POS 512967XXXXXX3304 RELIANCE 0000630362257 06/11/26 1,599.55 77,271.00\nSMART PUNE\n06/11/26 POS DMART THANE WEST MUMBAI 0000635549577 07/11/26 1,890.00 75,381.00\n07/11/26 ATM WDL-S1AW0921-MG ROAD BENGALURU 0000637178397 07/11/26 3,500.00 71,881.00\n09/11/26 CASH DEPOSIT SELF KOTHRUD BRANCH 0000639535591 09/11/26 19,800.00 91,681.00\n10/11/26 IMPS-632118840092-FARHAN 0000634451659 11/11/26 7,200.00 98,881.00\nSHAIKH-RENT DEPOSIT RETURN\n10/11/26 ACH D- HDFC MUTUAL FUND 0000630737208 10/11/26 5,000.00 93,881.00\nSIP-MF20031\n12/11/26 SMS CHARGES INCL GST QTR ENDING 0000631395866 12/11/26 102.20 93,778.80\nNOV\n14/11/26 UPI-RAMESH KIRANA 0000635959965 15/11/26 1,885.30 91,893.50\nSTORE-rameshkirana@okaxis-634188112200\n17/11/26 INDANE GAS REFILL BOOKING ONLINE 0000631892433 17/11/26 1,133.55 90,759.95\n17/11/26 MOBILE RECHARGE JIO PREPAID 0000637224512 17/11/26 130.10 90,629.85\n9XXXXXX410\nPage No .: 1\nHDFC BANK LIMITED\nAccount No : 50100442391804\nDate Narration Chq./Ref.No. Value Dt Withdrawal Amt. Deposit Amt. Closing Balance\n19/11/26 NEFT CR-SBIN0004412-BRIGHTPATH 0000636037641 20/11/26 70,020.00 1,60,649.85\nINFOTECH PVT LTD-SALARY NOV 2026\n20/11/26 UPI/DR/633871120045/ZEPTO/YESB/zepto@ybl/PAYMENT 0000631979747 20/11/26 136.70 1,60,513.15\n20/11/26 UPI-IRCTC-irctc.rail@sbi-633900417720-TRAIN 0000634434936 20/11/26 1,206.85 1,59,306.30\nTICKET\n22/11/26 BIL/BPAY/BESCOM/5512907733 0000630316776 23/11/26 1,565.15 1,57,741.15\n23/11/26 UPI/P2M/633551209981/BLINKIT/groceries 0000633604609 23/11/26 237.75 1,57,503.40\n23/11/26 INT.PD:01-08-2026 TO 31-10-2026 0000639766714 23/11/26 157.24 1,57,660.64\n23/11/26 TRANSFER TO RD 40118820 0000636737781 24/11/26 7,800.00 1,49,860.64\n24/11/26 ACH D- LIC OF INDIA-LI77120934 0000635564757 24/11/26 2,000.00 1,47,860.64\n24/11/26 DEBIT CARD AMC INCL GST 0000639442092 24/11/26 116.88 1,47,743.76\nSTATEMENT SUMMARY :-\nOpening Balance Dr Count Cr Count Debits Credits Closing Bal\n82,470.55 16 4 31,904.03 97,177.24 1,47,743.76\nThis is a computer generated statement and does not require signature.\nPage No .: 2",
    "expect": {
-    "kind": "account",
     "currency": "INR",
-    "last": "1804",
+    "last4": "1804",
+    "kind": "bank_account",
     "lines": [
      {
       "date": "2026-11-03",
@@ -4180,13 +4238,15 @@
       "direction": "debit"
      }
     ]
-   }
+   },
+   "bank": null
   },
   {
    "id": "b39_stmt_inr_30",
-   "source": "stmt_inr",
+   "source": "statement_inr",
    "text": "SHREE GANESH ELECTRICALS\nRATE LIST w.e.f. 15-11-2026 (Rates in Rs., GST extra)\nSr Item MRP Dealer Rate\n1 LED bulb 9W pack of 4 480.00 336.00\n2 Ceiling fan 1200 mm 3,250.00 2,405.00\n3 MCB 32A single pole 310.00 217.00\n4 Wire 1.5 sq mm 90 m coil 2,180.00 1,744.00\n5 Modular switch 6A 95.00 62.00\n6 Exhaust fan 200 mm 1,790.00 1,325.00\n7 Extension board 4 way 520.00 364.00\nTerms: 30 days credit on orders above Rs. 25,000.00\nUPI: shreeganeshelectricals@upi",
-   "expect": null
+   "expect": null,
+   "bank": null
   }
  ]
 }

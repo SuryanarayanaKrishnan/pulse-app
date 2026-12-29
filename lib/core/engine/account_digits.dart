@@ -197,7 +197,7 @@ final _bothAmounts = RegExp(
 /// "AED 2,166.00 out of your current account •• 4590 EUR 500.00 into your euro
 /// account •• 4608".
 final _exchanged = RegExp(
-  r'\b(?<c>[A-Z]{3}) ?(?<a>\d[\d,]*\.\d\d) out of your [^.]{0,40}?(?<f>\d{4})(?!\d)[\s\S]{0,12}?\b(?<c2>[A-Z]{3}) ?(?<a2>\d[\d,]*\.\d\d) (?:in)?to your [^.]{0,40}?(?<t>\d{4})(?!\d)',
+  r'\b(?<c>[A-Z]{3}) ?(?<a>\d[\d,]*\.\d\d) (?:out of|(?:debited )?from) (?:your |account )[^.:]{0,40}?(?<f>\d{4})(?!\d)[\s\S]{0,20}?\b(?<c2>[A-Z]{3}) ?(?<a2>\d[\d,]*\.\d\d) (?:credited )?(?:in)?to (?:your |account )[^.:]{0,40}?(?<t>\d{4})(?!\d)',
   caseSensitive: false,
 );
 
@@ -211,7 +211,7 @@ final _amount = RegExp(
   caseSensitive: false,
 );
 final _done = RegExp(
-  r'\b(?:(?:has been|was|is|have been)\s+(?:successfully\s+)?(?:transferred|completed|processed|credited|successful|done)|moved|transferred|completed|successful(?:ly)?)\b',
+  r'\b(?:(?:has been|was|is|have been)\s+(?:successfully\s+)?(?:transferred|completed|processed|credited|successful|done|complete)|moved|transferred|transfer done|completed|successful(?:ly)?)\b',
   caseSensitive: false,
 );
 final _notDone = RegExp(

@@ -10,6 +10,7 @@ library;
 import 'dates.dart';
 import 'indian_banks.dart' show indianStatementHeading;
 import 'statement_balance.dart';
+import 'statement_cells.dart';
 import 'statement_card.dart';
 import 'dedupe.dart' as dd show merchantScore;
 import 'types.dart';
@@ -1495,6 +1496,20 @@ ParsedStatement? parseStatement(
 /// Rows dated "Nov 30, 2026", "15 Jan '26" or "03Mar26" as "30 Nov 2026", and
 /// "MAY19", "04MAY" or "October 1" as "19 MAY".
 String _plainDates(String text) => text
+    // "17 Oct - 16 Nov 2026": the first day has a year too.
+    .replaceAllMapped(
+      RegExp(
+        '\\b(\\d{1,2}) ($_month) (-|–|to) (\\d{1,2}) ($_month) (20\\d{2})\\b',
+        caseSensitive: false,
+      ),
+      (m) {
+        final a = parseDate('${m[1]} ${m[2]} ${m[6]}');
+        final b = parseDate('${m[4]} ${m[5]} ${m[6]}');
+        if (a == null || b == null) return m[0]!;
+        final y = a > b ? b.year - 1 : b.year;
+        return '${m[1]} ${m[2]} $y ${m[3]} ${m[4]} ${m[5]} ${m[6]}';
+      },
+    )
     // "01/Apr/2026", but not the head of a Sharjah Islamic card summary.
     .replaceAllMapped(
       RegExp(
@@ -1630,6 +1645,11 @@ final _sideTitle = RegExp(
   caseSensitive: false,
 );
 
+final _rewardsCard = RegExp(
+  r'\b(?:rewards?|miles|points)\b[^\n]{0,20}?\bcard(?: (?:e-?)?statement)?\s*$',
+  caseSensitive: false,
+);
+
 /// The header of a table of payments.
 final _paymentsHeader = RegExp(
   r'^(?=.*\bdate\b)(?=.*\b(?:description|narration|details?|particulars|transactions?|merchant|activity|remarks)\b)(?=.*\b(?:amount|balance|debit|credit|withdrawals?|deposits?)\b)',
@@ -1650,6 +1670,8 @@ String withoutSideTables(String text) {
         !money.hasMatch(l) &&
         !date.hasMatch(l) &&
         !_paymentsHeader.hasMatch(l) &&
+        // "Membership Rewards Credit Card" is a card's name.
+        !_rewardsCard.hasMatch(l) &&
         // The second line of a header ("Reward / Points") is part of it.
         !out.reversed
             .where((x) => x.trim().isNotEmpty)
@@ -1680,8 +1702,52 @@ final _aCard = RegExp(
   caseSensitive: false,
 );
 
+/// A card statement says so at the top, and never calls itself an account's.
+bool _headedAsCard(String text) {
+  final top = text
+      .split('\n')
+      .where((l) => l.trim().isNotEmpty)
+      .take(12)
+      .where((l) => !_datedRow.hasMatch(l))
+      .join('\n');
+  return RegExp(
+        r'\b(?:credit|covered|charge) card\b|\bcard (?:statement|e-?statement|ending|no\b|number)|\byour \w+ card\b',
+        caseSensitive: false,
+      ).hasMatch(top) &&
+      !RegExp(
+        r'\b(?:account statement|savings|current account|iban)\b',
+        caseSensitive: false,
+      ).hasMatch(top) &&
+      !RegExp(
+        r'\bwithdrawals?\b[^\n]*\bdeposits?\b|\bdeposits?\b[^\n]*\bwithdrawals?\b',
+        caseSensitive: false,
+      ).hasMatch(text);
+}
+
+/// "Quarterly profit", "year ended": dates a month or more apart, each with a
+/// figure and no balance, list what is to come or an example, not payments.
+bool _farApart(ParsedStatement s) {
+  if (s.lines.length < 3) return false;
+  final days = [for (final l in s.lines) l.postedOn]
+    ..sort((a, b) => a.daysSince(b));
+  for (var i = 1; i < days.length; i++) {
+    if (days[i].daysSince(days[i - 1]) < 28) return false;
+  }
+  return true;
+}
+
 bool _sameCardRows(List<CardRow> a, List<StatementLine> b) {
   if (a.length != b.length) return false;
+  // The same rows, the bank's layout knowing which of two dates is the day of
+  // the purchase.
+  if ([
+    for (var i = 0; i < a.length; i++)
+      a[i].amountMinor == b[i].amountMinor &&
+          a[i].direction == b[i].direction &&
+          a[i].date.daysSince(b[i].postedOn).abs() <= 5,
+  ].every((x) => x)) {
+    return true;
+  }
   String key(CalDate d, int m, Direction x) => '${d.toIso()} $m ${x.name}';
   final left = [for (final l in b) key(l.postedOn, l.amountMinor, l.direction)];
   return a.every((r) => left.remove(key(r.date, r.amountMinor, r.direction)));
@@ -1708,7 +1774,7 @@ bool _sameRows(List<BalancedRow> a, List<StatementLine> b) {
 /// no label gave them ("Account ending 2931", "Savings Account - XXXX9473").
 String? _headingDigits(String text) {
   final re = RegExp(
-    r'\b(?:account|a/c|acct|card)\b[^\n]{0,40}?(?:\bending(?: with| in)?\s+|[xX*•]{2,}[xX*• \-]*)(\d{4})(?!\d)',
+    r'\b(?:account|a/c|acct|card)\b[^\n]{0,40}?(?:\bending(?: with| in)?\s*:?\s+|[xX*•]{2,}[xX*• \-]*)(\d{4})(?!\d)',
     caseSensitive: false,
   );
   // A masked number on a line of its own, or the first thing under its label.
@@ -1721,6 +1787,11 @@ String? _headingDigits(String text) {
   // "Savings Account - 09910100001884" in full.
   final whole = RegExp(
     r'\b(?:savings?|current|salary|nre|nro) (?:account|a/c)(?: (?:no\.?|number))?\s*[:\-]?\s*\d{5,14}(\d{4})(?!\d)',
+    caseSensitive: false,
+  );
+  // "Account 1911 5520 7733 68 (AED)", "Account: 1002983154".
+  final plain = RegExp(
+    r'\b(?:account|a/c)(?: (?:no\.?|number))?\s*:?\s*(?:[A-Z]{2}\d{2} )?(\d(?:[ \-]?\d){7,21})(?![\d,./\-]|\s*(?:to|-)\s*\d)',
     caseSensitive: false,
   );
   final amex = RegExp(r'\b[xX*]{4}-[xX*]{6}-\d(\d{4})\b');
@@ -1739,6 +1810,11 @@ String? _headingDigits(String text) {
         whole.firstMatch(l) ??
         amex.firstMatch(l);
     if (m != null) return m[1];
+    final p = person.hasMatch(l) ? null : plain.firstMatch(l)?[1];
+    if (p != null) {
+      final digits = p.replaceAll(RegExp(r'\D'), '');
+      return digits.substring(digits.length - 4);
+    }
     // "Transactions List - A NAME (INR) - XXXXXXXX7053", "021-XXXX4320".
     if (!person.hasMatch(l)) alone ??= last.firstMatch(l)?[1];
   }
@@ -1888,10 +1964,13 @@ ParsedStatement? _parseOne(
   var k = kind ?? detectKind(text);
   // The totals printed on a card statement settle its rows for certain.
   final byTotals =
-      k == StatementKind.creditCard ||
-          (_aCard.hasMatch(text) && !carriesRunningBalance(text))
-      ? cardRowsByTotals(_joinSplitRows(text))
-      : null;
+      (k == StatementKind.creditCard ||
+              (_aCard.hasMatch(text) && !carriesRunningBalance(text))
+          ? cardRowsByTotals(_joinSplitRows(text))
+          : null) ??
+      (kind == StatementKind.creditCard || _headedAsCard(text)
+          ? cardRowsByCells(text)
+          : null);
   if (byTotals != null) k = StatementKind.creditCard;
   if (k == StatementKind.creditCard) {
     text = _spellMarkers(_creditColumn(_joinSplitRows(_withoutDueRow(text))));
@@ -1939,7 +2018,7 @@ ParsedStatement? _parseOne(
   }
   // The running balance settles what a layout missed: used only when every
   // row adds up, and only when it differs from what was read (#699).
-  if (kind != StatementKind.creditCard) {
+  if (kind != StatementKind.creditCard && byTotals == null) {
     final rows = _printsMinimum.hasMatch(text)
         ? null
         : rowsByRunningBalance(text);
@@ -2020,6 +2099,12 @@ ParsedStatement? _parseOne(
   // A statement with no purchases is still a statement when its summary was
   // read (a card unused this month); anything else with no rows is not one.
   final readable = stmt.closingMinor != null || stmt.dueDate != null;
+  if (!readable &&
+      stmt.openingMinor == null &&
+      byTotals == null &&
+      _farApart(stmt)) {
+    return null;
+  }
   return stmt.lines.isEmpty && !readable ? null : stmt;
 }
 

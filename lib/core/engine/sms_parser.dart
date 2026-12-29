@@ -466,7 +466,8 @@ String _plain(String text) {
 /// True for one-time-password style messages. These are never parsed, stored
 /// or queued anywhere.
 bool isOtpMessage(String text) {
-  text = _plain(text);
+  // OTP Bank is a bank in Hungary.
+  text = _plain(text).replaceAll(_otpTheBank, 'the bank');
   bool otp(String t) => _otp.hasMatch(t) || _otpLoose.hasMatch(t);
   if (!otp(text)) return false;
   // "A/c credited for Rs 27,500. Never share OTP/PIN/CVV": a warning under a
@@ -484,6 +485,11 @@ bool isOtpMessage(String text) {
   if (_loneNumber.hasMatch(text)) return true;
   return rest == text || otp(rest);
 }
+
+final _otpTheBank = RegExp(
+  r'\bOTP BANK(?= (?:NYRT|PLC|RT)\b|,)',
+  caseSensitive: false,
+);
 
 final _shareWarning = RegExp(
   r'\b(?:never|do not|don.?t|pls do not|please do not)\s+(?:ever\s+)?(?:share|disclose|reveal)\b[^.\n]{0,80}'
@@ -1148,6 +1154,7 @@ class ParserRegistry {
         );
     text = _fieldsNamed(withoutFooter(_plain(text)));
     if (isOtpMessage(text)) return null;
+    text = text.replaceAll(_otpTheBank, 'the bank');
     if (_otp.hasMatch(text) || _otpLoose.hasMatch(text)) {
       text = text.replaceAll(_shareWarning, ' ').trim();
     }

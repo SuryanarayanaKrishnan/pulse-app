@@ -16,7 +16,7 @@ final _boiler = RegExp(
   r'|^if (?:you (?:did not|didn.t|do not|don.t|have not|haven.t|have any|need|receive|recogni[sz]e|suspect|believe|think|wish|would like|no longer)|this (?:was|is|wasn)|the)\b(?![\s\S]*\b(?:will|would) (?:be )?(?:credit|debit|charg|deduct))'
   r'|\b(?:for (?:assistance|help|support|enquiries|queries|questions|more information|details)|need help|questions\?|call us|contact us|(?:call|contact) (?:our|the) (?:call|contact|customer)|visit (?:our|us|www)|customer (?:care|service|support)|24.?/.?7|toll.?free)\b'
   // Why the mail was sent at all, and what comes on paper later.
-  r'|^you(?:.ve| have)? (?:asked us to|can change|can (?:manage|update|view|turn)|are receiving|received this|re receiving)\b|\bwill (?:appear|show|be shown|be reflected) (?:on|in) your (?:next |monthly |card )?statement\b'
+  r'|^you(?:.ve| have)? (?:asked us to|can change|can (?:manage|update|view|turn)|are receiving|received this|re receiving)\b|^you(?:.re| are) receiving\b|\bwill (?:appear|show|be shown|be reflected) (?:on|in) your (?:next |monthly |card )?statement\b'
   r'|^(?:thank you for (?:banking|choosing|being)|thanks for (?:banking|choosing)|(?:kind |best |warm )?regards|sincerely|yours (?:sincerely|faithfully))\b',
   caseSensitive: false,
 );
@@ -30,7 +30,7 @@ final _split = RegExp(
 /// Where such a line starts with no full stop before it: "Receipt No. :
 /// 6650921 Regards, ... Important: never share".
 final _runsOn = RegExp(
-  r'\s+(?=(?:(?:Kind |Best |Warm )?[Rr]egards,|Important\s*:|Security (?:tip|advice)\s*:|This is an? (?:automat|system)|This e-?mail (?:and|is|was)|For (?:assistance|queries|enquiries|help),|Replies to this|The amount in UAE|If you (?:did not|do not|have any|recogni)))|(?<=[\u0600-\u06FF\d])\s+(?=Dear [A-Z])',
+  r'\s+(?=(?:(?:Kind |Best |Warm )?[Rr]egards,|Important\s*:|Security (?:tip|advice)\s*:|This is an? (?:automat|system)|You(?:.re| are) receiving this|This e-?mail (?:and|is|was)|For (?:assistance|queries|enquiries|help),|Replies to this|The amount in UAE|If you (?:did not|do not|have any|recogni)))|(?<=[\u0600-\u06FF\d])\s+(?=Dear [A-Z])',
 );
 final _ended = RegExp(r'[.!?:,]$');
 final _onlyArabic = RegExp('^[^A-Za-z]*[\u0600-\u06FF][^A-Za-z]*\$');
