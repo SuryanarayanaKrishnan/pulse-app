@@ -2333,7 +2333,12 @@ List<String>? _delimitedCells(String l) {
     name = named[1]!;
   } else {
     // The words next to the ISIN, up to the first labelled figure.
-    final side = after.isNotEmpty && RegExp('[A-Za-z]{3}').hasMatch(after)
+    // A compact name with few letters ("6.90GS2041", #760) after an ISIN
+    // that opens the line is still the name.
+    final side =
+        after.isNotEmpty &&
+            (RegExp('[A-Za-z]{3}').hasMatch(after) ||
+                before.isEmpty && RegExp('[A-Za-z]{2}').hasMatch(after))
         ? text.substring(text.indexOf('@ISIN@') + 6)
         : text.substring(0, text.indexOf('@ISIN@'));
     name = side
