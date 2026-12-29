@@ -36,6 +36,7 @@ import 'data/local/database.dart';
 import 'data/local/open.dart';
 import 'data/providers.dart';
 import 'features/auth/session.dart';
+import 'features/discover/feature_news.dart' show stampFeatureRelease;
 import 'features/onboarding/start_choice.dart';
 import 'features/voice/voice_launch.dart';
 
@@ -173,6 +174,9 @@ Future<void> main() async {
   // Remembered first-launch steps and the sample/fresh choice: a returning
   // person goes straight in.
   final kv = SharedPrefsKvStore();
+  // Before the session writes its first-run flags: tells a new install
+  // (nothing is "New" in Search) from an update (what it brought is).
+  await stampFeatureRelease(kv);
   final session = await SessionController.load(kv);
   String? choice;
   try {

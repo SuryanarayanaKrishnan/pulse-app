@@ -45,6 +45,7 @@ import 'core/widgets/phone_width.dart';
 import 'features/demo/demo_bar.dart';
 import 'features/privacy/consent_prompt.dart';
 import 'features/tour/nudges.dart' show nudgeProvider;
+import 'features/discover/feature_news.dart' show featureNewsProvider;
 import 'data/local/ingest_pipeline.dart' show IngestPipeline;
 
 class PulseApp extends ConsumerStatefulWidget {
@@ -240,13 +241,25 @@ class _PulseAppState extends ConsumerState<PulseApp>
   /// down" belongs to the page that was scrolled: carried over to a tab too
   /// short to scroll, the buttons never came back.
   void _onRoute() {
-    final path = _router.routeInformationProvider.value.uri.path;
+    final uri = _router.routeInformationProvider.value.uri;
+    // Path and query: a view inside a screen (`/activity?view=calendar`,
+    // `/cards?pane=combos`) is a feature of its own (#662).
+    final location = uri.toString();
+    if (location != _openedAt) {
+      _openedAt = location;
+      // A feature found by hand is not introduced again by a nudge.
+      unawaited(ref.read(nudgeProvider.notifier).noteOpened(location));
+      // Nor is it marked New in Search any more.
+      unawaited(ref.read(featureNewsProvider.notifier).noteOpened(location));
+    }
+    final path = uri.path;
     if (path == _fabPath) return;
     _fabPath = path;
-    // A feature found by hand is not introduced again by a nudge.
-    unawaited(ref.read(nudgeProvider.notifier).noteOpened(path));
     if (_fabHidden.value) _fabHidden.value = false;
   }
+
+  /// The last location [_onRoute] passed on as opened.
+  String? _openedAt;
 
   /// A walkthrough scrolls the page to show each part, which reads as
   /// "scrolled down" and slid Add, Ask and the mic away. When it ends they
@@ -532,7 +545,7 @@ const usageAskDelay = Duration(milliseconds: 1500);
 const _fabReturnDelay = Duration(milliseconds: 450);
 
 /// Screens where the floating assistant button would be in the way: the
-/// first-run flow, sign-in and the tour.
+/// first-run flow, sign-in, the tour and the films.
 const _noAssistantOn = [
   Routes.welcome,
   Routes.onboarding,
@@ -540,6 +553,8 @@ const _noAssistantOn = [
   Routes.connect,
   Routes.setup,
   Routes.tour,
+  Routes.filmIntro,
+  Routes.filmPlus,
   Routes.restore,
   Routes.applePaySetup,
   Routes.captureGuide,

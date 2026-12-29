@@ -6,6 +6,8 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../data/statements.dart';
+import '../coach/coach.dart' show coachOpen;
+import '../tour/intro/intro_scheduler.dart';
 import '../tour/tour_progress.dart';
 import 'statements_screen.dart' show PasswordSheet;
 
@@ -20,11 +22,39 @@ bool ownLedger(WidgetRef ref) {
 
 /// A statement prompt opens by itself only on the person's own ledger (not
 /// the demo or a preview) and only while Home is the screen in front, so it
-/// never covers another tab or a sheet the person is using.
+/// never covers another tab or a sheet the person is using. Nor a
+/// walkthrough (#664): not while one is open or about to open (the intro
+/// scheduler's lock holds the blocking slot from the moment it is granted),
+/// nor over another important prompt holding the screen. Prompts that call
+/// this should rebuild when the lock changes ([watchIntroLock]), so a
+/// prompt held back asks once the walkthrough closes.
 bool canAutoAsk(BuildContext context, WidgetRef ref) {
   if (!ownLedger(ref)) return false;
   if (!TickerMode.valuesOf(context).enabled) return false;
-  return ModalRoute.of(context)?.isCurrent ?? true;
+  if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
+  if (coachOpen.value > 0) return false;
+  final lock = ref.read(introProvider.notifier).promptLock.value;
+  return !lock.walkthroughUp && !lock.promptHeld;
+}
+
+/// Rebuilds the caller whenever the intro scheduler's lock changes, so a
+/// prompt [canAutoAsk] held back looks again once a walkthrough closes.
+void watchIntroLock(WidgetRef ref) =>
+    ref.watch(introProvider.select((s) => s.lock));
+
+/// Holds the screen for an important prompt while [ask] runs: no intro
+/// (a walkthrough, a tip, a card) starts over its sheet.
+Future<T> withPromptHold<T>(
+  WidgetRef ref,
+  String reason,
+  Future<T> Function() ask,
+) async {
+  final hold = ref.read(introProvider.notifier).holdPrompt(reason);
+  try {
+    return await ask();
+  } finally {
+    hold.release();
+  }
 }
 
 /// Statements Pulse found (Gmail, an upload) that the saved details could not
@@ -61,10 +91,14 @@ class _LockedStatementPromptState extends ConsumerState<LockedStatementPrompt> {
     if (_asking) return;
     _asking = true;
     try {
-      await showPulseSheet<void>(
-        context,
-        builder: (_) =>
-            PasswordSheet(institution: s.institution, statementId: s.id),
+      await withPromptHold(
+        ref,
+        'locked_statement',
+        () => showPulseSheet<void>(
+          context,
+          builder: (_) =>
+              PasswordSheet(institution: s.institution, statementId: s.id),
+        ),
       );
       ref.invalidate(statementsProvider);
       invalidateLedger(ref);
@@ -98,6 +132,7 @@ class _LockedStatementPromptState extends ConsumerState<LockedStatementPrompt> {
     final all = ref.watch(statementsProvider).value ?? const <Statement>[];
     final locked = lockedByBank(all);
     if (locked.isEmpty || !ownLedger(ref)) return const SizedBox.shrink();
+    watchIntroLock(ref);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _maybeAutoAsk(locked);
     });

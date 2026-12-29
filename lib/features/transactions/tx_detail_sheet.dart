@@ -572,6 +572,7 @@ class AddManualTxSheet extends ConsumerStatefulWidget {
     this.initialNote,
     this.initialPaidWith,
     this.initialDate,
+    this.onSaved,
   });
 
   /// Filled in from a spoken payment that needs a look (another currency,
@@ -586,6 +587,10 @@ class AddManualTxSheet extends ConsumerStatefulWidget {
   /// row; Cash is one tap away and never a silent default (#427).
   final String? initialPaidWith;
   final DateTime? initialDate;
+
+  /// Called once the payment is saved (a scanned receipt tells the intros,
+  /// #662).
+  final VoidCallback? onSaved;
 
   @override
   ConsumerState<AddManualTxSheet> createState() => _AddManualTxSheetState();
@@ -739,6 +744,7 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
       ref
           .read(analyticsProvider)
           .track(AnalyticsEvent.manualTransactionAdded(category: _cat.name));
+      widget.onSaved?.call();
       // Split with a friend: same save, one more step. Only your half then
       // counts in your budget. A failed split keeps the payment (it is real)
       // and says so.

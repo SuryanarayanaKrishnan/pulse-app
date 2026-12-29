@@ -1,29 +1,20 @@
-/// Which "worth knowing" card Home may show, as pure Dart so the rules are
-/// tested without a widget or storage.
+/// The Home "worth knowing" cards' types: what a card is, the facts its
+/// rules read, and what was picked.
 ///
-/// One card per app open at most, and none within [nudgeGap] of the last one.
-/// In this order:
-/// 1. a contextual card, when a feature is useful right now (a cashback cap
-///    nearly used, split payments with no household, a card shared with a
-///    household partner);
-/// 2. the next card in the queue that has not been shown; then one that was
-///    waved away (or shown and ignored) [nudgeReturnAfter] ago, is still
-///    relevant and whose feature was not opened since;
-/// 3. a "Did you know" spotlight, at most once every [spotlightEvery].
+/// Which card shows, and when, is the intro scheduler's
+/// (`intro/intro_scheduler.dart`, #663): at most one intro a day and one a
+/// session, contextual cards first, then the queue, then re-intros of
+/// unused features (two, 21 days apart), then a "Did you know" spotlight at
+/// most every 5 days. Each card is an intro `card_<id>`
+/// (`intro/areas/home.dart`).
 ///
-/// A card that was tapped never comes back. A card is shown at most
-/// [Nudge.maxShows] times (2 unless it says otherwise). A per-moment card
-/// (the cap one) shows once per moment instead, and stops after it was
-/// waved away twice in a row.
+/// [NudgeRecord] is how older builds kept each card (`nudge.rec.<id>`); the
+/// scheduler still reads and writes that shape for one release.
 library;
 
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart' show IconData;
-
-const nudgeGap = Duration(hours: 6);
-const nudgeReturnAfter = Duration(days: 21);
-const spotlightEvery = Duration(days: 5);
 
 /// What makes a contextual card fire now. [key] names the moment (a card and
 /// its cap cycle), so a per-moment card shows once for each.
@@ -99,6 +90,7 @@ class SharedCapSignal {
 enum NudgeKind { queue, contextual, spotlight }
 
 /// One feature worth knowing about, shown on Home as a single quiet card.
+/// How often it may show is its intro's (`intro/areas/home.dart`).
 class Nudge {
   const Nudge({
     required this.id,
@@ -108,10 +100,7 @@ class Nudge {
     required this.route,
     this.relevant,
     this.trigger,
-    this.contextOnly = false,
-    this.spotlight = false,
-    this.perMoment = false,
-    this.maxShows = 2,
+    this.needsPlus = false,
   });
   final String id;
   final IconData icon;
@@ -125,22 +114,15 @@ class Nudge {
   /// When this returns a moment, the card jumps the queue.
   final NudgeMoment? Function(NudgeSignals s)? trigger;
 
-  /// Only shown when [trigger] fires, never from the queue.
-  final bool contextOnly;
-
-  /// Only shown as a "Did you know" spotlight.
-  final bool spotlight;
-
-  /// Shown once per moment (no lifetime cap); stops after two dismissals in
-  /// a row.
-  final bool perMoment;
-
-  final int maxShows;
+  /// The feature is part of Pulse Plus: the card says so to someone
+  /// without it, and opens Pulse Plus for them.
+  final bool needsPlus;
 
   bool isRelevant(NudgeSignals s) => relevant == null || relevant!(s);
 }
 
-/// What happened to one card so far, kept as JSON under `nudge.rec.<id>`.
+/// What happened to one card so far, as older builds kept it (JSON under
+/// `nudge.rec.<id>`). `IntroRecord` is a superset with the same letters.
 class NudgeRecord {
   const NudgeRecord({
     this.shows = 0,
@@ -236,76 +218,4 @@ class NudgePick {
   String get title => moment?.title ?? nudge.title;
   String get body => moment?.body ?? nudge.body;
   bool get contextual => kind == NudgeKind.contextual;
-}
-
-/// Whether [n] may show now, given what happened to it so far.
-bool nudgeCanShow(
-  Nudge n,
-  NudgeRecord? rec, {
-  required int now,
-  NudgeMoment? moment,
-  int? openedMs,
-}) {
-  final r = rec ?? const NudgeRecord();
-  if (n.perMoment) {
-    if (moment == null) return false;
-    if (r.moments.contains(moment.key)) return false;
-    return r.dismissStreak < 2;
-  }
-  if (r.tapped) return false;
-  if (r.shows >= n.maxShows) return false;
-  if (r.shows == 0) return true;
-  // Once more, a while after it was waved away (or shown and ignored), and
-  // only if the person has not found the feature by themselves since.
-  final since = r.dismissedMs ?? r.lastShownMs ?? 0;
-  if (now - since < nudgeReturnAfter.inMilliseconds) return false;
-  if (openedMs != null && openedMs >= since) return false;
-  return true;
-}
-
-/// The card for this app open, or null. See the library comment for the
-/// rules.
-NudgePick? pickNudge({
-  required List<Nudge> all,
-  required NudgeSignals signals,
-  required Map<String, NudgeRecord> records,
-  Map<String, int> opened = const {},
-  int? lastMs,
-  int? lastSpotlightMs,
-  required int now,
-}) {
-  if (lastMs != null && now - lastMs < nudgeGap.inMilliseconds) return null;
-  bool ok(Nudge n, [NudgeMoment? m]) =>
-      n.isRelevant(signals) &&
-      nudgeCanShow(
-        n,
-        records[n.id],
-        now: now,
-        moment: m,
-        openedMs: opened[n.id],
-      );
-
-  for (final n in all) {
-    final m = n.trigger?.call(signals);
-    if (m != null && ok(n, m)) return NudgePick(n, NudgeKind.contextual, m);
-  }
-  // Cards not shown yet before the ones coming back.
-  for (final fresh in [true, false]) {
-    for (final n in all) {
-      if (n.contextOnly || n.spotlight) continue;
-      if (((records[n.id]?.shows ?? 0) == 0) != fresh) continue;
-      if (ok(n)) return NudgePick(n, NudgeKind.queue);
-    }
-  }
-  if (lastSpotlightMs == null ||
-      now - lastSpotlightMs >= spotlightEvery.inMilliseconds) {
-    for (final fresh in [true, false]) {
-      for (final n in all) {
-        if (!n.spotlight) continue;
-        if (((records[n.id]?.shows ?? 0) == 0) != fresh) continue;
-        if (ok(n)) return NudgePick(n, NudgeKind.spotlight);
-      }
-    }
-  }
-  return null;
 }

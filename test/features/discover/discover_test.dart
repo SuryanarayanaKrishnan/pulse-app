@@ -16,6 +16,8 @@ import 'package:pulse/features/coach/coach_progress.dart';
 import 'package:pulse/features/tour/tab_tip.dart';
 import 'package:pulse/features/tour/tour_progress.dart';
 
+import '../../support/intro_env.dart';
+
 Future<void> _pump(
   WidgetTester tester,
   String location, {
@@ -40,6 +42,9 @@ Future<void> _pump(
           MockPulseRepository(latency: Duration.zero),
         ),
         analyticsProvider.overrideWithValue(NoopAnalytics()),
+        // Walkthroughs and tips are intros on the scheduler, quiet on sample
+        // data (#664): this app runs on the person's own ledger.
+        ...introTestOverrides(),
         sessionProvider.overrideWith(
           (ref) => SessionController(
             onboarded: true,
@@ -181,26 +186,29 @@ void main() {
         tester.view.devicePixelRatio = 2;
         addTearDown(tester.view.reset);
         await tester.pumpWidget(
-          MaterialApp(
-            theme: PulseTheme.light,
-            darkTheme: PulseTheme.dark,
-            themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-            builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(context)
-                  .copyWith(textScaler: const TextScaler.linear(1.5)),
-              child: child!,
-            ),
-            home: Scaffold(
-              body: Builder(
-                builder: (context) => ListView(
-                  children: [
-                    const FeatureShortcuts(ids: ['recurring', 'household']),
-                    TextButton(
-                      key: const Key('shortcut-all'),
-                      onPressed: () => showAllFeaturesSheet(context),
-                      child: const Text('Search'),
-                    ),
-                  ],
+          ProviderScope(
+            overrides: [tourKvProvider.overrideWithValue(MemoryKvStore())],
+            child: MaterialApp(
+              theme: PulseTheme.light,
+              darkTheme: PulseTheme.dark,
+              themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(1.5)),
+                child: child!,
+              ),
+              home: Scaffold(
+                body: Builder(
+                  builder: (context) => ListView(
+                    children: [
+                      const FeatureShortcuts(ids: ['recurring', 'household']),
+                      TextButton(
+                        key: const Key('shortcut-all'),
+                        onPressed: () => showAllFeaturesSheet(context),
+                        child: const Text('Search'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -157,7 +157,7 @@ void main() {
     expect(find.textContaining('Test mode'), findsOneWidget);
     await tester.tap(find.text('Confirm test purchase'));
     await tester.pumpAndSettle();
-    expect(find.text('Plus is on'), findsOneWidget);
+    expect(find.text('Pro is on'), findsOneWidget);
     expect(container.read(entitlementProvider).isPlus, isTrue);
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();

@@ -139,6 +139,10 @@ Future<void> leaveDemo(WidgetRef ref, DemoAction action) async {
         .write(startChoiceKey, StartChoice.fresh.name);
   } catch (_) {}
   session.leaveDemo(next: action.next);
+  // The demo stands in for the first-run tour, so walkthroughs and Home
+  // cards start on the person's own money (#660). Set in the same turn as
+  // leaving: no frame (so no Home visit) comes in between.
+  await ref.read(tourProgressProvider.notifier).markTourSeen();
   // Anything a shortcut or bank text sent while the demo showed was kept.
   try {
     await ref.read(captureServiceProvider).flush();

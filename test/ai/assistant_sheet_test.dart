@@ -13,6 +13,8 @@ import 'package:pulse/data/mock_repository.dart';
 import 'package:pulse/data/providers.dart';
 import 'package:pulse/features/coach/coach.dart' show coachOpen;
 import 'package:pulse/features/auth/session.dart';
+import 'package:pulse/features/tour/intro/intro_marks.dart';
+import 'package:pulse/features/tour/tour_progress.dart' show tourKvProvider;
 import 'package:pulse/features/transactions/tx_detail_sheet.dart';
 
 import 'assistant_test.dart' show FakeServices;
@@ -38,6 +40,9 @@ Future<void> open(
           repo ?? MockPulseRepository(latency: Duration.zero),
         ),
         kvStoreProvider.overrideWithValue(MemoryKvStore()),
+        // Its own tour store: walkthrough, tip and intro marks of one test
+        // do not carry into the next.
+        tourKvProvider.overrideWithValue(MemoryKvStore()),
         assistantAccessProvider.overrideWithValue(access),
         if (model != null) aiLocalModelProvider.overrideWithValue(model),
         if (services != null)
@@ -416,5 +421,31 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('stay on this phone;'), findsNothing);
+  });
+
+  testWidgets('asking from the sheet tells the intros Ask is used (#662)', (
+    t,
+  ) async {
+    await open(
+      t,
+      access: AssistantAccess.ready,
+      model: FakeLocalModel(['{"say":"ok"}']),
+      services: FakeServices(),
+    );
+    final c = ProviderScope.containerOf(t.element(find.byType(PulseApp)));
+    expect(c.read(introMarksProvider), isNot(contains(IntroFact.askedPulse)));
+    await t.enterText(
+      find.byKey(const Key('assistant_input')),
+      'how much on dining',
+    );
+    await t.tap(find.byKey(const Key('assistant_send')));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(c.read(introMarksProvider), contains(IntroFact.askedPulse));
+    // Let the answer land, then close the sheet as a person would.
+    await t.pump(const Duration(milliseconds: 300));
+    await t.pump(const Duration(seconds: 1));
+    Navigator.of(t.element(find.byKey(const Key('assistant_input')))).pop();
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pump(const Duration(seconds: 1));
   });
 }

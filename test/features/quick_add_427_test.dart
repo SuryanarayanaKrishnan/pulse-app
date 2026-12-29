@@ -11,6 +11,7 @@ import 'package:pulse/data/models.dart';
 import 'package:pulse/data/providers.dart';
 import 'package:pulse/features/assistant/assistant_sheet.dart';
 import 'package:pulse/features/assistant/quick_button.dart';
+import 'package:pulse/features/tour/intro/intro_marks.dart';
 import 'package:pulse/features/transactions/paid_with.dart';
 import 'package:pulse/features/transactions/scan_receipt_sheet.dart';
 import 'package:pulse/features/transactions/tx_detail_sheet.dart';
@@ -260,6 +261,47 @@ void main() {
       );
       expect(chip.selected, isTrue);
       expect(t.takeException(), isNull);
+    });
+
+    testWidgets('saving a scanned receipt tells the intros (#662)', (t) async {
+      await host(
+        t,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showPulseSheet<void>(
+              context,
+              builder: (_) => const ScanReceiptSheet(
+                initialText: 'EXAMPLE CAFE\n12/12/2026\nTOTAL 32.50',
+              ),
+            ),
+            child: const Text('open scan'),
+          ),
+        ),
+      );
+      final c = ProviderScope.containerOf(t.element(find.text('open scan')));
+      await t.tap(find.text('open scan'));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('scan_review')));
+      await t.pumpAndSettle();
+      // Reviewing is not saving.
+      expect(c.read(introMarksProvider), isEmpty);
+      await t.tap(find.text('Save'));
+      await t.pumpAndSettle();
+      expect(c.read(introMarksProvider), {IntroFact.scannedReceipt});
+    });
+
+    testWidgets('a payment typed in by hand is not a scanned receipt', (
+      t,
+    ) async {
+      await host(t, const AddManualTxSheet());
+      final c = ProviderScope.containerOf(
+        t.element(find.byType(AddManualTxSheet)),
+      );
+      await t.enterText(find.byKey(const Key('manual_amount')), '12');
+      await t.pump();
+      await t.tap(find.text('Save'));
+      await t.pumpAndSettle();
+      expect(c.read(introMarksProvider), isEmpty);
     });
 
     testWidgets('merchant-first: typing a known shop sets category + mark', (

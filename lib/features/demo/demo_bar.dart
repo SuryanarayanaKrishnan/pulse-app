@@ -47,6 +47,76 @@ class _DemoBarState extends ConsumerState<DemoBar> {
     if (mounted) setState(() => _busy = false);
   }
 
+  static const _pillLabel = 'Demo';
+  static const _buttonLabel = 'Start with my money';
+
+  /// The least room the line needs beside the pill and the button.
+  static const _minLineWidth = 96.0;
+
+  double _textWidth(BuildContext context, String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final w = painter.width;
+    painter.dispose();
+    return w;
+  }
+
+  /// Whether the button goes under the line: the pill, the button and a
+  /// readable line do not fit in one row of [width].
+  bool _stacked(BuildContext context, double width) {
+    final label = context.tt.labelMedium!;
+    final row =
+        _textWidth(context, _pillLabel, label) +
+        2 * Space.sm +
+        Space.sm +
+        _minLineWidth +
+        Space.sm +
+        _textWidth(context, _buttonLabel, label) +
+        2 * Space.md;
+    return row > width;
+  }
+
+  Widget _pill(BuildContext context) {
+    final c = context.pc;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 2),
+      decoration: BoxDecoration(
+        color: c.accent.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(Radii.pill),
+      ),
+      child: Text(
+        _pillLabel,
+        style: context.tt.labelMedium!.copyWith(color: c.accent),
+      ),
+    );
+  }
+
+  Widget _button(BuildContext context) {
+    final c = context.pc;
+    return Pressable(
+      key: const Key('demo_start'),
+      onTap: _busy ? null : _start,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 36),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: Space.md),
+        // Big enough for a thumb: the hit area is the whole pill.
+        decoration: BoxDecoration(
+          color: c.accent,
+          borderRadius: BorderRadius.circular(Radii.pill),
+        ),
+        child: Text(
+          _buttonLabel,
+          style: context.tt.labelMedium!.copyWith(color: c.onAccent),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
@@ -64,52 +134,48 @@ class _DemoBarState extends ConsumerState<DemoBar> {
             Space.md,
             Space.sm,
           ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Space.sm,
-                  vertical: 2,
-                ),
-                decoration: BoxDecoration(
-                  color: c.accent.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(Radii.pill),
-                ),
-                child: Text(
-                  'Demo',
-                  style: context.tt.labelMedium!.copyWith(color: c.accent),
-                ),
-              ),
-              const SizedBox(width: Space.sm),
-              Expanded(
-                child: Text(
-                  demoLineFor(widget.path),
-                  key: const Key('demo_bar_line'),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
-                ),
-              ),
-              const SizedBox(width: Space.sm),
-              Pressable(
-                key: const Key('demo_start'),
-                onTap: _busy ? null : _start,
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 36),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: Space.md),
-                  // Big enough for a thumb: the hit area is the whole pill.
-                  decoration: BoxDecoration(
-                    color: c.accent,
-                    borderRadius: BorderRadius.circular(Radii.pill),
+          // At large text the pill and the button no longer fit beside
+          // the line: the button moves under it instead of overflowing.
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final pill = _pill(context);
+              final line = Text(
+                demoLineFor(widget.path),
+                key: const Key('demo_bar_line'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
+              );
+              final button = _button(context);
+              if (!_stacked(context, box.maxWidth)) {
+                return Row(
+                  children: [
+                    pill,
+                    const SizedBox(width: Space.sm),
+                    Expanded(child: line),
+                    const SizedBox(width: Space.sm),
+                    button,
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      pill,
+                      const SizedBox(width: Space.sm),
+                      Expanded(child: line),
+                    ],
                   ),
-                  child: Text(
-                    'Start with my money',
-                    style: context.tt.labelMedium!.copyWith(color: c.onAccent),
+                  const SizedBox(height: Space.sm),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: button,
                   ),
-                ),
-              ),
-            ],
+                ],
+              );
+            },
           ),
         ),
       ),
