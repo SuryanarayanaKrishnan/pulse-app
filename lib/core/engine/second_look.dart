@@ -18,6 +18,7 @@ import 'account_roles.dart';
 import 'alert_fields.dart' show statedDirection;
 import 'message_sense.dart';
 import 'sms_parser.dart';
+import 'transfer_match.dart' show accountDigitsIn;
 import 'types.dart';
 
 /// How sure the model has to be to read what no wording could, and to turn a
@@ -25,6 +26,10 @@ import 'types.dart';
 /// ever passed the first, and 6 of 3,821 payments were wrong at the second.
 const _sureNothing = .95;
 const _sureMoved = .9, _sureWay = .85, _sureTurn = .9;
+
+/// Sure enough to go against the word next to the account ("put on your card
+/// 3318"), or to read a message that names no account at all.
+const _sureAlone = .97;
 
 /// The message says a movement is over, not planned, failed or merely priced.
 bool saysFinishedMove(String text) {
@@ -190,27 +195,32 @@ ParsedTransaction? _anew(
   final s = MessageSense.of(text);
   if (s.moved < _sureMoved) return null;
   final mine = _account(s.way, sender, own, seen);
-  if (mine == null) return null;
+  final sureAlone = s.moved >= _sureAlone && s.waySure >= _sureAlone;
+  // "You just paid Noor Pharmacy 37 dirhams with your Liv card".
+  final unnamed = mine == null && seen.isEmpty && accountDigitsIn(text).isEmpty;
+  if (mine == null && !(unnamed && sureAlone)) return null;
   final said = {
     for (final e in seen)
-      if (e.end.id == mine.id && e.way != null) e.way,
+      if (e.end.id == mine?.id && e.way != null) e.way,
   };
   // The words beside the account and the whole message must not disagree, and
   // one of them has to be sure.
-  if (said.length == 1 ? said.single != s.way : s.waySure < _sureWay) {
+  if (said.length == 1
+      ? said.single != s.way && !sureAlone
+      : s.waySure < _sureWay) {
     return null;
   }
   final sums = movedSums(text);
   if (sums.isEmpty) return null;
   final sum =
-      sums.where((x) => x.currency == mine.currency).firstOrNull ?? sums.first;
+      sums.where((x) => x.currency == mine?.currency).firstOrNull ?? sums.first;
   final name = otherPartyIn(text, s.way);
   return ParsedTransaction(
     amountMinor: sum.minor,
     currency: sum.currency,
     direction: s.way,
     merchantRaw: name == null || name.isEmpty ? null : name,
-    last4: mine.digits,
+    last4: mine?.digits,
     postedAt: receivedAt,
     institution: sender,
     confidence: .4,

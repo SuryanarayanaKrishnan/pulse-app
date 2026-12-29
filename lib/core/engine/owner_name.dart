@@ -6,7 +6,7 @@
 library;
 
 final _greeting = RegExp(
-  r'\b(?:dear|hello|hi|hey|assalamu alaikum)\s+(?:(?:valued )?customer\s+(?=[A-Za-z]))?(?:(?:mr|mrs|ms|miss|dr)\b\.?\s*)?(?<n>[A-Za-z][A-Za-z .\x27\-]{4,60}?)\s*(?:[,:!]|\b(?:we|your|you|thank|remittance|transfer|the|this|an?|kindly|please)\b|\b[A-Z]{3} ?\d)',
+  r'\b(?:dear|hello|hi|hey|assalamu alaikum)\s+(?:(?:(?:valued )?customer|sir ?/ ?madam)\s+(?=[A-Za-z]))?(?:(?:mr|mrs|ms|miss|dr)\b\.?\s*)?(?<n>[A-Za-z][A-Za-z .\x27\-]{4,60}?)(?:[ \t]*\n|\s*(?:[,:!]|\b(?:we|your|you|thank|remittance|transfer|the|this|an?|kindly|please|reference|ref|transaction|amount|date|status|details|order|receipt|mtcn|pin|good|we.re|it)\b|\b[A-Z]{3} ?\d))',
   caseSensitive: false,
 );
 const _nobody = {
@@ -27,6 +27,7 @@ String? greetedName(String text) {
   final m =
       _yourself.firstMatch(flat) ??
       _slip.firstMatch(flat) ??
+      _greeting.firstMatch(text) ??
       _greeting.firstMatch(flat) ??
       _nameFirst.firstMatch(flat);
   if (m == null) return null;
@@ -106,6 +107,37 @@ bool paysTheGreeted(String text) {
   );
   return re.allMatches(text.replaceAll(RegExp(r'\s+'), ' ')).length > 1;
 }
+
+/// The name that both banks print in their messages about one payment: who
+/// was paid in one, who paid in the other. Only when they share a reference,
+/// so that a friend's money back is not taken for it.
+String? sameNameBothEnds(String? debit, String? credit) {
+  if (debit == null || credit == null) return null;
+  Set<String> refs(String t) => {
+    for (final m in RegExp(r'\b(?=[A-Z]*\d)[A-Z0-9]{10,22}\b').allMatches(t))
+      m[0]!,
+  };
+  if (refs(debit).intersection(refs(credit)).isEmpty) return null;
+  String flat(String t) => t.replaceAll(RegExp(r'\s+'), ' ');
+  final said = flat(credit).toLowerCase();
+  // The longest run of two to four words after "to", in the other one as well.
+  for (final m in RegExp(
+    r'\b(?:to|favou?ring|beneficiary(?: name)?)\b[ :\-]*(?<n>[A-Za-z]{2,}(?: [A-Za-z]{1,}){1,4})',
+  ).allMatches(flat(debit))) {
+    final w = m.namedGroup('n')!.toLowerCase().split(' ');
+    for (var n = w.length > 4 ? 4 : w.length; n >= 2; n--) {
+      final name = w.take(n).join(' ');
+      if (w.take(n).any(_notInAName.contains)) continue;
+      if (RegExp('(?<![a-z])$name(?![a-z])').hasMatch(said)) return name;
+    }
+  }
+  return null;
+}
+
+const _notInAName = {
+  ..._nobody, 'your', 'own', 'my', 'the', 'self', 'via', 'ref', 'on', //
+  'savings', 'current', 'ltd', 'limited', 'llc', 'exchange',
+};
 
 /// [text] names [owner] as the one who was paid or who paid.
 bool otherEndIs(String text, String owner) {

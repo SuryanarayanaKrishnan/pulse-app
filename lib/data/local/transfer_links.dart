@@ -365,6 +365,15 @@ Future<bool> _link(
       catId: c.catId,
     );
     await pool?.refresh({debit.id, credit.id});
+    // Both banks wrote about one payment, under one reference, and both name
+    // who is at the other end: that is the person (#702).
+    if (done && pool == null) {
+      final name = sameNameBothEnds(
+        (iAmDebit ? text : null) ?? texts[debit.id],
+        (iAmDebit ? null : text) ?? texts[credit.id],
+      );
+      if (name != null) await learnOwner(db, name);
+    }
     return done;
   }
   // Only a question: totals stay exactly as they are until it is answered.

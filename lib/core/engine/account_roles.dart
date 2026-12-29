@@ -38,7 +38,7 @@ class EndInText {
 }
 
 final _outOf = RegExp(
-  r'\b(?:from|debit(?:ed)?(?!\s+card)|sold|source|out of|left|withdrawn|deducted|taken|paid using|using|sender|dr)\b',
+  r'\b(?:from|frm|fm|debit(?:ed)?(?!\s+card)|sold|source|out of|left|withdrawn|deducted|taken|paid using|using|sender|dr)\b',
   caseSensitive: false,
 );
 final _into = RegExp(
@@ -47,11 +47,13 @@ final _into = RegExp(
   caseSensitive: false,
 );
 final _anAccount = RegExp(
-  r'(?:[xX*•·#.…]{2,}[ \-]?|[*•#]|\b(?:a/c|ac|acct?|account|card|iban|ending|ends|no|number)\b[^\d]{0,16}\(?|\(|: ?|\b(?:from|to|into) )$',
+  r'(?:[xX*•·#.…]{2,}[ \-]?|[*•·#]|\b(?:a/c|ac|acct?|account|card|iban|ending|ends|no|number)\b[^\d]{0,16}\(?|\(|: ?|\b(?:from|to|into) )$',
   caseSensitive: false,
 );
 
-final _stop = RegExp(r'[;!?]|\.(?=\s+[A-Z])');
+final _stop = RegExp(
+  r'[;!?]|\.(?=\s+[A-Z])|(?:&|\b[Aa]nd\b)(?=\s+(?:your )?(?:[Aa]/[Cc]|A/?C|[Aa]cc?t|ACCT|[Aa]ccount)\b)',
+);
 
 /// "to your Active Saver A/C XXX3058", "from your account 1618": said of the
 /// account itself, with nothing in between.

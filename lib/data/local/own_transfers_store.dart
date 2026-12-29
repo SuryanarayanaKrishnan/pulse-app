@@ -76,7 +76,11 @@ Future<List<String>> ownerNames(PulseDatabase db) async {
 /// shorten and reorder names differently.
 Future<void> learnOwnerName(PulseDatabase db, String text) async {
   final name = greetedName(text);
-  if (name == null) return;
+  if (name != null) await learnOwner(db, name);
+}
+
+/// Keeps [name] as the person's, and looks again at payments that name it.
+Future<void> learnOwner(PulseDatabase db, String name) async {
   final all = await ownerNames(db);
   if (all.contains(name)) return;
   await db.putSetting(_ownerKey, jsonEncode([name, ...all].take(4).toList()));
@@ -240,8 +244,7 @@ Future<OwnTransferVerdict?> detectOwnTransfer(
     accounts: refs,
     ownerNames: await ownerNames(db),
   );
-  if (verdict == null &&
-      (toSelf || await _sentHome(db, t, text))) {
+  if (verdict == null && (toSelf || await _sentHome(db, t, text))) {
     verdict = const OwnTransferVerdict(
       OwnTransferKind.ownAccount,
       'Sent through an exchange to an account in your own name',

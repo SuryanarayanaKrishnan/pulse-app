@@ -334,7 +334,9 @@ StatementKind detectKind(String text) =>
 
 String? _last4(String num) {
   // "001-520-XXXX4417-01": the figures after the mask, not the branch code.
-  final masked = RegExp(r'[xX*]{3,}(\d{4})(?:-\d{2,3})?\s*$').firstMatch(num);
+  final masked = RegExp(
+    r'[xX*]{3,} ?(\d{4})(?:-\d{2,3}|\s{2,}.*|\s\d{1,3})?\s*$',
+  ).firstMatch(num);
   if (masked != null) return masked[1];
   final tail = num.length > 8 ? num.substring(num.length - 8) : num;
   final digits = tail.replaceAll(RegExp(r'\D'), '');
@@ -1621,7 +1623,7 @@ final _bookedFirst = RegExp(
 
 /// A hotel's folio, a fund's units: lists of dated amounts on no bank account.
 final _notABank = RegExp(
-  r'\b(?:guest folio|folio no\b|registration no\b[^\n]*\bguest\b|tax invoice|unit balance|nav on|itinerary|booking id|credit report|credit bureau|inpatient|outpatient|patient name|final bill|proforma|quotation|policy schedule|benefit illustration|sum assured|investor leaflet|hypothetical example|salary slip|pay ?slip|specimen|tenancy|landlord|post-? ?dated cheques?|wallet (?:id|transaction|summary|statement)|not a (?:bank|card)|(?:customer|member|vendor|supplier|tenant) ledger|cust(?:omer|\.)? code|amount receivable|ageing\b|sample (?:account )?statement)\b',
+  r'\b(?:guest folio|folio no\b|registration no\b[^\n]*\bguest\b|tax invoice(?! ?/? ?(?:cum )?statement)|unit balance|nav on|itinerary|booking id|credit report|credit bureau|inpatient|outpatient|patient name|final bill|proforma|quotation|policy schedule|benefit illustration|sum assured|investor leaflet|hypothetical example|salary slip|pay ?slip|specimen|tenancy|landlord|post-? ?dated cheques?|wallet (?:id|transaction|summary|statement)|not a (?:bank|card)|(?:customer|member|vendor|supplier|tenant) ledger|cust(?:omer|\.)? code|amount receivable|ageing\b|sample (?:account )?statement)\b',
   caseSensitive: false,
 );
 
@@ -1651,7 +1653,7 @@ bool _fromABank(String text) {
 }
 
 final _bankish = RegExp(
-  r'\b(?:bank|banking|iban|ifsc|micr|swift|branch|(?:credit|covered|debit|charge) card|card (?:statement|account|number|no|ending|summary)|(?:account|card|bank|mini|e-?) ?statement|statement of (?:account|card)|(?:savings?|current|salary) account|a/c)\b',
+  r'\b(?:bank|banking|iban|ifsc|micr|swift|branch|(?:credit|covered|debit|charge) card|card [\dxX*]{4}|monthly statement|card (?:statement|account|number|no|ending|summary)|(?:account|card|bank|mini|e-?) ?statement|statement of (?:account|card)|(?:savings?|current|salary) account|a/c)\b',
   caseSensitive: false,
 );
 
@@ -2154,6 +2156,21 @@ ParsedStatement? _parseOne(
               ),
       ]);
     stmt.warnings.clear();
+  }
+  // The oldest row has no balance before it to go by, but the page often
+  // prints one.
+  if (proven && byTotals == null && kind != StatementKind.creditCard) {
+    final again = provenRows(whole, card: false);
+    if (again != null &&
+        again.length == stmt.lines.length &&
+        {
+          for (final r in again) '${r.date.toIso()} ${r.amountMinor}',
+        }.difference({
+          for (final l in stmt.lines) '${l.postedOn.toIso()} ${l.amountMinor}',
+        }).isEmpty &&
+        !_sameProven(again, stmt.lines)) {
+      proven = false;
+    }
   }
   // A shape nobody described, read by the bank's own figures.
   if (!proven) {

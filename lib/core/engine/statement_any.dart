@@ -50,7 +50,7 @@ final _clock = RegExp(
 
 /// A sum in the statement's own money.
 final _sum = RegExp(
-  r'(?<![\w.])(?<w>(?:debit|credit|withdrawal|deposit)\s+)?(?<o>\()?(?<s>[+\-−])?\s*(?:(?:AED|INR|Rs\.?|₹|`)\s*)?(?<s2>[+\-−])?\s?(?<n>\d{1,3}(?:,\d{2,3})+\.\d{2}|\d+\.\d{2})(?<c>\))?(?![\d%])(?:(?<t>-)(?=\s|$)|\s*(?<m>cr|dr|c|d)(?![\w.]))?',
+  r'(?<![\w.])(?<w>(?:debit|credit|withdrawal|deposit)\s+)?(?<o>\()?(?<s>[+\-−])?\s*(?:(?:AED|INR|Rs\.?|₹|`)\s*)?(?<s2>[+\-−])?\s?(?<n>\d{1,3}(?:,\d{2,3})+\.\d{2}|\d+\.\d{2})(?<c>\))?(?![\d%])(?:(?<t>-)(?=\s|$)|\s*(?:\((?<p>cr|dr)\)|(?<m>cr|dr|c|d)(?![\w.])))?',
   caseSensitive: false,
 );
 
@@ -229,7 +229,7 @@ List<_Item> _items(String text) {
       final words = t.substring(from, f.start).trim();
       if (words.isNotEmpty) out.add(_Item.words(words));
       final sign = f.namedGroup('s') ?? f.namedGroup('s2');
-      var mark = (f.namedGroup('m') ?? '').toLowerCase();
+      var mark = (f.namedGroup('m') ?? f.namedGroup('p') ?? '').toLowerCase();
       if (mark.isNotEmpty) mark = mark[0];
       if (mark.isEmpty && w.isNotEmpty) {
         mark = w == 'credit' || w == 'deposit' ? 'c' : 'd';
@@ -271,11 +271,7 @@ class _Page {
 
 /// [underDays]: a date stands over all of that day's rows, and each sum ends a
 /// row. Otherwise every row has its own date.
-_Page _split(
-  List<_Item> items, {
-  required bool underDays,
-  bool loose = false,
-}) {
+_Page _split(List<_Item> items, {required bool underDays, bool loose = false}) {
   final page = _Page();
   _Row? row;
   CalDate? day;
@@ -379,6 +375,17 @@ List<ProvenRow>? provenRows(String text, {required bool card}) {
           _byTotals(rows, outside, card: card);
       if (read != null) return read;
     }
+  }
+  // "01/11/2026 19,784.67 989.23" over the rows: the day a bill is due.
+  for (final (page, _) in pages) {
+    if (page.rows.length < 4 || page.rows.first.words.trim().isNotEmpty) {
+      continue;
+    }
+    final read = _byTotals(page.rows.sublist(1), [
+      ...page.outside,
+      for (final s in page.rows.first.sums) (s.value, page.rows.first.words),
+    ], card: card);
+    if (read != null) return read;
   }
   return null;
 }
