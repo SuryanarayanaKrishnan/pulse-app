@@ -1484,6 +1484,18 @@ DepositoryCas parseDepositoryCas(String text) {
     byIsin[h.isin] = prev == null ? h : prev.mergedWith(h);
   }
 
+  // Never silent (#749): a statement that names a debt ISIN in its
+  // holdings but gave no holding and no warning says so.
+  if (byIsin.isEmpty && warnings.isEmpty) {
+    final seen = _debtIsinsSeen(lines);
+    if (seen.isNotEmpty) {
+      warnings.add(
+        '${seen.join(', ')}: debt securities named but no holding could be '
+        'read',
+      );
+    }
+  }
+
   return DepositoryCas(
     depository: depository,
     statementDate: asOn ?? stated ?? periodEnd ?? valuedOn,
@@ -1566,6 +1578,33 @@ List<(String, _Section, String, _Parsed?)> _anchoredRecords(
     out.add((isin, section, name, parsed));
   }
   return out;
+}
+
+/// The debt ISINs (a debenture's or bond's company code, or a government
+/// or gold bond's IN0 to IN9) named outside a transactions or pledge part.
+List<String> _debtIsinsSeen(List<String> lines) {
+  final out = <String>{};
+  var away = false;
+  for (final l in lines) {
+    if (_sectionOf(l) != null) away = false;
+    final ms = _isinAnyRe.allMatches(l).toList();
+    if (ms.isEmpty) {
+      if (_awayHeadRe.hasMatch(l)) {
+        away = true;
+      } else if (RegExp(r'\bholdings?\b', caseSensitive: false).hasMatch(l)) {
+        away = false;
+      }
+      continue;
+    }
+    if (away) continue;
+    for (final m in ms) {
+      final isin = m[1]!;
+      if (_isinSaysDebt(isin) || RegExp(r'^IN\d').hasMatch(isin)) {
+        out.add(isin);
+      }
+    }
+  }
+  return out.toList();
 }
 
 /// The cells of a delimited line (pipes, or semicolons with no pipe),

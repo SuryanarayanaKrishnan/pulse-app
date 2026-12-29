@@ -248,6 +248,16 @@ void main() {
       expect(r.warnings.first, contains('INE999M07711'));
     });
 
+    test('two ISINs on one line, neither read: still a warning', () {
+      final r = parseDepositoryCas(
+        'NSDL Consolidated Account Statement\n'
+        'Holdings as on 31 December 2026\n'
+        'Switched INE999M07722 into IN0029990733 (see annexure)\n',
+      );
+      expect(r.holdings, isEmpty);
+      expect(r.warnings.single, contains('IN0029990733'));
+    });
+
     test('guard: a statement of shares and funds alone gives no warning', () {
       final r = parseDepositoryCas(
         'NSDL Consolidated Account Statement\n'
