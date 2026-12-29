@@ -293,6 +293,14 @@ double _round2(double v) => (v * 100).roundToDouble() / 100;
 /// The longest number starting at [i]: where it ends and its value.
 (int, double)? voiceNumberAt(List<String> t, int i) {
   final n = t.length;
+  // "Make the last one thirty two": the last one, 32.
+  if (t[i] == 'one' &&
+      i > 0 &&
+      i + 1 < n &&
+      const {'last', 'this', 'that', 'previous', 'latest'}.contains(t[i - 1]) &&
+      (_en[t[i + 1]] ?? 0) > 0) {
+    return null;
+  }
   // Digits one by one: "one two three four" is 1234.
   var k = i;
   var ds = '';

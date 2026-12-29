@@ -80,7 +80,8 @@ VoiceCommand answerVoiceAsk(
   final ask = pending.ask;
   if (ask == null) return pending;
   final a = _Sentence(answer, ctx, model);
-  if (a.units.isEmpty) return pending;
+  // "Uh", "hmm": still thinking.
+  if (a.tokens.every(_Reader._pause.contains)) return pending;
   if (ask == VoiceAsk.intent) return _answerIntent(pending, a, ctx, model);
   final filled = _fill(pending, ask, a);
   if (filled != null) return filled;
@@ -1422,6 +1423,18 @@ class _Reader {
       if (_notYet.hasMatch(t)) return true;
     }
     if (!cur && _turns.hasMatch(t)) return true;
+    if (numbers &&
+        !cur &&
+        !s.cue('spent') &&
+        !units.any(
+          (u) => u.has(VoiceUnitKind.thing) || u.kind == VoiceUnitKind.shop,
+        ) &&
+        _reading.hasMatch(t)) {
+      return true;
+    }
+    if (numbers && top == VoiceSense.expense && _wentUp.hasMatch(t)) {
+      return true;
+    }
     if (!cur && _kitchen.hasMatch(t) && !s.cue('spent')) return true;
     if (numbers && !cur && !s.cue('spent') && _thereAre.hasMatch(t))
       return true;
@@ -1456,6 +1469,13 @@ class _Reader {
         !s.cue('budgetw');
   }
 
+  /// What a thermometer, a scale or a teacher says.
+  static final _reading = RegExp(
+    r' (fever|temperature|weighs|weight|height|blood pressure|heart rate|sugar level|blood sugar|bukhar|bukhaar|vajan|wazan|बुखार|तापमान|वजन|حرارته|حرارتها|الحراره|حراره|وزنه|وزني|وزنها|ضغطه) ',
+  );
+  static final _wentUp = RegExp(
+    r' (went|gone|going|goes|go|shot|jumped) up (to|by) | (dropped|fell|gone down|went down) (to|by) ',
+  );
   static final _thereAre = RegExp(
     r' (log|लोग|kitabein|किताबें|bachche|बच्चे|kamre|कमरे|bhai|भाई|behnein|बहनें) (hain|hai|the|हैं|है|थे)( |$)'
     r'| (mere paas|uske paas|मेरे पास|उसके पास) .* (hain|hai|हैं|है) $',
@@ -1509,7 +1529,8 @@ class _Reader {
     r' (spent|spend so far|paid|bought|cost|costs|was|were|kharch (kiya|kiye|hua|ho gaya)|lag gaye|diye|दिए|खर्च (किया|किए|हुआ|हो गया)|صرفت|دفعت|اشتريت) ',
   );
   static final _paidOwed = RegExp(
-    r'^ (?!i |we |ive )[^ ]+ (has |have |had |just |finally )*(paid|given|gave|returned|sent|settled|cleared|repaid|transferred|bed)( me)?( back)? .*(he|she|they) (still )?(owed|owes|was owing|were owing|had owed|has owed|borrowed|was own) ?',
+    r'^ (?!i |we |ive )[^ ]+ (has |have |had |just |finally )*(paid|given|gave|returned|sent|settled|cleared|repaid|transferred|bed)( me)?( back)? .*(he|she|they) (still )?(owed|owes|was owing|were owing|had owed|has owed|borrowed|was own) ?'
+    r'|^ (?!i |we |ive )[^ ]+ (has |just |finally )*(paid|gave|given|returned|sent)( me)?( back)? .*i (had |have |d )?(lent|loaned|gave|paid) (him|her|them|for (him|her|them)) ',
   );
   static final _oweMe = RegExp(
     r' (he|she|they|hes|shes|theyre) (still |also )?(owes?|owing) me ',
@@ -3505,6 +3526,8 @@ class _Reader {
 
   /// Places that are not a shop's name.
   static final _anyPlace = _words(
+    'सैलून पार्लर क्लिनिक अस्पताल जिम कैफे कैंटीन स्कूल कॉलेज मंडी मंदिर पंप '
+    'नाई parlour parlor saloon mandi الصالون صالون الحلاق الجيم المخبز المغسله '
     'club golf gym pool clinic hospital pharmacy salon barber tailor bakery '
     'cafeteria canteen garage mechanic dentist doctor temple mosque church '
     'school college university bank atm counter street road building tower '

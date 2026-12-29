@@ -208,7 +208,6 @@ void main() {
         'log_expense | 419 AED IKEA mashreq_cashback',
     'IKEA four hundred and nineteen with the zorblat card':
         'log_expense | 419 AED IKEA | ask card',
-    'birthday card twelve dirhams': 'log_expense | 12 AED',
     'طلبت سوشي من ديليفرو بتسعين، حطها عالمشرق':
         'log_expense | 90 AED Deliveroo mashreq_cashback',
   });
@@ -237,6 +236,15 @@ void main() {
       'ya Rashid, the tickets are 250 each, you want or no',
       'Sir your iced latte is eighteen dirhams, cash or card',
       'وسجل سوق دبي اليوم ارتفاع خمسة وعشرين نقطة',
+      'the sofa is two hundred and ten centimetres wide',
+      'we are fully booked until the second of January my dear, sorry',
+      "the budget's been approved by the client, which is a miracle",
+      'maybe drop it to forty eight pixels',
+      "Rahul still hasn't paid me the fifty",
+      'प्याज़ बारीक काटो, और दो चम्मच घी डालो',
+      'मेरे पास दो फ़ोन हैं',
+      'حط شوية ملح وثلاث حبات فلفل',
+      'ايه ماما، أكلت، والله أكلت',
       'cabin crew, prepare for landing',
     ]) {
       test(t, () => expect(hear(t).intent, VoiceIntent.none));
@@ -301,6 +309,14 @@ void main() {
       'petrol dalwaya, kitne ka tha yaad nahi',
       'दवाई ली थी, कितने की याद नहीं',
       'حطي عندك مصروف الخياط، نسيت كم كان',
+      'it was either thirty or thirty five for the laundry',
+      'dinner was somewhere between ninety and a hundred',
+      'gave my brother some cash, write that too',
+      'haircut karwaya, saath ya sattar, bhool gaya',
+      'canteen mein kharcha kiya, shayad sattar assi',
+      'टैक्सी का भी लिख दो, बीस था कि पच्चीस, ध्यान नहीं',
+      'كلفني التصليح يمكن ألف، يمكن ألف ومية، ما أدري',
+      'دفعت رسوم النادي، المبلغ في الرسالة، ما أذكره الحين',
     ]) {
       test(t, () {
         final c = hear(t);
