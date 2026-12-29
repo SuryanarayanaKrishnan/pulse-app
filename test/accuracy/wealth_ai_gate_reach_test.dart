@@ -19,9 +19,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/core/ai/depository_ai.dart' show depositoryAiAsks;
 import 'package:pulse/core/ai/wealth_ai.dart';
 import 'package:pulse/core/engine/dates.dart';
 import 'package:pulse/core/engine/deposit_mail.dart';
+import 'package:pulse/core/engine/depository_cas.dart';
 import 'package:pulse/core/engine/insurance_mail.dart';
 
 String? _iso(CalDate? d) => d?.toIso();
@@ -184,6 +186,46 @@ void main() {
       out
         ..writeln(ri.line('$n insurance'))
         ..writeln(rd.line('$n deposit'));
+
+      // CAS: labelled debt holdings the parser missed or read without a
+      // maturity, and how many of them the AI's row gate would ask about;
+      // plus ISINs it would ask about that are no labelled debt holding.
+      final labF = File('$dir/cas_labels.json');
+      if (!labF.existsSync()) continue;
+      final samples =
+          ((jsonDecode(labF.readAsStringSync()) as Map)['samples'] as List)
+              .cast<Map<String, dynamic>>();
+      var want = 0, missed = 0, missedReach = 0, noMat = 0, extraAsk = 0;
+      for (final smp in samples) {
+        final f = File('$dir/${smp['file']}');
+        if (!f.existsSync()) continue;
+        final text = f.readAsStringSync();
+        final r = parseDepositoryCas(text);
+        final got = {for (final h in r.holdings) h.isin.toUpperCase(): h};
+        final labelled = {
+          for (final h in (smp['holdings'] as List).cast<Map>())
+            '${h['isin']}'.toUpperCase(),
+        };
+        final asked = depositoryAiAsks(r);
+        for (final isin in labelled) {
+          want++;
+          final h = got[isin];
+          if (h == null) {
+            missed++;
+            if (asked.contains(isin)) missedReach++;
+          } else if (h.maturesOn == null &&
+              h.maturityYear == null &&
+              !h.perpetual) {
+            noMat++;
+          }
+        }
+        extraAsk += asked.where((i) => !labelled.contains(i)).length;
+      }
+      out.writeln(
+        '| $n CAS | $want holdings | ${want - missed} read | '
+        '$noMat read without maturity | missed $missed | of which the AI '
+        'gate asks $missedReach | | | | | non-debt ISINs asked: $extraAsk |',
+      );
     }
     // ignore: avoid_print
     print(out);

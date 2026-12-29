@@ -3,13 +3,15 @@
 /// parser could not read in full (#762).
 ///
 /// [parseDepositoryCas] stays the reader. The model is asked, one row at a
-/// time, only about:
+/// time, only about what the rules flag but could not read:
 ///
-///  * a debt ISIN (a company debenture or bond, code 07 or 08, or an Indian
-///    government ISIN) printed on the statement that the parser did not
-///    report; or
+///  * a debt ISIN the parser names in its warnings ("row did not fit the
+///    layout", "debt securities named but no holding could be read"); or
 ///  * a holding the parser reported with no maturity at all (no date, no
 ///    year, not perpetual), which the import would leave out.
+///
+/// An ISIN the rules took for a share or a fund, or a bond seen only in a
+/// transactions list, is never asked about.
 ///
 /// Every value must be in the row's own text ([MailEvidence]). A new
 /// holding needs its name, units and value; one that lacks any of them is
@@ -26,12 +28,6 @@ import 'local_model.dart';
 import 'wealth_grounding.dart';
 
 const _maxRows = 12;
-
-/// A company debenture or bond ISIN (security code 07 or 08), or an Indian
-/// government one (central and state loans, T-bills, gold bonds).
-final debtIsinRe = RegExp(
-  r'\b(INE[A-Z0-9]{4}0[78][A-Z0-9]{2}\d|IN[0-3][A-Z0-9]{8}\d)\b',
-);
 
 String buildDepositoryRowPrompt(String isin, String row) =>
     '''You read one holding of an Indian NSDL or CDSL demat statement and return JSON only.
@@ -170,6 +166,23 @@ DepositoryHolding? checkHoldingReading(
   );
 }
 
+final _isinRe = RegExp(r'\bIN[A-Z0-9]{9}\d\b');
+
+/// The ISINs the model may be asked about on [cas]: those the rules name
+/// in a warning, and holdings they read with no maturity at all.
+Set<String> depositoryAiAsks(DepositoryCas cas) {
+  if (cas.depository == Depository.unknown) return const {};
+  final have = {for (final h in cas.holdings) h.isin.toUpperCase()};
+  return {
+    for (final w in cas.warnings)
+      for (final m in _isinRe.allMatches(w.toUpperCase()))
+        if (!have.contains(m[0]!)) m[0]!,
+    for (final h in cas.holdings)
+      if (h.maturesOn == null && h.maturityYear == null && !h.perpetual)
+        h.isin.toUpperCase(),
+  };
+}
+
 /// What the second reader did to one statement.
 class DepositoryAiReport {
   int asked = 0, added = 0, completed = 0, leftOut = 0;
@@ -187,17 +200,12 @@ Future<DepositoryCas> fillDepositoryGaps(
   if (cas.depository == Depository.unknown) return cas;
   final lines = asciiDigits(text).split('\n');
   final have = {for (final h in cas.holdings) h.isin.toUpperCase(): h};
-  final asks = <String, int>{}; // ISIN -> line
-  for (var i = 0; i < lines.length; i++) {
-    for (final m in debtIsinRe.allMatches(lines[i].toUpperCase())) {
-      final isin = m[1]!;
-      final h = have[isin];
-      final noMaturity =
-          h != null &&
-          h.maturesOn == null &&
-          h.maturityYear == null &&
-          !h.perpetual;
-      if (h == null || noMaturity) asks.putIfAbsent(isin, () => i);
+  final flagged = depositoryAiAsks(cas);
+  final asks = <String, int>{}; // ISIN -> its first line
+  for (var i = 0; i < lines.length && asks.length < flagged.length; i++) {
+    final up = lines[i].toUpperCase();
+    for (final isin in flagged) {
+      if (up.contains(isin)) asks.putIfAbsent(isin, () => i);
     }
   }
   if (asks.isEmpty || !await model.isReady) return cas;
