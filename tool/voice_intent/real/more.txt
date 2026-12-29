@@ -2522,3 +2522,521 @@ N قلبي البصل خمس دقايق
 N الرحلة رقم مية وتسعين تأخرت
 N الأخبار بعد قليل، ابقوا معنا
 N وزني زاد كيلوين
+# round 7: talk that is no command, amounts nobody knows, corrections, limits
+@en
+N we're booked solid till the third of next month
+N the hall is reserved until the twentieth
+N the restaurant is full until nine, we'll wait outside
+N our visa appointment got moved to the twelfth
+N their wedding is on the second of February
+N the lease runs out at the end of March
+N my leave starts on the twenty eighth, finally
+N the exam is on the tenth and I haven't studied
+N the client approved the budget this morning
+N finance rejected our budget again
+N the project went over budget, everyone is stressed
+N the boss wants the budget deck by Thursday
+N they cut the marketing budget in half
+N we closed the quarter at last
+N the board signed off on next year's plan
+N make the logo twenty pixels smaller
+N the margin should be twelve pixels, not eight
+N bump the header to thirty two points
+N reduce the padding to ten
+N the banner is nineteen twenty by ten eighty
+N the image needs to be five hundred pixels wide
+N increase the line height to one point five
+N change the heading colour to dark blue
+N make the title bold and centre it
+N the font looks too small, try eighteen
+N the table is one hundred and eighty centimetres long
+N the wardrobe is two metres tall, it won't fit
+N the parcel weighs eleven kilos
+N the desk is a hundred and twenty by sixty
+N the curtains need to be two metres ninety
+N the wall is three hundred centimetres
+N bed nine needs a blanket
+N table seven wants the menu
+N room twelve is asking for you
+N table four is ready to order
+N the lady in room six called again
+N bed three wants to see the doctor
+N the guest in eleven oh five needs a towel
+N the shipment has been at the port since Friday
+N the container cleared customs yesterday
+N the truck is stuck at the border since morning
+N storage charges are five hundred a day over there
+N they charge a thousand a day for the delay, imagine
+N rent in that building is ninety thousand a year, crazy
+N flights are three thousand these days
+N that car costs two hundred thousand, who buys that
+N I heard the fee is going up to four hundred
+N alexa stop the music
+N alexa set a timer for ten minutes
+N hey google what's the weather
+N siri call mum
+N play the next song
+N skip this one, I don't like it
+N oh wrong song, play the other one
+N turn the volume down a bit
+N yes mum, I ate already
+N no I'm not hungry, I ate
+N okay okay I'm coming, two minutes
+N did you lock the door
+N the baby finally slept at three
+N I walked eleven thousand steps today
+N I ran five k in thirty two minutes
+N my battery is at nine percent
+N my flight lands at six forty
+N she's turning thirty on Saturday
+N he scored ninety in maths
+N we lost by twenty runs
+N water the basil every two days
+N preheat the oven to one eighty
+N add two eggs and a pinch of salt
+N chop one onion and fry it for five minutes
+N the recipe says two cups of flour
+N the wifi password changed again
+N there are forty people in this queue
+N it took me two hours to get to Sharjah
+N traffic was terrible, an hour and a half
+N the lift is broken again, sixteen floors
+N the match starts at eight
+N we have a meeting at three thirty
+N the kids are off school until the fifth
+N he's been in that company for twelve years
+N the doctor can see you at four
+N my back hurts since Tuesday
+N I'm on page two hundred of that book
+N the interview went well I think
+N it's thirty nine degrees outside
+N you're number fourteen in the queue
+N call me back in ten minutes
+N the report is due on the sixth
+E paid the electrician something, I'll check how much later
+E gave the maid some money, note it down
+E gave my brother some cash, write that too
+E I gave a bit of money to my niece, add it
+E lent, no, just gave some amount to my uncle, log that as well
+E put the usual on my card
+E log the usual at the barber
+E add the usual for the car wash
+E:groceries the usual {groceries}, you know, put it down
+E:dining the usual {lunch}, same as always, add it
+E paid the school something, I'll look at the receipt
+E:health {medicine}, I'll tell you the amount later
+E:transport {petrol}, forgot to look at the price
+E:transport {taxi} was forty or maybe fifty, not sure
+E:dining {lunch} was between sixty and seventy
+E:dining {dinner}, a hundred something, can't remember
+E:groceries {groceries} were like two hundred or two fifty, I forget
+E:shopping bought {shoes}, I lost the receipt so no idea how much
+E:dining {coffee} was twenty, no no, twenty eight
+E:transport {taxi} was thirty, sorry, thirteen
+E:groceries [Carrefour] was one forty, no wait, one sixty
+E:dining {dinner} came to three ten but they gave me a discount so two eighty
+E:shopping the jacket was four hundred, I got fifty off, paid three fifty
+E:transport {taxi} was forty two but I gave fifty so make it fifty
+E:dining the bill was ninety five, I left a hundred, put a hundred
+E:health the visit was two fifty, insurance paid two hundred, I paid fifty
+E:health the scan was six hundred but insurance took five hundred so a hundred from me
+E:health {medicine} cost eighty and insurance covered sixty, so twenty for me
+E alterations fifty
+E tailoring, thirty five
+E dry cleaning forty two
+E laundry twenty six
+E ironing fifteen
+E key cutting twenty
+E photocopies eight dirhams
+E passport photos thirty
+E shoe polish ten
+E threading twenty five
+E waxing ninety
+E beard trim thirty
+E barber thirty cash
+E hair colour one eighty
+E plumbing repair two hundred
+E screen repair three fifty
+E tyre puncture twenty
+E gift wrapping twelve
+E courier forty five
+E stamp paper sixty
+E mending, twenty two
+E:transport Dubai to Sharjah {bus} twelve
+E:transport {taxi} from Ajman to Dubai seventy
+E:transport {bus} to Al Ain thirty on Friday
+E:transport Marina to Deira {metro} seven fifty
+E:dining <Omar> and I had {burgers}, ninety, he put it on his card
+E:dining <Sara> and I got {sushi} last night, two hundred, she paid with her card
+E:dining <Priya> and me had {pizza}, one ten, it went on her card
+E:shopping me and my wife were in [Zara], one {dress}, two ninety nine, noon card
+E:groceries went to [Lulu] with my husband, one fifty, Mashreq card
+E:dining {dinner} with my wife, two twenty, on the ADCB
+E:dining {birthday cake} for my sister, one twenty, from [Magnolia]
+E:dining my aunt's {birthday cake} was eighty from [Bakemart]
+E:shopping school shoes for the kids at [Max], ninety
+E:shopping bought the boys' school shoes from [Bata], one thirty
+E:shopping my daughter's school bag from [Sharaf DG], one ten
+E:dining two pints at the [Belgian Cafe], eighty
+E:dining three beers at the [Lion Pub], one fifty
+E on the Mashreq card, forty at the salon
+E:groceries [Spinneys], ninety, with the Emirates card
+E:groceries [Nesto] one ten on the ADCB card
+E:shopping [IKEA] three twenty with the Mashreq card
+E:telecom {data} bundle thirty
+E:telecom {data} pack fifty dirhams
+E:telecom day {data} bundle ten
+CH the most for shopping is nine hundred
+CH put the limit for food seven hundred
+CH maximum for groceries one thousand two hundred
+CH put maximum five hundred for eating out
+CH I don't want to spend more than eight hundred on groceries
+CH not more than four hundred for transport this month
+CH keep shopping under six hundred
+CH keep my dining to five hundred
+CH let me only spend three hundred on taxis
+CH stop me at a thousand for shopping
+CH my ceiling for coffee is two hundred
+CH food should stay below nine hundred
+CH set entertainment to a max of two fifty
+CH my laptop is dying so I want to save for a new one, three thousand
+CH I want to put aside five thousand for a new laptop
+CH help me save up for a camera, two thousand two hundred
+CH saving for my sister's wedding, start with ten thousand
+CH I'd like to save eight thousand for a holiday
+SI <Omar> has paid the sixty he owed
+SI <Sara> has paid the hundred she was owing me
+SI <Ali> paid back the forty from last week
+SI <Fatima> has given me back the eighty
+SI <Priya> has returned the two fifty
+SI <Deepak> cleared the ninety he owed me
+SI <Rahul> finally gave back my hundred
+SI <Omar> settled the seventy he was owing
+SI <Ali> has sent what he owed, one twenty
+SO I have paid <Sara> the fifty I was owing
+SO I've given <Omar> back his hundred
+E she owes me sixty for the gift
+E he owes me thirty for lunch
+E she still owes me ninety for the tickets
+E they owe me forty for parking
+I got my thirteenth salary, four thousand
+I got the fourteenth month pay, five thousand
+I my end of service money came, nine thousand
+I I did a small design job for a neighbour, he paid me three hundred
+I made a website for a friend's shop, they paid me eight hundred
+I fixed somebody's laptop, got paid one fifty
+I tutored a kid today, they gave me a hundred
+I tips today were seventy five
+I I made ninety in tips tonight
+I tips came to one twenty
+I a customer tipped me fifty
+I Eid money from my uncle, two hundred
+I got gift money from my grandmother, five hundred rupees
+I my aunt gave me gift money, three or four thousand, have to count
+I birthday money from dad, two or three hundred, not counted yet
+I sold my old sofa for three hundred
+I someone bought my old phone, four hundred
+T sent money home, the usual amount
+T sent the usual home today
+T sent money home this morning, nine hundred
+T moved a little to savings, three hundred or four hundred
+T put some money in my savings, can't remember how much
+T moved a bit into savings
+A:bill_due what's my due on the Mashreq card
+A:bill_due how much do I have to pay for the ADCB card
+A:bill_due how much I must pay for Emirates card this month
+A:bill_due how much to pay on the noon card
+A:bill_due what do I owe on the Mashreq
+A:bill_due when should I pay the HDFC one
+A:bill_due how much is the bill for my Emirates card
+A:bill_due how much is pending on my ADCB
+D cancel that please, I mean don't save it
+D I mean don't save that one
+X don't save anything
+B pay off my noon card in full
+B paid off the Emirates card in full
+B paid my Mashreq card in full
+@hinglish
+N yaar aaj ka match dekha kya, last ball pe chhakka
+N kohli ne sattar run banaye
+N kal ka episode mast tha
+N boss ne budget approve kar diya finally
+N company ka budget meeting hai kal
+N train paanch number platform pe aayegi
+N do chammach cheeni aur ek chammach patti
+N pyaaz kaat ke das minute bhoono
+N daal mein teen seeti lagani hai
+N aata goondh lo aur aloo ubaal lo
+N haan mummy kha liya maine
+N nahi yaar bhookh nahi hai
+N bas do minute mein aaya
+N lift kharab hai, baarah manzil chadhna pada
+N aaj bahut traffic tha, do ghante lage
+N shaadi do february ko hai
+N meri chhutti pachees se shuru hai
+N exam das tareekh ko hai
+N bed number saat ko paani chahiye
+N table chaar ka order ready hai
+N logo ko thoda chhota karo, bees pixel
+N font chaudah kar do
+N alexa gaana band karo
+N awaaz kam karo yaar
+N uska beta das saal ka ho gaya
+N kal subah chhe baje uthna hai
+N wo gaadi pachaas lakh ki hai, kaun lega
+N wahan ka kiraya saath hazaar hai, pagal hai kya
+N gym mein bees kilo utha liya aaj
+N aaj aath hazaar kadam chala
+E plumber ko paise diye, kitne diye baad mein dekhta hoon
+E bhai ko thode paise diye, likh lo
+E behen ko kuch paise bheje, amount baad mein batata hoon
+E ghar pe paise bheje the, kitne the dekh ke bataunga
+E maali ko paise diye, yaad nahi kitne
+E:dining {canteen} mein kharcha hua, shayad saath sattar
+E:dining {chai} pe kitna gaya yaad nahi, shayad das pandrah
+E:transport {auto} ka kitna tha, tees ya chaalis, dhyan nahi
+E:groceries {sabzi} ka shayad pachaas saath, pakka nahi
+E:groceries {doodh} ka hisaab baad mein karta hoon, likh lo
+E:dining {samose} bees, nahi nahi, pachees rupaye
+E:transport {petrol} sau, nahi, do sau rupaye
+E:groceries [Lulu] se {ration}, assi nahi assi nahi, atthasi dirham
+E:transport {auto} ka ek sau bees tha par maine ek sau pachaas diye to ek sau pachaas likho
+E:dining bill nabbe ka tha, sau diye, sau likh do
+E silai ke chaalis rupaye
+E darzi ko pachaas dirham diye
+E kapde press karaye, pandrah dirham
+E print outs ke bees rupaye likh lo
+E photocopy ke das rupaye
+E chaabi banwayi, tees rupaye
+E baal kataye, assi rupaye
+E puncture banwaya, saath rupaye
+E joota theek karaya, chaalis rupaye
+E mazdooron ko paanch sau rupaye diye
+E mistri ko aath sau diye
+E:groceries [Mother Dairy] se {doodh}, sattar rupaye
+E:groceries [Amul] ka {doodh} liya, saath rupaye
+E:groceries [Zepto] se saamaan aaya, do sau das rupaye
+E:groceries kal [Blinkit] se samaan aaya, teen sau rupaye
+E2 behen ke saath gaye, do {kurti} chhe sau rupaye ki, aur {golgappe} pachaas rupaye
+E2 {vada pav} tees rupaye aur {metro} bees rupaye
+E2 mazdooron ko char sau diye aur {chai} pilayi saath rupaye ki
+E:dining {vada pav} pachaas rupaye
+E:fixed_expenses room {rent} diya aath sau
+E:transport {metro} mein paanch dirham
+CH shopping ka maximum chhe sau rakho
+CH khaane pe paanch sau se zyada nahi kharch karna
+CH groceries ki limit ek hazaar kar do
+CH mahine mein taxi pe do sau se upar nahi jaana chahiye
+CH bahar khaane ka zyada se zyada saat sau
+CH naya phone lena hai, bachat shuru karo, teen hazaar
+CH ghar ke liye bachat ka goal banao, das hazaar
+SI <Omar> ne pachaas lauta diye jo udhaar the
+SI <Ali> ne mere do sau wapas kar diye
+SI <Priya> ne wo nabbe de diye jo baaki the
+I purana sofa bech diya, paanch sau mile
+I scooter bik gaya, pandrah hazaar rupaye mein
+I purana mobile becha, do hazaar rupaye
+I aaj tips mein saath dirham mile
+I tankhwah mil gayi, teen hazaar dirham
+A:bill_due mashreq card ka kitna dena hai
+A:bill_due adcb ka bill kitna hai
+A:spend is mahine khaane pe kitna gaya
+@hi
+N शादी दस तारीख़ को है
+N मेरी छुट्टी बीस से शुरू है
+N आज पारा चालीस पार कर गया
+N दो चम्मच चीनी डालो और हिलाओ
+N टमाटर काट लो और नमक डालो
+N दाल में तीन सीटी लगानी है
+N आटा गूँध लो, दस रोटी बनानी है
+N चार अंडे फोड़ो और फेंट लो
+N हल्दी आधा चम्मच, मिर्च एक चम्मच
+N चावल धो कर बीस मिनट भिगो दो
+N पाँच मिनट में पहुँच रहा हूँ
+N हाँ माँ, खाना खा लिया
+N नहीं, भूख नहीं है
+N लिफ़्ट ख़राब है, आठ मंज़िल चढ़ना पड़ा
+N गाड़ी प्लेटफ़ॉर्म नंबर तीन पर आएगी
+N कल का मैच देखा क्या, दो विकेट से जीते
+N कंपनी का बजट पास हो गया
+N बजट मीटिंग कल सुबह दस बजे है
+N साहब ने बजट मंज़ूर कर दिया
+N फ़ॉन्ट सोलह कर दो
+N लोगो थोड़ा छोटा करो
+N बेड नंबर पाँच को दवाई दो
+N टेबल तीन का ऑर्डर तैयार है
+N आवाज़ धीमी करो
+N दरवाज़ा बंद कर दो
+N बच्चा तीन बजे सोया
+N आज दस हज़ार क़दम चला
+N पिताजी की उम्र साठ साल है
+N वहाँ का किराया पचास हज़ार है, कौन देगा
+N परीक्षा पंद्रह तारीख़ को है
+E राशन वाले का हिसाब लिख लो, कितना था भाई बताएगा
+E दूध वाले के पैसे दिए, कितने थे याद नहीं
+E:transport {टैक्सी} का लिख दो, तीस था कि चालीस, याद नहीं
+E:transport {ऑटो} में पचास या साठ लगे, पक्का नहीं
+E:dining {चाय} का शायद दस पंद्रह, ध्यान नहीं
+E:groceries {सब्ज़ी} के कितने दिए, शायद चालीस पचास
+E प्लंबर को पैसे दिए, रकम बाद में बताऊँगा
+E माँ को पैसे भेजे, कितने भेजे देख कर बताता हूँ
+E भाई को कुछ पैसे दिए, लिख लो
+E:groceries {दूध} बीस, नहीं नहीं, तीस रुपये
+E:transport {ऑटो} के सौ रुपये, नहीं, एक सौ बीस
+E:dining {खाना} पचास का था पर साठ दिए, साठ लिखो
+E सिलाई के चालीस रुपये
+E कपड़े प्रेस कराए, बीस रुपये
+E चाबी बनवाई, तीस रुपये
+E प्रिंट आउट के दस रुपये लिख लो
+E फ़ोटोकॉपी के पाँच रुपये
+E बाल कटवाए, सत्तर रुपये
+E दर्ज़ी को पचास रुपये दिए
+E मिस्त्री को आठ सौ रुपये दिए
+E:telecom [बोटिम] का {रिचार्ज}, बीस दिरहम
+E:telecom [डू] का {रिचार्ज} पच्चीस दिरहम
+E2 मज़दूरों को पाँच सौ रुपये दिए, और {चाय} पिलाई चालीस रुपये की
+E2 माल ढुलवाया तीन सौ रुपये, और {समोसे} साठ रुपये के
+E2 {वड़ा पाव} बीस रुपये और {मेट्रो} तीस रुपये
+E:dining {मोमो} अस्सी रुपये
+E:dining {वड़ा पाव} चालीस रुपये
+E:transport {मेट्रो} में आठ दिरहम
+E:fixed_expenses कमरे का {किराया} दिया नौ सौ
+I पुरानी साइकिल बिक गई, दो हज़ार रुपये में
+I पुराना सोफ़ा बेच दिया, पाँच सौ मिले
+I पुराना टीवी बिक गया, तीन हज़ार रुपये
+I तनख़्वाह मिल गई, सत्ताईस सौ दिरहम
+I आज टिप में चालीस दिरहम मिले
+SI अहमद ने वो सौ लौटा दिए
+SI <अली> ने जो पचास बाकी थे दे दिए
+SI <प्रिया> ने नब्बे चुका दिए
+CH ख़रीदारी पर ज़्यादा से ज़्यादा आठ सौ
+CH खाने पर छह सौ से ज़्यादा नहीं
+CH राशन की हद एक हज़ार रखो
+CH टैक्सी पर तीन सौ से ऊपर नहीं जाना चाहिए
+CH घर के लिए बचत का गोल बना दो, दस हज़ार
+CH गाड़ी के लिए बचत शुरू करो, पाँच हज़ार
+CH नई कैटेगरी बनाओ, पूजा
+CH नई केटेगरी बना दो, पालतू जानवर
+@ar
+N أيوه يا ماما، أكلت خلاص
+N لا والله ما جعت، أكلت
+N دقيقتين وأنزل لك
+N خمس دقايق وأكون عندك
+N الاجتماع الساعة تلاتة ونص
+N الفرح يوم عشرة الشهر الجاي
+N إجازتي تبدأ من خمسة وعشرين
+N الامتحان يوم الأحد وأنا ما درست
+N المدير وافق على الميزانية أخيرا
+N ميزانية المشروع خلصت، الحمد لله
+N قفلنا حسابات الشركة أمس، تعبنا
+N عندنا اجتماع ميزانية بكرة
+N الشركة قللت ميزانية التسويق
+N شغل الشركة ما يخلص، أسبوعين ما نمت
+N قطع بصلتين وحط ملعقة زيت
+N ملعقتين سكر ونص ملعقة ملح
+N قشر البطاطس وقطعها
+N حط الرز على النار عشر دقايق
+N حط بيضتين وكوب طحين
+N ضيف رشة فلفل وحركها
+N كبر الخط شوي، خليه ستطعش
+N صغر الشعار عشرين بكسل
+N خلي العنوان أزرق غامق
+N الطاولة طولها مية وثمانين سنتي
+N الكنبة ما تدخل، عرضها مترين
+N غرفة خمسة تبي مناشف
+N سرير تسعة يبي ماي
+N طاولة أربعة تطلب الحساب من الجرسون
+N اللفت خربان، طلعت عشر طوابق
+N مشيت اليوم تسعة آلاف خطوة
+N الزحمة اليوم مو طبيعية، ساعتين
+N المباراة خلصت اتنين واحد
+N وصلت الشحنة الميناء من يوم الاثنين
+N الحاوية عالقة في الميناء
+N إيجار البناية هناك تسعين ألف، مجانين
+N السيارة هذي بمية ألف، مين يشتريها
+N البيبي نام الساعة تلاتة
+N عمره صار أربعين سنة
+N وطي الصوت شوي
+N شغل الأغنية اللي بعدها
+N سكر الباب وراك
+N وينك؟ أنا تحت البيت
+N الجو اليوم أربعين درجة
+N بطارية تلفوني خمسة بالمية
+N سجلت في الجيم أخيرا، بس ما رحت
+E دفعت للنجار، المبلغ أشوفه بعدين
+E دفعت للسباك بس ما أذكر كم
+E عطيت العامل فلوس، بشيك المبلغ بعدين
+E عطيت أخوي شوية فلوس، سجلها
+E دفعت حق المدرسة، المبلغ في الإيميل
+E سجل اللي دفعته للكهربائي، بقولك كم بعدين
+E:transport {التاكسي} كان تلاتين ولا أربعين، مش متأكد
+E:dining {الغدا} يمكن ستين، يمكن سبعين، ما أدري
+E التصليح يمكن خمسمية، يمكن ستمية، نسيت
+E:groceries {الخضار} كانت شي أربعين أو خمسين
+E:dining {القهوة} عشرين، لا لا، خمسة وعشرين
+E:transport {التاكسي} أربعين، لا قصدي أربعة عشر
+E:shopping {القميص} كان بمية وخمسين بس عملولي خصم فدفعت مية وعشرين
+E:shopping {الجاكيت} كان بأربعمية وعطوني خصم، دفعت تلتمية وخمسين
+E:health {الدوا} تمانين، التأمين دفع ستين، يعني علي عشرين
+E:health {التحاليل} تلتمية بس التأمين غطى ميتين، دفعت مية
+E الخياط ستين درهم
+E كوي الملابس عشرين
+E تصليح الجزمة تلاتين
+E نسخ مفتاح خمسة عشر
+E صور جواز تلاتين درهم
+E حلاقة أربعين كاش
+E:dining {كرك} بدرهم
+E:dining {كرك} بتلات دراهم
+E:dining {شاي} بدرهمين
+E:groceries {خبز} بدرهمين ونص
+E:groceries {ماي} بدرهم ونص
+E:dining {قهوة} بأربعة دراهم
+E:transport [أوبر] للشغل 40
+E:transport [أوبر] للمول 28
+E:transport [كريم] من المطار 95
+E:dining [ستاربكس] أمس قهوتين بستة وأربعين، مع <سارة>
+E:dining مريت على [تيم هورتنز]، قهوتين بتلاتين، معي <عمر>
+E:entertainment أمس {السينما} مع <علي>، التذاكر تمانين، أنا دفعت
+E2 {السينما} تمانين و{البوشار} خمسة وعشرين
+E:dining {سوشي} من [طلبات] بتمانين، حطها عالمشرق
+E:groceries [كارفور] مية وعشرة، حطها على أبوظبي التجاري
+E:travel {فندق} بخمسمية ريال، دفعت ببطاقة المشرق
+E:dining {العشا} أنا وعمر وسارة، مية وخمسين، كل واحد خمسين
+E:dining {الغدا} أنا و<راهول>، تمانين، كل واحد عليه أربعين
+E:entertainment خذت العيال [كيدزانيا]، ميتين درهم
+E:entertainment وديت البنات [دبي مول]، {ألعاب} بتسعين
+E:telecom شحنت {الموبايل} بخمسين
+E:telecom شحن {رصيد} بعشرين
+E:telecom عبيت {رصيد} بتلاتين
+E:fixed_expenses دفعت {إيجار} الغرفة تمنمية
+E:fixed_expenses {إيجار} الأوضة ستمية وخمسين
+I البقشيش اليوم أربعين درهم
+I جالي بقشيش تمانين النهارده
+I طلعلي بقشيش خمسين درهم
+I قبضت المرتب سبعتلاف ونص
+I قبضت من زبون ألف وخمسمية على شغل التصميم
+I زبون دفعلي تمنمية على اللوجو
+I بعت التلفزيون القديم بتلتمية
+I بعت السيارة القديمة بعشرين ألف
+SI <سارة> رجعت الخمسين اللي عليها
+SI <علي> سدد التمانين اللي كانت عليه
+SI أخدت منه مية النهارده، كان عليه
+SI أخدت من <عمر> المية بتاعتي
+SO رجعت ل<ديباك> الستين اللي علي
+T نقلت فلوس للتوفير، شي خمسمية أو ستمية
+T حولت شوية للتوفير، ما أذكر كم
+T حولت لأهلي المبلغ المعتاد
+T سحبت خمسمية كاش من بنك أبوظبي التجاري
+T سحبت ميتين من المكنة
+CH ما بدي أصرف أكتر من أربعمية عالتسوق
+CH أقصى شي للمطاعم ستمية
+CH خلي حد البقالة ألف
+CH حط حد للتسوق سبعمية
+CH ما أريد أتجاوز ثلاثمية على التاكسي
+CH الحد الأقصى للقهوة ميتين
+CH عايز أحوش للعربية، خمسة آلاف
+CH عايزة أحوش لتابلت جديد، ألف
+CH بدي أجمع لعمرة، أربعة آلاف
+CH أبي أوفر لسيارة جديدة، عشرين ألف
+A:bill_due كم علي في بطاقة المشرق
+A:bill_due كم لازم أدفع على بطاقة أبوظبي
