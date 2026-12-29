@@ -2234,7 +2234,7 @@ bool _headerFits(String code, String d) {
 
 /// Every known insurer a text message's sender header fits, the exact
 /// code first: "VM-TATAAI" fits both Tata AIA and Tata AIG (#745).
-List<_Insurer> _headerInsurers(String from) {
+List<_Insurer> _headerInsurers(String from, {bool exactOnly = false}) {
   final raw = _smsHeaderCode(from);
   if (raw == null || _domainOf(from).isNotEmpty) return const [];
   final code = raw.toLowerCase();
@@ -2250,6 +2250,14 @@ List<_Insurer> _headerInsurers(String from) {
         if (!fits.contains(i)) fits.add(i);
       }
     }
+  }
+  if (exactOnly) return exact;
+  // A code cut from a word every insurer uses ("INSURA", "TAKAFU",
+  // "GENERA", #749) fits many insurers and names none.
+  if (exact.isEmpty &&
+      RegExp(r'^(insur|takaf|assur|gener|healt|lifei|medic|motor|secur|prote)')
+          .hasMatch(code)) {
+    return const [];
   }
   return [
     ...exact,
@@ -2551,6 +2559,13 @@ String _insurerOf(String from, String subject, List<String> lines) {
   if (heads.length > 1) {
     final named = _insurerInText([subject, ...lines].join('\n'));
     if (named != null && heads.contains(named)) return named.name;
+  }
+  // A header that only fits an insurer's domain, letters left out, yields
+  // to the insurer the message itself names (#749): the text's brand over
+  // a guess from the sender.
+  if (heads.isNotEmpty && _headerInsurers(from, exactOnly: true).isEmpty) {
+    final named = _insurerInText([subject, ...lines].join('\n'));
+    if (named != null && !heads.contains(named)) return named.name;
   }
   if (bySender != null) {
     // "Zurich International Life <renewals@zurich.ae>" (#715): a group's
