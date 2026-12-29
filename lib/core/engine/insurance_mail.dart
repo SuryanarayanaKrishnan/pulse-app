@@ -2968,6 +2968,10 @@ final _issuedStrongRe = RegExp(
   r'\b(cover|policy|insurance|scheme)\b[^.\n]{0,60}\b(has|have|is|was)( now)?( been)? (placed|bound|arranged|put in place)\b|'
   r'\b(e-?cards?|health cards?|insurance cards?|medical cards?) (is |are )?(attached|enclosed)\b|'
   r'\b(insurance |takaful )?(policy|certificate) is (now )?ready\b(?! (for|to) (renew|renewal|pay|payment|review))|'
+  // "We are delighted to confirm your Family Takaful (term) with Takaful
+  // Emarat" (#749): the cover itself confirmed, never a claim, a payment,
+  // a quote or a request.
+  r'\b(delighted|pleased|happy|glad) to confirm (your|the) ((?!(claim|payment|premium|contribution|refund|quote|quotation|request|application|proposal|appointment|booking|order|receipt|cancel\w*|surrender)\b)[a-z\-()]+ ){0,4}(takaful|insurance|policy|cover|plan|certificate)\b|'
   // "Your car insurance is ready!" in a WhatsApp message (#749): the
   // cover itself, never a quote, renewal or payment that is ready.
   r'\byour ((?!(quote|quotation|offer|renewal|payment|proposal|application|claim|refund|estimate)\b)[a-z\-]+ ){0,2}(insurance|takaful|cover)( policy)? is (now )?ready\b(?! (for|to) (renew|renewal|pay|payment|review|buy|purchase))|'
@@ -3761,7 +3765,14 @@ int _promoScore(String t) => _promoCues.where((r) => r.hasMatch(t)).length;
 const _curMark =
     r'(?:\bAED(?![a-z])|\bUAE\s+Dirhams?\b|\bDirhams?\b|\bDhs?(?![a-z])\.?|د\.إ\.?|درهم|\bINR(?![a-z])|\bRs(?![a-z])\.?|₹|\bRupees\b|'
     // "$1,559.00", "$500,000" (#740): a bare dollar sign is US dollars.
-    r'\bUSD(?![a-z])|\bUS\s?\$|\bUS\s+Dollars?\b|(?<![A-Za-z])\$|\bEUR(?![a-z])|€|\bGBP(?![a-z])|£)';
+    r'\bUSD(?![a-z])|\bUS\s?\$|\bUS\s+Dollars?\b|(?<![A-Za-z])\$|\bEUR(?![a-z])|€|\bGBP(?![a-z])|£|'
+    // Any other ISO code a travel claim or an offshore plan prints
+    // ("Paid amount: SGD 2,557.00", "THB 53,145.00", #749), in capitals.
+    '\\b(?:$_otherIsoCodes)(?![A-Za-z]))';
+
+/// ISO 4217 codes read beside a figure, besides AED, INR, USD, EUR and GBP.
+const _otherIsoCodes =
+    'SGD|THB|SAR|QAR|OMR|KWD|BHD|CAD|AUD|CHF|JPY|MYR|LKR|NZD|HKD|CNY|ZAR|NPR|PKR|BDT';
 const _num =
     r'(\d{1,3}(?:,\d{2})+,\d{3}(?:\.\d{1,2})?|\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)';
 const _scale = r'(?:\s*(lakhs?|lacs?|lac|crores?|cr\b|l(?![a-z0-9])))?';
@@ -3813,6 +3824,8 @@ String? _isoOf(String mark) {
   if (m == 'usd' || m.startsWith('us') || m == '\$') return 'USD';
   if (m == 'eur' || m == '€') return 'EUR';
   if (m == 'gbp' || m == '£') return 'GBP';
+  final up = m.toUpperCase();
+  if (RegExp('^($_otherIsoCodes)\$').hasMatch(up)) return up;
   return null;
 }
 
@@ -4049,6 +4062,15 @@ List<_Money> _money(List<String> lines) {
       final sc = m.group(1) != null ? m.group(3) : m.group(5);
       if (mark == null || n == null) continue;
       final cur = _isoOf(mark);
+      // Another ISO code counts only in capitals (#749): "sar" or "cad"
+      // in a sentence is a word.
+      if (RegExp(
+            '^($_otherIsoCodes)\$',
+            caseSensitive: false,
+          ).hasMatch(mark.trim()) &&
+          mark.trim() != mark.trim().toUpperCase()) {
+        continue;
+      }
       final minor = _minorOf(n, sc);
       if (cur == null || minor == null || minor == 0) continue;
       if (_gluedToCode(l, m, mark, n, refTokens)) continue;
@@ -4877,6 +4899,8 @@ int _renewalScore(_Date d, InsuranceMailKind kind) {
     r'expiry|expires|expiring|expire|expired|end date|ends|ending|\bend\s*[:\-]?\s*$|valid (till|until|upto|up to|to)|'
     r'validity|cover(age)? (ends|till|until)|due date|due on|\bdue\b|next (premium )?due|'
     r'next renewal|renews|lapse|maturity|period of (insurance|cover)|to\s*[:\-]?\s*$|till|until|upto|'
+    // "Next contribution date: Mon, 30 Nov 2026" (#749).
+    r'\bnext (premium|contribution|instal+ment|payment) (date|on)\b|'
     r'last (date|day) (to|for) (renew|pay)|pay (by|before)|'
     r'debit date|date of debit|(debited|deducted|collected|charged)\b[^.]{0,60}\bon\s*$|'
     r'تاريخ الانتهاء|تاريخ التجديد',
@@ -5057,6 +5081,8 @@ final _kindWords = <PolicyKind, RegExp>{
     r'cumulative bonus|pre-?existing (disease|illness|condition|ailment)s?|\bped\b|\binsured persons\b',
   ),
   PolicyKind.lifeTerm: RegExp(
+    // "Family Takaful (term)" (#749): the kind in brackets.
+    r'\(\s*term( life)?\s*\)|'
     r'term (plan|insurance|life|cover|policy|assurance|protect\w*|shield)|\be-?term\b|life cover|pure (risk|protection)|'
     r'iprotect|e-?shield|smart shield|click ?2 ?protect|sampoorna raksha|life shield|death benefit|saral jeevan bima|'
     // Term plans known by their product names alone (#745): "Plan/Term:
