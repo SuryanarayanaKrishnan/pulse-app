@@ -173,11 +173,13 @@ void main() {
     print('$plainItems plain FD positives detected\n$out');
     final miss = Platform.environment['RERENDER_MISSES'];
     if (miss != null) File(miss).writeAsStringSync(misses.join('\n'));
+    // Floors from the first full measurement (Dec 29 2026, #752): a channel
+    // may only get better. The misses left are listed in RERENDER_MISSES.
     const floors = {
-      'email_html_table': 0.0,
-      'email_html_dl': 0.0,
-      'whatsapp': 0.0,
-      'sms': 0.0,
+      'email_html_table': 99.0,
+      'email_html_dl': 99.0,
+      'whatsapp': 99.5,
+      'sms': 97.5,
     };
     for (final k in renders.keys) {
       final it = items[k]!;

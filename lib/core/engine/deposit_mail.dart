@@ -1003,7 +1003,7 @@ String? _labelSpaceValue(String piece) {
 List<String> _barFields(String line) {
   final parts = [
     for (final p in splitBarFields(line).split('\n'))
-      if (p.trim().isNotEmpty) p.trim(),
+      if (p.trim().isNotEmpty) p.trim().replaceFirst(_leadMarkRe, ''),
   ];
   if (parts.length < 3) return [line];
   final out = <String>[];
@@ -3188,7 +3188,22 @@ DepositAdvice? detectDepositAdvice({
 
   // "Advance maturity intimation. 7676985168902415 INR 3,37,099.00 @ 7.2%":
   // a listed bank's own notice names no deposit word.
-  final listedSender = depositBankForDomain(_domainOf(mail.from)) != null;
+  // A bank's own chat or text sender counts as its domain does (#752): a
+  // WhatsApp business name or an SMS sender ID the bank list knows.
+  final senderDomain = _domainOf(mail.from);
+  final listedSender =
+      depositBankForDomain(senderDomain) != null ||
+      (senderDomain.isEmpty &&
+          (depositBankForSmsHeader(mail.from) != null ||
+              depositBankForSenderId(mail.from) != null ||
+              depositBankForName(
+                    mail.from
+                        .split('<')
+                        .first
+                        .replaceAll(RegExp('[✓✔"]'), '')
+                        .trim(),
+                  ) !=
+                  null));
   // A deposit named only in a disclaimer ("Premature withdrawal of the
   // deposit is subject to penalty" under a savings account welcome) makes
   // no deposit advice.
