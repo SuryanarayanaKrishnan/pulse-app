@@ -328,6 +328,14 @@ InsuranceMailResult? _detect({
   // airline's baggage compensation, a shop's refund).
   if (_notInsuranceRe.hasMatch('$text\n$footerText')) return null;
 
+  // A bank's deposit, Islamic or not, is never insurance (#752): a
+  // Murabaha, Wakala or Mudaraba deposit's renewal prints a contract
+  // number, an amount and a profit rate, like a policy's schedule. Only a
+  // mail that also names takaful, insurance, a policy or a cover is read.
+  if (_bankDepositRe.hasMatch(text) && !_coverNamedRe.hasMatch(text)) {
+    return null;
+  }
+
   // An extended warranty or a device protection membership is a shop's or
   // a service company's promise to repair, not an insurance policy
   // (#688): "Your Extended Warranty (2 years) for LG washing machine is
@@ -1695,6 +1703,19 @@ List<String> _flattenColumnTables(List<String> raw) {
       i++;
       continue;
     }
+    // "Policy Type   Prime Savings Plan      Amount Payable   Rs.4,792":
+    // a PDF's two columns of label and value pairs side by side (#752).
+    // Each pair is read as "label: value" when every label reads as one
+    // and a value is a figure, a date or a reference.
+    if ((head.length == 4 || head.length == 6) &&
+        !l.contains(':') &&
+        _sideBySidePairs(head)) {
+      for (var k = 0; k < head.length; k += 2) {
+        out.add('${head[k].text}: ${head[k + 1].text}');
+      }
+      i++;
+      continue;
+    }
     // "Policy No      12345": a label and its value split by a wide gap.
     if (head.length == 2 &&
         !tabs &&
@@ -1715,6 +1736,31 @@ List<String> _flattenColumnTables(List<String> raw) {
     i++;
   }
   return out;
+}
+
+bool _pairLabel(String label) =>
+    label.length <= 32 &&
+    RegExp(r'^[A-Za-z\u0600-\u06ff]').hasMatch(label) &&
+    !RegExp(r'[.!?,;]$').hasMatch(label) &&
+    !_digitRe.hasMatch(label) &&
+    label.split(' ').length <= 4;
+
+/// Cells that alternate label and value, at least one value a figure, a
+/// date or a reference, and each pair set apart from the next by a wider
+/// gap than lies inside it.
+bool _sideBySidePairs(List<({int start, int end, String text})> cells) {
+  var valueSeen = false;
+  for (var k = 0; k < cells.length; k += 2) {
+    if (!_pairLabel(cells[k].text)) return false;
+    final v = cells[k + 1].text;
+    if (_digitRe.hasMatch(v) && !_headerCellish(v)) valueSeen = true;
+    if (k > 0 &&
+        cells[k].start - cells[k - 1].end <
+            cells[k - 1].start - cells[k - 2].end) {
+      return false;
+    }
+  }
+  return valueSeen;
 }
 
 final _fwdMarkRe = RegExp(
@@ -1763,6 +1809,22 @@ final _fwdHeaderRe = RegExp(
 final _insuranceContextRe = RegExp(
   r'insur|takaful|assurance|policy ?holder|premium|sum (insured|assured)|'
   r'\bclaim|mediclaim|تأمين|تكافل|وثيقة',
+);
+
+/// A bank deposit's own words (#752): an Islamic deposit (Murabaha,
+/// Wakala, Mudaraba, Tawarruq), a term, fixed or investment deposit, or a
+/// deposit's profit rate.
+final _bankDepositRe = RegExp(
+  r'\b(murabah?ah?|wakalah?|mudarabah?|tawarruq|qard)\b|'
+  r'\b(fixed|term|time|investment|wakala|murabaha|mudaraba)\s+deposits?\b|'
+  r'\b(indicative |expected |anticipated )?profit rate\b|وديعة|مرابحة|وكالة',
+);
+
+/// Words that put a deposit mail back under insurance: takaful, insurance,
+/// assurance, a policy, a cover, a premium or a sum insured.
+final _coverNamedRe = RegExp(
+  r'takaful|insur|assuranc|\bpolic(y|ies)\b|\bcover(age)?\b|\bpremiums?\b|'
+  r'sum (insured|assured)|تأمين|تكافل|وثيقة',
 );
 
 final _ignoreLineRe = RegExp(
@@ -2341,7 +2403,10 @@ String? _bankSoldInsurer(String sender, List<String> lines, String? ownRef) {
   final text = lines.join('\n');
   final soldRe = RegExp(
     r'\bunderwritten by\b|(?<![^\n])\s*(insurer|insurance company|insurance provider|underwriter)( name)?\s*(:-|[:=\-])|'
-    r'\b(corporate|insurance) agent (of|for)\b|\binsured (with|by)\b',
+    r'\b(corporate|insurance) agent (of|for)\b|\binsured (with|by)\b|'
+    // A notice that names the insurer inside a sentence (#752): "The
+    // insurance company is Axis Max Life."
+    r'\b(insurer|insurance company|insurance provider|underwriter)( name)? (is|was)\b',
     caseSensitive: false,
   );
   final m = soldRe.firstMatch(text);
@@ -3005,6 +3070,9 @@ final _issuedStrongRe = RegExp(
   // "Get your policy issued instantly" is a selling point (#740).
   r'policy is (now )?active|\bpolicy (issued|generated|renewed)\b(?! (instantly|immediately|in minutes|within minutes|in (a few|\d+) (minutes|mins|seconds)|on the spot))|(is|are) now active|'
   r'cover (is|has) (now )?(active|started|begun)|welcome (to|aboard)|thank you for (buying|purchasing|renewing)|'
+  // "We are pleased to confirm the issuance of your Secure Personal
+  // Accident Policy" (#752).
+  r'\b(confirm|confirming|confirmation of) (the )?(issuance|issue) of (your|the)\b(?! (claim|payment|premium|refund|quote|quotation|request))|'
   r'new policy (details|is ready|document)|your new policy\b|(?<!(instant|quick|fast|easy|paperless|hassle[- ]free|digital|same[- ]day|immediate) )policy issuance|issued (your|the) policy|'
   // "Your renewal is complete. Please find the renewed policy document
   // attached", "Certificate of insurance attached".
@@ -3761,6 +3829,19 @@ InsuranceMailKind? _kindOf(
               )
         : t,
   );
+  // A "Renew now" button standing alone on its line, under a policy's
+  // papers and nothing else that speaks of renewal, is the insurer's
+  // standing link, not a renewal coming up (#752).
+  final unbuttoned = t.replaceAll(_renewButtonRe, '');
+  final buttonOnly =
+      unbuttoned.length != t.length &&
+      _issuedWeakRe.hasMatch(t) &&
+      !_renewalStrongRe.hasMatch(unbuttoned) &&
+      !_renewalRe.hasMatch(unbuttoned) &&
+      !_selfRenewRe.hasMatch(unbuttoned);
+  if (buttonOnly && !claimish && paidEvidence == 0 && !debitAhead) {
+    return InsuranceMailKind.policyIssued;
+  }
   final renewalStrong =
       _renewalStrongRe.hasMatch(t) ||
       (_selfRenewRe.hasMatch(t) && _coverWordRe.hasMatch(t));
@@ -3784,6 +3865,12 @@ InsuranceMailKind? _kindOf(
   if (_renewalRe.hasMatch(t)) return InsuranceMailKind.renewalDue;
   return null;
 }
+
+/// A renewal button alone on its line ("Renew Now", "Renew online").
+final _renewButtonRe = RegExp(
+  r'^[\W_]*renew( (now|today|online|policy|your policy|here))?[\W_]*$',
+  multiLine: true,
+);
 
 // ---- promotions ----------------------------------------------------------------
 
@@ -3823,7 +3910,10 @@ int _promoScore(String t) => _promoCues.where((r) => r.hasMatch(t)).length;
 const _curMark =
     r'(?:\bAED(?![a-z])|\bUAE\s+Dirhams?\b|\bDirhams?\b|\bDhs?(?![a-z])\.?|د\.إ\.?|درهم|\bINR(?![a-z])|\bRs(?![a-z])\.?|₹|\bRupees\b|'
     // "$1,559.00", "$500,000" (#740): a bare dollar sign is US dollars.
-    r'\bUSD(?![a-z])|\bUS\s?\$|\bUS\s+Dollars?\b|(?<![A-Za-z])\$|\bEUR(?![a-z])|€|\bGBP(?![a-z])|£|'
+    r'\bUSD(?![a-z])|\bUS\s?\$|\bUS\s+Dollars?\b|'
+    // A dollar sign with its country's letters (#752): "S$3,505.67",
+    // "A$ 980", "HK$1,200"; Malaysian ringgit as "RM 1,250.00".
+    r'\b(?:SG?|AU?|CA?|HK|NZ)\$|\bRM(?![a-z])\.?|(?<![A-Za-z])\$|\bEUR(?![a-z])|€|\bGBP(?![a-z])|£|'
     // Any other ISO code a travel claim or an offshore plan prints
     // ("Paid amount: SGD 2,557.00", "THB 53,145.00", #749), in capitals.
     '\\b(?:$_otherIsoCodes)(?![A-Za-z]))';
@@ -3879,6 +3969,12 @@ String? _isoOf(String mark) {
     return 'AED';
   }
   if (m == 'inr' || m == 'rs' || m == '₹' || m == 'rupees') return 'INR';
+  if (m == 's\$' || m == 'sg\$') return 'SGD';
+  if (m == 'a\$' || m == 'au\$') return 'AUD';
+  if (m == 'c\$' || m == 'ca\$') return 'CAD';
+  if (m == 'hk\$') return 'HKD';
+  if (m == 'nz\$') return 'NZD';
+  if (m == 'rm') return 'MYR';
   if (m == 'usd' || m.startsWith('us') || m == '\$') return 'USD';
   if (m == 'eur' || m == '€') return 'EUR';
   if (m == 'gbp' || m == '£') return 'GBP';
@@ -5287,8 +5383,39 @@ PolicyKind _policyKindOf(
       )) {
     return PolicyKind.other;
   }
-  // "Life" alone does not say term or savings, so it stays unsure.
+  // Personal accident or critical illness cover (#752) keeps its own
+  // kind over a mainly-life insurer's default ("Plan: Smart Personal
+  // Accident Plan" from MetLife): named as the product, or named in a
+  // mail whose words name no other kind of cover. A travel, motor or
+  // health policy that lists accident cover among its benefits keeps its
+  // own kind.
+  final paRe = RegExp(
+    r'\b(personal accident|critical illness|accidental death)( and disability)?\s+(insurance|cover|policy|plan|takaful)\b',
+  );
+  final paNamed =
+      paRe.hasMatch(subject) ||
+      products.any(paRe.hasMatch) ||
+      named.any(paRe.hasMatch) ||
+      lines.any(
+        (l) => RegExp(
+          r'^[\-•*►▪·\s]*(plan|product|policy (type|name)|cover type)\s+[a-z ]{0,30}?(personal accident|critical illness)',
+        ).hasMatch(l.toLowerCase()),
+      );
+  final otherProduct = products.any(
+    (p) =>
+        !paRe.hasMatch(p) &&
+        RegExp(
+          r'motor|car|travel|home|health|medical|term|savings|pension|endowment',
+        ).hasMatch(p),
+  );
+  // A health insurer's own accident or illness plan stays under its
+  // health default, which reads it as well.
   final def = _byName(insurer)?.defaultKind;
+  if (def != PolicyKind.health &&
+      ((paNamed && !otherProduct) || (paRe.hasMatch(text) && score.isEmpty))) {
+    return PolicyKind.other;
+  }
+  // "Life" alone does not say term or savings, so it stays unsure.
   if (def != null) score[def] = (score[def] ?? 0) + 2;
   if (score.isEmpty) return PolicyKind.other;
   final best = score.entries.reduce((a, b) => b.value > a.value ? b : a);
@@ -5304,12 +5431,24 @@ final _statusFieldRe = RegExp(
   multiLine: true,
 );
 
+/// An app digest's field run with no colon (#752): "...; Amount Claimed
+/// Dhs 35,029.00; Status Documents awaited".
+final _statusInlineRe = RegExp(
+  r'(?:^|[;|•]\s*)(?:claim |request |current )?status\s+(?![:=\-])([a-z][^;|\n]{2,50}?)\s*(?=[;|.]|$)',
+  multiLine: true,
+);
+
 ClaimStatus? _claimStatusField(String t) {
-  for (final m in _statusFieldRe.allMatches(t)) {
+  for (final m in [
+    ..._statusFieldRe.allMatches(t),
+    ..._statusInlineRe.allMatches(t),
+  ]) {
     final v = m.group(1)!.trim();
     if (RegExp(
       r'^(documents?|papers?|information|info|details|query|queries|deficiency|on hold|pending (documents?|information|info|details|query|requirements?)|awaiting (documents?|information|details))\b|'
-      r'^(documents?|information|details) (pending|required|awaited|requested)\b|\bquery raised\b',
+      r'^(documents?|information|details|papers?|reports?|bills?|records?|clarification) (pending|required|awaited|requested|needed|outstanding)\b|\bquery raised\b|'
+      // "Awaited: documents", "Pending: info", "Additional info requested".
+      r'^(additional |further |more )(documents?|information|info|details) (awaited|pending|requested|required|needed)\b',
     ).hasMatch(v)) {
       return ClaimStatus.infoRequested;
     }
