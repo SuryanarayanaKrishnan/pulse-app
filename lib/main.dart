@@ -11,7 +11,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'core/theme/font_licences.dart';
@@ -29,11 +28,18 @@ import 'core/packs/parser_rules.dart';
 import 'core/remote_config/remote_config.dart';
 import 'core/privacy/app_lock.dart';
 import 'core/privacy/reset_everything.dart';
+import 'core/privacy/secure_session_storage.dart';
+import 'core/privacy/secure_storage.dart';
+import 'core/privacy/screen_privacy.dart';
 import 'data/local/catalog_service.dart';
 import 'backup/background.dart';
 import 'backup/kv_mirror.dart';
 import 'data/local/database.dart';
 import 'data/local/open.dart';
+import 'data/local/db_key.dart';
+import 'data/local/encrypted_attachments.dart';
+import 'data/local/protected_files.dart';
+import 'data/local/protected_files_migration.dart';
 import 'data/providers.dart';
 import 'features/auth/session.dart';
 import 'features/discover/feature_news.dart' show stampFeatureRelease;
@@ -59,14 +65,22 @@ Future<void> main() async {
     // The app icon's "Log by voice" and the iPhone action: registered before
     // anything slow, so they work even while the rest is still starting.
     unawaited(VoiceLaunch.start());
-    if (Env.hasSupabase) {
-      await Supabase.initialize(
+  }
+  appRestartHook = main;
+  if (Env.hasSupabase) {
+    // The sign-in session lives in the Keychain/Keystore. Started outside the
+    // once-only block so "Try again" can retry a read that failed.
+    try {
+      await startSupabase(
         url: Env.supabaseUrl,
         publishableKey: Env.supabaseAnonKey,
       );
+    } on SecureStorageReadError catch (e) {
+      debugPrint('Sign-in session not readable yet: ${e.cause.runtimeType}');
+      runApp(_StartupError(message: '$e', onRetry: main));
+      return;
     }
   }
-  appRestartHook = main;
 
   // The app lock is off until chosen; its choice lives on this phone only.
   final appLock = AppLockController(
@@ -74,6 +88,16 @@ Future<void> main() async {
     LocalAuthAuthenticator(),
   );
   await appLock.load();
+
+  // The app switcher cover and what a locked phone may show; on this phone
+  // only, handed to the native side on every start.
+  final privacyPlatform = MethodChannelPrivacyPlatform();
+  final screenPrivacy = ScreenPrivacyController(
+    SharedPrefsKvStore(),
+    appLock,
+    privacyPlatform,
+  );
+  await screenPrivacy.load();
 
   // Sharing is off until the person says yes; everything goes through the gate.
   final privacy = PrivacyController(SharedPrefsKvStore());
@@ -164,6 +188,20 @@ Future<void> main() async {
       unawaited(catalog.checkForUpdate());
       // Registers the daily backup task with the OS (no-op where unsupported).
       await initBackgroundBackup();
+      // Files saved by earlier versions move into encrypted storage, once,
+      // in the background; until then they open from where they are.
+      unawaited(
+        ProtectedFilesMigration(
+          db: db,
+          storage: EncryptedAttachmentStorage(keys: SecureStorageKeyStore()),
+          legacyDir: legacyAttachmentsDir,
+        ).run().then<void>(
+          (_) {},
+          onError: (Object e) {
+            debugPrint('Moving files into private storage stopped: $e');
+          },
+        ),
+      );
     } catch (e, s) {
       debugPrint('Local database failed to open: $e\n$s');
       runApp(_StartupError(message: '$e', onRetry: main));
@@ -215,6 +253,8 @@ Future<void> main() async {
         contentPacksProvider.overrideWithValue(packs),
         privacyControllerProvider.overrideWithValue(privacy),
         appLockProvider.overrideWithValue(appLock),
+        screenPrivacyProvider.overrideWithValue(screenPrivacy),
+        privacyPlatformProvider.overrideWithValue(privacyPlatform),
         learningControllerProvider.overrideWithValue(learning),
         globalMerchantMapProvider.overrideWithValue(merchantMap),
         merchantMemoryProvider.overrideWithValue(merchantMemory),

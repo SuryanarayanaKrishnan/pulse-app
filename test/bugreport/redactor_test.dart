@@ -177,4 +177,56 @@ void main() {
       }
     });
   });
+
+  group('redactNote', () {
+    test('the report example loses the amount, merchant and card digits', () {
+      final out = Redactor.redactNote(
+        'AED 123 at Carrefour card 1234',
+        terms: const ['Carrefour'],
+      );
+      expect(out, '[amount] at [text] card #');
+    });
+
+    test('known names go as whole words only, any case', () {
+      final out = Redactor.redactNote(
+        'ACE hardware charge, not the place I asked about at ace',
+        terms: const ['Ace', 'go'],
+      );
+      expect(
+        out,
+        '[text] hardware charge, not the place I asked about at [text]',
+      );
+    });
+
+    test('apostrophes inside words survive; real quotes still go', () {
+      expect(
+        Redactor.redactNote(
+          "It's wrong, the app said 'Sara gift' and didn't save",
+        ),
+        "It's wrong, the app said [text] and didn't save",
+      );
+    });
+
+    test('a known name with a possessive still goes', () {
+      expect(
+        Redactor.redactNote(
+          "Carrefour's total is off",
+          terms: const ['Carrefour'],
+        ),
+        "[text]'s total is off",
+      );
+    });
+
+    test('running it twice changes nothing', () {
+      const inputs = [
+        'AED 1,234.50 at Spinneys. Card 4321, call +971 50 123 4567',
+        "Can't open sara@example.ae's statement",
+      ];
+      for (final i in inputs) {
+        final once = Redactor.redactNote(i, terms: const ['Spinneys']);
+        expect(Redactor.redactNote(once, terms: const ['Spinneys']), once);
+        expect(once, isNot(matches(_digit)), reason: once);
+      }
+    });
+  });
 }

@@ -4,11 +4,11 @@ Everything here costs nothing: GitHub Actions free minutes, a free Apple ID, no 
 
 ## Android (APK)
 Every push and pull request runs `CI` (`.github/workflows/ci.yml`) on Linux: `flutter analyze`, `flutter test` (includes the device-free smoke test in `test/smoke/`) and an APK build.
-1. GitHub repo > Actions > **CI** > pick the latest green run > download the **Pulse-android-apk** artifact (zip) and unzip it.
+1. Easiest: download `Pulse.apk` from the rolling release `android-latest` (see `docs/CD.md`). Or: GitHub repo > Actions > **CI** > pick the latest green run on `main` > download the **Pulse-android-apk** artifact (zip) and unzip it.
 2. Copy `app-release.apk` to the phone (USB, Drive, email to yourself), open it, and allow *Install unknown apps* for the app you opened it from.
 3. Open Pulse. SMS and notification capture ask for their permissions in the Connect step.
 
-Signing: CI signs the release APK with a stable **beta key** kept only in repo secrets (`ANDROID_KEYSTORE_B64` / `ANDROID_KEYSTORE_PASSWORD`, see `docs/CD.md`), so every CI build installs over the previous one and data stays. Without those secrets (local builds, fork PRs) `android/app/build.gradle.kts` falls back to the debug key; a debug-signed APK will not install over a beta-signed one (signature conflict — uninstall first, which deletes app data, so use *Backup* first). A real release keystore is only needed for Google Play. The rolling `android-latest` release carries the same APK with a changelog.
+Signing: CI signs the release APK built from `main` with a stable **beta key** kept only in secrets (`ANDROID_KEYSTORE_B64` / `ANDROID_KEYSTORE_PASSWORD`, see `docs/CD.md`), so every build from `main` installs over the previous one and data stays. Pull-request runs, manual runs and local builds use the debug key (`android/app/build.gradle.kts`); a debug-signed APK will not install over a beta-signed one (signature conflict — uninstall first, which deletes app data, so use *Backup* first). A real release keystore is only needed for Google Play. The rolling `android-latest` release carries the same APK with a changelog.
 
 Two free iPhone routes. If you can borrow a Mac, use route A (simplest). Otherwise use route B from Windows.
 

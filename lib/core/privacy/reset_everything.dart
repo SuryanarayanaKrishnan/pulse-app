@@ -6,6 +6,7 @@ import '../../data/local/database.dart';
 import '../../data/local/statement_service.dart' show PrivateLockedFileStore;
 import '../../features/auth/session.dart';
 import '../widgets/disclosure.dart';
+import 'secure_storage.dart';
 
 /// Set by `main.dart`: starts the app again from scratch (reopens storage,
 /// rebuilds every provider) so nothing from the old session survives in memory.
@@ -58,7 +59,7 @@ Future<void> resetEverything({
   final prefs = await SharedPreferences.getInstance();
   await prefs.clear();
   DisclosureSection.forgetAll();
-  await wipeSecureStorage(secure ?? const FlutterSecureStorage());
+  await wipeSecureStorage(secure ?? pulseSecureStorage);
   if (!kIsWeb) {
     try {
       await (wipeLockedFiles ?? PrivateLockedFileStore.wipeAll)();

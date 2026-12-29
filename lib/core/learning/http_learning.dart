@@ -6,6 +6,7 @@ library;
 import 'package:dio/dio.dart';
 
 import '../../capture/kv_store.dart';
+import '../remote_config/signed_content.dart';
 import 'contribution.dart';
 import 'contribution_transport.dart';
 import 'global_merchant_map.dart';
@@ -42,13 +43,18 @@ class HttpContributionTransport implements ContributionTransport {
   }
 }
 
-/// Fetches the shared map and keeps it if it is valid and newer. Applies on
-/// the next launch. Never throws.
+/// Fetches the shared map and keeps it if its signature checks out (see
+/// [GlobalMerchantMapLoader.offerRefreshed]) and it is valid and newer.
+/// Applies on the next launch. Never throws.
 Future<bool> refreshMerchantMap(
   Dio dio, {
   required KvStore kv,
   required GlobalMerchantMap current,
+  SignedContentVerifier? verifier,
 }) async {
+  final loader = GlobalMerchantMapLoader(kv: kv, verifier: verifier);
+  // Without a built-in key a release build could not use the answer.
+  if (!loader.verifier.canAcceptDownloads) return false;
   try {
     final r = await dio.get<String>(
       '/v1/merchant-map',
@@ -56,7 +62,7 @@ Future<bool> refreshMerchantMap(
     );
     final body = r.data;
     if (body == null) return false;
-    return await GlobalMerchantMapLoader(kv: kv).offerRefreshed(body, current);
+    return await loader.offerRefreshed(body, current);
   } on Object {
     return false;
   }

@@ -14,6 +14,7 @@ import '../core/analytics/analytics.dart';
 import '../capture/kv_store.dart';
 import '../data/local/database.dart';
 import 'archive_file.dart';
+import 'attachment_files.dart';
 import 'backup_crypto.dart';
 import 'backup_engine.dart';
 import 'backup_keystore.dart';
@@ -123,7 +124,12 @@ class BackupService implements BackupController {
     DateTime Function()? clock,
     this.chunkSize = 2 * 1024 * 1024,
     this.phraseStore,
+    this.readAttachment,
   }) : _clock = clock ?? DateTime.now;
+
+  /// Opens files the phone keeps encrypted, so snapshots carry their content
+  /// and restore on any phone (see [BackupEngine.backup]).
+  final AttachmentReader? readAttachment;
 
   /// Where the phrase that automatic backup made is kept (see
   /// recovery_secret_store.dart). Kept in step when the secret changes, so
@@ -313,6 +319,7 @@ class BackupService implements BackupController {
       final stats = await engine.backup(
         db: db,
         keep: _state.keep,
+        readFile: readAttachment,
         onProgress: (v) => _set(_state.copyWith(progress: v), persist: false),
       );
       await _set(
@@ -451,7 +458,7 @@ class BackupService implements BackupController {
         dataKey: dataKey,
         chunkSize: chunkSize,
         clock: _clock,
-      ).backup(db: db, prune: false);
+      ).backup(db: db, prune: false, readFile: readAttachment);
     } catch (_) {
       await sink.close();
       try {

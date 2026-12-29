@@ -61,6 +61,12 @@ struct PulseSnapshot: Codable {
   var dueLine: String
   var picks: [String]
   var updated: String
+  /// "Hide amounts on the lock screen". Missing in snapshots written before
+  /// it existed, which count as on.
+  var sensitive: Bool?
+
+  /// Amounts, the bill line and picks are redacted while the phone is locked.
+  var redactWhenLocked: Bool { sensitive ?? true }
 
   static let empty = PulseSnapshot(
     hidden: true, headline: "Safe to spend today", amount: "",
@@ -108,26 +114,32 @@ struct PulseWidgetView: View {
 
   var body: some View {
     let s = entry.snapshot
+    let redact = s.redactWhenLocked
     switch family {
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 1) {
         Text(s.headline).font(.caption2).foregroundStyle(.secondary)
         Text(s.hidden ? "Open Pulse" : s.amount).font(.headline).widgetAccentable()
+          .privacySensitive(redact)
         if !s.caption.isEmpty { Text(s.caption).font(.caption2).lineLimit(1) }
       }
     case .accessoryInline:
-      Text(s.hidden ? "Pulse" : "\(s.amount) safe today")
+      Text(s.hidden ? "Pulse" : "\(s.amount) safe today").privacySensitive(redact)
     default:
       VStack(alignment: .leading, spacing: 4) {
         Text(s.headline).font(.caption).foregroundStyle(.secondary)
         Text(s.hidden ? "Open Pulse" : s.amount)
           .font(.system(size: family == .systemSmall ? 26 : 30, weight: .bold, design: .rounded))
           .minimumScaleFactor(0.6).lineLimit(1)
+          .privacySensitive(redact)
         Text(s.caption).font(.caption).foregroundStyle(.secondary).lineLimit(2)
         if family != .systemSmall {
-          if !s.dueLine.isEmpty { Text(s.dueLine).font(.caption).lineLimit(1) }
+          if !s.dueLine.isEmpty {
+            Text(s.dueLine).font(.caption).lineLimit(1).privacySensitive(redact)
+          }
           ForEach(Array(s.picks.prefix(2)), id: \.self) { p in
             Text(p).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+              .privacySensitive(redact)
           }
         }
         Spacer(minLength: 0)

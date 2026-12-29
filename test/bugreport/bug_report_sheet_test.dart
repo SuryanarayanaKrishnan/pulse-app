@@ -39,6 +39,8 @@ Future<void> _pump(
   BugReportTransport? issue,
   required _Fake local,
   void Function(DeliveryMethod)? onSent,
+  List<String> redactTerms = const [],
+  double textScale = 1,
 }) async {
   PulseTheme.useGoogleFonts = false;
   tester.view.physicalSize = const Size(1170, 2532);
@@ -47,6 +49,11 @@ Future<void> _pump(
   await tester.pumpWidget(
     MaterialApp(
       theme: PulseTheme.light,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
       home: Scaffold(
         body: Builder(
           builder: (context) => Center(
@@ -64,6 +71,7 @@ Future<void> _pump(
                   local: local,
                   issue: issue,
                   onSent: onSent,
+                  redactTerms: redactTerms,
                   now: () => DateTime.utc(2026, 5, 1),
                 ),
               ),
@@ -124,7 +132,7 @@ void main() {
       find.textContaining('Screen /home, en-AE, light theme'),
       findsOneWidget,
     );
-    expect(find.text('Screenshot'), findsOneWidget);
+    expect(find.text('Screenshot, all text masked'), findsOneWidget);
     expect(find.textContaining('Activity log, 2 lines'), findsOneWidget);
     expect(find.byKey(const Key('bug-log-view')), findsNothing);
     await tester.tap(find.byKey(const Key('bug-toggle-log')));
@@ -136,11 +144,16 @@ void main() {
   testWidgets('switches update the preview', (tester) async {
     final shot = await _image(tester);
     await _pump(tester, shot: shot, local: _Fake(DeliveryMethod.local));
+    expect(
+      tester.widget<Switch>(find.byKey(const Key('bug-mask-all'))).value,
+      isTrue,
+      reason: 'masked by default',
+    );
     await tester.ensureVisible(find.byKey(const Key('bug-mask-all')));
     await tester.tap(find.byKey(const Key('bug-mask-all')));
     await tester.pump();
     await _scrollTo(tester, find.byKey(const Key('bug-preview')));
-    expect(find.text('Screenshot, all text masked'), findsOneWidget);
+    expect(find.text('Screenshot'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('bug-include-screenshot')));
     await tester.tap(find.byKey(const Key('bug-include-screenshot')));
     await tester.pump();
@@ -192,7 +205,7 @@ void main() {
     await tester.tap(find.byKey(const Key('bug-annotate-done')));
     await tester.pumpAndSettle();
     await _scrollTo(tester, find.byKey(const Key('bug-preview')));
-    expect(find.text('Screenshot, 3 marks'), findsOneWidget);
+    expect(find.text('Screenshot, all text masked, 3 marks'), findsOneWidget);
 
     await _openAnnotate(tester);
     await tester.tap(find.byKey(const Key('bug-undo')));
@@ -200,7 +213,7 @@ void main() {
     await tester.tap(find.byKey(const Key('bug-annotate-done')));
     await tester.pumpAndSettle();
     await _scrollTo(tester, find.byKey(const Key('bug-preview')));
-    expect(find.text('Screenshot, 2 marks'), findsOneWidget);
+    expect(find.text('Screenshot, all text masked, 2 marks'), findsOneWidget);
 
     await _openAnnotate(tester);
     await tester.tap(find.byKey(const Key('bug-clear')));
@@ -208,7 +221,7 @@ void main() {
     await tester.tap(find.byKey(const Key('bug-annotate-done')));
     await tester.pumpAndSettle();
     await _scrollTo(tester, find.byKey(const Key('bug-preview')));
-    expect(find.text('Screenshot'), findsOneWidget);
+    expect(find.text('Screenshot, all text masked'), findsOneWidget);
   });
 
   testWidgets(
@@ -271,8 +284,159 @@ void main() {
     expect(png!.sublist(1, 4), [80, 78, 71], reason: 'PNG header');
   });
 
+  testWidgets('the preview shows the redacted note, and that is what is sent', (
+    tester,
+  ) async {
+    final issue = _Fake(DeliveryMethod.issue);
+    final local = _Fake(DeliveryMethod.local);
+    await _pump(
+      tester,
+      local: local,
+      issue: issue,
+      redactTerms: const ['Carrefour'],
+    );
+    await tester.enterText(
+      find.byKey(const Key('bug-note')),
+      'AED 123 at Carrefour card 1234',
+    );
+    await tester.pump();
+    await _scrollTo(tester, find.byKey(const Key('bug-note-preview')));
+    final shownNote = tester
+        .widget<Text>(find.byKey(const Key('bug-preview-note')))
+        .data!;
+    final shownTitle = tester
+        .widget<Text>(find.byKey(const Key('bug-preview-title')))
+        .data!;
+    expect(shownNote, '[amount] at [text] card #');
+    expect(shownTitle, '[Bug] [amount] at [text] card #');
+    expect(find.byKey(const Key('bug-preview-redacted')), findsOneWidget);
+
+    await _scrollTo(tester, find.byKey(const Key('bug-send')));
+    await tester.tap(find.byKey(const Key('bug-send')));
+    await tester.pumpAndSettle();
+    final sent = issue.sent.single;
+    expect(sent.sentNote, shownNote);
+    expect(sent.title, shownTitle);
+    final md = sent.toMarkdown(screenshotFileLink: false);
+    expect(md, contains(shownNote));
+    for (final secret in ['Carrefour', '123', '1234']) {
+      expect(md, isNot(contains(secret)));
+    }
+    expect(local.sent, isEmpty);
+  });
+
+  testWidgets('the GitHub line shows when reports go to the issue list', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      local: _Fake(DeliveryMethod.local),
+      issue: _Fake(DeliveryMethod.issue),
+    );
+    expect(
+      find.text(
+        "Your note goes to the Pulse team's issue list on GitHub. Leave out names, amounts and card details.",
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('share-only builds do not mention GitHub', (tester) async {
+    await _pump(tester, local: _Fake(DeliveryMethod.local));
+    expect(find.byKey(const Key('bug-where-note-goes')), findsNothing);
+  });
+
+  testWidgets('the screenshot is sent with all text masked by default', (
+    tester,
+  ) async {
+    // 1px black and white stripes: readable detail that masking must flatten.
+    final shot = (await tester.runAsync(() async {
+      final rec = ui.PictureRecorder();
+      final canvas = Canvas(rec);
+      canvas.drawRect(
+        const Rect.fromLTWH(0, 0, 390, 844),
+        Paint()..color = const Color(0xFFFFFFFF),
+      );
+      final black = Paint()..color = const Color(0xFF000000);
+      for (var x = 0; x < 390; x += 2) {
+        canvas.drawRect(Rect.fromLTWH(x.toDouble(), 0, 1, 844), black);
+      }
+      return rec.endRecording().toImage(390, 844);
+    }))!;
+    final local = _Fake(DeliveryMethod.local);
+    await _pump(tester, shot: shot, local: local);
+    // Let the pixelated copy finish before sending.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump();
+    await _scrollTo(tester, find.byKey(const Key('bug-share')));
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('bug-share')));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pumpAndSettle();
+    final png = local.sent.single.screenshotPng!;
+    final pixels = (await tester.runAsync(() async {
+      final codec = await ui.instantiateImageCodec(png);
+      final frame = await codec.getNextFrame();
+      final data = await frame.image.toByteData();
+      frame.image.dispose();
+      return data!;
+    }))!;
+    int px(int x, int y) => pixels.getUint32((y * 390 + x) * 4);
+    // Neighbouring stripes were black and white; masked they are one colour.
+    for (final y in [5, 400, 800]) {
+      expect(px(4, y), px(5, y), reason: 'row $y is pixelated');
+      expect(px(10, y), px(11, y), reason: 'row $y is pixelated');
+    }
+  });
+
+  testWidgets('the sheet works at large text', (tester) async {
+    final shot = await _image(tester);
+    await _pump(
+      tester,
+      shot: shot,
+      local: _Fake(DeliveryMethod.local),
+      issue: _Fake(DeliveryMethod.issue),
+      textScale: 2,
+    );
+    await tester.enterText(find.byKey(const Key('bug-note')), 'Chart is off');
+    await tester.pump();
+    await _scrollTo(tester, find.byKey(const Key('bug-note-preview')));
+    expect(find.text('Chart is off'), findsWidgets);
+    await _scrollTo(tester, find.byKey(const Key('bug-send')));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('screen readers hear the preview heading and the redacted note', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _pump(
+      tester,
+      local: _Fake(DeliveryMethod.local),
+      issue: _Fake(DeliveryMethod.issue),
+      redactTerms: const ['Carrefour'],
+    );
+    await tester.enterText(
+      find.byKey(const Key('bug-note')),
+      'Paid at Carrefour',
+    );
+    await tester.pump();
+    await _scrollTo(tester, find.byKey(const Key('bug-note-preview')));
+    expect(
+      tester.getSemantics(find.text('What will be sent')),
+      matchesSemantics(label: 'What will be sent', isHeader: true),
+    );
+    expect(find.bySemanticsLabel('Paid at [text]'), findsOneWidget);
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    handle.dispose();
+  });
+
   test('controller: marks, undo, clear, tiny gestures are ignored', () {
     final c = AnnotationController();
+    expect(c.maskAll, isTrue, reason: 'all text is masked by default');
     c.begin(const Offset(0.1, 0.1));
     c.end();
     expect(c.hasMarks, isFalse, reason: 'a tap is not a stroke');

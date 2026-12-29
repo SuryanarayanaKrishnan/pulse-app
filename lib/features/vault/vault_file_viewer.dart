@@ -7,6 +7,7 @@ import 'package:pdfrx/pdfrx.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
+import '../../core/privacy/secure_screen.dart';
 
 bool _looksLikePdf(Uint8List b) =>
     b.length > 4 &&
@@ -20,7 +21,7 @@ Future<void> showVaultFile(BuildContext context, String path) =>
     showPulseSheet<void>(
       context,
       full: true,
-      builder: (_) => VaultFileViewer(path: path),
+      builder: (_) => SecureScreen(child: VaultFileViewer(path: path)),
     );
 
 class VaultFileViewer extends ConsumerStatefulWidget {

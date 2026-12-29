@@ -65,9 +65,10 @@ Future<CalDate?> pickDate(
   return d == null ? null : CalDate(d.year, d.month, d.day);
 }
 
-/// A photo from app-private storage, or a drawn placeholder for the demo
-/// (`demo:n`) and the web build, where files do not exist.
-class AttachmentImage extends StatelessWidget {
+/// A photo from the app's encrypted storage (decrypted in memory only), or a
+/// drawn placeholder for the demo (`demo:n`) and the web build, where files
+/// do not exist.
+class AttachmentImage extends ConsumerWidget {
   const AttachmentImage(
     this.path, {
     super.key,
@@ -78,8 +79,15 @@ class AttachmentImage extends StatelessWidget {
   final BoxFit fit;
   final bool document;
 
+  Widget _broken(BuildContext context) => ColoredBox(
+    color: context.pc.surfaceElevated,
+    child: Center(
+      child: Icon(Icons.broken_image_outlined, color: context.pc.textTertiary),
+    ),
+  );
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     if (path.startsWith('demo:') || kIsWeb) {
       final n = int.tryParse(path.split(':').last) ?? 0;
       return CustomPaint(
@@ -87,18 +95,24 @@ class AttachmentImage extends StatelessWidget {
         child: const SizedBox.expand(),
       );
     }
-    return Image.file(
-      File(path),
-      fit: fit,
-      errorBuilder: (_, _, _) => ColoredBox(
-        color: context.pc.surfaceElevated,
-        child: Center(
-          child: Icon(
-            Icons.broken_image_outlined,
-            color: context.pc.textTertiary,
-          ),
-        ),
-      ),
+    final bytes = ref.watch(attachmentBytesProvider(path));
+    return bytes.when(
+      loading: () => ColoredBox(color: context.pc.surfaceElevated),
+      error: (_, _) => _broken(context),
+      data: (b) => b == null
+          // A storage that keeps nothing (the demo ledger) hands back the
+          // picked file's own path.
+          ? Image.file(
+              File(path),
+              fit: fit,
+              errorBuilder: (_, _, _) => _broken(context),
+            )
+          : Image.memory(
+              b,
+              fit: fit,
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) => _broken(context),
+            ),
     );
   }
 }

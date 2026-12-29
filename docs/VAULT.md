@@ -10,7 +10,7 @@ Settings > **Family vault** (also under Family > Planning ahead). No new tab.
 
 - A gentle score: "Your family could find 7 of ~12 typical things." About 12 is the typical household (2 bank accounts, 1 card, 1 loan, 2 insurance, 1 investment, 1 property, 1 subscription, 1 digital, 1 documents, 1 identity; crypto only if you have it). What Pulse already tracks can raise a type's expectation by at most two.
 - **Add these N items to your vault**: suggestions from bank accounts, cards, assets and liabilities, funds, confirmed recurring payments (subscriptions, insurance, loans by merchant name) and pay-down goals. Only names are copied (and a rough value for non-loans), never account numbers. Nothing is added until confirmed; an item already in the vault (same source, or same type and name) is not suggested again.
-- Entries: type, institution, title, where to find it (free text), nominee named on the account itself, contact person, rough value in AED, optional photos of the papers (the same private attachments storage as Wealth documents).
+- Entries: type, institution, title, where to find it (free text), nominee named on the account itself, contact person, rough value in AED, optional photos or PDFs of the papers (the same encrypted file storage as Wealth documents and jewellery photos; see "Files on the phone" below).
 - **People you trust**: name, relationship, contact, and what they may see (everything, or chosen entries). **Preview what Sara would see** shows exactly the sheet they would get.
 - **Share emergency sheet**: a plain-text/markdown list through the share sheet. Photos are never included (the sealed file is the only way papers travel).
 - **Release window** (60 / 90 / 180 days / 1 year) and a quiet in-app note when the window is close. Opening Pulse is the check-in.
@@ -40,12 +40,34 @@ Making a new file creates a fresh secret and new codes; older codes stop opening
 
 Noticing that the owner has gone quiet, sending her reminders before it triggers, and handing the file over need a server or push/notification component. **None exists.** `InactivityRelay` (in `release.dart`) is the interface (arm, heartbeat, set interval, disarm, claim); `InMemoryInactivityRelay` is a faithful fake used by the simulation tests (heartbeat resets the countdown, early or wrongly-coded claims are refused, repeated wrong codes lock); the app ships `UnavailableInactivityRelay`, so the UI says plainly that automatic release is not switched on and that the owner hands the file and codes over herself. A real relay must: store only ciphertext and the claim-code hash, rate-limit claims, notify the owner (push/email) before and when a claim is made, and let the owner cancel. The reminders in the app today are in-app notes only; no local notification is scheduled.
 
+## Files on the phone
+
+Vault papers, Wealth documents (passport, Emirates ID, title deed, certificates, policies) and jewellery photos share one storage, `EncryptedAttachmentStorage` (`lib/data/local/encrypted_attachments.dart`):
+
+- Each file is sealed with AES-256-GCM under a key derived (HKDF-SHA256) from the database key in the Keychain / Keystore. The file on disk starts with a short header and never contains the original bytes; it is opened in memory only when shown (`attachmentBytesProvider`, `AttachmentImage`).
+- The folder is `private_files` in Application Support (`protectedFilesDir()` in `lib/data/local/protected_files.dart`). On iOS it is excluded from iCloud and computer backups, as the locked statements folder is; on Android the backup rules already leave app files out. The app's own end-to-end encrypted backup is how these files travel.
+- After a file is stored, the picker's temporary copy is deleted (only files inside the app's temporary and cache folders are ever touched).
+- Backups carry each file's content inside the encrypted backup chunks; a restore seals it again under the new phone's key. A backup made by an earlier version, whose vault papers were carried sealed, still restores: papers sealed under a key this phone holds are opened and sealed again, and any that cannot be opened are listed on the vault screen to add again, while everything else restores.
+
+### Moving files saved by earlier versions
+
+Earlier versions kept these files in `Documents/attachments`, Wealth files as they were picked. On start, `ProtectedFilesMigration` (`lib/data/local/protected_files_migration.dart`) runs once in the background:
+
+1. For each path in `jewellery_items.photo_paths`, `document_attachments.file_paths` and `vault_entries.photo_paths`, a file kept as picked is sealed (one already sealed is moved as it is) into `private_files`, keeping its name.
+2. The row is pointed at the new file inside a transaction that rereads the list, so an edit made meanwhile is kept; only then is the old file deleted.
+3. Leftover files in the old folder that no row refers to, and half-written `.part` files, are removed; the old folder is removed once empty.
+4. When nothing failed it notes `files.protected.v1 = done` in the database settings and later starts skip it.
+
+It can stop at any point and the next start finishes the job. Until a file is moved it opens from where it is, and a row that names the old place still opens the moved file by name (`EncryptedAttachmentStorage.locate`). A path whose file is gone is left listed and does not hold the migration back. Only one run happens at a time.
+
+Tests: `test/wealth/document_storage_test.dart` (encrypted on disk, earlier files moved and still shown, interrupted and concurrent runs, backup and restore before and after the move, the image widget) and `test/backup/vault_restore_test.dart`.
+
 ## What is and is not protected
 
 Protected: entries stay on the phone and in encrypted backup/sync (see BACKUP.md and SYNC.md); the sealed file and the relay learn nothing without two shares; the sheet and the sealed file only contain what a person is allowed to see; analytics carry only `vault_entry_added{type}` and `vault_exported{kind}` through the schema gate (never names, places, values or contacts).
 
 Not protected:
-- **Anyone with the unlocked phone** sees the vault. Photos sit in the app's private storage (OS-level file protection, and encrypted in backups); they are not separately encrypted inside the app.
+- **Anyone with the unlocked phone** sees the vault. Papers are encrypted on disk (see "Files on the phone"), but the app opens them for whoever is using it; App Lock is the guard for that.
 - **The plain-text emergency sheet is plain text.** Whoever receives it can read it and forward it. Use the sealed file for anything you do not want read by whoever finds it.
 - A **disguised secret** can pass the input guard.
 - Two colluding share holders (nominee plus escrow) can open the file early, whenever they like, if they also have the file. The claim code and the relay only gate *who gets the file*, not who can open it once they have it.
@@ -63,7 +85,7 @@ The vault helps a family *find* things. It does not transfer anything, appoint a
 
 ## Limits
 
-Not verified on a real device or with a real relay; no local notification for reminders; no per-entry encryption on the phone beyond the database key; each new emergency file means new codes; the sheet is unlocalised English.
+Not verified on a real device or with a real relay; no local notification for reminders; no per-entry encryption on the phone beyond the database key and the file storage above; each new emergency file means new codes; the sheet is unlocalised English.
 
 
 ## Automatic release (wired in the app, relay on the backend)

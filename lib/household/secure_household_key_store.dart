@@ -4,18 +4,13 @@ import 'dart:typed_data';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../core/household/household_keys.dart';
+import '../core/privacy/secure_storage.dart';
 
 /// The household key in the iOS Keychain (this device only) or the Android
 /// Keystore. Same approach as the backup data key.
 class SecureHouseholdKeyStore implements HouseholdKeyStore {
   SecureHouseholdKeyStore({FlutterSecureStorage? storage})
-    : _storage =
-          storage ??
-          const FlutterSecureStorage(
-            iOptions: IOSOptions(
-              accessibility: KeychainAccessibility.first_unlock_this_device,
-            ),
-          );
+    : _storage = storage ?? pulseSecureStorage;
   final FlutterSecureStorage _storage;
   static const _key = 'pulse.household.key.v1';
 

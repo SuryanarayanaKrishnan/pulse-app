@@ -7,6 +7,7 @@ import '../../core/analytics/event_schema.dart';
 import '../../core/learning/learning_controller.dart';
 import '../../core/privacy/app_lock.dart';
 import '../../core/privacy/data_flows.dart';
+import '../../core/privacy/screen_privacy.dart';
 import '../../core/router/router.dart';
 import '../../core/analytics/privacy_controller.dart';
 import '../../core/theme/tokens.dart';
@@ -364,11 +365,12 @@ class _LockSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lock = ref.watch(appLockProvider);
+    final screen = ref.watch(screenPrivacyProvider);
     final small = context.tt.bodySmall!.copyWith(
       color: context.pc.textSecondary,
     );
     return ListenableBuilder(
-      listenable: lock,
+      listenable: Listenable.merge([lock, screen]),
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -418,10 +420,49 @@ class _LockSection extends ConsumerWidget {
             ),
             child: Text(
               'Pulse only hears yes or no from the phone. Your face and '
-              'fingerprint never reach Pulse. The lock also hides the screen '
-              'in the app switcher. This choice stays on this phone.',
+              'fingerprint never reach Pulse. This choice stays on this phone.',
               style: small,
             ),
+          ),
+          const SizedBox(height: Space.lg),
+          RowGroup(
+            indent: ListRow.leadingInset,
+            children: [
+              ListRow(
+                key: const Key('switcher-cover-row'),
+                leading: const IconWell(Icons.layers_outlined),
+                title: 'Cover Pulse in the app switcher',
+                subtitle: screen.coverForcedByLock
+                    ? 'Always on while the lock is on.'
+                    : 'Shows a plain screen there instead of your money.',
+                onTap: screen.coverForcedByLock
+                    ? null
+                    : () => screen.setCoverInSwitcher(!screen.coverInSwitcher),
+                trailing: Switch(
+                  key: const Key('switcher-cover-switch'),
+                  value: screen.coverInSwitcher,
+                  onChanged: screen.coverForcedByLock
+                      ? null
+                      : screen.setCoverInSwitcher,
+                ),
+              ),
+              ListRow(
+                key: const Key('hide-lock-screen-row'),
+                leading: const IconWell(Icons.notifications_off_outlined),
+                title: 'Hide amounts on the lock screen',
+                subtitle: screen.hideOnLockScreen
+                    ? 'Notifications keep amounts and shops off a locked '
+                          'phone. The iPhone widget hides its numbers too.'
+                    : 'Notifications show the amount and shop.',
+                onTap: () =>
+                    screen.setHideOnLockScreen(!screen.hideOnLockScreen),
+                trailing: Switch(
+                  key: const Key('hide-lock-screen-switch'),
+                  value: screen.hideOnLockScreen,
+                  onChanged: screen.setHideOnLockScreen,
+                ),
+              ),
+            ],
           ),
         ],
       ),

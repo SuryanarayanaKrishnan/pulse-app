@@ -217,9 +217,10 @@ const dataFlows = <DataFlow>[
     title: 'Bug reports',
     trigger: FlowTrigger.optIn,
     leaves:
-        'What you write, an optional screenshot you can look at first, and '
-        'facts about the app and phone such as version and model. The text '
-        'is scrubbed of amounts, names, emails, numbers and links first.',
+        'What you write, an optional screenshot (text masked unless you '
+        'turn that off), facts about the app and phone such as version and '
+        'model, and your sign-in when you are signed in. The text is '
+        'scrubbed of amounts, names, emails, numbers and links first.',
     never: 'Anything you did not review. Nothing is sent until you tap Send.',
     offline: 'You can save the report and share it later.',
     code: ['lib/bugreport/transport.dart'],

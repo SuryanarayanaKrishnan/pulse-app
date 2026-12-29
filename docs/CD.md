@@ -10,7 +10,7 @@ Merge to `main` -> `CI` (analyze, test, release APK) -> `Release Android (tester
 
 ## Backend connection and signing
 - All builds read `deploy/app.defines.json` (`--dart-define-from-file`): API base URL, Supabase URL and the Supabase publishable key. These are public values meant to ship inside the app. If the VM's IP changes, update the URL there.
-- CI signs the APK with a beta key kept only in the repo secrets `ANDROID_KEYSTORE_B64` (base64 keystore, alias `pulsebeta`) and `ANDROID_KEYSTORE_PASSWORD`, so every build installs over the previous one. Nothing key-related is committed. Without the secrets (fork PRs, local builds) the debug key is used and updates need an uninstall first (use Backup). Friends-and-family key only: Google Play needs its own.
+- CI signs the APK built from a push to `main` with a beta key kept only in the secrets `ANDROID_KEYSTORE_B64` (base64 keystore, alias `pulsebeta`) and `ANDROID_KEYSTORE_PASSWORD`, so every `android-latest` build installs over the previous one. The `Android APK (beta key)` job reads them through the `release` environment, and a push to `main` without them fails instead of publishing a build testers cannot update to. Nothing key-related is committed. Pull requests, manual runs and local builds use the debug key: such an APK needs an uninstall before it replaces a tester install (use Backup first). Friends-and-family key only: Google Play needs its own.
 
 ## iOS
 - The repo is public, so standard runner minutes are free; iOS still does not build on every merge because the release-QA journeys take up to ~95 minutes of macOS runner time. (If the repo goes private, macOS minutes cost 10x against the 2,000 free minutes.)

@@ -23,7 +23,12 @@ class BugReportSheet extends StatefulWidget {
     this.onSent,
     this.now,
     this.initialNote,
+    this.redactTerms = const [],
   });
+
+  /// Merchant and account names to take out of the note (see
+  /// [BugReport.redactTerms]).
+  final List<String> redactTerms;
 
   /// Pre-filled description, editable.
   final String? initialNote;
@@ -68,6 +73,7 @@ class _BugReportSheetState extends State<BugReportSheet> {
   void initState() {
     super.initState();
     _note.text = widget.initialNote ?? '';
+    _note.addListener(() => setState(() {}));
     _ann.addListener(() => setState(() {}));
     final s = widget.screenshot?.clone();
     _shot = s;
@@ -89,6 +95,18 @@ class _BugReportSheetState extends State<BugReportSheet> {
     super.dispose();
   }
 
+  /// The report as it stands, without the screenshot. Its [BugReport.title]
+  /// and [BugReport.sentNote] are what the preview shows and what is sent.
+  BugReport _draft({Uint8List? png, DateTime? at}) => BugReport(
+    category: _category,
+    note: _note.text,
+    device: widget.device,
+    logLines: widget.logLines,
+    createdAt: at ?? DateTime.utc(2000),
+    screenshotPng: png,
+    redactTerms: widget.redactTerms,
+  );
+
   Future<BugReport> _buildReport() async {
     Uint8List? png;
     final s = _shot;
@@ -99,14 +117,7 @@ class _BugReportSheetState extends State<BugReportSheet> {
         controller: _ann,
       );
     }
-    return BugReport(
-      category: _category,
-      note: _note.text,
-      device: widget.device,
-      logLines: widget.logLines,
-      createdAt: (widget.now ?? DateTime.now)(),
-      screenshotPng: png,
-    );
+    return _draft(png: png, at: (widget.now ?? DateTime.now)());
   }
 
   Future<void> _deliver({required bool viaIssue}) async {
@@ -180,6 +191,31 @@ class _BugReportSheetState extends State<BugReportSheet> {
               hintText: 'What happened, or what could be better? Please leave out names, amounts and account numbers.',
             ),
           ),
+          if (_issueReady) ...[
+            const SizedBox(height: Space.xs),
+            Row(
+              key: const Key('bug-where-note-goes'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.public_rounded,
+                    size: 18,
+                    color: c.textSecondary,
+                  ),
+                ),
+                const SizedBox(width: Space.sm),
+                Expanded(
+                  child: Text(
+                    "Your note goes to the Pulse team's issue list on GitHub. Leave out names, amounts and card details.",
+                    style: context.tt.bodySmall?.copyWith(
+                      color: c.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: Space.md),
           _shotSection(context),
           const SizedBox(height: Space.lg),
@@ -473,6 +509,50 @@ class _BugReportSheetState extends State<BugReportSheet> {
     );
   }
 
+  /// The title and note exactly as they will be sent, after names, amounts,
+  /// numbers and known merchants are taken out.
+  Widget _notePreview(BuildContext context) {
+    final c = context.pc;
+    final draft = _draft();
+    final note = draft.sentNote;
+    final changed = note != _note.text.trim();
+    return Container(
+      key: const Key('bug-note-preview'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(Space.md),
+      decoration: BoxDecoration(
+        color: c.surfaceElevated,
+        borderRadius: BorderRadius.circular(Radii.sm),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            draft.title,
+            key: const Key('bug-preview-title'),
+            style: context.tt.titleSmall,
+          ),
+          const SizedBox(height: Space.xs),
+          Text(
+            note.isEmpty ? 'No note.' : note,
+            key: const Key('bug-preview-note'),
+            style: context.tt.bodyMedium?.copyWith(
+              color: note.isEmpty ? c.textSecondary : null,
+            ),
+          ),
+          if (changed) ...[
+            const SizedBox(height: Space.xs),
+            Text(
+              'Numbers, amounts and names you use in Pulse are replaced before sending.',
+              key: const Key('bug-preview-redacted'),
+              style: context.tt.bodySmall?.copyWith(color: c.textSecondary),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _preview(BuildContext context) {
     final c = context.pc;
     final d = widget.device;
@@ -508,8 +588,13 @@ class _BugReportSheetState extends State<BugReportSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('What will be attached', style: context.tt.titleMedium),
+          Semantics(
+            header: true,
+            child: Text('What will be sent', style: context.tt.titleMedium),
+          ),
           const SizedBox(height: Space.sm),
+          _notePreview(context),
+          const SizedBox(height: Space.md),
           item(
             Icons.smartphone_rounded,
             'Pulse ${d.appVersion} (${d.build}), ${d.platform} ${d.osVersion}',
@@ -555,7 +640,7 @@ class _BugReportSheetState extends State<BugReportSheet> {
             ),
           const SizedBox(height: Space.xs),
           Text(
-            'Your note and the details above are all that is sent.',
+            'Your note as shown above and these details are all that is sent.',
             style: context.tt.bodySmall?.copyWith(color: c.textSecondary),
           ),
         ],

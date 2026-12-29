@@ -11,9 +11,13 @@ import 'models.dart';
 ///
 /// When the app lock is on, [hidden] is true and no amount, card or bill is
 /// included: the widget sits outside the lock, on the Home Screen.
+///
+/// [sensitive] asks iOS to redact the amount, bill and picks while the phone
+/// is locked (`privacySensitive`), for the Lock Screen widget families.
 class WidgetSnapshot {
   const WidgetSnapshot({
     required this.hidden,
+    this.sensitive = true,
     required this.headline,
     required this.amount,
     required this.caption,
@@ -23,6 +27,10 @@ class WidgetSnapshot {
   });
 
   final bool hidden;
+
+  /// Redact amounts while the phone is locked ("Hide amounts on the lock
+  /// screen").
+  final bool sensitive;
 
   /// "Safe pace per day".
   final String headline;
@@ -45,6 +53,7 @@ class WidgetSnapshot {
   Map<String, Object?> toJson() => {
     'v': 1,
     'hidden': hidden,
+    'sensitive': sensitive,
     'headline': headline,
     'amount': amount,
     'caption': caption,
@@ -62,11 +71,13 @@ WidgetSnapshot buildWidgetSnapshot({
   required List<(String label, BestCardPick? pick)> best,
   required DateTime now,
   bool locked = false,
+  bool hideOnLockScreen = true,
 }) {
   final updated = 'Updated ${DateFormat('HH:mm').format(now)}';
   if (locked) {
     return WidgetSnapshot(
       hidden: true,
+      sensitive: hideOnLockScreen,
       headline: 'Safe pace per day',
       amount: '',
       caption: 'Open Pulse to see today’s number',
@@ -101,6 +112,7 @@ WidgetSnapshot buildWidgetSnapshot({
 
   return WidgetSnapshot(
     hidden: false,
+    sensitive: hideOnLockScreen,
     headline: 'Safe pace per day',
     amount: amount,
     caption: caption,

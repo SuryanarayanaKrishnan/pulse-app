@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../core/privacy/secure_storage.dart';
+
 /// Where this phone keeps the backup data key so automatic backups can run
 /// without asking for the passphrase. It lives in the platform keystore, is
 /// never synced (iOS: this-device-only) and never leaves the phone.
@@ -14,13 +16,7 @@ abstract class BackupKeyStore {
 
 class SecureBackupKeyStore implements BackupKeyStore {
   SecureBackupKeyStore({FlutterSecureStorage? storage})
-    : _storage =
-          storage ??
-          const FlutterSecureStorage(
-            iOptions: IOSOptions(
-              accessibility: KeychainAccessibility.first_unlock_this_device,
-            ),
-          );
+    : _storage = storage ?? pulseSecureStorage;
   final FlutterSecureStorage _storage;
   static const _key = 'pulse.backup.datakey.v1';
 

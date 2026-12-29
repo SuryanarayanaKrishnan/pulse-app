@@ -81,6 +81,18 @@ enum LockDelay {
 /// Why turning the lock on did not work.
 enum LockEnableResult { enabled, notSupported, cancelled }
 
+/// The answer to [AppLockController.confirmOwner].
+enum OwnerCheck {
+  /// The phone confirmed it is the owner.
+  passed,
+
+  /// The prompt was cancelled or did not recognise them.
+  failed,
+
+  /// This phone has no passcode or biometric to check against.
+  unavailable,
+}
+
 /// The app lock. Off by default. When on, Pulse asks for Face ID (or the
 /// phone's own fingerprint, face or passcode) when it opens and when it comes
 /// back after [delay]. The choice is kept on this phone only; nothing about it
@@ -189,6 +201,18 @@ class AppLockController extends ChangeNotifier {
     if (!_enabled || _locked) return;
     _locked = true;
     notifyListeners();
+  }
+
+  /// Asks the phone to confirm the owner before something private is shown
+  /// (the backup recovery phrase), whether or not the app lock is on. Works
+  /// the same way as unlocking: Face ID, fingerprint or the phone passcode.
+  Future<OwnerCheck> confirmOwner(String reason) async {
+    _supported = await _auth.isSupported();
+    if (!_supported) {
+      notifyListeners();
+      return OwnerCheck.unavailable;
+    }
+    return await _prompt(reason) ? OwnerCheck.passed : OwnerCheck.failed;
   }
 
   /// Ask the phone to unlock. True when the app is open.

@@ -12,20 +12,32 @@ send feedback with a screenshot. Nothing here uses a paid service.
    the choice is remembered.
 2. The current screen is captured **before** the sheet opens.
 3. The sheet shows the screenshot (pen in two colours, hide-box, undo, clear,
-   and a switch that pixelates all text), a note, a category (Bug, Confusing,
-   Idea) and a plain list of what will be attached.
-4. Attached: app version and build, platform and OS version, screen name,
+   and a switch that pixelates all text, on by default), a note, a category
+   (Bug, Confusing, Idea) and a plain list of what will be sent. When the
+   issue endpoint is on, a line under the note says it goes to the Pulse
+   team's issue list on GitHub.
+4. The title and note go through `Redactor.redactNote` before they leave the
+   phone: the same rules as the log (below), plus merchant and account names
+   from the person's own payments, removed as whole words. That list is read
+   on the phone and never sent. The sheet previews the redacted title and
+   note, and that preview is exactly what is sent.
+5. Attached: app version and build, platform and OS version, screen name,
    locale and theme, and the last 200 lines of an in-memory activity log.
    The log holds only screen names, analytics event names and errors with
    stack traces. Every line passes through `lib/bugreport/redactor.dart`,
    which removes digits, amounts, emails, phone numbers, IBAN-like codes,
    quoted text and `merchant:`/`name:`/`note:`-style fields. The log is
    redacted again when the report is built.
-5. Delivery:
+6. Delivery:
    * **Share sheet** (always available): writes `report.md` and
-     `screenshot.png` to a temporary folder and opens the system share sheet.
+     `screenshot.png` to a temporary folder, opens the system share sheet,
+     and deletes the folder once the sheet is done (also when sharing fails;
+     any folder left from an earlier report is removed first).
    * **Issue endpoint** (optional): if the build has `BUG_REPORT_URL`, the app
-     POSTs the report there. If the request fails the app falls back to the
+     POSTs the report there. When someone is signed in and the URL is on the
+     same scheme, host and port as `API_BASE_URL`, the request carries their
+     session as `Authorization: Bearer <token>`, the same way every other
+     Pulse API call does. If the request fails the app falls back to the
      share sheet.
 
 Analytics (only when the person has turned sharing on) record
@@ -50,7 +62,8 @@ repo or the define.** It lives only as a secret in the worker or server.
 
 ## Endpoint contract
 
-`POST <BUG_REPORT_URL>` with `Content-Type: application/json`:
+`POST <BUG_REPORT_URL>` with `Content-Type: application/json` and, when
+signed in, `Authorization: Bearer <session token>`:
 
 ```json
 {
@@ -235,6 +248,7 @@ restart; put a reverse proxy limit in front for anything public.
 * Screenshots come from the Flutter view only. System dialogs, keyboards and
   platform views (maps, PDF viewers) may be missing.
 * The redactor is deliberately blunt and cannot know a free-text note's
-  meaning. The note is sent as typed, so the sheet asks testers to leave out
-  names and amounts, and shows everything before it goes.
+  meaning. It removes amounts, digits, contacts and names the app knows, but a
+  name it has never seen stays, so the sheet still asks testers to leave out
+  names and amounts, and shows the redacted note before it goes.
 * Shake thresholds were set from typical values, not tuned on hardware.

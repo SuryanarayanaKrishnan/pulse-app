@@ -16,6 +16,7 @@ import '../../data/api/api_exception.dart';
 import '../../data/providers.dart';
 import '../../data/statements.dart';
 import 'statement_actions.dart';
+import '../../core/privacy/secure_screen.dart';
 
 String _period(Statement s) {
   final a = s.periodStart, b = s.periodEnd;
@@ -626,8 +627,11 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
     }
   }
 
+  // No screenshots of a password being typed (Android).
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => SecureScreen(child: _sheet(context));
+
+  Widget _sheet(BuildContext context) {
     final c = context.pc;
     return SheetScaffold(
       title: _inst == null
