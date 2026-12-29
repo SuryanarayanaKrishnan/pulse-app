@@ -323,7 +323,10 @@ final _smsShortWords = <(RegExp, String)>[
     ),
     'received',
   ),
-  (RegExp(r'\bins\b\.?(?=\s)', caseSensitive: false), 'insurance'),
+  (
+    RegExp(r'\bins\b(?:\.(?!\s*$|\s+[A-Z][a-z]))?(?=\s)', caseSensitive: false),
+    'insurance',
+  ),
   (
     RegExp(
       r'\b(?:exp(?:s|g)?\b\.?|ends\b)(?:\s+on\b)?' + _smsDateAhead,
@@ -472,7 +475,17 @@ int _smsValueEnd(_SmsValue kind, String v) {
 /// three or more do. A message whose colons already part its fields stays
 /// as it is.
 String _smsLabelLines(String t) {
-  if (RegExp(r'[|¦]').hasMatch(t) || ':'.allMatches(t).length >= 2) return t;
+  // A sender's tag ("LIC: ...") parts no field.
+  // Nor does the colon [plainChannelText] puts after a due day ("Due
+  // date: 24-Jan-2027").
+  final untagged = t
+      .replaceFirst(RegExp(r'^[A-Za-z][\w&.\- ]{0,20}:\s'), '')
+      .replaceAll(RegExp(r'\bdue date:', caseSensitive: false), '');
+  // Two or more spaced bars part the fields already ([splitBarFields]).
+  if (RegExp(r'\s[|¦]\s').allMatches(t).length >= 2 ||
+      ':'.allMatches(untagged).length >= 2) {
+    return t;
+  }
   final cands = <({int start, int end, _SmsValue kind, String label})>[];
   for (final (re, kind, label) in _smsLabels) {
     for (final m in re.allMatches(t)) {
@@ -569,7 +582,18 @@ String _smsLabelLines(String t) {
     final value = t
         .substring(f.valueStart, f.valueEnd)
         .replaceFirst(RegExp(r'[\s,]+$'), '');
-    pieces.add('${f.label}: $value');
+    // A due day after a payment the message reports is the next one
+    // ("Paid on 15/12/2026 ... Due 15/06/2027").
+    final label =
+        f.label == 'Due Date' &&
+            (fields.any((x) => x.label == 'Paid on') ||
+                RegExp(
+                  r'\bnext\s*$',
+                  caseSensitive: false,
+                ).hasMatch(t.substring(0, f.start)))
+        ? 'Next Due Date'
+        : f.label;
+    pieces.add('$label: $value');
     final tail = t
         .substring(f.valueEnd, to)
         .replaceFirst(RegExp(r'^[\s.;!,]+'), '')
@@ -6155,7 +6179,9 @@ final _kindWords = <PolicyKind, RegExp>{
     r'home (insurance|contents|cover|shield|policy|protect|renewal|plan|premium|takaful)|household|contents|\bbuilding\b|'
     // "Plan: Home Takaful", "Property Takaful" (#741).
     r'\b(house|property|building|contents|householder)s? (takaful|insurance)\b|'
-    r'householder|property insurance|home & contents|منزل',
+    r'householder|property insurance|home & contents|منزل|'
+    // "Bharat Griha Raksha", India's standard home cover (#761).
+    r'\bgriha raksha\b',
   ),
   PolicyKind.travel: RegExp(
     r'\btravel\b|\btrip\b|journey|schengen|overseas travel|single trip|multi[- ]trip|سفر',

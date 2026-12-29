@@ -340,7 +340,7 @@ Rendered? toShortSms(
             r'^(dear|hi|hello|regards|warm regards|yours|thank|team|sincerely|'
             r'please|kindly|note|for any|in case)\b|disclaimer|do not reply|'
             r'unsubscribe|confidential|this (is an? )?(auto|system)|cin:|©|'
-            r'irdai|uin|regulated|never share|otp|attached|forwarded|'
+            r'irdai|uin|regulated|never share|otp|forwarded|'
             r'^(from|to|date|sent|subject):|call\b|visit|www\.|https?:|'
             r'buy|offer|discount|explore|tips|\bt&c',
             caseSensitive: false,
@@ -348,12 +348,14 @@ Rendered? toShortSms(
           !RegExp(
             r'issued|renew|due|expir|lapse|paid|received|credited|debited|'
             r'claim|approv|settl|reject|regist|cancel|surrender|matur|'
-            r'terminat|active|enrol|confirm|pending|document',
+            r'terminat|active|enrol|confirm|pending|document|live\b|ready|'
+            r'attached',
             caseSensitive: false,
           ).hasMatch(l)) {
         continue;
       }
-      prose.add(l);
+      // Each sentence ends with its stop, as a text message writes it.
+      prose.add(RegExp(r'[.!?:]$').hasMatch(l) ? l : '$l.');
       continue;
     }
     final v = kv.group(2)!.trim();

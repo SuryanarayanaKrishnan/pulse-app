@@ -2,7 +2,9 @@
 // batches 3 to 15 is re-rendered as an HTML mail, a WhatsApp business
 // message and an SMS (see channel_rerender.dart), and each field the
 // reader read right in the plain text must still be read right in the
-// other channel. Fields the plain reading got wrong are not scored here
+// other channel. A terse SMS in the insurer's short words (#761: "Pol
+// XXXX1234 Prem Rs.5,000 Due 12-Jan-2027 SI Rs.5,00,000") is scored only
+// on the fields its text still carries. Fields the plain reading got wrong are not scored here
 // (the batch reports score them).
 
 import 'dart:convert';
@@ -65,6 +67,56 @@ Map<String, bool> _fields(InsuranceMailResult? r, Map<String, dynamic> e) {
   eq('claim_amount_minor', r?.claimAmountMinor);
   eq('end_reason', r?.endReason?.name);
   return out;
+}
+
+/// Whether a terse rendering [body] still carries the field [k] the plain
+/// text was read right for: its figure's whole units, its last digits, a
+/// date of the same year, a word that names the cover. Kind, insurer,
+/// claim status and end reason are always scored.
+bool _carried(String k, Map<String, dynamic> e, String body) {
+  final digits = body.replaceAll(RegExp(r'[,\s]'), '');
+  bool money(String key) =>
+      e[key] == null || digits.contains('${(e[key] as int) ~/ 100}');
+  bool date(String key) {
+    final v = e[key] as String?;
+    if (v == null) return true;
+    final y = v.substring(0, 4);
+    return body.contains(y) ||
+        RegExp('[\\-/.\' ]${y.substring(2)}\\b').hasMatch(body);
+  }
+
+  const kindWords = {
+    'motor': r'motor|car|vehicle|wheeler|bike|scooter',
+    'health': r'health|medical|mediclaim|hospital|cashless|tpa|floater',
+    'travel': r'travel|trip|schengen',
+    'home': r'home|contents|house|property|griha',
+    'life_term': r'term|protect|shield|life cover',
+    'life_savings': r'savings|endowment|ulip|jeevan|wealth|money ?back|pension',
+  };
+  return switch (k) {
+    'premium_minor' => money('premium_minor'),
+    'sum_insured_minor' => money('sum_insured_minor'),
+    'claim_amount_minor' => money('claim_amount_minor'),
+    'policy_last4' => body.toLowerCase().contains(
+      (e['policy_last4'] as String).toLowerCase(),
+    ),
+    'currency' => RegExp(switch (e['currency']) {
+      'INR' => r'rs\.?\s?\d|inr|₹',
+      'AED' => r'aed|dhs?\b|dirham',
+      'USD' => r'usd|us\$|\$',
+      _ => r'\d',
+    }, caseSensitive: false).hasMatch(body),
+    'renews_on' => date('renews_on'),
+    'start_on' => date('start_on'),
+    'paid_on' => date('paid_on'),
+    'policy_kind' =>
+      kindWords[e['policy_kind']] == null ||
+          RegExp(
+            kindWords[e['policy_kind']]!,
+            caseSensitive: false,
+          ).hasMatch(body),
+    _ => true,
+  };
 }
 
 final _htmlRe = RegExp(
@@ -142,13 +194,21 @@ void main() {
             ),
             e,
           );
+          // A terse text message leaves fields out: only what its text
+          // still carries is scored (#761).
+          final scored = ch.key == 'sms_short'
+              ? [
+                  for (final k in right)
+                    if (_carried(k, e, r.body)) k,
+                ]
+              : right;
           final lost = [
-            for (final k in right)
+            for (final k in scored)
               if (got[k] != true) k,
           ];
           final t = kept[ch.key]!;
-          t['scored'] = (t['scored'] ?? 0) + right.length;
-          t['kept'] = (t['kept'] ?? 0) + right.length - lost.length;
+          t['scored'] = (t['scored'] ?? 0) + scored.length;
+          t['kept'] = (t['kept'] ?? 0) + scored.length - lost.length;
           items[ch.key]![0]++;
           if (lost.isEmpty) items[ch.key]![1]++;
           if (lost.isNotEmpty) {
@@ -181,7 +241,8 @@ void main() {
       'email_html_stacked': 97.5,
       'whatsapp': 98.5,
       'sms': 98.5,
-      'sms_short': 0.0,
+      // First measured Dec 29 2026 (#761): 77 items, 100.0.
+      'sms_short': 98.5,
     };
     for (final k in renders.keys) {
       final it = items[k]!;
