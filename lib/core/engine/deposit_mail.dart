@@ -3192,7 +3192,7 @@ DepositAdvice? detectDepositAdvice({
   if (isAutoReplyMail(subj, all) ||
       isAutoReplyMail(subject, const []) ||
       isOneTimeCodeMail(subj, all)) {
-    return _no(1);
+    return null;
   }
   final text = lines.join('\n');
   final both = '$subj\n$text';
@@ -3235,15 +3235,15 @@ DepositAdvice? detectDepositAdvice({
   if (!_depositWordRe.hasMatch(depositWordText) &&
       !termOnly &&
       !(listedSender && _advanceIntimationRe.hasMatch(both))) {
-    return _no(2);
+    return null;
   }
   if (_rejectSubjectRe.hasMatch(subj.replaceAll(_payoutProductRe, ''))) {
-    return _no(3);
+    return null;
   }
   // PPF, NSC, KVP, Sukanya, senior citizens' savings, a recurring deposit
   // or a savings account: never a fixed deposit, even with "deposit" in it.
   if (_notFixedDepositRe.hasMatch(both) && !_fixedWordRe.hasMatch(both)) {
-    return _no(4);
+    return null;
   }
   // An advance notice that the deposit will renew by itself: it is about
   // to mature, nothing has renewed yet, and it is no booking, closure or
@@ -3299,7 +3299,7 @@ DepositAdvice? detectDepositAdvice({
   if (_rejectBodyRe.hasMatch(
     notice || payoutNotice ? both.replaceAll(_maturingWordsRe, ' ') : both,
   )) {
-    return _no(5);
+    return null;
   }
   final autoRenewNotice =
       _autoRenewRe.hasMatch(text) && _autoRenewNoticeRe.hasMatch(both);
@@ -3307,7 +3307,7 @@ DepositAdvice? detectDepositAdvice({
       !autoRenewNotice &&
       !notice &&
       !payoutNotice) {
-    return _no(6);
+    return null;
   }
 
   final uncertain = !notice && _openedOrRenewedRe.hasMatch(both);
@@ -3348,13 +3348,13 @@ DepositAdvice? detectDepositAdvice({
       : _acknowledgedRe.hasMatch(both)
       ? DepositAdviceKind.opened
       : null;
-  if (kind == null) return _no(7);
+  if (kind == null) return null;
   // "Your Fixed Deposit request is received ... will be booked once the
   // funds are realised" (#696): a request, no deposit yet.
   if (kind == DepositAdviceKind.opened &&
       _pendingBookingRe.hasMatch(decide) &&
       !_bookedRe.hasMatch(decide.replaceAll(_pendingBookingRe, ' '))) {
-    return _no(8);
+    return null;
   }
   final acknowledgedOnly =
       kind == DepositAdviceKind.opened &&
@@ -3365,7 +3365,7 @@ DepositAdvice? detectDepositAdvice({
   if (kind == DepositAdviceKind.matured &&
       !payoutNotice &&
       !_maturedPastRe.hasMatch(both)) {
-    return _no(9);
+    return null;
   }
   final paidOut =
       kind == DepositAdviceKind.matured || kind == DepositAdviceKind.closed;
@@ -3507,7 +3507,7 @@ DepositAdvice? detectDepositAdvice({
     // Rs.4,85,633.00 and will be auto renewed"): read for its dates and
     // number; it changes no holding (see mail_wealth.dart).
     final noticeOnly = notice && matAmount != null;
-    if (!payoutOnly && !noMoney && !noticeOnly) return _no(10);
+    if (!payoutOnly && !noMoney && !noticeOnly) return null;
   }
 
   // Rate: the labelled one, else in the advice's own sentences. A deposit
@@ -3776,7 +3776,7 @@ DepositAdvice? detectDepositAdvice({
     // "has been opened (0754217873360576)": a bare number in brackets.
     final br = RegExp(r'\((\d[\d\- ]{4,24}\d)\)').firstMatch(own);
     if (br != null) return _lastFourOfFull(br[1]!);
-    return _no(11);
+    return null;
   }
 
   if (last4 == null) {
@@ -3796,10 +3796,10 @@ DepositAdvice? detectDepositAdvice({
   }
 
   final closedOn = p[_F.closedOn] == null ? null : _date(p[_F.closedOn]!);
-  if (principal == null && last4 == null) return _no(12);
+  if (principal == null && last4 == null) return null;
   // An acknowledgement names a new deposit only with its term: a maturity
   // date or a tenure.
-  if (acknowledgedOnly && maturity == null && tenure == null) return _no(13);
+  if (acknowledgedOnly && maturity == null && tenure == null) return null;
   // A fintech app's notice that "your Federal Bank FD of ₹20,000 has been
   // withdrawn early" (#745) names no deposit number or date: the deposit
   // the user holds there, closed, by its bank and amount.
@@ -3820,7 +3820,7 @@ DepositAdvice? detectDepositAdvice({
       closedOn == null &&
       !uncertain &&
       !appClosure) {
-    return _no(14);
+    return null;
   }
 
   // "Currency : USD" above a bare "Principal : 157,000.00": the labelled
@@ -3844,7 +3844,7 @@ DepositAdvice? detectDepositAdvice({
       matAmount?.currency ??
       labelledCurrency ??
       (country == 'IN' ? 'INR' : (country == 'AE' ? 'AED' : null));
-  if (currency == null) return _no(15);
+  if (currency == null) return null;
   // Rupees are only placed with Indian banks, dirhams with UAE banks.
   // A global bank's country stays what its mail says.
   // A dirham or rupee deposit at a global bank is held in that country too
@@ -3895,15 +3895,4 @@ DepositAdvice? detectDepositAdvice({
     openedOrRenewed: uncertain,
     renewalNotice: notice,
   );
-}
-
-/// The lines the reader reads from a mail body, after its channel's
-/// normalising (for tests).
-List<String> depositMailLinesForTest(String body) => _lines(body);
-
-/// The last place the detector gave up (for tests).
-int? depositMailLastNoForTest;
-Null _no(int at) {
-  depositMailLastNoForTest = at;
-  return null;
 }
