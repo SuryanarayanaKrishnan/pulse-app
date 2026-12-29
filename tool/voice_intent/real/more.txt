@@ -3040,3 +3040,104 @@ CH بدي أجمع لعمرة، أربعة آلاف
 CH أبي أوفر لسيارة جديدة، عشرين ألف
 A:bill_due كم علي في بطاقة المشرق
 A:bill_due كم لازم أدفع على بطاقة أبوظبي
+@en
+N my dad turns sixty next week
+N she turned twenty one yesterday
+N the baby is turning one in March
+N our target is fifty calls a week
+N the sales target for the quarter is two million
+N we need thirty signups by Friday
+N his number starts with zero five five
+N the pin is four digits long
+N make the corners rounder, twelve pixels
+N take the third exit at the roundabout
+N turn right after the petrol station
+N the technician comes at quarter past three
+N the plumber will be here by eleven
+N I still haven't paid the rent
+N we haven't booked the hotel yet
+N <Omar> hasn't paid me yet
+N didn't buy anything today
+N the parcel hasn't arrived yet
+N my team has forty people now
+N there are twelve chairs in the hall
+N read me the news
+N what a day, I'm exhausted
+N that film was three hours long
+N the printer is out of ink again
+N somebody left the lights on
+N I parked on level two
+E:shopping new {pillows} for the bed, eighty
+E:shopping {curtains} for the living room, three hundred
+E:shopping a {lamp} for my desk, forty five
+E:shopping a {rug} for the hall, two ninety or three ninety, I'd have to look
+E:shopping new {towels}, sixty or seventy, let me check
+E:health picked up my {tablets}, no clue how much it was
+E:health got the {prescription}, didn't look at the price
+E:groceries picked up {vegetables}, no idea what they charged
+E they took ten off the repair so it was ninety in the end
+E:shopping they knocked fifty off the {sofa} so I paid seven hundred
+E:dining {pizza} with <Rahul>, he covered it, seventy, we're splitting
+E:shopping put it on the noon card, eighty at [H&M]
+E:shopping charge the Mashreq card, two ten at [Zara]
+E babysitting ninety for Friday night
+E nails and brows, one twenty
+E pet grooming one fifty
+E car service was four hundred
+SI <Omar> squared up, he sent the ninety
+SI <Ali> sorted me out, sent the forty he owed
+CH hold my shopping to nine hundred
+CH hold dining at six hundred a month
+CH tighten groceries to a thousand
+CH bring my transport down to two hundred
+CH start saving for a trip to Turkey, six thousand
+O take me to my cards please
+A:bill_due how much is left to pay on my Mashreq
+A:bill_due what's remaining on the ADCB card bill
+C change that to the noon card
+C no it was yesterday
+C put that under transport
+@hinglish
+N usne abhi tak paise nahi diye
+N maine abhi tak kiraya nahi diya
+N beta agle hafte paanch saal ka ho jayega
+N kaunsa gaana chal raha hai
+N volume thoda badha do
+N right mudo phir seedha jao
+N office mein pachaas log hain
+E haircut karaya, pachaas ya saath, bhool gaya
+E:groceries {ration} liya, teen sau ya char sau, bhool gayi
+E safai wale ko kuch paise diye, note karo
+I malik ne eid pe inaam diya, teen sau dirham
+I boss ne inaam diya do sau dirham
+CH kapdon pe chaar sau se zyada nahi
+@hi
+N उसने अभी तक पैसे नहीं दिए
+N गाना बदल दो
+N आवाज़ बढ़ाओ
+N दाएँ मुड़ो फिर सीधे जाओ
+N दफ़्तर में तीस लोग हैं
+I मालिक ने ईद पर तीन सौ दिरहम इनाम दिया
+I बॉस ने इनाम दिया, पाँच सौ दिरहम
+E बाल कटवाए, चालीस या पचास, भूल गया
+@ar
+N لسه ما دفع لي عمر
+N للحين ما دفعت الإيجار
+N بنتي الأسبوع الجاي تصير عشر سنين
+N لف يمين بعد الإشارة
+N شو اسم هالأغنية
+N علي الصوت شوي
+N عندنا بالمكتب خمسين موظف
+E:shopping {ستاير} للغرفة، ميتين أو تلتمية، لازم أشوف
+E:health جبت {الدوا} بس ما شفت السعر
+SO سلفت صاحبي مية
+SO سلفت <عمر> ميتين
+SO رفيقي سلفته تلتمية
+SO أخوي سلفته خمسمية
+E كتبت اللي دفعته للنجار؟ لا، سجله
+B سددت فيزا نون بتمنمية
+B سددت فيزا المشرق بألف
+SP اخصمي منها حصة <سارة>
+E:dining مريت على [ستاربكس]، قهوة بعشرين، معي <سارة>
+E:dining كنا في [تيم هورتنز]، قهوتين بخمسة وثلاثين، معي <علي>
+I صاحب الشغل عطاني عيدية تلتمية

@@ -342,7 +342,13 @@ double _round2(double v) => (v * 100).roundToDouble() / 100;
             nx == 'عشر' && first.v < 10 ||
             _numberUnits.contains(nx) ||
             (w != null && 'mhfv'.contains(w.k) && !_weak.contains(nx)));
-    if (!ok) return null;
+    // "Saath ya sattar": the second of two.
+    final second =
+        i > 1 &&
+        first.v >= 10 &&
+        const {'ya', 'या', 'or', 'او', 'ولا'}.contains(t[i - 1]) &&
+        _numWord(t[i - 2]) != null;
+    if (!ok && !second) return null;
   }
   if (first.k == 'm' &&
       !const {100, 1000, 100000, 1000000}.contains(first.v.round())) {
