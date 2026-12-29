@@ -1962,6 +1962,8 @@ final depositKindSignals = <DepositKindSignal>[
   DepositKindSignal(
     'proceeds_credited',
     _ci(
+      // Never an interest or profit payout's "interest proceeds".
+      r'(?<!\b(?:interest|profit|coupon|dividend|sale|redemption of units) )'
       r'\b(maturity )?proceeds\b(?:[^.\n]|\.(?=[\d*xX•])|'
       r'(?<=\b(?:no|rs|inr|aed|usd|a/c|dhs?))\.){0,100}?'
       r'(?<!\bwill be )(?<!\bshall be )(?<!\bto be )(?<!\bwould be )'

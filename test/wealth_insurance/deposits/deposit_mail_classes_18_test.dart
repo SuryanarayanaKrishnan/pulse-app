@@ -167,6 +167,22 @@ void main() {
       expect(a, isNull);
     });
 
+    test('guard: interest proceeds credited are no maturity', () {
+      final a = _read(
+        'HDFC Bank <alerts@hdfcbank.net>',
+        'Deposit update',
+        'The monthly interest proceeds of your term deposit 501233884411 '
+            'have been credited to a/c XX9912 on 05-01-2027. Amount Rs '
+            '1,250.00.',
+      );
+      expect(a, isNull);
+      expect(
+        depositKindVote('The interest proceeds of your FD were credited.').fired
+            .contains('proceeds_credited'),
+        isFalse,
+      );
+    });
+
     test('an Islamic deposit matured with no money printed: number and '
         'dates only', () {
       final a = _read(
