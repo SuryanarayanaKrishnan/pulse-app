@@ -121,6 +121,8 @@ void main() {
         if (!plain['detect']!) continue;
         plainItems++;
         for (final ch in renders.entries) {
+          // A long mail with tables never comes as one text message.
+          if (ch.key == 'sms' && !smsShaped(body)) continue;
           final r = ch.value(
             from,
             subject,

@@ -228,6 +228,11 @@ final _waMarkRe = RegExp(
   r'(?<![\w*_~])([*_~])(?=[^\s*_~])([^*_~\n]{1,120}?)(?<=[^\s*_~])\1(?![\w*_~])',
 );
 
+final _dotMaskRe = RegExp(
+  r'(?<=^|[\s(:#])(?:\.{2,4}|…)(?=\d{3,8}(?![\d,.]?\d))',
+  multiLine: true,
+);
+
 /// One way of writing a message, whatever channel brought it (#749): a
 /// WhatsApp business message's *bold* and _italic_ marks and its emoji go,
 /// an arrow between two dates reads "to", and a "•" or "|" run of SMS
@@ -244,6 +249,28 @@ String plainChannelText(String s) {
     t = t.replaceAll(RegExp(r'[ \t]{2,}'), ' ');
     t = t.replaceAll(RegExp(r'^[ \t]+|[ \t]+$', multiLine: true), '');
   }
+  // "policy ...9756", "Pol …0140": dots touching the last digits are a
+  // mask, never a dotted leader (which leaves a space before its value).
+  t = t.replaceAllMapped(_dotMaskRe, (_) => 'XXXX');
+  // A text message's short words (#749): "Amt ₹27,071", "Due
+  // 24-Jan-2027", "Dt 12/01/2027" read as a mail writes them ("Amount",
+  // "Due date: 24-Jan-2027", "Date").
+  t = t
+      .replaceAllMapped(
+        RegExp(r'\b(amt)\b\.?', caseSensitive: false),
+        (m) => m[1]![0] == 'A' ? 'Amount' : 'amount',
+      )
+      .replaceAllMapped(
+        RegExp(r'\b(dt)\b\.?(?=\s*[:\-]?\s*\d)', caseSensitive: false),
+        (m) => m[1]![0] == 'D' ? 'Date' : 'date',
+      )
+      .replaceAllMapped(
+        RegExp(
+          r'\b(due)\s+(?=\d{1,2}[\s\-/.](?:\d|[a-z]{3}))',
+          caseSensitive: false,
+        ),
+        (m) => '${m[1]} date: ',
+      );
   for (var guard = 0; guard < 3 && _waMarkRe.hasMatch(t); guard++) {
     t = t.replaceAllMapped(_waMarkRe, (m) => m[2]!);
   }
@@ -273,4 +300,33 @@ String cleanHtmlShell(String html) {
     ' ',
   );
   return s;
+}
+
+final _barSepRe = RegExp(r'\s+[|¦]\s+');
+
+/// A text message's fields joined by bars on one line (#749): "Pol
+/// ...0140 | Due 24-Jan-2027 | Amt ₹27,071 | Renew: ..." reads as one
+/// field per line, the way a mail prints them. Only a line with two or
+/// more spaced bars that stands alone: a run of bar lines is a table (its
+/// header over its rows), and so is a line that starts or ends with a bar.
+String splitBarFields(String text) {
+  if (!text.contains('|') && !text.contains('¦')) return text;
+  final lines = text.split(RegExp(r'\r?\n'));
+  bool barred(int i) =>
+      i >= 0 && i < lines.length && RegExp(r'[|¦]').hasMatch(lines[i]);
+  final out = <String>[];
+  for (var i = 0; i < lines.length; i++) {
+    final l = lines[i];
+    final t = l.trim();
+    if (_barSepRe.allMatches(t).length >= 2 &&
+        !t.startsWith('|') &&
+        !t.endsWith('|') &&
+        !barred(i - 1) &&
+        !barred(i + 1)) {
+      out.addAll(t.split(_barSepRe).map((p) => p.trim()));
+      continue;
+    }
+    out.add(l);
+  }
+  return out.join('\n');
 }

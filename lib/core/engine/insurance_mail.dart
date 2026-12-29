@@ -59,7 +59,8 @@ import 'mail_noise.dart'
         isCorporateExpenseMail,
         isOneTimeCodeMail,
         isPartnerCoverPerkMail,
-        plainChannelText;
+        plainChannelText,
+        splitBarFields;
 import 'receipts/receipt_parsers.dart' show htmlToLines;
 
 enum InsuranceMailKind {
@@ -211,8 +212,9 @@ final _htmlBodyRe = RegExp(
   caseSensitive: false,
 );
 
-String _channelBody(String body) =>
-    plainChannelText(_htmlBodyRe.hasMatch(body) ? cleanHtmlShell(body) : body);
+String _channelBody(String body) => _htmlBodyRe.hasMatch(body)
+    ? plainChannelText(cleanHtmlShell(body))
+    : splitBarFields(plainChannelText(body));
 
 InsuranceMailResult? _detect({
   required String from,

@@ -95,15 +95,52 @@ Rendered toWhatsApp(String from, String subject, String body, {String? brand}) {
   return Rendered('$name ✓ <WhatsApp Business>', '', out.join('\n\n'));
 }
 
-/// A text message sender ID from the mail's domain ("sbilife.co.in" gives
-/// "VM-SBILIF").
+/// A text message sender ID from the mail's domain ("alerts@sbilife.co.in"
+/// gives "VM-SBILIF"): the domain's longest part that is no mail word.
 String smsSender(String from) {
-  final d = RegExp(r'@([a-z0-9\-]+)', caseSensitive: false).firstMatch(from);
-  final base = (d?.group(1) ?? displayName(from)).toUpperCase().replaceAll(
-    RegExp(r'[^A-Z]'),
-    '',
-  );
+  final d = RegExp(r'@([a-z0-9.\-]+)', caseSensitive: false).firstMatch(from);
+  const generic = {
+    'mail',
+    'email',
+    'emails',
+    'alerts',
+    'alert',
+    'info',
+    'noreply',
+    'co',
+    'com',
+    'in',
+    'ae',
+    'net',
+    'org',
+    'notify',
+    'notifications',
+    'mailer',
+    'customer',
+    'care',
+    'service',
+    'services',
+    'news',
+    'comms',
+    'www',
+  };
+  final parts = [
+    for (final p in (d?.group(1) ?? '').toLowerCase().split('.'))
+      if (!generic.contains(p) && p.length >= 3) p,
+  ]..sort((a, b) => b.length.compareTo(a.length));
+  final base = (parts.isNotEmpty ? parts.first : displayName(from))
+      .toUpperCase()
+      .replaceAll(RegExp(r'[^A-Z]'), '');
   return 'VM-${base.length > 6 ? base.substring(0, 6) : base}';
+}
+
+/// True when a plain text mail could have come as a text message: a few
+/// short lines, no column table, no box or bar table, no long footer.
+bool smsShaped(String body) {
+  final lines = _lines(body);
+  return lines.length <= 12 &&
+      body.length <= 900 &&
+      !lines.any((l) => RegExp(r'\S {3,}\S|\t|\|').hasMatch(l));
 }
 
 /// A text message signs off with its sender's [brand] ("-SBI Life") when
