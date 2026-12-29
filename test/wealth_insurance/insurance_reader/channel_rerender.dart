@@ -92,6 +92,45 @@ Rendered toHtml(String from, String subject, String body, {String? brand}) {
 
 /// [brand] is the verified business name WhatsApp shows as the sender
 /// (the insurer's or broker's brand); the mail's display name otherwise.
+/// An HTML mail laid out as stacked cards (#749): each "Label: value"
+/// line is a label block over a value block, no colon, the way payment
+/// gateways and app mails print fields; other lines are paragraphs.
+Rendered toHtmlStacked(
+  String from,
+  String subject,
+  String body, {
+  String? brand,
+}) {
+  final out = StringBuffer('<html><body>\n');
+  var inTable = false;
+  for (final l in _lines(body)) {
+    if (RegExp(r'^[\-=_+|:\s]{8,}$').hasMatch(l)) continue;
+    final cols = l.split(RegExp(r'\s{2,}|\t+'));
+    if (cols.length >= 3) {
+      if (!inTable) out.write('<table>');
+      inTable = true;
+      out.write(
+        '<tr>${[for (final c in cols) '<td>${_esc(c.trim())}</td>'].join()}</tr>\n',
+      );
+      continue;
+    }
+    if (inTable) out.write('</table>\n');
+    inTable = false;
+    final kv = _kvRe.firstMatch(l);
+    if (kv != null) {
+      out.write(
+        '<div><div><span>${_esc(kv.group(1)!)}</span></div>'
+        '<div><span>${_esc(kv.group(2)!)}</span></div></div>\n',
+      );
+      continue;
+    }
+    out.write('<div><span>${_esc(l)}</span></div>\n');
+  }
+  if (inTable) out.write('</table>\n');
+  out.write('</body></html>');
+  return Rendered(from, subject, out.toString());
+}
+
 Rendered toWhatsApp(String from, String subject, String body, {String? brand}) {
   final name = brand ?? displayName(from);
   final out = <String>[if (subject.trim().isNotEmpty) '🔔 *${subject.trim()}*'];
@@ -101,7 +140,12 @@ Rendered toWhatsApp(String from, String subject, String body, {String? brand}) {
     if (l.isEmpty) {
       out.add('');
     } else if (kv != null) {
-      out.add('📌 *${kv.group(1)}:* ${kv.group(2)}');
+      // Half the fields bold their label, half their value.
+      out.add(
+        out.length.isEven
+            ? '📌 *${kv.group(1)}:* ${kv.group(2)}'
+            : '${kv.group(1)}: *${kv.group(2)}*',
+      );
     } else {
       out.add(raw.replaceAllMapped(_moneyRe, (m) => '*${m[0]}*'));
     }

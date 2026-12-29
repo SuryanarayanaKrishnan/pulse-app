@@ -299,8 +299,38 @@ String cleanHtmlShell(String html) {
     ),
     ' ',
   );
+  // A field laid out as a card (#749): a block holding a label block over
+  // a value block, no colon ("<div><div>Biller Name</div><div>Care Health
+  // Insurance</div></div>"), the way a gateway or an app prints it, reads
+  // "Biller Name: Care Health Insurance" like a mail's field line.
+  s = s.replaceAllMapped(_cardFieldRe, (m) {
+    final label = _innerText(m[2]!);
+    final value = _innerText(m[3]!);
+    if (!_cardLabelRe.hasMatch(label) || value.isEmpty) return m[0]!;
+    return '<p>$label: $value</p>';
+  });
   return s;
 }
+
+/// A block of exactly two leaf blocks (only inline tags inside each).
+final _cardFieldRe = RegExp(
+  r'<(div|p|li)\b[^>]*>\s*'
+  r'<(?:div|p|span|dt|strong|b|label)\b[^>]*>((?:(?!</?(?:div|p|li|table|tr|td|br)\b)[\s\S]){1,80}?)</(?:div|p|span|dt|strong|b|label)\s*>\s*'
+  r'<(?:div|p|span|dd)\b[^>]*>((?:(?!</?(?:div|p|li|table|tr|td|br)\b)[\s\S]){1,200}?)</(?:div|p|span|dd)\s*>\s*'
+  r'</\1\s*>',
+  caseSensitive: false,
+);
+
+/// A label: a few words, no figure, not ending a sentence, no colon of
+/// its own.
+final _cardLabelRe = RegExp(
+  r'^[A-Za-z\u0600-\u06ff][A-Za-z\u0600-\u06ff ./()&\x27\-]{1,38}$',
+);
+
+String _innerText(String html) => html
+    .replaceAll(RegExp(r'<[^>]+>'), ' ')
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .trim();
 
 final _barSepRe = RegExp(r'\s+[|¦]\s+');
 

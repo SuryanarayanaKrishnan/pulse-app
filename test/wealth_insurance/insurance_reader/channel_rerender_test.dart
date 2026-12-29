@@ -78,6 +78,7 @@ void main() {
     final renders =
         <String, Rendered Function(String, String, String, {String? brand})>{
           'email_html': toHtml,
+          'email_html_stacked': toHtmlStacked,
           'whatsapp': toWhatsApp,
           'sms': toSms,
         };
