@@ -485,6 +485,10 @@ class TxPage {
 
 enum CardNetwork { visa, mastercard, amex }
 
+/// What Pulse knows about a card's current bill. [unknown] is not [paid]:
+/// no statement or due notice has said an amount for it yet.
+enum BillState { owing, paid, unknown }
+
 class CreditCard {
   const CreditCard({
     required this.id,
@@ -506,6 +510,7 @@ class CreditCard {
     this.highlight = '',
     this.statementDate,
     this.statementBalance,
+    this.minCovered = false,
     this.baseRate = 0.5,
     this.caps = const {},
     this.rulesVerifiedOn,
@@ -567,8 +572,12 @@ class CreditCard {
   /// Last statement date; the due date follows it.
   final DateTime? statementDate;
 
-  /// Full amount due on the last statement (pay this to avoid interest).
+  /// What is left to pay of the current bill (pay this to avoid interest);
+  /// 0 once it is paid. Null while no bill is in for this card.
   final double? statementBalance;
+
+  /// The statement's minimum is zero or already covered by payments.
+  final bool minCovered;
 
   /// Rate (percent) for categories without a specific rate, and once a
   /// category's cap is used up.
@@ -582,7 +591,17 @@ class CreditCard {
   final DateTime? rulesVerifiedOn;
 
   double get utilisation => limit == 0 ? 0 : balance / limit;
+
+  /// What to hold back for this card: the bill when it is in, else what is
+  /// on the card so far. Only [billState] says whether it is a bill.
   double get totalDue => statementBalance ?? balance;
+
+  BillState get billState => switch (statementBalance) {
+    null => BillState.unknown,
+    > 0 => BillState.owing,
+    _ => BillState.paid,
+  };
+  bool get billKnown => billState != BillState.unknown;
 
   CreditCard copyWith({
     double? balance,
@@ -616,6 +635,7 @@ class CreditCard {
     highlight: highlight,
     statementDate: statementDate,
     statementBalance: statementBalance,
+    minCovered: minCovered,
     baseRate: baseRate,
     caps: caps ?? this.caps,
     rulesVerifiedOn: rulesVerifiedOn,

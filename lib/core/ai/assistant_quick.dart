@@ -598,7 +598,13 @@ Future<AssistantTurn?> quickAnswer(
     ];
     final items = <DueItem>[
       for (final c in owing)
-        (what: '${c.name} ••${c.last4}', amount: c.totalDue, on: c.dueDate),
+        (
+          what:
+              '${c.name} ••${c.last4}'
+              '${c.billKnown ? '' : ' (spent so far, bill not in yet)'}',
+          amount: c.totalDue,
+          on: c.dueDate,
+        ),
       for (final sub in subs)
         if (DateTime.tryParse(sub.nextOn) case final on?)
           (what: sub.merchant, amount: sub.amountMinor / 100, on: on),
@@ -886,15 +892,11 @@ Future<AssistantTurn?> quickAnswer(
     final cards = await env.repo.myCards();
     if (cards.isEmpty)
       return const AssistantTurn('You have not added any cards yet.', []);
-    final lines = [
-      for (final c in cards)
-        '${c.name} ••${c.last4}: owes ${_money(c.balance)}'
-            '${c.hasDueDate ? ', due ${_date(c.dueDate)}' : ''}',
-    ];
+    final lines = [for (final c in cards) cardOweLine(c)];
     final owed = cards.fold<double>(0, (a, c) => a + c.balance);
     return AssistantTurn(
       [
-        if (cards.length > 1)
+        if (cards.length > 1 && cards.every((c) => c.billKnown))
           'You owe ${_money(owed)} across ${cards.length} cards.',
         ...lines,
       ].join('\n'),

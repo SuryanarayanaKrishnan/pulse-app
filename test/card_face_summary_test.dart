@@ -21,6 +21,7 @@ CreditCard _card({
   balance: balance,
   dueDate: DateTime(2026, 12, 20),
   minDue: minDue,
+  statementBalance: balance,
   rewardsLabel: 'Cashback',
   rewardPoints: 0,
   rewardValueAed: 0,

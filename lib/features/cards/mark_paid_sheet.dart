@@ -128,8 +128,8 @@ class _MarkPaidSheetState extends ConsumerState<MarkPaidSheet> {
               if (_due.totalDue > 0)
                 _choice(
                   _Pick.full,
-                  'Full amount',
-                  'No interest',
+                  _due.billKnown ? 'Full amount' : 'Spent so far',
+                  _due.billKnown ? 'No interest' : 'Bill not in yet',
                   Money.aed(_due.totalDue),
                 ),
               if (_due.minDue > 0)

@@ -5,21 +5,27 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
-import '../onboarding/reminder_lead_in.dart';
 import '../wallet/add_sheets.dart' show AddCardSheet;
 import 'card_pick_parts.dart';
+import 'due_days_sheet.dart';
 
 /// Adds each catalog card (no last four yet) and refreshes the wallet.
-Future<void> addCatalogCards(WidgetRef ref, Iterable<String> catalogIds) async {
+/// Returns the new cards' ids.
+Future<Set<String>> addCatalogCards(
+  WidgetRef ref,
+  Iterable<String> catalogIds,
+) async {
   final repo = ref.read(repositoryProvider);
+  final added = <String>{};
   for (final id in catalogIds) {
-    await repo.addCard(catalogId: id, last4: '');
+    added.add((await repo.addCard(catalogId: id, last4: '')).id);
   }
   invalidateWallet(ref);
+  return added;
 }
 
-/// Tick every card you hold, add them all at once. No per-card popup: last
-/// digits, limit and due dates can be added later from the card.
+/// Tick every card you hold, add them all at once. The due days are asked
+/// once for all of them after; last digits and limits can be added later.
 class QuickPickCardsSheet extends ConsumerStatefulWidget {
   const QuickPickCardsSheet({super.key, this.preselect = const {}});
 
@@ -40,14 +46,14 @@ class _QuickPickCardsSheetState extends ConsumerState<QuickPickCardsSheet> {
   Future<void> _save(List<CreditCard> catalog) async {
     setState(() => _busy = true);
     try {
-      await addCatalogCards(ref, [
+      final added = await addCatalogCards(ref, [
         for (final k in catalog)
           if (_picked.contains(k.id)) k.id,
       ]);
-      if (mounted) await askForBillRemindersOnce(context, ref);
       if (mounted) {
         final messenger = ScaffoldMessenger.of(context);
-        Navigator.of(context).pop();
+        final navigator = Navigator.of(context);
+        navigator.pop();
         messenger.showSnackBar(
           const SnackBar(
             content: Text(
@@ -55,6 +61,7 @@ class _QuickPickCardsSheetState extends ConsumerState<QuickPickCardsSheet> {
             ),
           ),
         );
+        if (navigator.mounted) await showDueDays(navigator.context, added);
       }
     } on Object {
       if (mounted) {

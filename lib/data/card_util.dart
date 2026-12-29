@@ -1,3 +1,6 @@
+import 'package:intl/intl.dart';
+
+import '../core/source/payment_source.dart' show cardSourceName;
 import 'models.dart';
 import '../core/utils/app_clock.dart';
 
@@ -188,14 +191,23 @@ class DueInfo {
   final double minDue;
   final double totalDue;
 
-  /// A minimum of zero on a balance means no statement has said it yet, not
-  /// that nothing is due: show it as unknown rather than "AED 0".
-  bool get minKnown => minDue > 0 || totalDue <= 0;
+  BillState get billState => card.billState;
+  bool get billKnown => card.billKnown;
+
+  /// A minimum of zero on a bill means no statement has said it yet, not
+  /// that nothing is due: show it as unknown rather than "AED 0". With no
+  /// bill in there is no minimum to know either.
+  bool get minKnown => billKnown && (minDue > 0 || totalDue <= 0 || minCovered);
+  bool get minCovered => card.minCovered;
 
   bool get urgent => daysLeft <= 5;
   bool get overdue => daysLeft < 0;
 
   String get nudge {
+    if (billState == BillState.paid) return 'Paid up';
+    if (!billKnown) {
+      return 'Bill not in yet. Add the statement to see what to pay';
+    }
     if (overdue) return 'Overdue. Pay at least the minimum today';
     if (daysLeft == 0)
       return 'Due today. Pay the full amount to avoid interest';
@@ -205,13 +217,38 @@ class DueInfo {
   }
 }
 
+/// "Bill not in yet, due 5 Jan", or without the date when no due day is set.
+/// The one wording for a bill no statement has named yet (#727).
+String billNotInYet(CreditCard c) => c.hasDueDate
+    ? 'Bill not in yet, due ${DateFormat('d MMM').format(c.dueDate)}'
+    : 'Bill not in yet';
+
+/// The card's name on a line that holds money back for it. With no bill in
+/// yet the amount is spending so far, and the line says so.
+String cardDueTitle(CreditCard c) => c.billKnown
+    ? cardSourceName(c)
+    : '${cardSourceName(c)}, spent so far (bill not in yet)';
+
+/// What the sum of [CreditCard.totalDue] over [cards] is, said honestly:
+/// bills, spending with no bill in yet, or both.
+String cardDuesLabel(List<CreditCard> cards) {
+  final counted = cards.where((c) => c.totalDue > 0);
+  if (counted.every((c) => c.billKnown)) return 'Total due';
+  return counted.any((c) => c.billKnown)
+      ? 'Bills and spending so far'
+      : 'Spent so far';
+}
+
 DateTime _today() {
   final n = AppClock.now();
   return DateTime(n.year, n.month, n.day);
 }
 
 DueInfo dueInfo(CreditCard c, {DateTime? today}) {
-  final t = today ?? _today();
+  // Whole days: a caller's clock time must not turn "tomorrow" into "today".
+  final t = today == null
+      ? _today()
+      : DateTime(today.year, today.month, today.day);
   final due = DateTime(c.dueDate.year, c.dueDate.month, c.dueDate.day);
   return DueInfo(
     card: c,

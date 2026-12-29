@@ -8,6 +8,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../cards/card_pick_parts.dart';
+import '../cards/due_days_sheet.dart';
 import '../cards/quick_pick_sheet.dart' show addCatalogCards;
 import 'reminder_lead_in.dart';
 
@@ -32,12 +33,14 @@ class _SetupCardsScreenState extends ConsumerState<SetupCardsScreen> {
     }
     setState(() => _busy = true);
     try {
-      await addCatalogCards(ref, _picked);
+      final added = await addCatalogCards(ref, _picked);
       ref
           .read(analyticsProvider)
           .track(AnalyticsEvent.onboardingStepCompleted('setup_cards'));
       if (!mounted) return;
-      // Cards have due dates: the moment to offer bill reminders.
+      // Cards have due dates: ask for them, and offer bill reminders.
+      await showDueDays(context, added);
+      if (!mounted) return;
       await askForBillRemindersOnce(context, ref);
       if (mounted) context.pop(true);
     } on Object {

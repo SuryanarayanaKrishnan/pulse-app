@@ -300,7 +300,8 @@ class NextUpItem {
   final NextUpKind kind;
   final String title, subtitle;
 
-  /// AED; null when Pulse does not know it (payday with no salary typed in).
+  /// AED; null when Pulse does not know it (payday with no salary typed in,
+  /// a card bill that is not in yet).
   final double? amount;
 }
 
@@ -322,13 +323,16 @@ List<NextUpItem> nextUpItems({
   final out = <NextUpItem>[];
   final byDay = <CalDate, List<CreditCard>>{};
   for (final k in cards) {
-    if (k.totalDue <= 0 || !k.hasDueDate) continue;
+    if (k.billState == BillState.paid || !k.hasDueDate) continue;
     final d = CalDate(k.dueDate.year, k.dueDate.month, k.dueDate.day);
     (byDay[d] ??= []).add(k);
   }
   for (final e in byDay.entries) {
     final list = e.value;
-    final total = list.fold<double>(0, (a, k) => a + k.totalDue);
+    // Only bills that are in carry an amount; spending is not a bill.
+    final known = list.where((k) => k.billKnown).toList();
+    final waiting = list.length - known.length;
+    final total = known.fold<double>(0, (a, k) => a + k.totalDue);
     final overdue = e.key < today;
     out.add(
       NextUpItem(
@@ -338,8 +342,9 @@ List<NextUpItem> nextUpItems({
         subtitle: [
           list.length == 1 ? 'Card bill' : '${list.length} cards',
           if (overdue) 'overdue',
+          if (waiting > 0) known.isEmpty ? 'not in yet' : '$waiting not in yet',
         ].join(' · '),
-        amount: total,
+        amount: known.isEmpty ? null : total,
       ),
     );
   }

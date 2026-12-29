@@ -11,7 +11,8 @@ import '../../core/engine/catalog.dart' show CatalogCard;
 import '../../core/engine/dates.dart';
 import '../../core/engine/dedupe.dart' show merchantScore, minMerchantScore;
 import 'budget_plan_store.dart' show LocalBudgetPlanStore, carryLimitsBack;
-import '../../core/engine/dues.dart' show nextDueFromDay;
+import '../../core/engine/due_reminders.dart' show DuePlan, duePlanFor;
+import 'card_dues_store.dart' show loadDueInputs, recordSummaryDue;
 import '../../core/engine/goals.dart';
 import '../goal_service.dart';
 import 'goal_store.dart';
@@ -1907,11 +1908,21 @@ class LocalPulseRepository
 
   /// Amount owed on a card account: the anchored balance plus what was
   /// spent (less what was paid) since.
-  Future<int> _owed(AccountRow a) async {
+  ///
+  /// Never less than what is left of the card's current bill: a statement
+  /// read after the card was added is older than the balance anchor, so its
+  /// payments alone would leave the card at zero (#727).
+  Future<int> _owed(AccountRow a, {DuePlan? bill}) async {
     final base = a.balanceAnchorMinor ?? 0;
     final after = await _netSince(a);
-    return base - after;
+    return math.max(base - after, bill?.remainingTotalMinor ?? 0);
   }
+
+  /// Each card's current bill: its due date and what is left to pay of it.
+  Future<Map<String, DuePlan>> _cardBills() async => {
+    for (final c in (await loadDueInputs(db)).cards)
+      c.accountId: ?duePlanFor(c, _today),
+  };
 
   /// Credits minus debits on [a] after its balance anchor (AED only).
   Future<int> _netSince(AccountRow a) async {
@@ -1965,6 +1976,9 @@ class LocalPulseRepository
     double balance = 0,
     DateTime? dueDate,
     DateTime? statementDate,
+    double? billLeft,
+    double minDue = 0,
+    bool minCovered = false,
     CycleResult? cycle,
   }) {
     final rates = <SpendCategory, double>{};
@@ -2000,7 +2014,9 @@ class LocalPulseRepository
       balance: balance,
       dueDate: dueDate ?? DateTime(_clock().year + 1, _clock().month, 1),
       hasDueDate: dueDate != null,
-      minDue: 0,
+      minDue: minDue,
+      minCovered: minCovered,
+      statementBalance: billLeft,
       rewardsLabel: spec.isCashback
           ? 'Cashback this cycle'
           : 'Points this cycle',
@@ -2021,15 +2037,19 @@ class LocalPulseRepository
     );
   }
 
-  Future<CreditCard> _ownedToModel(OwnedCard c) async {
+  Future<CreditCard> _ownedToModel(OwnedCard c, DuePlan? bill) async {
     final today = _today;
     final cycle = await cycleState(db, c, today, fx: await fxBook());
-    final owed = await _owed(c.account);
-    DateTime? due;
-    if (c.account.dueDay != null && c.account.dueDay != 0) {
-      final d = nextDueFromDay(today, c.account.dueDay!);
-      due = DateTime(d.year, d.month, d.day);
-    }
+    final owed = await _owed(c.account, bill: bill);
+    final dueOn = bill?.dueOn;
+    final due = dueOn == null
+        ? null
+        : DateTime(dueOn.year, dueOn.month, dueOn.day);
+    // The amount is known only when a statement or due notice said one.
+    final left = bill?.totalMinor == null
+        ? null
+        : (bill!.paid ? 0 : bill.remainingTotalMinor);
+    final minLeft = bill?.remainingMinMinor;
     DateTime? stmt;
     if (c.account.statementDay != null) {
       final d = cycleBounds(today, c.account.statementDay).$1.addDays(-1);
@@ -2047,6 +2067,9 @@ class LocalPulseRepository
       balance: owed < 0 ? 0 : _aed(owed),
       dueDate: due,
       statementDate: stmt,
+      billLeft: left == null ? null : _aed(left),
+      minDue: _aed(minLeft ?? 0),
+      minCovered: minLeft == 0,
       cycle: cycle,
     ).copyWith(
       statementDay: c.account.statementDay,
@@ -2107,9 +2130,10 @@ class LocalPulseRepository
   Future<List<CreditCard>> myCards() async {
     unawaited(fillCardsFromEmailedStatements());
     final expiries = await _cardExpiries();
+    final bills = await _cardBills();
     return [
       for (final c in await loadOwnedCards(db))
-        await _ownedToModel(c).then((card) {
+        await _ownedToModel(c, bills[c.account.id]).then((card) {
           final m = RegExp(r'^(\d{4})-(\d{2})$')
               .firstMatch(expiries[card.id] ?? '');
           if (m == null) return card;
@@ -2161,6 +2185,7 @@ class LocalPulseRepository
           statementDay: day(m['statement_date']),
           dueDay: day(m['due_date']),
         );
+        await recordSummaryDue(db, summary: m, institution: st.institution);
       }
     } on Object {
       // Offline, signed out or a bad payload: the cards stay as they are.
@@ -2715,8 +2740,9 @@ class LocalPulseRepository
     };
     final payers = await _cardPayers(cards);
     final plans = await loadInstalmentPlans(db);
+    final bills = await _cardBills();
     for (final c in cards) {
-      final owed = await _owed(c.account);
+      final owed = await _owed(c.account, bill: bills[c.account.id]);
       // A pay-later card is paid by its plans' card first (#506), the same
       // answer its payments show.
       final planPayer = isPayLaterIssuer(c.catalog.issuer)
