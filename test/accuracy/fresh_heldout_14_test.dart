@@ -42,7 +42,15 @@
 //
 // Label rules are in the generator's docstring.
 //
-// LABEL_AUDIT
+// Label audit after the first run (Dec 29 2026): every missed field and both
+// false positives were checked by hand against the mail or statement text.
+// No label was wrong, so no label changed. Three misses are near-names, kept
+// as misses: QIC printed as "Qatar Insurance" (same company, name not in the
+// mail) and two SMS banks returned as the raw sender ID (ADCBAlert,
+// EmiratesNBD). One forwarded FD advice (fd14_082) carries a forward header
+// dated two months before its printed value date; its labels match the text.
+// sumInsuredCurrency is not scored (USD medical cover on INR travel policies
+// is labelled by amount only).
 
 import 'dart:convert';
 import 'dart:io';
