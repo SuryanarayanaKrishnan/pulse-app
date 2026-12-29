@@ -2354,8 +2354,18 @@ final _payNotDoneRe = RegExp(
 /// money went, and say nothing of a failure, a refund, a credit, a due
 /// date or an offer: a card statement's rows and a bank's cross sell
 /// name insurers too.
+/// India's government insurance schemes, whose yearly premium a bank
+/// debits as the scheme's "enrolment" or "renewal" (#749): "Rs 436.00
+/// debited ... towards PMJJBY enrolment, insurer Life Insurance
+/// Corporation of India".
+final _schemeDebitRe = RegExp(
+  r'\b(pmjjby|pmsby|pm-?jjby|pm-?sby|pradhan mantri (jeevan jyoti|suraksha) bima yojana)\b\s*(enrol\w*|renewal|premium|auto[- ]?renewal)?',
+  caseSensitive: false,
+);
+
 _Insurer? _insurerPayee(List<String> lines) {
-  for (final l in lines) {
+  for (var l in lines) {
+    l = l.replaceAll(_schemeDebitRe, 'scheme premium');
     if (!_payDoneRe.hasMatch(l) || _payNotDoneRe.hasMatch(l)) continue;
     if (!_moneyRe.hasMatch(l)) continue;
     if (_promoCues.any((r) => r.hasMatch(l.toLowerCase()))) continue;
