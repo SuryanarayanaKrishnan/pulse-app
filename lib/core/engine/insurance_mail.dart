@@ -5017,6 +5017,13 @@ PolicyKind _policyKindOf(
       refLines = [for (final l in refLines) l.replaceAll(re, ' ')];
     }
   }
+  final refProducts = [
+    for (final l in refLines)
+      for (final m in RegExp(
+        r'\b((?:[a-z][a-z0-9\-]* )?[a-z][a-z0-9\-]*) (?:policy|insurance|cover|plan|takaful)\b',
+      ).allMatches(l))
+        m.group(1)!,
+  ];
   final score = <PolicyKind, int>{};
   for (final e in _kindWords.entries) {
     var s =
@@ -5036,6 +5043,11 @@ PolicyKind _policyKindOf(
     }
     for (final l in refLines) {
       s += 3 * e.value.allMatches(l).length;
+    }
+    // "Renewal due: Scooter policy ••••7712": the cover named right
+    // before "policy" on that line is the product (#745).
+    for (final p in refProducts) {
+      s += 6 * e.value.allMatches(p).length;
     }
     for (final p in named) {
       s += 2 * e.value.allMatches(p).length;
