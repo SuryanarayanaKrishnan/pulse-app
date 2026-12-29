@@ -44,11 +44,16 @@ class EncryptedAttachmentStorage implements AttachmentStorage {
   /// The folder new files go into.
   Future<Directory> root() => _root();
 
+  /// HKDF with no salt, which the standard (RFC 5869) defines as one of 32
+  /// zero bytes. Written out because Android's HMAC refuses an empty key; the
+  /// derived key is the same, so files sealed before still open.
+  static final _noSalt = Uint8List(32);
+
   static Future<SecretKey> _keyFrom(String dbKey) =>
       Hkdf(hmac: Hmac.sha256(), outputLength: 32).deriveKey(
         secretKey: SecretKey(utf8.encode(dbKey)),
         info: utf8.encode('pulse.attachments.v1'),
-        nonce: const <int>[],
+        nonce: _noSalt,
       );
 
   Future<SecretKey> _key() async => _keyFrom(await keys.loadOrCreate());
