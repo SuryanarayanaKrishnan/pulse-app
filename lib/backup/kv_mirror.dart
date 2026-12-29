@@ -10,10 +10,11 @@ import '../data/local/database.dart';
 /// when the app opens on a restored database ([restoreKvFromDb]).
 ///
 /// Only things worth keeping across phones: not tokens, install ids, caches or
-/// one-time "seen" flags.
+/// one-time "seen" flags. Values kept in the database itself
+/// (`protectedKvKeys`, such as what Ask Pulse remembers) travel with it and
+/// need no copy here.
 const mirroredKvKeys = <String>[
   'capture.user_senders',
-  'ai.memory',
   'ai.learned_templates.v1',
   'ai.preference.v1',
   'ai.changes',

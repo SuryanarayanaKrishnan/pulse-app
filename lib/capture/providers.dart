@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/analytics/analytics.dart';
 import '../core/env/env.dart';
+import '../core/privacy/protected_kv_store.dart';
 import '../core/utils/app_clock.dart';
 import '../data/providers.dart';
 import 'apple_shortcut.dart';
@@ -18,7 +19,20 @@ import 'capture_source.dart';
 import 'ingest_queue.dart';
 import 'kv_store.dart';
 
-final kvStoreProvider = Provider<KvStore>((ref) => SharedPrefsKvStore());
+/// The small key-value store. Personal values ([protectedKvKeys]: queued
+/// bank texts, Ask Pulse chats and memory, household invites, the Shortcut
+/// token) go to the person's own encrypted ledger; everything else stays in
+/// the phone's preferences.
+final kvStoreProvider = Provider<KvStore>((ref) {
+  final holder = ref.read(databaseHolderProvider.notifier);
+  return ProtectedKvStore(
+    plain: SharedPrefsKvStore(),
+    database: () {
+      final own = holder.own;
+      return own == null || DemoGate.isDemo(own) ? null : own;
+    },
+  );
+});
 
 /// Hands each queued capture to the on-device pipeline. Nothing is uploaded:
 /// the queue is only a durable inbox between the native layer and the

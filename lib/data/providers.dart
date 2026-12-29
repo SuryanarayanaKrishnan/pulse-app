@@ -161,6 +161,10 @@ class DatabaseHolder extends Notifier<PulseDatabase?> {
 
   /// The person's own ledger, kept open while sample data is showing.
   PulseDatabase? _own;
+
+  /// The person's own ledger whatever is showing (sample data, the demo
+  /// household), or null when this build has none.
+  PulseDatabase? get own => _own;
   @override
   PulseDatabase? build() => _initial;
   void replace(PulseDatabase db) {

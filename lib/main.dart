@@ -27,6 +27,7 @@ import 'core/packs/content_packs.dart';
 import 'core/packs/parser_rules.dart';
 import 'core/remote_config/remote_config.dart';
 import 'core/privacy/app_lock.dart';
+import 'core/privacy/protected_kv_store.dart';
 import 'core/privacy/reset_everything.dart';
 import 'core/privacy/secure_session_storage.dart';
 import 'core/privacy/secure_storage.dart';
@@ -182,6 +183,14 @@ Future<void> main() async {
         await restoreKvFromDb(kv0, db);
       } on Object catch (e) {
         debugPrint('Preference restore skipped: $e');
+      }
+      // Queued bank texts, Ask Pulse chats and memory, and household invites
+      // that earlier versions kept in preferences move into the database
+      // before anything reads them. A failed move keeps the old copy.
+      try {
+        await migrateProtectedKv(plain: kv0, db: db);
+      } on Object catch (e) {
+        debugPrint('Moving personal values into the database skipped: $e');
       }
       // A newer catalog is a bonus; never block start-up on the network.
       unawaited(catalog.checkForUpdate());
