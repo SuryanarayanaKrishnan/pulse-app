@@ -1405,15 +1405,19 @@ DepositoryCas parseDepositoryCas(String text) {
         (det?.perpetual ?? false) ||
         RegExp(r'\bPERP(ETUAL)?\b', caseSensitive: false).hasMatch(name);
     // A full date anywhere in the name is its maturity, also before the
-    // coupon ("SGB OCT27 10-OCT-2027 2.50%", #749): an issue is named by
-    // its year or series, never by a day.
+    // coupon ("SGB OCT27 10-OCT-2027 2.50%", #749), when it is after the
+    // statement's date: a bond still held has not matured, so an earlier
+    // date ("ISSUED 05-AUG-2020") is no maturity, wherever it stands.
     final maturity = perpetual
         ? null
         : parsed.maturity ??
               trail.maturity ??
               det?.maturity ??
-              _maturityFromName(_afterCoupon(name)) ??
-              _dateIn(name);
+              _after(
+                _maturityFromName(_afterCoupon(name)),
+                asOn ?? stated ?? periodEnd ?? valuedOn,
+              ) ??
+              _after(_dateIn(name), asOn ?? stated ?? periodEnd ?? valuedOn);
     int? year = maturity == null && !perpetual ? parsed.maturityYear : null;
     if (year == null &&
         maturity == null &&
@@ -1967,6 +1971,11 @@ List<(String, _Section, _Parsed)> _verticalBlocks(List<String> lines) {
   }
   return out;
 }
+
+/// [d], only when it is after [asOf] (or there is no [asOf]): a date in a
+/// name before the statement's own is no maturity of a bond still held.
+CalDate? _after(CalDate? d, CalDate? asOf) =>
+    d == null || (asOf != null && !(d > asOf)) ? null : d;
 
 /// The part of a name after its coupon ("10.50% 30JUN2028"), so an issue
 /// year or series is not read as the maturity.

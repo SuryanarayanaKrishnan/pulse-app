@@ -1012,8 +1012,8 @@ String plainChatText(String s) {
       (_pictographRe.hasMatch(l)
               ? l
                     .replaceAll(_pictographRe, ' ')
-                    .replaceFirst(RegExp(r'^\s+'), '')
                     .replaceAll(RegExp(r'(?<=\S) {2,}(?=\S)'), ' ')
+                    .trim()
               : l)
           .replaceAllMapped(bold, (m) => m[2]!),
   ].join('\n');
@@ -1505,7 +1505,7 @@ final _dueForMaturityRe = _ci(
 /// amount shall be paid into your savings account": paid out, not renewed.
 final _proceedsToAccountRe = _ci(
   r'\b(proceeds|maturity (amount|value)|principal (and|&|with|along with) '
-  r'(the )?interest)\b(?:[^.\n]|\.(?=\d)){0,50}?\b(will|shall) be '
+  r'(the )?(interest|profit))\b(?:[^.\n]|\.(?=\d)){0,50}?\b(will|shall) be '
   r'(credited|paid|transferred|remitted)\s+(in)?to\s+(your|the)\b[^.\n]{0,40}'
   r'\b(account|a/?c)\b',
 );
@@ -3104,7 +3104,9 @@ DepositAdvice? detectDepositAdvice({
       if (named != null) {
         bank = named.name;
         if (named.country.isNotEmpty) country = named.country;
-      } else if (bank.isEmpty || !text.contains(bank)) {
+      } else if (bank.isEmpty || depositBankForName(bank) == null) {
+        // A partner the bank list doesn't know: its own name, over the
+        // app's or a guess from the sender.
         bank = name;
       }
     }
