@@ -13,10 +13,12 @@ import '../../core/utils/money.dart';
 import '../../core/utils/text_scale.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/everything_found_providers.dart';
+import '../../data/last_month_offer.dart' show lastMonthSpendProvider;
 import '../../data/models.dart';
 import '../../data/providers.dart' show emailConnectionsProvider;
 import '../../data/recurring_providers.dart' show recurringTodayProvider;
 import '../auth/session.dart';
+import '../reports/last_month_card.dart';
 import '../statements/statement_actions.dart'
     show connectGmail, uploadStatement;
 import '../transactions/tx_detail_sheet.dart';
@@ -151,6 +153,8 @@ class _Body extends ConsumerWidget {
           // Delight before homework/consent: where money went and what
           // was missed first, questions and logo choice after.
           if (m.topMerchants.isNotEmpty) _TopMerchants(m.topMerchants),
+          if (ref.watch(lastMonthSpendProvider).value case final last?)
+            LastMonthCard(last),
           MissedCashbackTile(lookbackDays: view.lookbackDays),
           NeedsALookSection(view),
           const RenewalsCard(),

@@ -36,6 +36,7 @@ import '../core/engine/budget_moves.dart';
 import '../core/engine/flex_budget.dart' show BudgetGroup;
 import 'budget_plan_service.dart';
 import 'goal_models.dart';
+import 'last_month_offer.dart' show lastMonthOfferProvider;
 import 'local/budget_plan_store.dart';
 import 'local/card_due_reminders.dart';
 import 'goal_service.dart';
@@ -832,6 +833,7 @@ final List<ProviderOrFamily> _ledgerProviders = [
   cashflowProvider,
   categoryTrendsProvider,
   safeToSpendProvider,
+  lastMonthOfferProvider,
   healthScoreProvider,
   bankAccountsProvider,
   spottedAccountsProvider,

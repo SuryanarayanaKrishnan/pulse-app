@@ -83,7 +83,8 @@ final nudges = <Nudge>[
         'Tap Which card should I use? on Home and Pulse names the card that '
         'earns most for what you are buying.',
     route: Routes.whichCard,
-    relevant: _hasCards,
+    // The Home row it points at is not there with one card.
+    relevant: (s) => s.hasCards && s.severalCards,
   ),
   Nudge(
     id: 'statements',
@@ -251,6 +252,7 @@ final nudgeSignalsProvider = Provider<NudgeSignals>((ref) {
       .firstOrNull;
   return NudgeSignals(
     hasCards: cards.isNotEmpty,
+    severalCards: cards.length > 1,
     hasStatements: (ref.watch(statementsProvider).value ?? const []).isNotEmpty,
     hasGoals: (ref.watch(goalsProvider).value ?? const []).isNotEmpty,
     hasSalary: salaryLanded || ref.watch(manualSalaryProvider).value != null,

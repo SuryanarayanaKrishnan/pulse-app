@@ -15,6 +15,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/providers.dart';
 import '../../data/statements.dart';
+import '../reports/last_month_card.dart';
 import 'statement_actions.dart';
 
 String _period(Statement s) {
@@ -92,6 +93,7 @@ class _StatementsScreenState extends ConsumerState<StatementsScreen> {
                   ],
                 ),
               ),
+              const LastMonthOffer(),
               if (needs.isNotEmpty) ...[
                 const SizedBox(height: Space.xl),
                 for (final s in needs)

@@ -122,7 +122,7 @@ class _Body extends ConsumerWidget {
       children: [
         const TabTip(
           tab: TipTab.budget,
-          child: FeatureShortcuts(ids: ['activity', 'recurring']),
+          child: FeatureShortcuts(ids: ['activity', 'recurring', 'reports']),
         ),
         CoachTarget(
           id: 'hero',
