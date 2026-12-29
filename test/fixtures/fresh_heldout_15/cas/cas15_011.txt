@@ -1,0 +1,31 @@
+NSDL Consolidated Account Statement
+CAS ID: 53799615
+SHALINI THOMAS
+96 Park Street, Pune 637309
+PAN: XXXXX1638X
+
+Statement Date: 31/10/2026
+
+NSDL Demat Account  DP ID: IN307636  Client ID: 24813369
+Total portfolio value: ₹ 64,45,890.68
+
+Equities (E)
+ISIN           Security              No. of Shares   Market Price (₹)   Value (₹)
+INE885B01360   INFOSYS LIMITED       50              2,285.81           1,14,290.50
+INE440L01157   TATA MOTORS LIMITED   355             463.11             1,64,404.05
+INE114K01143   ITC LIMITED           406             2,570.77           10,43,732.62
+INE929E01105   STATE BANK OF INDIA   481             3,669.33           17,64,947.73
+INE751L01025   REC LIMITED           642             4,196.31           26,94,031.02
+
+Corporate Bonds (C)
+ISIN           Security                                        Face Value (₹)   No. of Units   Market Price (₹)   Value (₹)
+INE887F08EK7   BAJAJ FINANCE LIMITED SR-PPD5 7.90 DEB 13JA36   1,00,000.00      2              1,02,184.88        2,04,369.76
+
+Government Securities (G)
+ISIN           Security              Face Value (₹)   No. of Units   Market Price (₹)   Value (₹)
+IN0020156413   GOI FRB 2030          100.00           2500           100.80             2,52,000.00
+IN0020230325   SGB 2.50% 2028 SR-I   -                1              9,415.00           9,415.00
+IN3620255882   RJ SDL 7.76 2033      100.00           2000           99.35              1,98,700.00
+
+Note: Market prices are as available with the depository on the statement date. Bonds without a traded price are valued at face value.
+This is a computer generated statement and does not require a signature.

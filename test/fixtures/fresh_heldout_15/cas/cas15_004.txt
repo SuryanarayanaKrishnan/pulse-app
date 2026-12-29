@@ -1,0 +1,22 @@
+NSDL Consolidated Account Statement
+CAS ID: 82404564
+POOJA KAPOOR
+4 MG Road, Pune 498394
+PAN: XXXXX8230X
+
+Holdings as on 15 December 2026
+
+NSDL Demat Account  DP ID: IN301622  Client ID: 23898458
+Total portfolio value: ₹ 6,871,508.57
+
+| ISIN | Security Name | Type | Qty | Rate | Value |
+|---|---|---|---|---|---|
+| INE938K080T9 | NABARD SEC RED DEB SR 4 7.90% | BOND | 10 | 106,747.56 | 1,067,475.60 |
+| INE471H084A9 | SBI AT1 8.90% PERPETUAL | BOND | 5 | 947,308.03 | 4,736,540.15 |
+| IN0020183151 | 07.54 GS 2046 | GSEC | 5000 | 105.06 | 525,300.00 |
+| IN0020153659 | SGB JUL27 13-JUL-2027 2.50% | SGB | 30 | 9,716.00 | 291,480.00 |
+| IN0020174010 | GOI 7.38% 10-FEB-2049 | GSEC | 2000 | 99.36 | 198,720.00 |
+| INF746J52CK8 | SBI MAGNUM GILT FUND - DIRECT GROWTH | MF | 205.554 | 252.94 | 51,992.82 |
+
+Note: Market prices are as available with the depository on the statement date. Bonds without a traded price are valued at face value.
+This is a computer generated statement and does not require a signature.

@@ -1,0 +1,36 @@
+NSDL Consolidated Account Statement
+CAS ID: 19104389
+MARIAM KULKARNI
+2 Park Street, Kochi 492271
+PAN: XXXXX4519X
+
+Statement Date: 31/10/2026
+
+NSDL Demat Account  DP ID: IN304521  Client ID: 92743186
+Total portfolio value: ₹ 1,28,22,043.17
+
+Equities (E)
+ISIN           Security              No. of Shares   Market Price (₹)   Value (₹)
+INE436G01031   RELIANCE INDUSTRIES   584             1,349.05           7,87,845.20
+               LIMITED
+INE747H01336   COAL INDIA LIMITED    332             1,800.97           5,97,922.04
+INE420K01094   ITC LIMITED           296             844.89             2,50,087.44
+
+Corporate Bonds (C)
+ISIN           Security                    Face Value (₹)   No. of Units   Market Price (₹)   Value (₹)
+INE514L08XE8   HUDCO 7.35 TF BOND 18NV33   1,00,000.00      4              95,541.58          3,82,166.32
+INE848L088U8   CANARA BANK SR X 8.50       10,00,000.00     11             9,41,169.74        1,03,52,867.14
+               PERP BD
+
+Government Securities (G)
+ISIN           Security          Face Value (₹)   No. of Units   Market Price (₹)   Value (₹)
+IN0020151299   GOI FRB 2035      100.00           500            101.33             50,665.00
+IN0020192723   GOI FRB 2028      100.00           1000           101.03             1,01,030.00
+IN002027X857   364 DTB 12MAY27   100.00           500            98.92              49,460.00
+
+Mutual Fund Folios (F) held in demat
+ISIN           Security                     No. of Shares   Market Price (₹)   Value (₹)
+INF266C32TJ0   NIPPON INDIA ETF GOLD BEES   2696.87         92.70              2,50,000.03
+
+Note: Market prices are as available with the depository on the statement date. Bonds without a traded price are valued at face value.
+For grievances write to relations@nsdl.example.invalid / complaints@cdsl.example.invalid

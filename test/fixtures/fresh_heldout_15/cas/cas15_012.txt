@@ -1,0 +1,41 @@
+NSDL Consolidated Account Statement
+CAS ID: 86679436
+AYESHA THOMAS
+25 Park Street, Chennai 624159
+PAN: XXXXX6332X
+
+Statement Date: 31/10/2026
+
+NSDL Demat Account  DP ID: IN308022  Client ID: 67892833
+Total portfolio value: ₹ 82,287,591.97
+
+Equities (E)
+ISIN           Security                    No. of Shares   Market Price (₹)   Value (₹)
+INE797F01095   RELIANCE INDUSTRIES         649             2,056.73           1,334,817.77
+               LIMITED
+INE240B01327   LARSEN AND TOUBRO LIMITED   677             3,718.68           2,517,546.36
+INE519C01371   STATE BANK OF INDIA         93              3,452.60           321,091.80
+INE530N01052   INDIAN RAILWAY FINANCE      508             2,395.13           1,216,726.04
+               CORPORATION LIMITED
+INE173H01236   REC LIMITED                 420             4,297.33           1,804,878.60
+INE822M01147   TATA MOTORS LIMITED         509             2,779.98           1,415,009.82
+
+Corporate Bonds (C)
+ISIN           Security                    Face Value (₹)   No. of Units   Market Price (₹)   Value (₹)
+INE449K072X0   7.15% MUTHOOT FINANCE       100,000.00       10             95,694.89          956,948.90
+               LIMITED NCD 16.03.2035
+INE879K08KL9   HUDCO 7.35 TF BOND 04MY33   10,000,000.00    7              10,207,699.02      71,453,893.14
+INE592G08LK6   IRFC 7.35% TAX FREE BONDS   1,000.00         679            955.33             648,669.07
+               2030
+
+Government Securities (G)
+ISIN           Security                     Face Value (₹)   No. of Units   Market Price (₹)   Value (₹)
+IN002027Y319   364 DTB 26SEP27              100.00           5000           95.77              478,850.00
+IN002026X651   182 DAY T-BILL 23-SEP-2027   100.00           1000           97.92              97,920.00
+
+Mutual Fund Folios (F) held in demat
+ISIN           Security                     No. of Shares   Market Price (₹)   Value (₹)
+INF994B71QF1   NIPPON INDIA ETF GOLD BEES   2574.31         16.02              41,240.47
+
+Note: Market prices are as available with the depository on the statement date. Bonds without a traded price are valued at face value.
+This is a computer generated statement and does not require a signature.

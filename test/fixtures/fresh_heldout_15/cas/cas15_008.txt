@@ -1,0 +1,34 @@
+CDSL Consolidated Account Statement (CAS)
+CAS ID: 10482754
+ARJUN JOSHI
+62 Link Road, Chennai 432907
+PAN: XXXXX3988X
+
+HOLDING STATEMENT AS ON 31-10-2026
+
+CDSL Demat Account  BO ID: 2193159707231186  DP: KOTAK SECURITIES LTD
+Total portfolio value: ₹ 5,878,736.48
+
+Page 2 of 4
+ISIN           Description                Balance   Value in Rs.
+IN0020228931   GOI 7.54% 08-FEB-2044      1000      100,220.00
+IN3420256007   MH SDL 7.32 2054           500       50,090.00
+INE873E084J7   NHAI 8.30 TF BOND 22DC32   246       241,722.06
+CDSL Consolidated Account Statement (CAS) | ARJUN JOSHI | continued
+
+Page 3 of 4
+ISIN           Description           Balance   Value in Rs.
+IN0020189802   SGB 2.50% 2028 SR-I   57        445,398.00
+INE254C01086   INFOSYS LIMITED       604       337,738.68
+INE188G01285   STATE BANK OF INDIA   760       2,390,162.00
+CDSL Consolidated Account Statement (CAS) | ARJUN JOSHI | continued
+
+Page 4 of 4
+ISIN           Description                   Balance    Value in Rs.
+INE819H01077   RELIANCE INDUSTRIES LIMITED   451        2,015,207.81
+INE550M01185   LARSEN AND TOUBRO LIMITED     270        171,709.20
+INF946K45128   HDFC GOLD ETF                 1798.759   126,488.73
+CDSL Consolidated Account Statement (CAS) | ARJUN JOSHI | continued
+
+Note: Market prices are as available with the depository on the statement date. Bonds without a traded price are valued at face value.
+For grievances write to relations@nsdl.example.invalid / complaints@cdsl.example.invalid

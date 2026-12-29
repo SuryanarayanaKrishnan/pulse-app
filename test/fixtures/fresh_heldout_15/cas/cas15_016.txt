@@ -1,0 +1,71 @@
+NSDL Consolidated Account Statement
+CAS ID: 89909433
+FARHAN DSOUZA
+38 Park Street, Kochi 685134
+PAN: XXXXX9613X
+
+HOLDING STATEMENT AS ON 15-12-2026
+
+NSDL Demat Account  DP ID: IN301736  Client ID: 80328281
+Total portfolio value: ₹ 13,13,52,189.30
+
+ISIN            : IN0020173178
+Security        : GOI 6.68% 02-JAN-2060
+Face value      : ₹100.00
+Holding (units) : 1000
+Valuation (₹)   : 1,06,330.00
+
+ISIN            : IN0020223114
+Security        : 6.79% GOI 2043
+Face value      : ₹100.00
+Holding (units) : 500
+Valuation (₹)   : 50,435.00
+
+ISIN            : INE462K08PD0
+Security        : 9.50% NABARD DEB 17.04.2031
+Face value      : ₹1,000.00
+Holding (units) : 19
+Valuation (₹)   : 18,402.83
+
+ISIN            : IN0020193762
+Security        : GOI 7.26% 04-DEC-2034
+Face value      : ₹100.00
+Holding (units) : 100
+Valuation (₹)   : 9,657.00
+
+ISIN            : INE281B083T7
+Security        : CANARA AT1 7.45% PERPETUAL
+Face value      : ₹1,00,00,000.00
+Holding (units) : 1
+Valuation (₹)   : 1,06,42,880.46
+
+ISIN            : INE696G07KZ7
+Security        : 9.75% SHRIRAM FINANCE LIMITED NCD 2029
+Face value      : ₹1,000.00
+Holding (units) : 629
+Valuation (₹)   : 6,34,711.32
+
+ISIN            : INE702C07L75
+Security        : MUTHOOT FINANCE LIMITED SR-B9 10.25 NCD 26JA30
+Face value      : ₹1,00,00,000.00
+Holding (units) : 12
+Valuation (₹)   : 11,73,30,824.04
+
+Equity holdings
+ISIN            : INE515F01307
+Security        : REC LIMITED
+Holding (units) : 485
+Valuation (₹)   : 17,15,731.15
+
+ISIN            : INF761H24RW3
+Scheme          : SBI MAGNUM GILT FUND - DIRECT GROWTH
+Units           : 2093.604
+Valuation (₹)   : 4,83,601.58
+
+ISIN            : INF353C70G40
+Scheme          : HDFC GOLD ETF
+Units           : 2091.155
+Valuation (₹)   : 3,59,615.92
+
+Note: Market prices are as available with the depository on the statement date. Bonds without a traded price are valued at face value.
+This is a computer generated statement and does not require a signature.

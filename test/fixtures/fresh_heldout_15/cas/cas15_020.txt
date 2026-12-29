@@ -1,0 +1,26 @@
+CDSL Consolidated Account Statement (CAS)
+CAS ID: 37435779
+DEEPA THOMAS
+94 Park Street, Chennai 615553
+PAN: XXXXX4442X
+
+Statement Date: 15/12/2026
+
+CDSL Demat Account  BO ID: 7786765086867502  DP: HDFC SECURITIES LTD
+Total portfolio value: ₹ 5,62,28,541.37
+
+Debt instruments held in your account:
+10 units of MUTHOOT FINANCE LIMITED SR-IV2 8.00 NCD 20APR27 (ISIN INE459A07PR9) worth ₹9,85,712.70
+4 units of CANARA AT1 7.45% PERPETUAL (ISIN INE857E08PQ6) worth ₹41,15,933.52
+81 units of HUDCO 7.49 TF BOND 19-OCT-2036 (ISIN INE605F08T06) worth ₹80,633.07
+5 units of NHAI 8.40% TAX FREE BONDS 2034 (ISIN INE832H08C99) worth ₹4,92,99,215.35
+
+Shares:
+469 shares of TATA MOTORS LIMITED (ISIN INE366D01185) worth ₹14,23,616.67
+
+Fund units:
+1421.895 units of BHARAT BOND ETF - APRIL 2030 (ISIN INF724E09SQ9) worth ₹57,273.93
+1360.786 units of HDFC GOLD ETF (ISIN INF612F26GD0) worth ₹2,66,156.13
+
+Note: Market prices are as available with the depository on the statement date. Bonds without a traded price are valued at face value.
+This is a computer generated statement and does not require a signature.

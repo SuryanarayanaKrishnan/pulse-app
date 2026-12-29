@@ -1,0 +1,26 @@
+CDSL Consolidated Account Statement (CAS)
+CAS ID: 48444438
+SANJAY KHAN
+98 Link Road, Chennai 593519
+PAN: XXXXX9730X
+
+Statement for the period from 01-Oct-2026 to 31-Oct-2026
+
+CDSL Demat Account  BO ID: 6906159493054969  DP: ZERODHA BROKING LTD
+Total portfolio value: ₹ 6,55,39,426.32
+
+| ISIN | Security Name | Type | Qty | Rate | Value |
+|---|---|---|---|---|---|
+| INE850G01140 | STATE BANK OF INDIA | EQ | 434 | 4,461.21 | 19,36,165.14 |
+| INE434C01076 | TATA MOTORS LIMITED | EQ | 342 | 571.26 | 1,95,370.92 |
+| INE551J01163 | COAL INDIA LIMITED | EQ | 42 | 4,113.15 | 1,72,752.30 |
+| INE217M01322 | ITC LIMITED | EQ | 323 | 4,138.37 | 13,36,693.51 |
+| INE621A01056 | REC LIMITED | EQ | 330 | 1,211.93 | 3,99,936.90 |
+| INE754N01108 | INFOSYS LIMITED | EQ | 399 | 2,218.27 | 8,85,089.73 |
+| IN0020237064 | 7.32 GS 17NOV61 | GSEC | 2500 | 99.03 | 2,47,575.00 |
+| INE696G08XX3 | UNION 7.60% BASEL III AT1 PERPETUAL BONDS SR-II | BOND | 9 | 9,95,300.23 | 89,57,702.07 |
+| INE909J08Z56 | BANK OF BARODA SR XI 7.60 PERP BD | BOND | 5 | 1,02,42,552.15 | 5,12,12,760.75 |
+| IN3120241838 | 7.26% SDL WEST BENGAL 28-AUG-2035 | GSEC | 2000 | 97.69 | 1,95,380.00 |
+
+Note: Market prices are as available with the depository on the statement date. Bonds without a traded price are valued at face value.
+For grievances write to relations@nsdl.example.invalid / complaints@cdsl.example.invalid

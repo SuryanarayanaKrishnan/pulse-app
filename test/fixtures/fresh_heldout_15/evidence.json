@@ -1,0 +1,1739 @@
+{
+ "ins15_003": {
+  "claim_status": "settled",
+  "policy_last4": "DCAR7163603706",
+  "claim_amount_minor": "1,41,445.00 INR",
+  "currency": "1,41,445.00 INR",
+  "insurer": "ACKO"
+ },
+ "ins15_004": {
+  "policy_kind": "medical insurance",
+  "premium_minor": "AED 1,292.25",
+  "currency": "AED 1,292.25",
+  "paid_on": "2026-10-12",
+  "policy_last4": "MED-19-930090",
+  "renews_on": "2026-11-12",
+  "insurer": "Watania Takaful"
+ },
+ "ins15_005": {
+  "policy_kind": "Motor",
+  "policy_last4": "3666815885412501",
+  "insurer": "Oriental Insurance",
+  "start_on": "04/12/2026",
+  "renews_on": "03/12/2027"
+ },
+ "ins15_006": {
+  "claim_status": "settled",
+  "claim_amount_minor": "AED 4221.25",
+  "currency": "AED 4221.25",
+  "policy_last4": "MED/2026/8573002",
+  "insurer": "Hayah Insurance"
+ },
+ "ins15_007": {
+  "policy_kind": "health insurance",
+  "insurer": "Niva Bupa",
+  "policy_last4": "62004745083",
+  "start_on": "03-11-2026",
+  "renews_on": "02-11-2027",
+  "sum_insured_minor": "INR 10 Lacs",
+  "premium_minor": "Rs. 55,822.50",
+  "currency": "Rs. 55,822.50"
+ },
+ "ins15_008": {
+  "end_reason": "cancellation",
+  "policy_kind": "Term Insurance",
+  "policy_last4": "8109001150",
+  "insurer": "Kotak Mahindra Life Insurance Company Ltd."
+ },
+ "ins15_009": {
+  "policy_kind": "term plan",
+  "insurer": "Bajaj Life",
+  "policy_last4": "68398887",
+  "start_on": "02-Dec-2026",
+  "sum_insured_minor": "INR 1 crore",
+  "premium_minor": "₹38,318.00",
+  "currency": "₹38,318.00",
+  "renews_on": "02-Dec-2027"
+ },
+ "ins15_012": {
+  "policy_kind": "Health",
+  "premium_minor": "Dhs. 3,584.00",
+  "currency": "Dhs. 3,584.00",
+  "paid_on": "10/11/2026",
+  "policy_last4": "MED-77-548559",
+  "insurer": "Watania Takaful"
+ },
+ "ins15_013": {
+  "policy_kind": "Private Car Package Policy",
+  "insurer": "Tata AIG",
+  "policy_last4": "P1XXXX6099",
+  "renews_on": "28/11/2026",
+  "premium_minor": "₹ 25,523.00",
+  "currency": "₹ 25,523.00"
+ },
+ "ins15_017": {
+  "policy_kind": "car insurance",
+  "policy_last4": "P/96/4083/2026/24443",
+  "insurer": "QIC",
+  "renews_on": "16 Nov 2026",
+  "premium_minor": "AED3,553.00",
+  "currency": "AED3,553.00"
+ },
+ "ins15_020": {
+  "policy_kind": "group health insurance",
+  "insurer": "HDFC ERGO General Insurance Company Ltd.",
+  "policy_last4": "2350793484751473",
+  "sum_insured_minor": "Rs 700000.00",
+  "start_on": "1 Apr 2027",
+  "renews_on": "31 Mar 2028"
+ },
+ "ins15_021": {
+  "premium_minor": "Rs 20196",
+  "currency": "Rs 20196",
+  "insurer": "Royal Sundaram General Insurance Co. Limited",
+  "paid_on": "24/12/2026"
+ },
+ "ins15_022": {
+  "policy_kind": "Private Car Package Policy",
+  "insurer": "Universal Sompo General Insurance Co. Ltd.",
+  "policy_last4": "6753377419",
+  "sum_insured_minor": "INR 5,50,000.00",
+  "start_on": "7 November 2026",
+  "renews_on": "6 November 2027",
+  "premium_minor": "Rs.11,143.25",
+  "currency": "Rs.11,143.25"
+ },
+ "ins15_023": {
+  "policy_kind": "Single Trip Travel",
+  "insurer": "Sukoon",
+  "policy_last4": "SUK/TRV/26/778922",
+  "start_on": "2026-12-17",
+  "renews_on": "2026-12-30",
+  "sum_insured_minor": "$ 100,000.00",
+  "premium_minor": "AED817.25",
+  "currency": "AED817.25"
+ },
+ "ins15_024": {
+  "policy_kind": "Mediclaim",
+  "premium_minor": "₹ 20,192.00",
+  "currency": "₹ 20,192.00",
+  "policy_last4": "37329433",
+  "paid_on": "Sep 24, 2026",
+  "insurer": "ManipalCigna"
+ },
+ "ins15_025": {
+  "policy_kind": "Mediclaim",
+  "premium_minor": "₹27,344",
+  "currency": "₹27,344",
+  "policy_last4": "...5355",
+  "renews_on": "16/10/2026",
+  "insurer": "Aditya Birla Health Insurance"
+ },
+ "ins15_026": {
+  "policy_kind": "Health",
+  "policy_last4": "MED/2026/3157722",
+  "insurer": "GIG Gulf",
+  "renews_on": "November 6, 2026",
+  "premium_minor": "AED 2,815.00",
+  "currency": "AED 2,815.00"
+ },
+ "ins15_027": {
+  "end_reason": "cancelled",
+  "policy_last4": "...9756",
+  "insurer": "QIC"
+ },
+ "ins15_028": {
+  "end_reason": "cancelled",
+  "policy_kind": "Private Car Package Policy",
+  "policy_last4": "U355448634",
+  "insurer": "Universal Sompo"
+ },
+ "ins15_029": {
+  "policy_kind": "car insurance",
+  "premium_minor": "INR 28,559.00",
+  "currency": "INR 28,559.00",
+  "policy_last4": "D214307332",
+  "paid_on": "25/11/2026",
+  "insurer": "Digit Insurance"
+ },
+ "ins15_030": {
+  "policy_kind": "Home Contents",
+  "policy_last4": "ADN/HOM/26/409462",
+  "sum_insured_minor": "AED95,000.00",
+  "renews_on": "06-NOV-2026",
+  "premium_minor": "AED1,363.62",
+  "currency": "AED1,363.62",
+  "insurer": "ADNIC"
+ },
+ "ins15_031": {
+  "premium_minor": "₹27,071",
+  "currency": "₹27,071",
+  "insurer": "Canara HSBC Life",
+  "policy_last4": "...0140",
+  "renews_on": "24-Jan-2027"
+ },
+ "ins15_032": {
+  "paid_on": "15.09.2026",
+  "policy_last4": "4034/263937477/79/661",
+  "start_on": "19.09.2026",
+  "renews_on": "18.09.2027",
+  "premium_minor": "15,042.64",
+  "currency": "Rs.",
+  "insurer": "ICICI Lombard General Insurance Company Limited"
+ },
+ "ins15_034": {
+  "end_reason": "cancelled",
+  "policy_kind": "Term Insurance",
+  "policy_last4": "9690500860",
+  "insurer": "Aditya Birla Sun Life Insurance Company Limited"
+ },
+ "ins15_035": {
+  "claim_status": "rejected",
+  "claim_amount_minor": "AED 9,308.75",
+  "currency": "AED 9,308.75",
+  "policy_last4": "MED-50-687394",
+  "insurer": "Fidelity United Insurance Company"
+ },
+ "ins15_036": {
+  "policy_kind": "Family Floater Health",
+  "policy_last4": "4128/460363038/82/540",
+  "insurer": "ICICI Lombard"
+ },
+ "ins15_038": {
+  "policy_last4": "DHLT5275980671",
+  "insurer": "ACKO",
+  "start_on": "16-Oct-2026",
+  "renews_on": "15-Oct-2027"
+ },
+ "ins15_039": {
+  "policy_kind": "Term Insurance",
+  "policy_last4": "51983653",
+  "insurer": "ICICI Prudential Life",
+  "premium_minor": "INR 37,774.00",
+  "currency": "INR 37,774.00",
+  "renews_on": "28th December 2026",
+  "sum_insured_minor": "₹1.5 Cr"
+ },
+ "ins15_041": {
+  "policy_kind": "four wheeler insurance",
+  "paid_on": "28.11.2026",
+  "policy_last4": "6748192275950561",
+  "start_on": "02.12.2026",
+  "renews_on": "01.12.2027",
+  "premium_minor": "₹37,570.02",
+  "currency": "₹37,570.02",
+  "insurer": "National Insurance Company Limited"
+ },
+ "ins15_044": {
+  "policy_kind": "Health",
+  "sum_insured_minor": "Rs 1 Cr",
+  "policy_last4": "1936659333389119",
+  "renews_on": "02-FEB-2027",
+  "premium_minor": "Rs 38442.50",
+  "currency": "Rs 38442.50",
+  "insurer": "New India Assurance"
+ },
+ "ins15_045": {
+  "end_reason": "lapsed",
+  "policy_last4": "12331337",
+  "insurer": "SBI Life"
+ },
+ "ins15_047": {
+  "claim_status": "settled",
+  "policy_last4": "DCAR4618858021",
+  "claim_amount_minor": "₹ 40,075.00",
+  "currency": "₹ 40,075.00",
+  "insurer": "ACKO"
+ },
+ "ins15_048": {
+  "policy_kind": "health insurance",
+  "sum_insured_minor": "INR 300,000.00",
+  "policy_last4": "6422769599212483",
+  "renews_on": "21/11/26",
+  "premium_minor": "Rs 30197.00",
+  "currency": "Rs 30197.00",
+  "insurer": "Oriental Insurance"
+ },
+ "ins15_049": {
+  "policy_kind": "Motor",
+  "policy_last4": "AE884371325",
+  "insurer": "Watania Takaful"
+ },
+ "ins15_051": {
+  "policy_kind": "four wheeler insurance",
+  "premium_minor": "₹6,049.00",
+  "currency": "₹6,049.00",
+  "insurer": "HDFC ERGO",
+  "paid_on": "09-Oct-2026"
+ },
+ "ins15_052": {
+  "claim_status": "Approved",
+  "policy_last4": "MOT/2026/3449254",
+  "insurer": "Al Sagr Insurance",
+  "claim_amount_minor": "36,783.00 AED",
+  "currency": "36,783.00 AED"
+ },
+ "ins15_053": {
+  "policy_kind": "Unit Linked Insurance Plan",
+  "insurer": "ABSLI",
+  "policy_last4": "4631726318",
+  "start_on": "Nov 12, 2026",
+  "premium_minor": "INR 100,000.00",
+  "currency": "INR 100,000.00",
+  "sum_insured_minor": "10,00,000.00 INR",
+  "renews_on": "Nov 12, 2027"
+ },
+ "ins15_056": {
+  "policy_kind": "bike insurance",
+  "insurer": "Tata AIG",
+  "renews_on": "Oct 24, 2026",
+  "policy_last4": "U103737294",
+  "premium_minor": "Rs 2633.00",
+  "currency": "Rs 2633.00"
+ },
+ "ins15_057": {
+  "claim_status": "intimated",
+  "insurer": "Bajaj General",
+  "policy_last4": "OG-25-1581-4550-42793648",
+  "claim_amount_minor": "Rs. 93,883.00",
+  "currency": "Rs. 93,883.00"
+ },
+ "ins15_058": {
+  "policy_kind": "Private Car",
+  "premium_minor": "Rs 15,363",
+  "currency": "Rs 15,363",
+  "insurer": "New India Assurance",
+  "paid_on": "29-11-2026"
+ },
+ "ins15_059": {
+  "policy_kind": "home insurance",
+  "premium_minor": "AED4,534.04",
+  "currency": "AED4,534.04",
+  "paid_on": "12/12/2026",
+  "policy_last4": "AE769384834",
+  "insurer": "Al Ain Ahlia Insurance"
+ },
+ "ins15_060": {
+  "policy_kind": "health insurance",
+  "paid_on": "26.11.2026",
+  "policy_last4": "64183806",
+  "start_on": "01.12.2026",
+  "renews_on": "30.11.2027",
+  "premium_minor": "₹8,167.96",
+  "currency": "₹8,167.96",
+  "insurer": "Aditya Birla Health Insurance Co. Limited"
+ },
+ "ins15_063": {
+  "claim_status": "rejected",
+  "policy_last4": "XXXXXXXXXX2542",
+  "claim_amount_minor": "Dh 1,550.70",
+  "currency": "Dh 1,550.70",
+  "insurer": "Al Ain Ahlia Insurance"
+ },
+ "ins15_064": {
+  "end_reason": "surrender",
+  "policy_kind": "Endowment",
+  "policy_last4": "5256273863",
+  "insurer": "Ageas Federal Life Insurance Company Limited"
+ },
+ "ins15_065": {
+  "claim_status": "additional documents required",
+  "claim_amount_minor": "Dh 4,257.00",
+  "currency": "Dh 4,257.00",
+  "policy_last4": "P/93/4143/2026/82279",
+  "insurer": "Tokio Marine"
+ },
+ "ins15_066": {
+  "policy_kind": "Group Personal Accident",
+  "insurer": "Tata AIG General Insurance Company Limited",
+  "policy_last4": "3359799688",
+  "sum_insured_minor": "Rs. 50 Lakh",
+  "premium_minor": "INR 2,400.00",
+  "currency": "INR 2,400.00",
+  "start_on": "06/11/2026",
+  "renews_on": "05/11/2027"
+ },
+ "ins15_069": {
+  "policy_kind": "Family Floater Health",
+  "policy_last4": "T376977943",
+  "insurer": "ManipalCigna"
+ },
+ "ins15_070": {
+  "premium_minor": "₹17,634.00",
+  "currency": "₹17,634.00",
+  "insurer": "Ageas Federal Life",
+  "policy_last4": "33XXXX8219",
+  "renews_on": "5 Jan 2027"
+ },
+ "ins15_071": {
+  "policy_kind": "personal accident cover",
+  "policy_last4": "64289757962",
+  "sum_insured_minor": "Rs 15 lakhs",
+  "renews_on": "31.10.2026",
+  "premium_minor": "Rs.8,882.00/-",
+  "currency": "Rs.8,882.00/-",
+  "insurer": "Niva Bupa"
+ },
+ "ins15_072": {
+  "claim_status": "has been approved",
+  "policy_last4": "OG-26-1088-6605-35183370",
+  "claim_amount_minor": "Rs.1,47,167.00",
+  "currency": "Rs.1,47,167.00",
+  "insurer": "Bajaj General"
+ },
+ "ins15_073": {
+  "claim_status": "pending for documents",
+  "claim_amount_minor": "AED 10,820.00",
+  "currency": "AED 10,820.00",
+  "policy_last4": "SUK/MED/26/776660",
+  "insurer": "Sukoon"
+ },
+ "ins15_074": {
+  "claim_status": "intimated",
+  "insurer": "Universal Sompo",
+  "policy_last4": "P221382398",
+  "claim_amount_minor": "INR 92,535.75",
+  "currency": "INR 92,535.75"
+ },
+ "ins15_075": {
+  "policy_kind": "Endowment",
+  "policy_last4": "499456062",
+  "renews_on": "01/11/2026",
+  "premium_minor": "Rs. 34,858.00",
+  "currency": "Rs. 34,858.00",
+  "insurer": "Life Insurance Corporation of India"
+ },
+ "ins15_076": {
+  "policy_kind": "term life cover",
+  "policy_last4": "3920335153",
+  "insurer": "Ageas Federal Life",
+  "premium_minor": "Rs 12679.00",
+  "currency": "Rs 12679.00",
+  "renews_on": "19th January 2027",
+  "sum_insured_minor": "Rs 50 lac"
+ },
+ "ins15_077": {
+  "policy_kind": "medical insurance",
+  "insurer": "Fidelity United",
+  "policy_last4": "P/52/4603/2026/40759",
+  "start_on": "15-Dec-2026",
+  "renews_on": "14-Dec-2027"
+ },
+ "ins15_079": {
+  "policy_kind": "car insurance",
+  "policy_last4": "4034/141695495/25/910",
+  "start_on": "31 October 2026",
+  "renews_on": "30 October 2027",
+  "insurer": "ICICI Lombard"
+ },
+ "ins15_081": {
+  "policy_kind": "group mediclaim",
+  "insurer": "Orient Insurance",
+  "policy_last4": "MED/2026/7078128",
+  "renews_on": "1 January 2027"
+ },
+ "ins15_082": {
+  "end_reason": "cancellation",
+  "policy_kind": "Health",
+  "policy_last4": "MED/2026/1247070",
+  "insurer": "Fidelity United"
+ },
+ "ins15_083": {
+  "claim_status": "approved",
+  "policy_last4": "MOT-41-229026",
+  "insurer": "QIC",
+  "claim_amount_minor": "AED 22,499",
+  "currency": "AED 22,499"
+ },
+ "ins15_084": {
+  "claim_status": "paid",
+  "policy_kind": "Travel",
+  "policy_last4": "2317971726962586",
+  "claim_amount_minor": "SGD 2,557.00",
+  "currency": "SGD 2,557.00",
+  "insurer": "HDFC ERGO General Insurance Company Ltd."
+ },
+ "ins15_085": {
+  "policy_kind": "health takaful",
+  "policy_last4": "MED/2026/8558952",
+  "insurer": "Watania Takaful",
+  "renews_on": "27-NOV-2026",
+  "premium_minor": "AED 7,559.00",
+  "currency": "AED 7,559.00"
+ },
+ "ins15_086": {
+  "policy_kind": "ULIP",
+  "insurer": "ICICI Prudential Life",
+  "policy_last4": "1133430131",
+  "start_on": "8 Dec 2026",
+  "premium_minor": "Rs.24,000.00",
+  "currency": "Rs.24,000.00",
+  "sum_insured_minor": "₹2,40,000.00",
+  "renews_on": "8 Dec 2027"
+ },
+ "ins15_088": {
+  "policy_last4": "3703976471",
+  "insurer": "Canara HSBC Life"
+ },
+ "ins15_089": {
+  "claim_status": "paid",
+  "policy_last4": "******6552",
+  "claim_amount_minor": "₹33,000.00",
+  "currency": "₹33,000.00",
+  "insurer": "ACKO"
+ },
+ "ins15_090": {
+  "end_reason": "lapse",
+  "policy_last4": "C880809826",
+  "insurer": "Bajaj Life"
+ },
+ "ins15_091": {
+  "claim_status": "rejected",
+  "claim_amount_minor": "INR 1,62,459.00",
+  "currency": "INR 1,62,459.00",
+  "policy_last4": "OG-26-5314-2939-38825509",
+  "insurer": "Bajaj General Insurance Limited"
+ },
+ "ins15_092": {
+  "claim_status": "registered",
+  "policy_last4": "******1291",
+  "claim_amount_minor": "₹ 1,32,668.00",
+  "currency": "₹ 1,32,668.00",
+  "insurer": "National Insurance"
+ },
+ "ins15_093": {
+  "policy_kind": "Vista savings plan",
+  "insurer": "Zurich International Life",
+  "policy_last4": "SAV/2026/5041056",
+  "premium_minor": "$ 250.00",
+  "currency": "$ 250.00",
+  "renews_on": "17-11-2026"
+ },
+ "ins15_094": {
+  "policy_kind": "Family Floater Health",
+  "premium_minor": "Dh 371.25",
+  "currency": "Dh 371.25",
+  "paid_on": "23/10/2026",
+  "policy_last4": "MED-71-213141",
+  "renews_on": "23/11/2026",
+  "insurer": "Daman"
+ },
+ "ins15_095": {
+  "claim_status": "has been approved",
+  "policy_last4": "3894876489353904",
+  "claim_amount_minor": "₹ 73,308.50",
+  "currency": "₹ 73,308.50",
+  "insurer": "United India Insurance"
+ },
+ "ins15_096": {
+  "policy_kind": "four wheeler insurance",
+  "insurer": "Tata AIG",
+  "renews_on": "10 Dec 2026",
+  "policy_last4": "C793538279",
+  "premium_minor": "₹20,984.00",
+  "currency": "₹20,984.00"
+ },
+ "ins15_098": {
+  "policy_kind": "car insurance",
+  "policy_last4": "TOK/MOT/26/800720",
+  "start_on": "12/11/2026",
+  "renews_on": "11/11/2027",
+  "insurer": "Tokio Marine & Nichido Fire Insurance Co., Ltd. (Dubai Branch)",
+  "premium_minor": "4,713.45",
+  "currency": "Total (AED)",
+  "sum_insured_minor": "257,000.00"
+ },
+ "ins15_099": {
+  "claim_status": "approved",
+  "insurer": "Aditya Birla Health Insurance Co. Limited",
+  "policy_last4": "T884099814",
+  "claim_amount_minor": "INR 2,85,667",
+  "currency": "INR 2,85,667"
+ },
+ "ins15_100": {
+  "policy_kind": "Mediclaim",
+  "premium_minor": "AED 5,565/-",
+  "currency": "AED 5,565/-",
+  "paid_on": "Fri, 27 Nov 2026",
+  "policy_last4": "MED/2026/3192207",
+  "insurer": "Dubai Insurance"
+ },
+ "ins15_101": {
+  "policy_kind": "Endowment",
+  "policy_last4": "65038655",
+  "premium_minor": "Rs 31837.00",
+  "currency": "Rs 31837.00",
+  "renews_on": "15-11-2026",
+  "insurer": "HDFC Life"
+ },
+ "ins15_102": {
+  "policy_kind": "Mediclaim",
+  "premium_minor": "Rs.19,024.00",
+  "currency": "Rs.19,024.00",
+  "paid_on": "18-Oct-26",
+  "policy_last4": "2389569272682483",
+  "insurer": "HDFC ERGO"
+ },
+ "ins15_104": {
+  "policy_kind": "Health",
+  "insurer": "Takaful Emarat",
+  "policy_last4": "MED-22-651423",
+  "start_on": "18-OCT-2026",
+  "renews_on": "17-OCT-2027"
+ },
+ "ins15_107": {
+  "policy_kind": "Comprehensive Motor",
+  "policy_last4": "MOT/2026/9388173",
+  "sum_insured_minor": "AED 39,000.00",
+  "renews_on": "03-JAN-2027",
+  "premium_minor": "AED 4,574.85",
+  "currency": "AED 4,574.85",
+  "insurer": "Union Insurance"
+ },
+ "ins15_112": {
+  "claim_status": "paid",
+  "insurer": "Abu Dhabi National Insurance Company",
+  "policy_last4": "MED-54-321186",
+  "claim_amount_minor": "AED5,889.25",
+  "currency": "AED5,889.25"
+ },
+ "ins15_113": {
+  "policy_kind": "bike insurance",
+  "policy_last4": "46854336",
+  "renews_on": "17 Nov 2026",
+  "sum_insured_minor": "₹1,10,000",
+  "premium_minor": "Rs. 3,837.00",
+  "currency": "Rs. 3,837.00",
+  "insurer": "Zuno"
+ },
+ "ins15_114": {
+  "end_reason": "cancelled",
+  "policy_last4": "XXXXXXXXXXXXXXXX9432",
+  "insurer": "Bajaj General"
+ },
+ "ins15_115": {
+  "paid_on": "12-09-2026",
+  "insurer": "Life Insurance Corporation of India",
+  "premium_minor": "Rs 436.00",
+  "currency": "Rs 436.00"
+ },
+ "ins15_116": {
+  "policy_kind": "Savings Plan",
+  "premium_minor": "USD 1,000",
+  "currency": "USD 1,000",
+  "paid_on": "18 November 2026",
+  "policy_last4": "SAV-62-148449",
+  "insurer": "Friends Provident International Limited"
+ },
+ "ins15_118": {
+  "policy_kind": "car insurance",
+  "policy_last4": "3001/490430749/49/674",
+  "start_on": "22 October 2026",
+  "renews_on": "21 October 2027",
+  "insurer": "ICICI Lombard"
+ },
+ "ins15_121": {
+  "claim_status": "settled",
+  "policy_last4": "...3327",
+  "claim_amount_minor": "Dhs. 1,196.00",
+  "currency": "Dhs. 1,196.00",
+  "insurer": "Sukoon Insurance PJSC"
+ },
+ "ins15_122": {
+  "policy_kind": "Motor Third Party Liability",
+  "insurer": "Tokio Marine",
+  "policy_last4": "XXXXXXXXXXXX8447",
+  "renews_on": "31/12/2026",
+  "premium_minor": "AED 4950.00",
+  "currency": "AED 4950.00"
+ },
+ "ins15_123": {
+  "premium_minor": "Rs.32,701.00/-",
+  "currency": "Rs.32,701.00/-",
+  "insurer": "IFFCO-Tokio General Insurance Co. Ltd.",
+  "paid_on": "28 Oct 2026"
+ },
+ "ins15_124": {
+  "claim_status": "paid",
+  "policy_kind": "Travel",
+  "policy_last4": "TRV/2026/1761921",
+  "claim_amount_minor": "53,145.00 THB",
+  "currency": "53,145.00 THB",
+  "insurer": "GIG Gulf"
+ },
+ "ins15_125": {
+  "premium_minor": "Rs.22901.00",
+  "currency": "Rs.22901.00",
+  "paid_on": "24/11/26",
+  "insurer": "ICICI PRUDENTIAL LIFE",
+  "policy_last4": "5827507748"
+ },
+ "ins15_126": {
+  "policy_kind": "Health Insurance",
+  "insurer": "Bajaj General",
+  "policy_last4": "OG-27-1105-8342-53552956",
+  "start_on": "24th September 2026",
+  "renews_on": "23rd September 2027",
+  "sum_insured_minor": "Rs 5 lakhs"
+ },
+ "ins15_127": {
+  "end_reason": "cancelled",
+  "policy_kind": "Health Insurance",
+  "policy_last4": "P/64/4769/2026/88563",
+  "insurer": "GIG Gulf"
+ },
+ "ins15_128": {
+  "premium_minor": "Rs 14,181.00",
+  "currency": "Rs 14,181.00",
+  "paid_on": "09-10-2026",
+  "insurer": "AGEAS FEDERAL LIFE",
+  "policy_last4": "C871325817"
+ },
+ "ins15_129": {
+  "end_reason": "cancellation",
+  "policy_last4": "ORI/MOT/26/237554",
+  "insurer": "Orient Insurance"
+ },
+ "ins15_130": {
+  "policy_kind": "Family Takaful (term)",
+  "insurer": "Takaful Emarat",
+  "policy_last4": "LIF-43-662807",
+  "start_on": "Fri, 30 Oct 2026",
+  "sum_insured_minor": "Dhs 1,000,000",
+  "premium_minor": "AED800.00",
+  "currency": "AED800.00",
+  "renews_on": "Mon, 30 Nov 2026"
+ },
+ "ins15_131": {
+  "policy_kind": "Guaranteed Savings",
+  "policy_last4": "77089406",
+  "premium_minor": "61,763.25 INR",
+  "currency": "61,763.25 INR",
+  "renews_on": "16 January 2027",
+  "insurer": "Bajaj Life"
+ },
+ "ins15_133": {
+  "claim_status": "credited",
+  "claim_amount_minor": "Rs. 63,127.25",
+  "currency": "Rs. 63,127.25",
+  "policy_last4": "6364616220492993",
+  "insurer": "United India Insurance"
+ },
+ "ins15_134": {
+  "premium_minor": "Rs.40319.50",
+  "currency": "Rs.40319.50",
+  "policy_last4": "671999296",
+  "paid_on": "05/12/2026",
+  "insurer": "LIC"
+ },
+ "ins15_135": {
+  "policy_kind": "Term Insurance",
+  "insurer": "Bajaj Life",
+  "policy_last4": "96487463",
+  "start_on": "Oct 29, 2026",
+  "sum_insured_minor": "Rs. 1 Crore",
+  "premium_minor": "INR 39,038.00",
+  "currency": "INR 39,038.00",
+  "renews_on": "Oct 29, 2027"
+ },
+ "ins15_136": {
+  "policy_kind": "Family Floater Health",
+  "premium_minor": "8,460.00 INR",
+  "currency": "8,460.00 INR",
+  "paid_on": "30 Oct 2026",
+  "policy_last4": "C762164354",
+  "insurer": "Universal Sompo"
+ },
+ "ins15_139": {
+  "claim_status": "paid",
+  "insurer": "Fidelity United Insurance Company",
+  "policy_last4": "P/62/4089/2026/25690",
+  "claim_amount_minor": "AED 2,135/-",
+  "currency": "AED 2,135/-"
+ },
+ "ins15_141": {
+  "policy_kind": "home insurance",
+  "insurer": "Dubai Insurance",
+  "premium_minor": "AED1,336.50",
+  "currency": "AED1,336.50",
+  "start_on": "05-NOV-2026",
+  "renews_on": "04-NOV-2027",
+  "policy_last4": "P/54/4464/2026/92440"
+ },
+ "ins15_142": {
+  "claim_status": "paid",
+  "claim_amount_minor": "Rs.86,305.25/-",
+  "currency": "Rs.86,305.25/-",
+  "policy_last4": "66305802",
+  "insurer": "Aditya Birla Health Insurance"
+ },
+ "ins15_143": {
+  "premium_minor": "Rs 18,050.00",
+  "currency": "Rs 18,050.00",
+  "policy_last4": "966209141",
+  "paid_on": "04/11/2026",
+  "insurer": "LIC"
+ },
+ "ins15_144": {
+  "policy_kind": "Single Trip Travel",
+  "insurer": "Tokio Marine",
+  "policy_last4": "TOK/TRV/26/130313",
+  "start_on": "12/10/2026",
+  "renews_on": "10/11/2026",
+  "sum_insured_minor": "US$ 50,000",
+  "premium_minor": "Dh 320.00",
+  "currency": "Dh 320.00"
+ },
+ "ins15_145": {
+  "end_reason": "cancelled",
+  "policy_last4": "AE868508818",
+  "insurer": "Al Ain Ahlia Insurance"
+ },
+ "ins15_146": {
+  "policy_last4": "7135734152",
+  "insurer": "Axis Max Life"
+ },
+ "ins15_148": {
+  "policy_kind": "Private Car",
+  "policy_last4": "99217555",
+  "renews_on": "29-Jan-2027",
+  "premium_minor": "₹20,939.10",
+  "currency": "₹20,939.10",
+  "insurer": "Royal Sundaram"
+ },
+ "ins15_149": {
+  "policy_kind": "Motor Third Party Liability",
+  "policy_last4": "MOT-38-632574",
+  "start_on": "01-Nov-2026",
+  "renews_on": "31-Oct-2027",
+  "insurer": "GIG Gulf",
+  "premium_minor": "1,403.85",
+  "currency": "Total (AED)",
+  "sum_insured_minor": "69,000.00"
+ },
+ "ins15_151": {
+  "policy_kind": "Travel Insurance",
+  "insurer": "ICICI Lombard",
+  "policy_last4": "3005/185217342/79/955",
+  "start_on": "15 January 2027",
+  "renews_on": "21 January 2027",
+  "sum_insured_minor": "USD 100,000",
+  "premium_minor": "₹ 6,598.75",
+  "currency": "₹ 6,598.75"
+ },
+ "ins15_152": {
+  "end_reason": "surrendered",
+  "policy_last4": "67658562",
+  "insurer": "Bajaj Life Insurance Limited"
+ },
+ "ins15_153": {
+  "policy_kind": "Private Car",
+  "policy_last4": "19729582",
+  "renews_on": "26-Nov-26",
+  "sum_insured_minor": "Rs. 3,00,000/-",
+  "premium_minor": "Rs.6,143.00",
+  "currency": "Rs.6,143.00",
+  "insurer": "SBI General"
+ },
+ "ins15_154": {
+  "claim_status": "approved",
+  "insurer": "Star Health and Allied Insurance Co. Ltd.",
+  "policy_last4": "P/153754/01/2026/181113",
+  "claim_amount_minor": "Rs.2,42,541.00/-",
+  "currency": "Rs.2,42,541.00/-"
+ },
+ "ins15_155": {
+  "policy_kind": "Endowment",
+  "policy_last4": "739972775",
+  "renews_on": "11/11/2026",
+  "premium_minor": "Rs. 19,122.50",
+  "currency": "Rs. 19,122.50",
+  "insurer": "Life Insurance Corporation of India"
+ },
+ "ins15_156": {
+  "policy_kind": "car insurance",
+  "insurer": "HDFC ERGO General Insurance Company Ltd.",
+  "policy_last4": "2391865665534556",
+  "sum_insured_minor": "Rs.2,50,000/-",
+  "start_on": "27 December 2026",
+  "renews_on": "26 December 2027",
+  "premium_minor": "₹17,011",
+  "currency": "₹17,011"
+ },
+ "ins15_157": {
+  "policy_kind": "Comprehensive Motor",
+  "policy_last4": "AE454614989",
+  "sum_insured_minor": "AED 33,000/-",
+  "renews_on": "8 Nov 2026",
+  "premium_minor": "Dh 3,423.00",
+  "currency": "Dh 3,423.00",
+  "insurer": "Al Ain Ahlia Insurance"
+ },
+ "ins15_158": {
+  "policy_kind": "Car",
+  "policy_last4": "MOT-99-875075",
+  "start_on": "02-OCT-2026",
+  "renews_on": "01-OCT-2027",
+  "insurer": "Salama Islamic Arab Insurance Company",
+  "premium_minor": "4,014.15",
+  "currency": "Total (AED)",
+  "sum_insured_minor": "141,000.00"
+ },
+ "ins15_159": {
+  "end_reason": "surrender",
+  "policy_last4": "14319779",
+  "insurer": "Kotak Mahindra Life Insurance Company Ltd."
+ },
+ "ins15_161": {
+  "claim_status": "approved",
+  "policy_last4": "P5XXXX5010",
+  "claim_amount_minor": "Rs 65062",
+  "currency": "Rs 65062",
+  "insurer": "Royal Sundaram General Insurance Co. Limited"
+ },
+ "ins15_163": {
+  "policy_kind": "car insurance",
+  "premium_minor": "INR 10,046.00",
+  "currency": "INR 10,046.00",
+  "policy_last4": "3001/179863072/40/998",
+  "paid_on": "05/11/2026",
+  "insurer": "ICICI Lombard"
+ },
+ "ins15_165": {
+  "end_reason": "lapse",
+  "policy_last4": "TEM/LIF/26/843036",
+  "insurer": "Takaful Emarat"
+ },
+ "ins15_166": {
+  "policy_kind": "Family Floater Health",
+  "insurer": "Aditya Birla Health Insurance",
+  "policy_last4": "44689402",
+  "start_on": "12 Nov 2026",
+  "renews_on": "11 Nov 2029",
+  "sum_insured_minor": "5,00,000.00 INR",
+  "premium_minor": "₹34,829",
+  "currency": "₹34,829"
+ },
+ "fd15_001": {
+  "principal_minor": "Rs.250000",
+  "currency": "Rs.250000",
+  "last4": "...4233",
+  "bank": "Bank of Baroda",
+  "rate_bps": "6.90 %",
+  "matures_on": "03-Oct-28"
+ },
+ "fd15_003": {
+  "bank": "Dubai Islamic Bank",
+  "last4": "TD24308630",
+  "principal_minor": "AED 75000.00",
+  "currency": "AED 75000.00",
+  "rate_bps": "3.50%",
+  "start_on": "24 December 2026",
+  "matures_on": "24 June 2027"
+ },
+ "fd15_004": {
+  "last4": "4040729156655",
+  "bank": "CBD",
+  "matures_on": "Sat, 5 Dec 2026",
+  "maturity_amount_minor": "AED 161,644.89",
+  "currency": "AED 161,644.89"
+ },
+ "fd15_005": {
+  "last4": "53822596602997",
+  "principal_minor": "INR 3,01,963.60",
+  "currency": "INR 3,01,963.60",
+  "start_on": "05-Nov-2026",
+  "matures_on": "05-Nov-2028",
+  "rate_bps": "9%",
+  "bank": "Ujjivan Small Finance Bank"
+ },
+ "fd15_006": {
+  "last4": "99184063264754",
+  "bank": "RBL Bank",
+  "matures_on": "24/12/26",
+  "principal_minor": "Rs.3,00,000.00/-",
+  "currency": "Rs.3,00,000.00/-",
+  "maturity_amount_minor": "Rs.3,21,557.71/-"
+ },
+ "fd15_008": {
+  "last4": "TD89030711",
+  "start_on": "27/09/2026",
+  "matures_on": "27/12/2026",
+  "principal_minor": "27,589.93",
+  "currency": "Principal (AED)",
+  "rate_bps": "4.10%",
+  "bank": "RAKBANK"
+ },
+ "fd15_009": {
+  "last4": "XXXXXXX9481",
+  "matures_on": "17/12/2026",
+  "maturity_amount_minor": "Rs. 10,07,158.52",
+  "currency": "Rs. 10,07,158.52",
+  "bank": "South Indian Bank"
+ },
+ "fd15_010": {
+  "principal_minor": "₹10,00,919.00",
+  "currency": "₹10,00,919.00",
+  "bank": "Bank of Baroda",
+  "last4": "...8660",
+  "start_on": "31/10/2026",
+  "rate_bps": "7.3%",
+  "matures_on": "31/01/2027"
+ },
+ "fd15_013": {
+  "bank": "RAKBANK",
+  "last4": "5218365770395",
+  "principal_minor": "Dhs 50,000",
+  "currency": "Dhs 50,000",
+  "rate_bps": "3.75%",
+  "matures_on": "07-JAN-2027",
+  "maturity_amount_minor": "AED51,901.53"
+ },
+ "fd15_014": {
+  "bank": "City Union Bank",
+  "last4": "60321011327",
+  "principal_minor": "USD 25,000.00",
+  "currency": "USD 25,000.00",
+  "rate_bps": "4.50%",
+  "start_on": "14/12/26",
+  "matures_on": "14/12/28"
+ },
+ "fd15_015": {
+  "last4": "822671280984",
+  "principal_minor": "Rs. 15,00,000/-",
+  "currency": "Rs. 15,00,000/-",
+  "rate_bps": "6.90% p.a.",
+  "start_on": "29/10/2026",
+  "matures_on": "29/04/2028",
+  "maturity_amount_minor": "INR 1,662,101.15",
+  "bank": "HDFC Bank"
+ },
+ "fd15_016": {
+  "last4": "88600720320534",
+  "principal_minor": "₹1,50,000.00",
+  "currency": "₹1,50,000.00",
+  "rate_bps": "7.50 %",
+  "start_on": "10/10/2026",
+  "matures_on": "10/04/2028",
+  "bank": "Ujjivan Small Finance Bank"
+ },
+ "fd15_017": {
+  "last4": "540081743378",
+  "principal_minor": "₹ 1,50,000.00",
+  "currency": "₹ 1,50,000.00",
+  "rate_bps": "7.30% p.a.",
+  "start_on": "Oct 4, 2026",
+  "matures_on": "Oct 4, 2029",
+  "maturity_amount_minor": "Rs. 1,86,356.39",
+  "bank": "City Union Bank"
+ },
+ "fd15_019": {
+  "bank": "Unity Small Finance Bank",
+  "principal_minor": "25,000.00 INR",
+  "currency": "25,000.00 INR",
+  "rate_bps": "8.50% p.a.",
+  "start_on": "19 December 2026",
+  "matures_on": "19 December 2028",
+  "maturity_amount_minor": "Rs.29,579.89/-"
+ },
+ "fd15_020": {
+  "bank": "Utkarsh Small Finance Bank",
+  "principal_minor": "Rs. 5,000.00",
+  "currency": "Rs. 5,000.00",
+  "rate_bps": "8.00%",
+  "start_on": "6 Oct 2026",
+  "matures_on": "6 Apr 2028"
+ },
+ "fd15_021": {
+  "last4": "...2316",
+  "matures_on": "13-OCT-2026",
+  "maturity_amount_minor": "₹15,01,376.09",
+  "currency": "₹15,01,376.09",
+  "bank": "RBL Bank"
+ },
+ "fd15_022": {
+  "last4": "24971599571333",
+  "principal_minor": "Rs.2,50,000.00/-",
+  "currency": "Rs.2,50,000.00/-",
+  "rate_bps": "7.50 %",
+  "start_on": "15 October 2026",
+  "matures_on": "15 January 2028",
+  "maturity_amount_minor": "INR 274,333.04",
+  "bank": "Karnataka Bank"
+ },
+ "fd15_023": {
+  "last4": "5917799784698",
+  "principal_minor": "AED 500,000.00",
+  "currency": "AED 500,000.00",
+  "rate_bps": "4.00% p.a.",
+  "start_on": "12-Nov-2026",
+  "matures_on": "12-May-2027",
+  "maturity_amount_minor": "AED510,000.00",
+  "bank": "NBF"
+ },
+ "fd15_024": {
+  "last4": "******7293",
+  "matures_on": "28/09/2026",
+  "maturity_amount_minor": "INR 26,219.78",
+  "currency": "INR 26,219.78",
+  "bank": "Canara Bank"
+ },
+ "fd15_025": {
+  "bank": "Emirates NBD",
+  "last4": "TD62400325",
+  "principal_minor": "AED 75,000.00",
+  "currency": "AED 75,000.00",
+  "rate_bps": "2.50%",
+  "matures_on": "23-JAN-2027",
+  "maturity_amount_minor": "AED76,892.65"
+ },
+ "fd15_028": {
+  "bank": "ADIB",
+  "last4": "TD21324934",
+  "principal_minor": "75,000.00 AED",
+  "currency": "75,000.00 AED",
+  "rate_bps": "4.10%",
+  "start_on": "22-11-2026",
+  "matures_on": "22-11-2029"
+ },
+ "fd15_030": {
+  "bank": "AU Small Finance Bank",
+  "last4": "268395779339",
+  "principal_minor": "INR 100,000.00",
+  "currency": "INR 100,000.00",
+  "rate_bps": "8.50%",
+  "matures_on": "18th December 2026",
+  "maturity_amount_minor": "INR 1,08,774.80"
+ },
+ "fd15_031": {
+  "last4": "1430965576",
+  "principal_minor": "₹55,829.20",
+  "currency": "₹55,829.20",
+  "start_on": "10-09-2026",
+  "matures_on": "10-09-2027",
+  "rate_bps": "8%",
+  "bank": "Sundaram Finance"
+ },
+ "fd15_032": {
+  "last4": "XXXXXXX8783",
+  "matures_on": "23-SEP-2026",
+  "maturity_amount_minor": "₹1,50,464.63",
+  "currency": "₹1,50,464.63",
+  "bank": "Kotak Mahindra Bank"
+ },
+ "fd15_036": {
+  "principal_minor": "₹ 1,52,855.00",
+  "currency": "₹ 1,52,855.00",
+  "last4": "...2376",
+  "matures_on": "12-Mar-27",
+  "rate_bps": "8.00%",
+  "bank": "Equitas Small Finance Bank"
+ },
+ "fd15_037": {
+  "last4": "9339050091",
+  "principal_minor": "INR 2,00,000.00",
+  "currency": "INR 2,00,000.00",
+  "rate_bps": "6.90% p.a.",
+  "start_on": "06-10-2026",
+  "matures_on": "06-10-2027",
+  "bank": "Department of Posts"
+ },
+ "fd15_039": {
+  "last4": "9486675767713171",
+  "principal_minor": "INR 101,377.80",
+  "currency": "INR 101,377.80",
+  "start_on": "25/10/2026",
+  "matures_on": "25/10/2027",
+  "rate_bps": "6.9%",
+  "bank": "Union Bank of India"
+ },
+ "fd15_040": {
+  "last4": "125438705571",
+  "principal_minor": "Rs 200000.00",
+  "currency": "Rs 200000.00",
+  "rate_bps": "6.90% p.a.",
+  "start_on": "02-12-2026",
+  "matures_on": "19-02-2028",
+  "maturity_amount_minor": "Rs.2,17,365.77/-",
+  "bank": "IndusInd Bank"
+ },
+ "fd15_045": {
+  "last4": "5485883340986969",
+  "principal_minor": "Rs 305825",
+  "currency": "Rs 305825",
+  "start_on": "23-SEP-2026",
+  "matures_on": "23-SEP-2029",
+  "rate_bps": "7.00% p.a.",
+  "bank": "Canara Bank"
+ },
+ "fd15_046": {
+  "principal_minor": "Rs.1,50,000.00",
+  "currency": "Rs.1,50,000.00",
+  "last4": "******0917",
+  "rate_bps": "8.75%",
+  "start_on": "12-Nov-2026",
+  "matures_on": "12-May-2027",
+  "bank": "Ujjivan Small Finance Bank"
+ },
+ "fd15_047": {
+  "bank": "Karur Vysya Bank",
+  "last4": "740271281229",
+  "principal_minor": "Rs.2,50,000/-",
+  "currency": "Rs.2,50,000/-",
+  "rate_bps": "7.30%",
+  "start_on": "17.11.2026",
+  "matures_on": "17.11.2029"
+ },
+ "fd15_049": {
+  "principal_minor": "AED 5,000",
+  "currency": "AED 5,000",
+  "rate_bps": "4%",
+  "matures_on": "Oct 12, 2026",
+  "bank": "Wio Bank PJSC"
+ },
+ "fd15_050": {
+  "last4": "XXXXXXXXXX9257",
+  "bank": "Kotak Mahindra Bank"
+ },
+ "fd15_052": {
+  "bank": "THE COSMOS CO-OPERATIVE BANK LTD.",
+  "last4": "727968514182",
+  "principal_minor": "Rs.2,00,000.00",
+  "currency": "Rs.2,00,000.00",
+  "rate_bps": "7.75%",
+  "start_on": "11-12-2026",
+  "matures_on": "11-12-2029",
+  "maturity_amount_minor": "Rs.2,51,789.57"
+ },
+ "fd15_053": {
+  "principal_minor": "Rs 75,000",
+  "currency": "Rs 75,000",
+  "last4": "10XXXX8312",
+  "bank": "Karnataka Bank",
+  "rate_bps": "7.50 %",
+  "matures_on": "27-03-2027"
+ },
+ "fd15_054": {
+  "last4": "8907665856927",
+  "start_on": "25-NOV-2025",
+  "principal_minor": "Dhs 25,000",
+  "currency": "Dhs 25,000",
+  "bank": "CBD"
+ },
+ "fd15_056": {
+  "last4": "******4621",
+  "matures_on": "27/11/26",
+  "maturity_amount_minor": "INR 15,06,297.69",
+  "currency": "INR 15,06,297.69",
+  "bank": "HDFC Bank"
+ },
+ "fd15_057": {
+  "last4": "SUN250894748",
+  "start_on": "13/11/2026",
+  "matures_on": "13/11/2028",
+  "principal_minor": "1,50,000.00",
+  "currency": "(Rs.)",
+  "rate_bps": "7.40",
+  "maturity_amount_minor": "1,73,021.40",
+  "bank": "SUNDARAM FINANCE LIMITED"
+ },
+ "fd15_059": {
+  "last4": "21-8009956-91",
+  "bank": "NBF",
+  "matures_on": "2026-11-01",
+  "principal_minor": "AED 250,000.00",
+  "currency": "AED 250,000.00",
+  "maturity_amount_minor": "AED 260151.00"
+ },
+ "fd15_060": {
+  "bank": "Sharjah Islamic Bank",
+  "last4": "1096849197462",
+  "principal_minor": "AED 100,000/-",
+  "currency": "AED 100,000/-",
+  "rate_bps": "3.00%",
+  "matures_on": "2 November 2026",
+  "maturity_amount_minor": "AED 103033.92"
+ },
+ "fd15_062": {
+  "last4": "FDR/2026/464918",
+  "start_on": "04/12/2026",
+  "matures_on": "04/12/2029",
+  "principal_minor": "15,00,000.00",
+  "currency": "(Rs.)",
+  "rate_bps": "7.25",
+  "maturity_amount_minor": "18,50,474.74",
+  "bank": "KERALA TRANSPORT DEVELOPMENT FINANCE CORPORATION"
+ },
+ "fd15_063": {
+  "last4": "******9747",
+  "bank": "Cosmos Bank"
+ },
+ "fd15_065": {
+  "last4": "99546165793372",
+  "start_on": "13th October 2025",
+  "principal_minor": "Rs. 25,000.00",
+  "currency": "Rs. 25,000.00",
+  "bank": "Federal Bank"
+ },
+ "fd15_066": {
+  "last4": "6697303259",
+  "principal_minor": "₹5,00,000",
+  "currency": "₹5,00,000",
+  "rate_bps": "6.90% p.a.",
+  "start_on": "06-Nov-2026",
+  "matures_on": "06-Nov-2027",
+  "bank": "Department of Posts"
+ },
+ "fd15_068": {
+  "last4": "342146392593",
+  "start_on": "05-JUL-2026",
+  "principal_minor": "Rs.25,000.00",
+  "currency": "Rs.25,000.00",
+  "bank": "Equitas Small Finance Bank"
+ },
+ "fd15_069": {
+  "principal_minor": "INR 50000.00",
+  "currency": "INR 50000.00",
+  "last4": "42XXXX6797",
+  "bank": "City Union Bank",
+  "rate_bps": "6.90 %",
+  "matures_on": "09/06/28"
+ },
+ "fd15_070": {
+  "last4": "9641862713425",
+  "principal_minor": "Dhs 500,000",
+  "currency": "Dhs 500,000",
+  "rate_bps": "4.25% p.a.",
+  "start_on": "4/10/2026",
+  "matures_on": "4/11/2026",
+  "maturity_amount_minor": "Dh 501,770.83",
+  "bank": "CBD"
+ },
+ "fd15_072": {
+  "bank": "KTDFC",
+  "last4": "KTD410515495",
+  "principal_minor": "Rs 15,00,000",
+  "currency": "Rs 15,00,000",
+  "rate_bps": "8.00%",
+  "matures_on": "23/11/2026",
+  "maturity_amount_minor": "₹ 16,23,648.24"
+ },
+ "fd15_074": {
+  "bank": "Ajman Bank",
+  "last4": "59-4248552-61",
+  "principal_minor": "AED500,000.00",
+  "currency": "AED500,000.00",
+  "rate_bps": "4.75%",
+  "start_on": "22-11-2026",
+  "matures_on": "22-11-2027"
+ },
+ "fd15_076": {
+  "last4": "64-4882249-28",
+  "start_on": "5 Oct 2026",
+  "matures_on": "5 Apr 2027",
+  "principal_minor": "252,240.09",
+  "currency": "Principal (AED)",
+  "rate_bps": "2.50%",
+  "bank": "CBD"
+ },
+ "fd15_079": {
+  "principal_minor": "Rs.10,00,000.00",
+  "currency": "Rs.10,00,000.00",
+  "last4": "XXXXXXXX5366",
+  "matures_on": "13-May-2027",
+  "rate_bps": "6.25%",
+  "bank": "South Indian Bank"
+ },
+ "fd15_080": {
+  "bank": "AU Small Finance Bank",
+  "principal_minor": "₹2,00,000",
+  "currency": "₹2,00,000",
+  "rate_bps": "8.60% p.a.",
+  "start_on": "1 Oct 2026",
+  "matures_on": "1 Apr 2028",
+  "maturity_amount_minor": "Rs. 2,27,227.15",
+  "last4": "201774558226"
+ },
+ "fd15_081": {
+  "last4": "263560680294",
+  "principal_minor": "Dhs. 500,000.00",
+  "currency": "Dhs. 500,000.00",
+  "rate_bps": "4.25% p.a.",
+  "start_on": "December 4, 2026",
+  "matures_on": "January 4, 2027",
+  "maturity_amount_minor": "Dh 501,770.83",
+  "bank": "NBF"
+ },
+ "fd15_082": {
+  "last4": "4467129360",
+  "start_on": "27/12/2026",
+  "matures_on": "27/12/2028",
+  "principal_minor": "5,00,000.00",
+  "currency": "(Rs.)",
+  "rate_bps": "7.60",
+  "maturity_amount_minor": "5,78,888.00",
+  "bank": "LIC HOUSING FINANCE LTD."
+ },
+ "fd15_084": {
+  "principal_minor": "₹1,00,000.00",
+  "currency": "₹1,00,000.00",
+  "bank": "Unity Small Finance Bank",
+  "rate_bps": "7.75%",
+  "matures_on": "24/11/2029"
+ },
+ "fd15_085": {
+  "last4": "8203831190075265",
+  "start_on": "08-11-2025",
+  "principal_minor": "₹ 25,000.00",
+  "currency": "₹ 25,000.00",
+  "bank": "Indian Bank"
+ },
+ "fd15_086": {
+  "last4": "77182318165",
+  "bank": "Shivalik Small Finance Bank",
+  "matures_on": "26-Oct-2026",
+  "principal_minor": "INR 3,00,000.00",
+  "currency": "INR 3,00,000.00",
+  "maturity_amount_minor": "INR 351,497.81"
+ },
+ "fd15_087": {
+  "last4": "TDXXXX5125",
+  "matures_on": "02/10/2026",
+  "maturity_amount_minor": "82,015.23 AED",
+  "currency": "82,015.23 AED",
+  "bank": "Mashreq"
+ },
+ "fd15_088": {
+  "last4": "65216544762",
+  "principal_minor": "Rs.2,08,370.70/-",
+  "currency": "Rs.2,08,370.70/-",
+  "start_on": "25/10/2026",
+  "matures_on": "25/10/2029",
+  "rate_bps": "7.25 %",
+  "bank": "Karur Vysya Bank"
+ },
+ "fd15_091": {
+  "principal_minor": "AED 25,000.00",
+  "currency": "AED 25,000.00",
+  "last4": "...1352",
+  "matures_on": "02/03/27",
+  "rate_bps": "3.25%",
+  "bank": "Dubai Islamic Bank"
+ },
+ "fd15_092": {
+  "bank": "Shivalik Small Finance Bank",
+  "principal_minor": "INR 5,000",
+  "currency": "INR 5,000",
+  "rate_bps": "8.50% p.a.",
+  "start_on": "06/12/2026",
+  "matures_on": "06/06/2028",
+  "maturity_amount_minor": "INR 5,672.34",
+  "last4": "875194494845"
+ },
+ "fd15_093": {
+  "last4": "686675790034",
+  "bank": "Federal Bank",
+  "matures_on": "27-10-2026",
+  "maturity_amount_minor": "Rs.30,112.07",
+  "currency": "Rs.30,112.07"
+ },
+ "fd15_095": {
+  "last4": "503780549394",
+  "principal_minor": "Rs.53,883/-",
+  "currency": "Rs.53,883/-",
+  "start_on": "29-Sep-26",
+  "matures_on": "29-Sep-29",
+  "rate_bps": "6.25%",
+  "bank": "Union Bank of India"
+ },
+ "fd15_096": {
+  "last4": "41466605500571",
+  "start_on": "29 Jan 2026",
+  "principal_minor": "INR 50,000.00",
+  "currency": "INR 50,000.00",
+  "bank": "Kotak Mahindra Bank"
+ },
+ "fd15_097": {
+  "last4": "XXXXXXX1487",
+  "bank": "Canara Bank"
+ },
+ "fd15_098": {
+  "last4": "925789881740",
+  "start_on": "08-Jul-25",
+  "principal_minor": "₹ 1,50,000.00",
+  "currency": "₹ 1,50,000.00",
+  "bank": "Ujjivan Small Finance Bank"
+ },
+ "fd15_099": {
+  "bank": "SARASWAT CO-OPERATIVE BANK LTD.",
+  "last4": "235676428465",
+  "principal_minor": "Rs.2,00,000.00",
+  "currency": "Rs.2,00,000.00",
+  "rate_bps": "7.50%",
+  "start_on": "21.12.2026",
+  "matures_on": "21.12.2027",
+  "maturity_amount_minor": "Rs.2,15,427.17"
+ },
+ "fd15_100": {
+  "last4": "16XXXX7966",
+  "matures_on": "20/11/26",
+  "maturity_amount_minor": "INR 55,677.34",
+  "currency": "INR 55,677.34",
+  "bank": "Indian Bank"
+ },
+ "fd15_102": {
+  "last4": "******6884",
+  "bank": "Ujjivan Small Finance Bank"
+ },
+ "fd15_103": {
+  "last4": "903383904263",
+  "principal_minor": "INR 50,000.00",
+  "currency": "INR 50,000.00",
+  "rate_bps": "6.25% p.a.",
+  "start_on": "Nov 18, 2026",
+  "matures_on": "Feb 18, 2028",
+  "bank": "CSB Bank"
+ },
+ "fd15_104": {
+  "last4": "TD41028838",
+  "principal_minor": "AED250,000.00",
+  "currency": "AED250,000.00",
+  "rate_bps": "3.75% p.a.",
+  "start_on": "28/11/2026",
+  "matures_on": "28/2/2027",
+  "maturity_amount_minor": "Dh 252,343.75",
+  "bank": "HSBC"
+ },
+ "fd15_105": {
+  "last4": "92-5569463-93",
+  "bank": "RAKBANK",
+  "matures_on": "21/10/2026",
+  "maturity_amount_minor": "AED 78045.30",
+  "currency": "AED 78045.30"
+ },
+ "fd15_106": {
+  "principal_minor": "₹ 28,889.00",
+  "currency": "₹ 28,889.00",
+  "bank": "HDFC Bank",
+  "last4": "...3377",
+  "start_on": "18/09/2026",
+  "rate_bps": "7.4%",
+  "matures_on": "18/09/2027"
+ },
+ "fd15_107": {
+  "last4": "16162770578",
+  "bank": "Saraswat Bank",
+  "matures_on": "09/10/26",
+  "principal_minor": "Rs. 2,50,000/-",
+  "currency": "Rs. 2,50,000/-",
+  "maturity_amount_minor": "₹ 3,08,768.75"
+ },
+ "fd15_108": {
+  "principal_minor": "Rs.3,00,000.00",
+  "currency": "Rs.3,00,000.00",
+  "last4": "XXXXXXX2061",
+  "rate_bps": "7.75%",
+  "start_on": "23DEC2026",
+  "matures_on": "23JUN2027",
+  "bank": "Equitas Small Finance Bank"
+ },
+ "fd15_109": {
+  "last4": "6009176286503746",
+  "start_on": "12/06/2025",
+  "principal_minor": "₹ 3,00,000",
+  "currency": "₹ 3,00,000",
+  "bank": "Canara Bank"
+ },
+ "fd15_110": {
+  "last4": "2565189187239",
+  "start_on": "02-DEC-2026",
+  "matures_on": "02-MAR-2027",
+  "principal_minor": "76,020.90",
+  "currency": "Principal (AED)",
+  "rate_bps": "3.00%",
+  "bank": "ADCB"
+ },
+ "fd15_111": {
+  "last4": "9381351642",
+  "principal_minor": "Rs.3,09,388.30/-",
+  "currency": "Rs.3,09,388.30/-",
+  "start_on": "27-Dec-2026",
+  "matures_on": "27-Dec-2027",
+  "rate_bps": "7.25% p.a.",
+  "bank": "KTDFC"
+ },
+ "fd15_112": {
+  "last4": "4951834997995",
+  "principal_minor": "AED150,000.00",
+  "currency": "AED150,000.00",
+  "rate_bps": "2.50%",
+  "start_on": "10/9/2026",
+  "matures_on": "10/10/2026",
+  "maturity_amount_minor": "150,312.50 AED",
+  "bank": "CBD"
+ },
+ "fd15_114": {
+  "bank": "CBD",
+  "last4": "370016156004",
+  "principal_minor": "Dhs. 10,000.00",
+  "currency": "Dhs. 10,000.00",
+  "rate_bps": "3.00%",
+  "matures_on": "27 January 2027",
+  "maturity_amount_minor": "10,303.39 AED"
+ },
+ "cas15_001": {
+  "IN0020178268": "GOI FRB 2033",
+  "IN002027Y657": "GOI TBILL 364D 10-JUL-2027",
+  "IN0020256692": "GOI FRB 2033",
+  "INE746D08JM5": "7.15% NABARD BD 06.03.2029",
+  "IN3420215144": "7.76% UTTAR PRADESH SDL 2053",
+  "IN1520206476": "7.01% SDL KARNATAKA 05-AUG-2058"
+ },
+ "cas15_002": {
+  "INE514L08XE8": "HUDCO 7.35 TF BOND 18NV33",
+  "IN0020151299": "GOI FRB 2035",
+  "IN0020192723": "GOI FRB 2028",
+  "INE848L088U8": "CANARA BANK SR X 8.50 PERP BD",
+  "IN002027X857": "364 DTB 12MAY27"
+ },
+ "cas15_003": {
+  "INE518K089P6": "CANARA AT1 8.75% PERPETUAL",
+  "INE780J07VK2": "8.00% NAVI FINSERV LIMITED NCD 2030",
+  "IN0020153618": "GOI FRB 2031",
+  "IN3120183410": "7.54% UTTAR PRADESH SDL 2063",
+  "IN0020237437": "07.32 GS 2048",
+  "IN0020184191": "GOI FRB 2031"
+ },
+ "cas15_004": {
+  "INE938K080T9": "NABARD SEC RED DEB SR 4 7.90%",
+  "INE471H084A9": "SBI AT1 8.90% PERPETUAL",
+  "IN0020183151": "07.54 GS 2046",
+  "IN0020153659": "SGB JUL27 13-JUL-2027 2.50%",
+  "IN0020174010": "GOI 7.38% 10-FEB-2049"
+ },
+ "cas15_005": {
+  "IN0020237700": "GOI FRB 2033",
+  "INE636K08VU1": "POWER FINANCE CORPORATION LIMITED SR-IV6 8.50 BOND 17FB33",
+  "INE165J07TM6": "NAVI FINSERV LIMITED SR-VII8 9.50 NCD 22MR36",
+  "INE627G071U8": "SHRIRAM FINANCE LIMITED SEC RED NCD SR 5 9.75%",
+  "INE549A086A9": "UNION BANK OF INDIA SR XII 9.25 PERP BD",
+  "INE676K084R1": "TATA CAPITAL LIMITED SR-VII4 10.25 BD 04JA27",
+  "INE920G083N2": "BOB 7.90% BASEL III AT1 PERPETUAL BONDS SR-I"
+ },
+ "cas15_006": {
+  "INE892J07YX2": "EDELWEISS FINANCIAL SERVICES LIMITED SEC RED NCD SR 3 10.25%",
+  "IN0020154764": "GOI FRB 2029",
+  "INE221D08H30": "UNION 8.25% BASEL III AT1 PERPETUAL BONDS SR-III",
+  "INE676D07NM8": "8.25% MUTHOOT FINANCE LIMITED NCD 20.12.2027"
+ },
+ "cas15_007": {
+  "IN0020193606": "07.01 GS 2056",
+  "INE679C07NX1": "IIFL FINANCE LIMITED SR-VII4 8.25 NCD 02OT29",
+  "IN0020207091": "SGB OCT27 10-OCT-2027 2.50%",
+  "INE486A07D20": "MUTHOOT FINANCE LIMITED SEC RED NCD SR 1 9.50%",
+  "IN3120236895": "7.45% TAMIL NADU SDL 2058"
+ },
+ "cas15_008": {
+  "IN0020228931": "GOI 7.54% 08-FEB-2044",
+  "IN3420256007": "MH SDL 7.32 2054",
+  "INE873E084J7": "NHAI 8.30 TF BOND 22DC32",
+  "IN0020189802": "SGB 2.50% 2028 SR-I"
+ },
+ "cas15_009": {
+  "INE325K08R42": "NHAI 8.30 TF BOND 14-APR-2028",
+  "IN0020165125": "SGB MAR32 20-MAR-2032 2.50%",
+  "IN0020167618": "2.50% GOLD BONDS 2027 TR-9",
+  "INE723E07YT8": "8.90% KOSAMATTAM FINANCE LIMITED NCD 2036",
+  "INE908G08PC2": "CANARA BANK SR XI 9.75 PERP BD",
+  "IN1520205478": "WB SDL 6.79 2039",
+  "IN0020171735": "GOI FRB 2028",
+  "INE552L08HP7": "POWER FINANCE CORPORATION LIMITED SEC RED BD SR 4 8.50%"
+ },
+ "cas15_010": {
+  "INE450G08F98": "IRFC 8.40 TF BOND 05-OCT-2035",
+  "INE530E070S2": "8.50% KOSAMATTAM FINANCE LIMITED NCD 2032",
+  "IN0020176783": "GOI FRB 2033",
+  "IN002027X931": "364 DAY T-BILL 19-APR-2027",
+  "IN0020210822": "07.18 GS 2034",
+  "INE258H08RJ1": "UNION BANK OF INDIA SR XI 9.10 PERP BD",
+  "INE771E07RC7": "MUTHOOT FINANCE LIMITED SR-PPD2 7.30 NCD 11AP34",
+  "INE205D08RK9": "UNION 10.00% BASEL III AT1 PERPETUAL BONDS SR-III"
+ },
+ "cas15_011": {
+  "IN0020156413": "GOI FRB 2030",
+  "IN0020230325": "SGB 2.50% 2028 SR-I",
+  "INE887F08EK7": "BAJAJ FINANCE LIMITED SR-PPD5 7.90 DEB 13JA36",
+  "IN3620255882": "RJ SDL 7.76 2033"
+ },
+ "cas15_012": {
+  "IN002027Y319": "364 DTB 26SEP27",
+  "INE449K072X0": "7.15% MUTHOOT FINANCE LIMITED NCD 16.03.2035",
+  "INE879K08KL9": "HUDCO 7.35 TF BOND 04MY33",
+  "IN002026X651": "182 DAY T-BILL 23-SEP-2027",
+  "INE592G08LK6": "IRFC 7.35% TAX FREE BONDS 2030"
+ },
+ "cas15_013": {
+  "IN0020180603": "7.26% GOI 2058",
+  "INE197G07VN9": "SHRIRAM FINANCE LIMITED SEC RED NCD SR 7 9.75%",
+  "IN1520204364": "TN SDL 7.41 2047",
+  "IN2220251416": "7.88% SDL GUJARAT 23-MAY-2039",
+  "IN0020235977": "SOVEREIGN GOLD BOND 2022-23 SERIES VII",
+  "IN0020216522": "GOI FRB 2028",
+  "INE761C074R8": "NAVI FINSERV LIMITED SR-PPD4 9.75 NCD 21JUN30",
+  "IN0020182542": "SGB 2.50% 2031 SR-VIII"
+ },
+ "cas15_014": {
+  "IN0020237064": "7.32 GS 17NOV61",
+  "INE696G08XX3": "UNION 7.60% BASEL III AT1 PERPETUAL BONDS SR-II",
+  "INE909J08Z56": "BANK OF BARODA SR XI 7.60 PERP BD",
+  "IN3120241838": "7.26% SDL WEST BENGAL 28-AUG-2035"
+ },
+ "cas15_015": {
+  "INE619B073Z8": "9.25% IIFL FINANCE LIMITED NCD 2033",
+  "IN0020166370": "SGB 2.50% 2029 SR-IV",
+  "IN002027X402": "91 DAY T-BILL 23-AUG-2027",
+  "IN002026X164": "182 DAY T-BILL 15-JAN-2027",
+  "INE834A080Y6": "8.00% NABARD BD 2028",
+  "IN002027Z522": "91 DAY T-BILL 14-APR-2027",
+  "IN0020259282": "GOI FRB 2028"
+ },
+ "cas15_016": {
+  "IN0020173178": "GOI 6.68% 02-JAN-2060",
+  "IN0020223114": "6.79% GOI 2043",
+  "INE462K08PD0": "9.50% NABARD DEB 17.04.2031",
+  "IN0020193762": "GOI 7.26% 04-DEC-2034",
+  "INE281B083T7": "CANARA AT1 7.45% PERPETUAL",
+  "INE696G07KZ7": "9.75% SHRIRAM FINANCE LIMITED NCD 2029",
+  "INE702C07L75": "MUTHOOT FINANCE LIMITED SR-B9 10.25 NCD 26JA30"
+ },
+ "cas15_017": {
+  "IN002026Z441": "GOI TBILL 364D 14-JUN-2027",
+  "IN0020180181": "GOI FRB 2033",
+  "IN0020232701": "7.01% GOI 2030",
+  "IN0020152081": "GOI 7.18% 15-APR-2060",
+  "IN0020205814": "06.68 GS 2033",
+  "IN002026Z532": "364 DAY T-BILL 27-MAY-2027",
+  "INE887A07Q61": "10.25% KOSAMATTAM FINANCE LIMITED NCD 2036"
+ },
+ "cas15_018": {
+  "IN2220255466": "6.68% WEST BENGAL SDL 2054",
+  "IN0020157114": "GOI FRB 2028",
+  "IN002027Y756": "GOI TBILL 91D 17-MAY-2027",
+  "INE886E08Q91": "IRFC 8.40 TF BOND 16-NOV-2029"
+ },
+ "cas15_019": {
+  "INE708G07BP0": "9.75% NAVI FINSERV LIMITED NCD 03.05.2032",
+  "IN0020190727": "7.18% GOI 2045",
+  "IN1520255341": "7.01% SDL MAHARASHTRA 03-MAY-2039",
+  "INE883J084D3": "8.25% NABARD DEB 22.05.2034",
+  "IN0020215664": "GOI 7.54% 15-DEC-2062",
+  "IN3120201303": "GJ SDL 7.76 2036",
+  "INE810G08HW5": "CANARA 7.15% BASEL III AT1 PERPETUAL BONDS SR-II"
+ },
+ "cas15_020": {
+  "INE459A07PR9": "MUTHOOT FINANCE LIMITED SR-IV2 8.00 NCD 20APR27",
+  "INE857E08PQ6": "CANARA AT1 7.45% PERPETUAL",
+  "INE605F08T06": "HUDCO 7.49 TF BOND 19-OCT-2036",
+  "INE832H08C99": "NHAI 8.40% TAX FREE BONDS 2034"
+ }
+}

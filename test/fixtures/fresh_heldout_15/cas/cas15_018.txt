@@ -1,0 +1,27 @@
+NSDL Consolidated Account Statement
+CAS ID: 95820015
+LAKSHMI PILLAI
+75 Link Road, Pune 529839
+PAN: XXXXX3937X
+
+Statement for the period from 01-Oct-2026 to 31-Oct-2026
+
+NSDL Demat Account  DP ID: IN301827  Client ID: 13423009
+Total portfolio value: ₹ 21,59,664.73
+
+Page 2 of 3
+ISIN           Description                  Balance   Value in Rs.
+IN2220255466   6.68% WEST BENGAL SDL 2054   5000      4,94,350.00
+IN0020157114   GOI FRB 2028                 100       10,035.00
+IN002027Y756   GOI TBILL 91D 17-MAY-2027    2000      1,95,140.00
+NSDL Consolidated Account Statement | LAKSHMI PILLAI | continued
+
+Page 3 of 3
+ISIN           Description                                     Balance   Value in Rs.
+INE886E08Q91   IRFC 8.40 TF BOND 16-NOV-2029                   4         4,26,478.88
+INE972E01147   COAL INDIA LIMITED                              302       9,73,167.82
+INF739H48JZ8   ICICI PRUDENTIAL CORPORATE BOND FUND - DIRECT   348.402   60,493.03
+NSDL Consolidated Account Statement | LAKSHMI PILLAI | continued
+
+Note: Market prices are as available with the depository on the statement date. Bonds without a traded price are valued at face value.
+This is a computer generated statement and does not require a signature.

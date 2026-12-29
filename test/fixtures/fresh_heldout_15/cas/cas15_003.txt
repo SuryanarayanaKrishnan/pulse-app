@@ -1,0 +1,27 @@
+CDSL Consolidated Account Statement (CAS)
+CAS ID: 25603672
+ZARA CHATTERJEE
+82 Link Road, Chennai 448147
+PAN: XXXXX5113X
+
+Statement Date: 15/12/2026
+
+CDSL Demat Account  BO ID: 1619016114055906  DP: HDFC SECURITIES LTD
+Total portfolio value: ₹ 103,076,228.12
+
+HOLDINGS
+ISIN           SECURITY                               CURRENT BAL   FREE BAL   PLEDGE BAL   MARKET PRICE    VALUE
+INE518K089P6   CANARA AT1 8.75% PERPETUAL             9.000         9.000      0.000        10,602,196.61   95,419,769.49
+INE756L01271   ITC LIMITED                            387.000       387.000    0.000        3,099.25        1,199,409.75
+INE161J01211   COAL INDIA LIMITED                     676.000       676.000    0.000        689.39          466,027.64
+IN0020237437   07.32 GS 2048                          200.000       200.000    0.000        104.01          20,802.00
+INF633D31D18   EDELWEISS BHARAT BOND ETF APRIL 2033   1842.543      1842.543   0.000        221.43          407,994.29
+IN0020184191   GOI FRB 2031                           500.000       500.000    0.000        101.96          50,980.00
+IN0020153618   GOI FRB 2031                           500.000       500.000    0.000        101.57          50,785.00
+INE686C01147   BHARAT ELECTRONICS LIMITED             719.000       719.000    0.000        4,466.75        3,211,593.25
+INE850N01005   LARSEN AND TOUBRO LIMITED              120.000       120.000    0.000        655.01          78,601.20
+INE780J07VK2   8.00% NAVI FINSERV LIMITED NCD 2030    2.000         2.000      0.000        1,059,612.75    2,119,225.50
+IN3120183410   7.54% UTTAR PRADESH SDL 2063           500.000       500.000    0.000        102.08          51,040.00
+
+Note: Market prices are as available with the depository on the statement date. Bonds without a traded price are valued at face value.
+This is a computer generated statement and does not require a signature.

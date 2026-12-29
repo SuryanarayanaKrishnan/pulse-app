@@ -1,0 +1,31 @@
+NSDL Consolidated Account Statement
+CAS ID: 50985952
+SHALINI RAO
+86 Link Road, Kolkata 619328
+PAN: XXXXX1172X
+
+Holdings as on 30 November 2026
+
+NSDL Demat Account  DP ID: IN306626  Client ID: 50217318
+Total portfolio value: ₹ 37,57,510.23
+
+Equities (E)
+ISIN           Security                      No. of Shares   Market Price (₹)   Value (₹)
+INE179H01365   BHARAT ELECTRONICS LIMITED    368             678.94             2,49,849.92
+INE145B01112   RELIANCE INDUSTRIES LIMITED   307             1,047.71           3,21,646.97
+INE196F01041   INFOSYS LIMITED               492             3,470.32           17,07,397.44
+
+Corporate Bonds (C)
+ISIN           Security                     Face Value (₹)   No. of Units   Market Price (₹)   Value (₹)
+INE746D08JM5   7.15% NABARD BD 06.03.2029   10,00,000.00     1              9,89,864.90        9,89,864.90
+
+Government Securities (G)
+ISIN           Security                          Face Value (₹)   No. of Units   Market Price (₹)   Value (₹)
+IN0020178268   GOI FRB 2033                      100.00           200            102.85             20,570.00
+IN002027Y657   GOI TBILL 364D 10-JUL-2027        100.00           100            98.33              9,833.00
+IN0020256692   GOI FRB 2033                      100.00           2500           99.61              2,49,025.00
+IN3420215144   7.76% UTTAR PRADESH SDL 2053      100.00           100            98.03              9,803.00
+IN1520206476   7.01% SDL KARNATAKA 05-AUG-2058   100.00           2000           99.76              1,99,520.00
+
+Note: Market prices are as available with the depository on the statement date. Bonds without a traded price are valued at face value.
+This is a computer generated statement and does not require a signature.

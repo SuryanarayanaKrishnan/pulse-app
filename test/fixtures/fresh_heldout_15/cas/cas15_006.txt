@@ -1,0 +1,68 @@
+NSDL Consolidated Account Statement
+CAS ID: 48492701
+AYESHA KULKARNI
+13 MG Road, Kolkata 424379
+PAN: XXXXX4979X
+
+Statement Date: 30/11/2026
+
+NSDL Demat Account  DP ID: IN309289  Client ID: 62860071
+Total portfolio value: ₹ 8,13,76,141.35
+
+ISIN            : INE892J07YX2
+Security        : EDELWEISS FINANCIAL SERVICES LIMITED SEC RED NCD SR 3 10.25%
+Face value      : ₹1,00,00,000.00
+Holding (units) : 4
+Valuation (₹)   : 3,85,34,675.88
+
+ISIN            : IN0020154764
+Security        : GOI FRB 2029
+Face value      : ₹100.00
+Holding (units) : 2500
+Valuation (₹)   : 2,47,900.00
+
+ISIN            : INE221D08H30
+Security        : UNION 8.25% BASEL III AT1 PERPETUAL BONDS SR-III
+Face value      : ₹1,00,00,000.00
+Holding (units) : 4
+Valuation (₹)   : 3,83,81,733.04
+
+ISIN            : INE676D07NM8
+Security        : 8.25% MUTHOOT FINANCE LIMITED NCD 20.12.2027
+Face value      : ₹1,000.00
+Holding (units) : 225
+Valuation (₹)   : 2,37,798.00
+
+Equity holdings
+ISIN            : INE442C01012
+Security        : RELIANCE INDUSTRIES LIMITED
+Holding (units) : 588
+Valuation (₹)   : 19,62,056.04
+
+ISIN            : INE258E01281
+Security        : INFOSYS LIMITED
+Holding (units) : 50
+Valuation (₹)   : 1,22,052.00
+
+ISIN            : INE247M01246
+Security        : LARSEN AND TOUBRO LIMITED
+Holding (units) : 106
+Valuation (₹)   : 4,39,018.08
+
+ISIN            : INE372D01167
+Security        : TATA MOTORS LIMITED
+Holding (units) : 247
+Valuation (₹)   : 6,17,843.33
+
+ISIN            : INE326H01388
+Security        : COAL INDIA LIMITED
+Holding (units) : 434
+Valuation (₹)   : 5,35,816.40
+
+ISIN            : INF671C921Z9
+Scheme          : NIPPON INDIA ETF NIFTY 50 BEES
+Units           : 2055.661
+Valuation (₹)   : 2,97,248.58
+
+Note: Market prices are as available with the depository on the statement date. Bonds without a traded price are valued at face value.
+For grievances write to relations@nsdl.example.invalid / complaints@cdsl.example.invalid

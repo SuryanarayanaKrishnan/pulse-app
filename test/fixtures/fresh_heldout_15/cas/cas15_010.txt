@@ -1,0 +1,23 @@
+NSDL Consolidated Account Statement
+CAS ID: 86748074
+PRIYA SIDDIQUI
+33 Link Road, Pune 641692
+PAN: XXXXX7695X
+
+Holdings as on 30 November 2026
+
+NSDL Demat Account  DP ID: IN302413  Client ID: 76229861
+Total portfolio value: ₹ 139,605,010.79
+
+Debt instruments held in your account:
+338 units of IRFC 8.40 TF BOND 05-OCT-2035 (ISIN INE450G08F98) worth ₹351,983.06
+12 units of 8.50% KOSAMATTAM FINANCE LIMITED NCD 2032 (ISIN INE530E070S2) worth ₹122,813,102.40
+500 units of GOI FRB 2033 (ISIN IN0020176783) worth ₹50,660.00
+5000 units of 364 DAY T-BILL 19-APR-2027 (ISIN IN002027X931) worth ₹492,950.00
+100 units of 07.18 GS 2034 (ISIN IN0020210822) worth ₹10,195.00
+6 units of UNION BANK OF INDIA SR XI 9.10 PERP BD (ISIN INE258H08RJ1) worth ₹5,681,085.66
+789 units of MUTHOOT FINANCE LIMITED SR-PPD2 7.30 NCD 11AP34 (ISIN INE771E07RC7) worth ₹746,756.94
+1 units of UNION 10.00% BASEL III AT1 PERPETUAL BONDS SR-III (ISIN INE205D08RK9) worth ₹9,458,277.73
+
+Note: Market prices are as available with the depository on the statement date. Bonds without a traded price are valued at face value.
+For grievances write to relations@nsdl.example.invalid / complaints@cdsl.example.invalid

@@ -1,0 +1,25 @@
+CDSL Consolidated Account Statement (CAS)
+CAS ID: 65148971
+KAVYA MENON
+23 Park Street, Pune 694788
+PAN: XXXXX3760X
+
+Statement for the period from 01-Sep-2026 to 30-Sep-2026
+
+CDSL Demat Account  BO ID: 8023393569013248  DP: ICICI SECURITIES LTD
+Total portfolio value: ₹ 12,942,029.78
+
+HOLDINGS
+ISIN           SECURITY                                         CURRENT BAL   FREE BAL   PLEDGE BAL   MARKET PRICE   VALUE
+INE761C074R8   NAVI FINSERV LIMITED SR-PPD4 9.75 NCD 21JUN30    24.000        24.000     0.000        996.03         23,904.72
+INE197G07VN9   SHRIRAM FINANCE LIMITED SEC RED NCD SR 7 9.75%   12.000        12.000     0.000        964,949.27     11,579,391.24
+IN0020216522   GOI FRB 2028                                     1000.000      1000.000   0.000        102.53         102,530.00
+IN1520204364   TN SDL 7.41 2047                                 500.000       500.000    0.000        102.73         51,365.00
+IN0020235977   SOVEREIGN GOLD BOND 2022-23 SERIES VII           32.000        32.000     0.000        8,737.00       279,584.00
+IN0020182542   SGB 2.50% 2031 SR-VIII                           12.000        12.000     0.000        8,848.00       106,176.00
+INF225B18AD0   EDELWEISS BHARAT BOND ETF APRIL 2033             2561.109      2561.109   0.000        187.76         480,873.82
+IN0020180603   7.26% GOI 2058                                   500.000       500.000    0.000        100.71         50,355.00
+IN2220251416   7.88% SDL GUJARAT 23-MAY-2039                    2500.000      2500.000   0.000        107.14         267,850.00
+
+Note: Market prices are as available with the depository on the statement date. Bonds without a traded price are valued at face value.
+This is a computer generated statement and does not require a signature.
