@@ -886,12 +886,23 @@ _Details? _detailLine(String line) {
 /// A line that can only be the wrapped end of the row above's security
 /// name: short, upper case like the names, no cells and no figures, and not
 /// a page or account header.
+/// The one cell with text in a pipe row whose other cells are all empty
+/// ("|              | NCD 22MAY29   |    |   |", #760); null otherwise.
+String? _soleCell(String line) {
+  if (!line.contains('|')) return null;
+  final cells = [
+    for (final c in line.split('|'))
+      if (c.trim().isNotEmpty) c.trim(),
+  ];
+  return cells.length == 1 ? cells.single : null;
+}
+
 bool _isNameTail(String line, [String? raw]) {
   // A pipe table's name cell wrapped onto a row of its own, every other
   // cell empty ("             | 2.50%", #760).
-  final piped = RegExp(r'^\|\s*([^|]*?)\s*(?:\|[\s|]*)?$').firstMatch(line);
-  if (piped != null && piped[1]!.isNotEmpty) {
-    line = piped[1]!;
+  final sole = _soleCell(line);
+  if (sole != null) {
+    line = sole;
     raw = null;
   }
   if (line.contains('|') || line.length > 60) return false;
@@ -1030,6 +1041,18 @@ int? _couponFromName(String name) {
         r'(\d{1,2}\.\d{1,3})\s+(?:19|20)\d\d\b',
         caseSensitive: false,
       ).firstMatch(name) ??
+      // A compact government name (#760): "7.54GS2063", "6.18GS2028", the
+      // coupon run into the kind and its maturity year.
+      RegExp(
+        r'(?<![\d.])(\d{1,2}\.\d{2})\s?(?:GS|GOI|SDL)\s?(?:19|20)\d\d\b',
+        caseSensitive: false,
+      ).firstMatch(name) ??
+      // A perpetual bond's coupon right before its kind (#760): "STATE BANK
+      // OF INDIA 8.00 PERP AT1 SR P", "8.99 AT1 PERP".
+      RegExp(
+        r'\b(\d{1,2}\.\d{1,3})\s+(?:PERP(?:ETUAL)?|AT-?1)\b',
+        caseSensitive: false,
+      ).firstMatch(name) ??
       // CDSL puts the coupon first, with no percent sign: "9.50 IIFL
       // FINANCE NCD 21NV28 FVRS1000", "9.75 INDIABULLS HOUSING NCD 30SP29".
       // Only a figure that opens the name, before a debt word.
@@ -1098,7 +1121,7 @@ int? _yearFromName(String name) {
 /// CORPORATION LTD 2033 BONDS", "... NCD 2031"): a year right before the
 /// bond word or at the very end, never an issue year ("2023-24") or a
 /// series ("2023 SR-IV").
-int? _bondYearFromName(String name) {
+int? _bondYearFromName(String name, [CalDate? asOf]) {
   // "... SEC NCD 2027 FV 1 LAKH": a face value after the year is no part
   // of the name's end.
   final core = name.trim().replaceFirst(
@@ -1110,7 +1133,32 @@ int? _bondYearFromName(String name) {
     r'(?=\s+(?:BONDS?|NCDS?|BD|DEB\w*|TAX FREE)\b|\s*$)',
     caseSensitive: false,
   ).firstMatch(core);
-  return m == null ? null : int.parse(m[1]!);
+  if (m != null) return int.parse(m[1]!);
+  // A month and a two-digit year at the name's end or before its bond
+  // word (#760): "NHAI 7.39 TF BOND OCT30", "PFC 7.00 TF BOND JAN36".
+  final my = RegExp(
+    r'\b(JAN|FEB|MAR|APR|MAY|JUNE?|JULY?|AUG|SEPT?|OCT|NOV|DEC)(\d{2})\b'
+    r'(?=\s+(?:BONDS?|NCDS?|BD|DEB\w*)\b|\s*$)',
+    caseSensitive: false,
+  ).firstMatch(core);
+  if (my != null) {
+    final y = 2000 + int.parse(my[2]!);
+    if (asOf == null || y >= asOf.year) return y;
+  }
+  // The year right after the bond word, then only its series (#760):
+  // "LEASING & FINANCE LTD 8.25 NCD 2030 SERIES VR". Only a year after
+  // the statement's: "9.75% NCD 2023 SR-IV" on a later statement is an
+  // issue year.
+  final ser = RegExp(
+    r'\b(?:NCDS?|BONDS?|BD|DEB\w*)\s+(20\d\d)\s+(?:SERIES|SER|SR)\b'
+    r'[\s\-.]*[A-Z0-9]{1,5}\s*$',
+    caseSensitive: false,
+  ).firstMatch(core);
+  if (ser != null && asOf != null) {
+    final y = int.parse(ser[1]!);
+    if (y > asOf.year) return y;
+  }
+  return null;
 }
 
 /// The maturity year printed right after a corporate bond's coupon, the
@@ -1438,7 +1486,10 @@ DepositoryCas parseDepositoryCas(String text) {
     // holdings were valued, used when nothing else dates the statement.
     final valued = RegExp(
       // "Holdings as on: 30-Nov-2026" (#741): a colon after "as on".
-      r'\b(holdings?|value|valuation|portfolio|balances?)\b.{0,40}?'
+      // "the securities held in your CDSL demat account as on 12/12/2026"
+      // (#760): a sentence that dates what is held.
+      r'\b(holdings?|value|valuation|portfolio|balances?|held|securities)\b'
+      r'.{0,40}?'
       r'\bas (?:on|of|at)\s*:?\s*(.+)$',
       caseSensitive: false,
     ).firstMatch(l);
@@ -1448,6 +1499,19 @@ DepositoryCas parseDepositoryCas(String text) {
       caseSensitive: false,
     ).firstMatch(l);
     if (sd != null) stated ??= _dateIn(sd[1]!);
+    // "As on 30-09-2026", "As of 31 October 2026" on a line of their own
+    // under the statement's title (#760).
+    final bareAsOn = RegExp(
+      r'^as (?:on|of|at)\s*:?\s*(.+)$',
+      caseSensitive: false,
+    ).firstMatch(l);
+    if (bareAsOn != null) stated ??= _dateIn(bareAsOn[1]!);
+    // "Period ending 30 September 2026", "Period ended: 14/12/2026".
+    final periodEnding = RegExp(
+      r'\bperiod\s+end(?:ing|ed|s)?(?:\s+on)?\s*:?\s*(.+)$',
+      caseSensitive: false,
+    ).firstMatch(l);
+    if (periodEnding != null) periodEnd ??= _dateIn(periodEnding[1]!);
     final ended = RegExp(
       r'\b(?:half year|year|quarter|month|period) ended\s+(.+)$',
       caseSensitive: false,
@@ -1638,8 +1702,7 @@ DepositoryCas parseDepositoryCas(String text) {
     if (open != null &&
         open!.tails < 2 &&
         (dateTail || _isNameTail(line, rawLines[li]))) {
-      open!.tail =
-          '${open!.tail} ${line.replaceAll(RegExp(r'^\|\s*|[\s|]+$'), '')}';
+      open!.tail = '${open!.tail} ${_soleCell(line) ?? line}';
       open!.tails++;
       continue;
     }
@@ -1775,7 +1838,10 @@ DepositoryCas parseDepositoryCas(String text) {
         !perpetual &&
         kind == DebtSecurity.corporateBond) {
       year =
-          _bondYearFromName(_afterCoupon(name)) ??
+          _bondYearFromName(
+            _afterCoupon(name),
+            asOn ?? stated ?? periodEnd ?? valuedOn,
+          ) ??
           _couponYearFromName(name, asOn ?? stated ?? periodEnd ?? valuedOn);
     }
     if (maturity == null && year == null && kind == DebtSecurity.goldBond) {
