@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
@@ -20,6 +22,11 @@ Future<T?> showPulseSheet<T>(
   /// hides its bottom buttons. Pass false only for something meant to stay
   /// inside a tab.
   bool useRootNavigator = true,
+
+  /// The sheet opens by itself, not because of a tap. It then ignores taps
+  /// for [unpromptedTapGuard], so one meant for the page it just covered
+  /// does not press something on it (#731).
+  bool unprompted = false,
 }) {
   return showModalBottomSheet<T>(
     context: context,
@@ -35,8 +42,51 @@ Future<T?> showPulseSheet<T>(
     ),
     // Height is the frame's job: it changes with the keyboard.
     constraints: const BoxConstraints(maxWidth: 560),
-    builder: (ctx) => PulseSheetFrame(full: full, child: builder(ctx)),
+    builder: (ctx) {
+      final sheet = PulseSheetFrame(full: full, child: builder(ctx));
+      return unprompted ? _FirstTapsIgnored(child: sheet) : sheet;
+    },
   );
+}
+
+/// How long a sheet that opened by itself ignores taps.
+const unpromptedTapGuard = Duration(milliseconds: 500);
+
+/// Ignores taps on the sheet, the tap outside it and Back for
+/// [unpromptedTapGuard]. Not with a screen reader or switch control: there a
+/// press is always on the control that has the focus.
+class _FirstTapsIgnored extends StatefulWidget {
+  const _FirstTapsIgnored({required this.child});
+  final Widget child;
+
+  @override
+  State<_FirstTapsIgnored> createState() => _FirstTapsIgnoredState();
+}
+
+class _FirstTapsIgnoredState extends State<_FirstTapsIgnored> {
+  bool _ready = false;
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(unpromptedTapGuard, () => setState(() => _ready = true));
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ready = _ready || MediaQuery.accessibleNavigationOf(context);
+    return PopScope(
+      canPop: ready,
+      child: AbsorbPointer(absorbing: !ready, child: widget.child),
+    );
+  }
 }
 
 /// The one place a sheet's size, keyboard and safe-area rules are decided.

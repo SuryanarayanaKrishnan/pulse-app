@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/demo/demo_gate.dart';
+import '../../core/session/visit_log.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
@@ -20,9 +21,11 @@ bool ownLedger(WidgetRef ref) {
 
 /// A statement prompt opens by itself only on the person's own ledger (not
 /// the demo or a preview) and only while Home is the screen in front, so it
-/// never covers another tab or a sheet the person is using.
+/// never covers another tab or a sheet the person is using. Never in the
+/// first session (#731): the card on Home is there to tap until then.
 bool canAutoAsk(BuildContext context, WidgetRef ref) {
   if (!ownLedger(ref)) return false;
+  if (ref.read(visitLogProvider).firstSession) return false;
   if (!TickerMode.valuesOf(context).enabled) return false;
   return ModalRoute.of(context)?.isCurrent ?? true;
 }
@@ -57,12 +60,13 @@ class _LockedStatementPromptState extends ConsumerState<LockedStatementPrompt> {
     return byBank.values.toList();
   }
 
-  Future<void> _ask(Statement s) async {
+  Future<void> _ask(Statement s, {bool unprompted = false}) async {
     if (_asking) return;
     _asking = true;
     try {
       await showPulseSheet<void>(
         context,
+        unprompted: unprompted,
         builder: (_) =>
             PasswordSheet(institution: s.institution, statementId: s.id),
       );
@@ -90,7 +94,7 @@ class _LockedStatementPromptState extends ConsumerState<LockedStatementPrompt> {
     if (fresh == null || !mounted || !canAutoAsk(context, ref)) return;
     asked.add(fresh.institution ?? '?');
     await kv.write(_askedKey, asked.join(','));
-    if (mounted) await _ask(fresh);
+    if (mounted) await _ask(fresh, unprompted: true);
   }
 
   @override

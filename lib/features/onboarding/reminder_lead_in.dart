@@ -31,6 +31,7 @@ Future<void> askForBillRemindersOnce(
   if (!context.mounted) return;
   final yes = await showPulseSheet<bool>(
     context,
+    unprompted: true,
     builder: (_) => const _ReminderLeadIn(),
   );
   if (yes == true) {
