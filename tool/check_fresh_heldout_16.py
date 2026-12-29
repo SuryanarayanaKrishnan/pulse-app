@@ -206,6 +206,10 @@ def check_cases(name, evidence, alias_key, kind_cues):
             if 'premium_minor' not in e and 'claim_amount_minor' not in e:
                 fail(cid, 'currency labelled with no labelled amount')
         if alias_key == 'bank_aliases':
+            if e['bank'] in ('Standard Chartered', 'HSBC UAE', 'Bank of Baroda UAE') and 'country' in e:
+                marks = ('AED', 'Dhs', 'Dh ', 'UAE', '.ae>', '+971', 'Dubai', 'Abu Dhabi', 'Sharjah')
+                if not any(k in full for k in marks):
+                    fail(cid, f'country {e["country"]} for a two-country brand with no UAE marker')
             for f in ('principal_minor', 'maturity_amount_minor'):
                 if f in e:
                     cur, _ = parse_money(ev[f])

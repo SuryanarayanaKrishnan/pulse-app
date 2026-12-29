@@ -1855,10 +1855,24 @@ def fd_case(idx, kind, channel_hint=None):
         if ev in flat:
             E[key] = val.isoformat() if isinstance(val, dt.date) else val
             evid.append({'field': key, 'printed': ev})
+    # Label audit (after the first run): a brand that banks in both
+    # countries says nothing about the country unless the mail does (AED
+    # amounts, a UAE address, number or domain).
+    if bank['name'] in GLOBAL_BRANDS and not _country_marked(bank['country'], frm + '\n' + flat):
+        del E['country']
     case = {'id': f'fd16_{idx:03d}', 'source': channel, 'channel': channel, 'tags': tags,
             'from': frm, 'subject': subject, 'body': body,
             'received_at': received_iso(rec_dt), 'expect': E}
     return case, evid
+
+
+GLOBAL_BRANDS = {'Standard Chartered', 'HSBC UAE', 'Bank of Baroda UAE'}
+
+
+def _country_marked(country, text):
+    if country == 'AE':
+        return any(k in text for k in ('AED', 'Dhs', 'Dh ', 'UAE', '.ae>', '+971', 'Dubai', 'Abu Dhabi', 'Sharjah'))
+    return any(k in text for k in ('INR', '₹', 'Rs', 'India', '+91'))
 
 
 def fd_sms(m, fields, channel, sender, bank_name, first, bank, fintech):
