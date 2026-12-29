@@ -208,13 +208,20 @@ VoiceCommand _heardApart(
         voiceFirstName(k)) {
       continue;
     }
-    if (apart(p, .2)) return _withAsk(c, VoiceAsk.person);
+    // Out of a sound, not typed: a name that is nobody's and no first name
+    // either is most often another word heard wrong ("Omdtempi").
+    if (k.length < 3 || !k.contains(' ') || apart(p, .2)) {
+      return _withAsk(c, VoiceAsk.person);
+    }
   }
   for (final d in c.drafts) {
     final m = d.merchant;
     if (m == null || d.income || ctx.merchants.contains(m) || _wellKnown(m))
       continue;
-    if (apart(m, .34)) return _withAsk(c, VoiceAsk.merchant);
+    final letters = voiceKey(m).replaceAll(' ', '').codeUnits;
+    final mixed =
+        letters.any((o) => o < 0x300) && letters.any((o) => o > 0x300);
+    if (mixed || apart(m, .34)) return _withAsk(c, VoiceAsk.merchant);
   }
   return c;
 }
