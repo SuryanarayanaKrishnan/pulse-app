@@ -1,4 +1,5 @@
 import '../core/engine/wealth_readers.dart';
+import '../core/ai/wealth_ai_providers.dart';
 import '../core/engine/unread_message.dart';
 import '../core/ai/ai_providers.dart';
 import '../core/engine/dates.dart' show CalDate, toDubaiDate;
@@ -343,6 +344,7 @@ final casImportServiceProvider = Provider<CasImportService>(
     amfi: ref.watch(amfiServiceProvider),
     wealth: ref.watch(wealthServiceProvider),
     depositoryOn: ref.watch(wealthReadersOnProvider),
+    depositoryAi: ref.watch(wealthAiModelProvider),
   ),
 );
 
