@@ -56,7 +56,10 @@ String? ownAccountDigits(
               // The nearest of "from" and "to" before it decides.
               (after(a, 'from') && !after(a, 'to')) ||
               (after(a, 'debit(?:ed)?') && !_isCard(a)) ||
-              RegExp(r'debited', caseSensitive: false).hasMatch(a[0]!),
+              RegExp(r'debited', caseSensitive: false).hasMatch(a[0]!) ||
+              // "Your AC No:XXXX3893 is debited with ... for PAYMENT TO FAB
+              // CREDIT CARD XX5517".
+              (!_isCard(a) && _isDebited.hasMatch(t.substring(a.end))),
         )
         .firstOrNull;
     if (from != null) return _digits(t, from);
@@ -100,6 +103,11 @@ String? ownAccountDigits(
         accounts.firstOrNull,
   );
 }
+
+final _isDebited = RegExp(
+  r'^\s*(?:is|was|has been)\s+debited\b',
+  caseSensitive: false,
+);
 
 final _maskedNumber = RegExp(
   r'(?<![\w*•])(?:\d{1,6}|[Xx*•]{4}(?=[ \-]))(?:[ \-]?[\dXx*•]{1,8}){0,4}?[ \-]?[Xx*•]{2,12}[ \-]?(?:[Xx*•]{2,8}[ \-])?(\d{4})(?![\dXx*•])',
@@ -271,7 +279,8 @@ OwnTransferNotice? parseTwoAmountForm(String text) {
     r'\bdebited from\b[^:]{0,20}:\s*[\dXx*•]*?(?<f>\d{4})(?![\dXx*]) amount debited\s*:\s*(?<c>[A-Z]{3}) ?(?<a>\d[\d,]*\.\d\d)[\s\S]{0,20}?\bcredited to\s*:[^:]{0,90}?(?<t>\d{4})(?![\dXx*]) amount credited\s*:\s*(?<c2>[A-Z]{3}) ?(?<a2>\d[\d,]*\.\d\d)',
     caseSensitive: false,
   ).firstMatch(t);
-  if (m == null || !_done.hasMatch(t) || _notDone.hasMatch(t)) return null;
+  if (!_done.hasMatch(t) || _notDone.hasMatch(t)) return null;
+  if (m == null) return _labelledEnds(t);
   return OwnTransferNotice(
     amountMinor: parseMinorUnits(m.namedGroup('a')!)!,
     currency: m.namedGroup('c')!.toUpperCase(),
@@ -281,6 +290,61 @@ OwnTransferNotice? parseTwoAmountForm(String text) {
     arrivedCurrency: m.namedGroup('c2')!.toUpperCase(),
   );
 }
+
+/// The same fields in any order and under any bank's labels: "From: ***-***4478
+/// Amount debited: AED 6,000.00 To: ..., account ending 0963 Amount credited:
+/// INR 145,920.00", "Transaction amount: INR 18,000.00 Debited from: A/c no.
+/// XX2874 Credited to: ..., A/c no. XX9920".
+OwnTransferNotice? _labelledEnds(String t) {
+  final f = _fromField.firstMatch(t), to = _toField.firstMatch(t);
+  if (f == null || to == null || f[1] == to[1]) return null;
+  if (RegExp(r'\bcard\b', caseSensitive: false).hasMatch('${f[0]} ${to[0]}')) {
+    return null;
+  }
+  ({int minor, String currency})? one(RegExp re) {
+    final m = re.firstMatch(t);
+    final minor = m == null ? null : parseMinorUnits(m[2]!);
+    return minor == null || minor <= 0
+        ? null
+        : (minor: minor, currency: m![1]!.toUpperCase());
+  }
+
+  final left = one(_leftField) ?? one(_movedField);
+  final came = one(_cameField);
+  if (left == null) return null;
+  // A rate with no figure for what arrived: that side is not known.
+  if (came == null && _aRate.hasMatch(t)) return null;
+  return OwnTransferNotice(
+    amountMinor: left.minor,
+    currency: left.currency,
+    fromDigits: f[1]!,
+    toDigits: to[1]!,
+    arrivedMinor: came?.minor,
+    arrivedCurrency: came?.currency,
+  );
+}
+
+final _fromField = RegExp(
+  r'\b(?:debited )?from(?: account)?\s*:\s*(?:(?:your )?(?:a/c|account|acct)\b\.?(?: ?no\b\.?)?(?: ending)?\s*)?[\dXx*•\-]*?(\d{4})(?![\dXx*])',
+  caseSensitive: false,
+);
+final _toField = RegExp(
+  r'\b(?:credited )?to(?: account)?\s*:[^:]{0,90}?(\d{4})(?![\dXx*])',
+  caseSensitive: false,
+);
+final _leftField = RegExp(
+  r'\b(?:amount debited|debit(?:ed)? amount)\s*:\s*([A-Z]{3}) ?(\d[\d,]*\.\d\d)',
+  caseSensitive: false,
+);
+final _cameField = RegExp(
+  r'\b(?:amount credited|credit(?:ed)? amount)\s*:\s*([A-Z]{3}) ?(\d[\d,]*\.\d\d)',
+  caseSensitive: false,
+);
+final _movedField = RegExp(
+  r'(?<!available )\b(?:(?:transaction|transfer|payment) )?amount\s*:\s*([A-Z]{3}) ?(\d[\d,]*\.\d\d)',
+  caseSensitive: false,
+);
+final _aRate = RegExp(r'\b(?:exchange )?rate\b', caseSensitive: false);
 
 const _accountWords = {
   'own', 'other', 'another', 'second', 'linked', 'new', 'savings', 'saving', //

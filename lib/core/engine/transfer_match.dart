@@ -145,7 +145,7 @@ final _feeAside = RegExp(
   caseSensitive: false,
 );
 final _neverIn = RegExp(
-  r'\b(?:refund(?:ed)?|revers(?:al|ed)|cash ?back|salary|sal|payroll|wps|interest|int\.? ?(?:pd|paid|cr)|dividend|div|invoice|inv|matur(?:ed|ity)|fd\b[^.]{0,30}\b(?:closure|proceeds)|disburs\w*|redemption|reward|prize|loan disburs\w*|claim|rent|commission|bonus|pension|cash deposit|cheque|chq)\b',
+  r'\b(?:refund(?:ed)?|revers(?:al|ed)|cash ?back|salary|sal|payroll|wps|interest|int\.? ?(?:pd|paid|cr)|dividend|div|invoice|inv|matur(?:ed|ity)|fd\b[^.]{0,30}\b(?:closure|proceeds)|disburs\w*|redemption|reward|prize|loan disburs\w*|claim|rent|commission|bonus|pension|cash deposit|cheque(?! deposits? in)|chq)\b',
   caseSensitive: false,
 );
 

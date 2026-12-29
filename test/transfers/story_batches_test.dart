@@ -17,7 +17,7 @@ import 'package:pulse/data/local/own_transfers_store.dart';
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   // A story Pulse is not sure of asks the person, and must say so.
-  for (final (batch, mayAsk) in [(25, 3), (28, 0), (31, 0), (34, 1)]) {
+  for (final (batch, mayAsk) in [(25, 3), (28, 0), (31, 0), (34, 1), (36, 0)]) {
     final cases =
         ((jsonDecode(
                   File('test/fixtures/transfers_heldout_$batch/moves.json')

@@ -485,7 +485,6 @@ class IngestPipeline {
     String text,
   ) async {
     final two = parseTwoAmountForm(text);
-    final f = two == null ? parseTransferForm(text) : null;
     if (two != null) {
       final banks = await (db.select(
         db.accounts,
@@ -493,12 +492,16 @@ class IngestPipeline {
       bool mine(String digits, String? ccy) =>
           banks.where((a) => a.last4 == digits && a.currency == ccy).length ==
           1;
-      return mine(two.fromDigits, two.currency) &&
-              mine(two.toDigits, two.arrivedCurrency) &&
-              (sentToOwnName(text) || namesOwnPayee(text))
-          ? two
-          : null;
+      if (mine(two.fromDigits, two.currency) &&
+          mine(two.toDigits, two.arrivedCurrency ?? two.currency) &&
+          (sentToOwnName(text) ||
+              namesOwnPayee(text) ||
+              saysOwnAccounts(text))) {
+        return two;
+      }
+      if (two.arrivedCurrency != null) return null;
     }
+    final f = parseTransferForm(text);
     if (f == null || f.toCard || f.fromDigits == f.toDigits) return null;
     // What arrives in another currency is not on the form for certain.
     if (sendsAbroad(text)) return null;
@@ -1675,12 +1678,13 @@ class IngestPipeline {
                   t.postedAt.isBetweenValues(window, windowEnd),
             ))
             .get();
-    final claimed = {
-      for (final r in await (db.select(
-        db.rawIngests,
-      )..where((x) => x.transactionId.isNotNull())).get())
-        r.transactionId!,
-    };
+    final told = <String, Set<String>>{};
+    for (final r in await (db.select(
+      db.rawIngests,
+    )..where((x) => x.transactionId.isNotNull())).get()) {
+      (told[r.transactionId!] ??= {}).add(r.channel);
+    }
+    final claimed = told.keys.toSet();
     final stored = [
       for (final t in nearby)
         StoredTxn(
@@ -1692,7 +1696,16 @@ class IngestPipeline {
           direction: Direction.tryParse(t.direction) ?? Direction.debit,
           postedAt: t.postedAt,
           source: TxnSource.tryParse(t.source) ?? TxnSource.manual,
-          sources: [for (final s in (jsonDecode(t.sources) as List)) '$s'],
+          // A card's receipt with the bank's debit folded into it carries the
+          // debit's channels too; only its own say who told of the receipt.
+          sources: [
+            if (t.direction == 'credit' &&
+                t.tags.contains('"$mergedTagPrefix') &&
+                told.containsKey(t.id))
+              ...told[t.id]!
+            else
+              for (final s in (jsonDecode(t.sources) as List)) '$s',
+          ],
           merchantRaw: t.merchantRaw,
           merchantNormalized: t.merchantNormalized,
           claimedByMessage: claimed.contains(t.id),

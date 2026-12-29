@@ -151,8 +151,14 @@ final _ownWords = RegExp(
   caseSensitive: false,
 );
 
+/// "Your transfer between own accounts".
+bool saysOwnAccounts(String text) => RegExp(
+  r'\bbetween (?:your )?own accounts\b|\b(?:from|to) (?:your )?own account\b',
+  caseSensitive: false,
+).hasMatch(text);
+
 final _billWords = RegExp(
-  r'\b(?:CREDIT\s*CARD\s*(?:PAYMENT|PMT|BILL|SETTLEMENT|REPAYMENT)|CARD\s*(?:PAYMENT|PMT|BILL|SETTLEMENT|REPAYMENT)|CC\s*(?:PAYMENT|PMT|BILL)|PAYMENT\s+TO\s+(?:MY\s+)?(?:CREDIT\s+)?CARD|PAY(?:ING)?\s+(?:CREDIT\s+)?CARD\s+BILL|BILL\s+PAYMENT\s+(?:TO\s+)?(?:CREDIT\s+)?CARD'
+  r'\b(?:CREDIT\s*CARD\s*(?:PAYMENT|PMT|BILL|SETTLEMENT|REPAYMENT)|CARD\s*(?:PAYMENT|PMT|BILL|SETTLEMENT|REPAYMENT)|CC\s*(?:PAYMENT|PMT|BILL(?:\s?PAY)?)|UAEFTS\s*[:\-]?\s*(?:[A-Z&]+\s+){0,4}?CREDIT\s+CARD|PAYMENT\s+TO\s+(?:MY\s+)?(?:CREDIT\s+)?CARD|PAY(?:ING)?\s+(?:CREDIT\s+)?CARD\s+BILL|BILL\s+PAYMENT\s+(?:TO\s+)?(?:CREDIT\s+)?CARD'
   // "Payment towards Credit Card", "payment towards ADCB Credit Card XXX4321",
   // "paid to your Mashreq Credit Card", "for ADCB Credit Card XXX4321 payment".
   r'|TOWARDS\s+(?:THE\s+)?(?:PAYMENT|SETTLEMENT)\s+OF\s+(?:YOUR\s+)?(?:[A-Z]+\s+){0,3}?CARD'
@@ -292,8 +298,17 @@ OwnTransferVerdict? classifyOwnTransfer({
         counterpartyId: card?.id,
       );
     }
-    // 1. "Credit card payment", "Payment to card XXXX1234".
-    if (_billWords.hasMatch(body)) {
+    // 1. "Credit card payment", "Payment to card XXXX1234", and any debit of
+    // an account that names one of the person's credit cards by its digits.
+    if (_billWords.hasMatch(body) ||
+        (!source.isCard &&
+            named != null &&
+            named.isCard &&
+            !_shopping.hasMatch(body) &&
+            RegExp(
+              '\\bcredit card\\b[^.]{0,20}?${named.last4}\\b',
+              caseSensitive: false,
+            ).hasMatch(body))) {
       final card = named != null && named.isCard
           ? named
           : _cardNamed(others, up);

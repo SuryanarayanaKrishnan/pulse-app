@@ -1136,7 +1136,7 @@ class ParserRegistry {
   }) {
     final sent = text;
     // A table pasted as text, and masked numbers with their first digits.
-    text = tidyMasks(text.replaceAll(_tableLines, ' '))
+    text = tidyMasks(_fieldsBare(text).replaceAll(_tableLines, ' '))
         .replaceFirstMapped(
           _tableOfOne,
           (m) =>
@@ -1314,7 +1314,9 @@ class ParserRegistry {
       }
       // A purchase abroad: what the bank billed in dirhams is what left. A
       // card payment keeps the shop's own amount beside it.
-      if (parsed.currency != 'AED') {
+      if (parsed.currency != 'AED' &&
+          !(parsed.direction == Direction.credit &&
+              _fromMyDirhams.hasMatch(text))) {
         final home = homeAmount(text) ?? billedAmount(sent);
         if (home != null) {
           parsed = parsed.copyWith(amountMinor: home, currency: 'AED');
@@ -1432,6 +1434,13 @@ ParsedTransaction _dated(ParsedTransaction p, String text, DateTime? at) {
       ? p.copyWith(postedAt: atDate(d, at), dateOnly: true)
       : p;
 }
+
+/// "EUR 500.00 arrived in your account. Exchanged from AED 2,175.00 in your AED
+/// account": the dirhams are the other account's.
+final _fromMyDirhams = RegExp(
+  r'\b(?:own|your) AED account\b|\bexchanged from AED\b',
+  caseSensitive: false,
+);
 
 final _keptIn = RegExp(
   r'\b(USD|EUR|GBP) ?(\d[\d,]*(?:\.\d{1,2})?) (?:has been |was |is )?(?:debited|credited|transferred|withdrawn) (?:from|to) your \1 account\b',
@@ -1600,6 +1609,20 @@ bool saysMoneyMoved(String text) {
         !_condition.hasMatch(s.substring(done.end));
   });
 }
+
+/// "Outward Transfer Debit Account XXXX4001XXXX AED 1,750.00 To ...": a bank
+/// that prints its fields with no words between them.
+String _fieldsBare(String text) => text.replaceAllMapped(
+  _debitAccount,
+  (m) =>
+      '. ${m[3]} has been ${m[1]!.toLowerCase()}ed '
+      '${m[1]!.toLowerCase() == 'debit' ? 'from' : 'to'} your account '
+      'XXXX${m[2]}. ',
+);
+final _debitAccount = RegExp(
+  '\\b(debit|credit)\\s+account\\s+[xX*]{2,}(\\d{4})[xX*]*\\s+((?:$_currencies)\\s?[\\d,]+(?:\\.\\d{1,2})?)(?=\\s)',
+  caseSensitive: false,
+);
 
 /// Fields with no colon after their names, "Amount AED 164.00 Merchant ROOKERY
 /// COFFEE Date 25 DEC 26", and a row under its headings, "Account Amount

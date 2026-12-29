@@ -137,7 +137,7 @@ final _atShop = RegExp(
 
 final _booked = RegExp(
   r'\b(?:is|was|has been|have been) debited\b|\bdebited (?:from|with|by|for)\b'
-  r'|^\s*debit\b(?! card)|\b(?:a )?debit transaction\b|\bdebit alert\b|\b(?:has|just) left your\b|\btransfer out\b',
+  r'|^\s*debit\b(?! card)|\b(?:a )?debit transaction\b|\bdebit alert\b|\bdebit account [xX*]{2,}\d|\b(?:has|just) left your\b|\btransfer out\b',
   caseSensitive: false,
 );
 
