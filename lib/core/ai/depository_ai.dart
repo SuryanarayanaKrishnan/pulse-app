@@ -52,14 +52,21 @@ $row
 ```
 JSON:''';
 
-/// The statement's text around [isin]: the line before (a name printed
-/// above its ISIN), the ISIN's own line and two after (a wrapped name, a
-/// value on the next line). At most 480 characters.
+/// The statement's text around the ISIN on line [at]: the line before (a
+/// name printed above its ISIN), the ISIN's own line and two after (a
+/// wrapped name, a value on the next line). At most 480 characters.
 String rowAround(List<String> lines, int at) {
   final from = at > 0 ? at - 1 : 0;
-  final to = (at + 3).clamp(0, lines.length);
-  final t = lines.sublist(from, to).join('\n');
+  final t = lines.sublist(from, (at + 3).clamp(0, lines.length)).join('\n');
   return t.length > 480 ? t.substring(0, 480) : t;
+}
+
+/// The ISIN's own line and the two after it: where its figures may be.
+/// The line before belongs to another holding as often as not, so only the
+/// name may come from there.
+String figuresAround(List<String> lines, int at) {
+  final t = lines.sublist(at, (at + 3).clamp(0, lines.length)).join('\n');
+  return t.length > 400 ? t.substring(0, 400) : t;
 }
 
 double? _num(Object? v) {
@@ -89,13 +96,16 @@ DebtSecurity _securityOf(String isin, String name) {
       : DebtSecurity.government;
 }
 
-/// The model's reading of one row, every value checked against [row]. A
-/// value the row does not hold is left null. Null when the reply is not
+/// The model's reading of one row, every figure checked against [row] (the
+/// ISIN's line and the two after) and the name against [nameRow] (also the
+/// line before), defaulting to [row]. A value the text does not hold is
+/// left null. Null when the reply is not
 /// the expected JSON or says skip. Public for tests.
 DepositoryHolding? checkHoldingReading(
   String reply,
   String isin,
   String row, {
+  String? nameRow,
   DepositoryHolding? had,
 }) {
   final a = reply.indexOf('{');
@@ -110,8 +120,9 @@ DepositoryHolding? checkHoldingReading(
   if (j is! Map || j['skip'] == true) return null;
   final ev = MailEvidence(row);
   if (!ev.text.toUpperCase().contains(isin)) return null;
+  final names = nameRow == null ? ev : MailEvidence(nameRow);
   final n = j['name'];
-  final name = had?.name ?? (n is String && ev.hasName(n) ? n.trim() : null);
+  final name = had?.name ?? (n is String && names.hasName(n) ? n.trim() : null);
   final u = _num(j['units']);
   final units =
       had?.units ??
@@ -202,7 +213,13 @@ Future<DepositoryCas> fillDepositoryGaps(
         buildDepositoryRowPrompt(e.key, row),
         maxTokens: 120,
       );
-      got = checkHoldingReading(reply, e.key, row, had: had);
+      got = checkHoldingReading(
+        reply,
+        e.key,
+        figuresAround(lines, e.value),
+        nameRow: row,
+        had: had,
+      );
     } on Object {
       got = null; // A model error leaves the row as the rules read it.
     }

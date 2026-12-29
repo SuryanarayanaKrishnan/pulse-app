@@ -165,12 +165,12 @@ DepositKindCall? depositUnreadKind({
 
 // ---- prompts -------------------------------------------------------------------
 
-String _fence(String from, String subject, String text) {
-  final t = text.length > wealthAiMaxChars
-      ? text.substring(0, wealthAiMaxChars)
-      : text;
-  return '```\nFrom: $from\nSubject: $subject\n$t\n```';
-}
+/// The part of [text] the model is shown.
+String _shown(String text) =>
+    text.length > wealthAiMaxChars ? text.substring(0, wealthAiMaxChars) : text;
+
+String _fence(String from, String subject, String text) =>
+    '```\nFrom: $from\nSubject: $subject\n${_shown(text)}\n```';
 
 /// The prompt for a policy mail. The mail sits between fences and the model
 /// is told to treat it as data only.
@@ -746,7 +746,7 @@ class WealthMailAi {
       return same(WealthAiOutcome.notWealth, missing);
     }
     // Checked against what the model was shown, subject and sender too.
-    final ev = MailEvidence('$from\n$subject\n$text');
+    final ev = MailEvidence('$from\n$subject\n${_shown(text)}');
     final filled = <String>{}, dropped = <String>{};
     if (forInsurance) {
       final r = mergeInsurance(
