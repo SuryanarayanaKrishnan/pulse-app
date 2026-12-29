@@ -272,6 +272,14 @@ const depositBanks = <DepositBank>[
   ),
   DepositBank('Nainital Bank', 'IN', ['nainitalbank.co.in']),
   DepositBank('DBS Bank India', 'IN', ['dbs.bank.in'], ['dbs bank india']),
+  // India Post's Post Office Savings Bank takes time deposits (#745): its
+  // SMS signs "India Post" or starts "POSB:".
+  DepositBank(
+    'India Post',
+    'IN',
+    ['indiapost.gov.in'],
+    ['department of posts', 'post office savings bank', 'posb'],
+  ),
   // ---- India: co-operative banks ---------------------------------------
   DepositBank(
     'Saraswat Co-operative Bank',
@@ -655,6 +663,8 @@ const _smsHeaderBanks = <String, String>{
   'INDBNK': 'Indian Bank',
   'UCOBNK': 'UCO Bank',
   'MAHABK': 'Bank of Maharashtra',
+  // India Post's Post Office Savings Bank (#745).
+  'INDPST': 'India Post',
 };
 
 final _smsHeaderRe = RegExp(r'^[A-Z]{2}-([A-Z0-9]{6})(?:-[A-Z])?$');
@@ -698,4 +708,41 @@ DepositBank? depositBankForSignature(String line) {
   final saysBank = RegExp(r'\bbank\b', caseSensitive: false).hasMatch(name);
   if (!team && !caps && !saysBank) return null;
   return depositBankForName(name);
+}
+
+/// The listed bank a UAE style alphanumeric SMS sender ID names
+/// ("ADCBAlert", "EmiratesNBD", "MashreqBank", "FAB", #745): the ID with an
+/// alert word at its end taken off must equal a listed bank's name or alias
+/// with its spaces taken out. Null for anything else: a mail address, a
+/// display name with spaces, an Indian DLT header or an unknown ID. The
+/// raw ID itself is never a bank's name.
+DepositBank? depositBankForSenderId(String from) {
+  final t = from.trim();
+  if (!RegExp(r'^[A-Za-z][A-Za-z0-9]{1,15}$').hasMatch(t)) return null;
+  String squash(String s) => s
+      .toLowerCase()
+      .replaceAll('&', 'and')
+      .replaceAll(RegExp(r'[^a-z0-9]'), '');
+  final id = squash(t);
+  final stems = {
+    id,
+    id.replaceFirst(
+      RegExp(r'(alerts?|sms|info|notify|notifications?|txn|msg)$'),
+      '',
+    ),
+  }..removeWhere((s) => s.length < 2);
+  for (final b in [...depositBanks, ...globalDepositBanks]) {
+    for (final n in [b.name, ...?b.aliases]) {
+      if (stems.contains(squash(n))) return b;
+    }
+  }
+  return null;
+}
+
+/// Whether [from] is a bare alphanumeric SMS sender ID ("ADCBAlert",
+/// "EmiratesNBD"): one word, no mail address and no DLT prefix.
+bool isSenderId(String from) {
+  final t = from.trim();
+  return RegExp(r'^[A-Za-z][A-Za-z0-9]{1,15}$').hasMatch(t) &&
+      RegExp(r'[A-Za-z]{2}').hasMatch(t);
 }
