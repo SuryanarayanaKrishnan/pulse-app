@@ -7,6 +7,7 @@ import 'package:pulse/core/ai/assistant_providers.dart';
 import 'package:pulse/core/ai/engine/edge_engine.dart';
 import 'package:pulse/core/ai/model_catalog.dart';
 import 'package:pulse/features/assistant/assistant_sheet.dart';
+import 'package:pulse/features/demo/make_it_yours_screen.dart';
 import 'package:pulse/main.dart' as app;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -110,7 +111,22 @@ void main() {
           await _pause(tester, 2);
           await tester.tap(find.byKey(const Key('assistant_confirm')));
           await _pause(tester, 2);
-          answer = '$answer || after Do it: ${chat().lines.last.text}';
+          // Sample money is never changed: the demo offers to start your own
+          // instead. Saving for real is proved by the ask journey in
+          // journeys_test.dart, which has its own ledger.
+          final offer = find.byType(MakeItYoursScreen);
+          if (offer.evaluate().isEmpty) {
+            failures.add('"$q" then Do it did not offer your own Pulse');
+          } else {
+            answer = '$answer || Do it offers your own Pulse';
+            await tester.tap(find.byKey(const Key('make_it_yours_close')));
+            await _pause(tester, 2);
+            await openSheet();
+            if (chat().pending.isNotEmpty) {
+              await tester.tap(find.byKey(const Key('assistant_cancel')));
+              await _pause(tester, 1);
+            }
+          }
         }
       }
       if (!confirm && chat().pending.isNotEmpty) {
