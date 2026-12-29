@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/utils/plural.dart';
 import 'film_chapter.dart';
 import 'scenes/capture_scene.dart';
 import 'scenes/cards_scene.dart';
@@ -112,7 +113,7 @@ String _pocketDescription() =>
     "Pulse's Home card. Bills of ${aedWhole(filmBills)}, card dues of "
     '${aedWhole(filmCardDues)} and goals of ${aedWhole(filmGoals)} come off '
     '${aedWhole(filmBalance)}, leaving ${aedWhole(filmFree)} free until '
-    'payday in $filmDaysLeft days: a safe pace of '
+    'payday in ${counted(filmDaysLeft, 'day')}: a safe pace of '
     '${aedWhole(safePerDay(filmFree).round())} a day.';
 
 String _rightCardDescription() {

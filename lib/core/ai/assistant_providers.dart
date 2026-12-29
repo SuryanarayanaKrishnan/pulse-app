@@ -309,6 +309,8 @@ final assistantEnvProvider =
             // for "when does my FD mature?" (#584).
             money: ref.read(homeMoneyProvider),
             wealth: ref.read(assistantWealthProvider),
+            // The very number Home and Budget show (#724).
+            safe: () => ref.read(safeToSpendProvider.future),
           ),
     );
 
