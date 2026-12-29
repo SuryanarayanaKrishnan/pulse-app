@@ -2170,9 +2170,18 @@ const _groupDomains = {'adityabirlacapital': 'Aditya Birla Capital'};
 /// An Indian text message's sender header: "VK-GODIGT", "JK-LICIND",
 /// "AD-LICIND-S".
 final _smsHeaderRe = RegExp(
-  r'^\s*[A-Z]{2}-([A-Z0-9]{4,9})(?:-[A-Z])?\s*$',
+  // A UAE sender ID stands bare, with no operator prefix ("QIC",
+  // "CHLIFE", "AlSagr", #749).
+  r'^\s*(?:[A-Z]{2}-([A-Z0-9]{4,9})(?:-[A-Z])?|([A-Z][A-Z0-9]{2,10}))\s*$',
   caseSensitive: false,
 );
+
+/// The code of a text message's sender header: "SBILIF" in "VM-SBILIF",
+/// "CHLIFE" for a bare UAE sender ID.
+String? _smsHeaderCode(String from) {
+  final h = _smsHeaderRe.firstMatch(from);
+  return h == null ? null : (h.group(1) ?? h.group(2));
+}
 
 /// True when the sender header's code is the domain token [d] cut to fit
 /// (#715): "LICIND" is "licindia" cut short and "GODIGT" is "godigit"
@@ -2197,9 +2206,9 @@ bool _headerFits(String code, String d) {
 /// Every known insurer a text message's sender header fits, the exact
 /// code first: "VM-TATAAI" fits both Tata AIA and Tata AIG (#745).
 List<_Insurer> _headerInsurers(String from) {
-  final h = _smsHeaderRe.firstMatch(from);
-  if (h == null || _domainOf(from).isNotEmpty) return const [];
-  final code = h.group(1)!.toLowerCase();
+  final raw = _smsHeaderCode(from);
+  if (raw == null || _domainOf(from).isNotEmpty) return const [];
+  final code = raw.toLowerCase();
   final exact = <_Insurer>[];
   final fits = <_Insurer>[];
   for (final i in _insurers) {
@@ -2225,9 +2234,18 @@ _Insurer? _insurerBySender(String from) {
   final domain = _domainOf(from);
   if (domain.isEmpty) {
     // A text message from the insurer's own header (#715).
-    final h = _smsHeaderRe.firstMatch(from);
-    if (h == null) return null;
-    return _headerInsurers(from).firstOrNull;
+    final byHeader = _headerInsurers(from).firstOrNull;
+    if (byHeader != null) return byHeader;
+    // A WhatsApp business message or a chat app shows the business's
+    // verified name, not an address (#749): "Niva Bupa ✓ <WhatsApp
+    // Business>", "Tata AIG (WhatsApp Business) <+91 79271 43646>".
+    final name = from
+        .split('<')
+        .first
+        .replaceAll(RegExp(r'\([^)]*\)'), ' ')
+        .trim();
+    if (name.isEmpty) return null;
+    return _insurerInText(name);
   }
   if (_brokerDomains.any(domain.contains)) return null;
   // Longest token first, so "bajajallianzlife" beats "bajajallianz"; a

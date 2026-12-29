@@ -1,0 +1,121 @@
+// Re-renders a plain text insurance mail into the other channels its
+// sender may use (#749): an HTML mail whose "Label: value" lines are side
+// by side table cells with no colon, inside an Outlook shell (comments,
+// styles, a hidden preheader, a header bar); a WhatsApp business message
+// (no subject, *bold* labels and figures, emoji); and one SMS line with
+// its fields joined by " | ". The reader must read each the way it reads
+// the plain text.
+
+/// One rendering of a mail.
+class Rendered {
+  const Rendered(this.from, this.subject, this.body);
+  final String from;
+  final String subject;
+  final String body;
+}
+
+final _kvRe = RegExp(r'^([A-Za-z][A-Za-z0-9 ./()&\-]{1,40}?)\s*:\s+(\S.*)$');
+final _moneyRe = RegExp(
+  r'(?:₹|Rs\.?|INR|AED|Dhs\.?|USD|US\$)\s?\d[\d,]*(?:\.\d{1,2})?',
+);
+
+String _esc(String s) =>
+    s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+/// The sender's display name ("SBI Life <renewals@sbilife.co.in>" gives
+/// "SBI Life"), else its domain's first word.
+String displayName(String from) {
+  final m = RegExp(r'^\s*"?([^"<]+?)"?\s*<').firstMatch(from);
+  if (m != null && m.group(1)!.trim().isNotEmpty) return m.group(1)!.trim();
+  final d = RegExp(r'@([a-z0-9\-]+)', caseSensitive: false).firstMatch(from);
+  return d?.group(1) ?? from.trim();
+}
+
+List<String> _lines(String body) => [
+  for (final l in body.split(RegExp(r'\r?\n')))
+    if (l.trim().isNotEmpty) l.trim(),
+];
+
+Rendered toHtml(String from, String subject, String body, {String? brand}) {
+  final out = StringBuffer()
+    ..write(
+      '<!DOCTYPE html><html><head><meta charset="utf-8"><title>x</title>'
+      '<style>td{padding:4px 8px}.k{color:#666}</style></head><body>\n',
+    )
+    ..write(
+      '<div style="display:none;max-height:0;overflow:hidden">'
+      'Important update about your account</div>\n',
+    )
+    ..write('<!--[if mso]><table width="600"><tr><td><![endif]-->\n')
+    ..write(
+      '<table width="100%"><tr><td style="font-size:18px">'
+      '${_esc(displayName(from))}</td></tr></table>\n',
+    );
+  var inTable = false;
+  for (final l in _lines(body)) {
+    final kv = _kvRe.firstMatch(l);
+    if (kv != null) {
+      if (!inTable) out.write('<table>');
+      inTable = true;
+      out.write(
+        '<tr><td class="k">${_esc(kv.group(1)!)}</td>'
+        '<td class="v"><b>${_esc(kv.group(2)!)}</b></td></tr>\n',
+      );
+      continue;
+    }
+    if (inTable) out.write('</table>\n');
+    inTable = false;
+    out.write('<p style="margin:0 0 8px">${_esc(l)}</p>\n');
+  }
+  if (inTable) out.write('</table>\n');
+  out
+    ..write('<!--[if mso]></td></tr></table><![endif]-->\n')
+    ..write(
+      '<p style="font-size:11px">You are receiving this e-mail because you '
+      'are a registered customer. <a href="https://example.invalid/u">'
+      'Unsubscribe</a></p></body></html>',
+    );
+  return Rendered(from, subject, out.toString());
+}
+
+/// [brand] is the verified business name WhatsApp shows as the sender
+/// (the insurer's or broker's brand); the mail's display name otherwise.
+Rendered toWhatsApp(String from, String subject, String body, {String? brand}) {
+  final name = brand ?? displayName(from);
+  final out = <String>[if (subject.trim().isNotEmpty) '🔔 *${subject.trim()}*'];
+  for (final l in _lines(body)) {
+    final kv = _kvRe.firstMatch(l);
+    if (kv != null) {
+      out.add('📌 *${kv.group(1)}:* ${kv.group(2)}');
+      continue;
+    }
+    out.add(l.replaceAllMapped(_moneyRe, (m) => '*${m[0]}*'));
+  }
+  out.add('_Reply STOP to opt out_');
+  return Rendered('$name ✓ <WhatsApp Business>', '', out.join('\n\n'));
+}
+
+/// A text message sender ID from the mail's domain ("sbilife.co.in" gives
+/// "VM-SBILIF").
+String smsSender(String from) {
+  final d = RegExp(r'@([a-z0-9\-]+)', caseSensitive: false).firstMatch(from);
+  final base = (d?.group(1) ?? displayName(from)).toUpperCase().replaceAll(
+    RegExp(r'[^A-Z]'),
+    '',
+  );
+  return 'VM-${base.length > 6 ? base.substring(0, 6) : base}';
+}
+
+/// A text message signs off with its sender's [brand] ("-SBI Life") when
+/// its text does not name it already.
+Rendered toSms(String from, String subject, String body, {String? brand}) {
+  final parts = <String>[if (subject.trim().isNotEmpty) subject.trim()];
+  for (final l in _lines(body)) {
+    parts.add(l);
+  }
+  var text = parts.join(' | ');
+  if (brand != null && !text.toLowerCase().contains(brand.toLowerCase())) {
+    text = '$text -$brand';
+  }
+  return Rendered(smsSender(from), '', text);
+}
