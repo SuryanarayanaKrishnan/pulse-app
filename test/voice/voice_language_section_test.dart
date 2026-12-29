@@ -250,7 +250,8 @@ void main() {
       dpr: dpr,
       overrides: [
         voiceRecognizerProvider.overrideWithValue(mic),
-        ...overrides(_FakeStore(), languages: languages),
+        // Off Wi-Fi: on it, the download starts by itself instead.
+        ...overrides(_FakeStore(), languages: languages, wifi: false),
       ],
     );
     await tapQuickAction(tester, 'quick_voice');
@@ -310,4 +311,94 @@ void main() {
     });
     await shutDown(tester);
   });
+
+  Future<QaApp> openVoice(
+    WidgetTester tester,
+    _FakeStore store, {
+    DeviceProfile phone = _big,
+    bool wifi = true,
+    double textScale = 1,
+    Size size = const Size(1170, 2532),
+    double dpr = 3,
+  }) async {
+    final app = await launchApp(
+      tester,
+      data: QaData.empty,
+      textScale: textScale,
+      size: size,
+      dpr: dpr,
+      overrides: [
+        voiceRecognizerProvider.overrideWithValue(FakeVoiceRecognizer()),
+        ...overrides(store, phone: phone, wifi: wifi),
+      ],
+    );
+    await tapQuickAction(tester, 'quick_voice');
+    await app.settle(8);
+    return app;
+  }
+
+  testWidgets('first voice use on Wi-Fi: it downloads, and Stop is for good', (
+    tester,
+  ) async {
+    final store = _FakeStore();
+    final app = await openVoice(
+      tester,
+      store,
+      textScale: 2,
+      size: const Size(640, 1136),
+      dpr: 2,
+    );
+    await qaGuard(app, () async {
+      expect(store.installs, 1);
+      store.progress(false, 0.42);
+      await app.settle(4);
+      expect(key('voice_listening'), findsOneWidget, reason: 'English works');
+      expect(find.textContaining('42% of 475 MB'), findsOneWidget);
+      await tester.ensureVisible(key('voice_language_line_stop'));
+      await app.settle(2);
+      await tester.tap(key('voice_language_line_stop'));
+      await app.settle(6);
+      expect(key('voice_language_line'), findsNothing);
+      expect(store.cancel.isCancelled, isTrue);
+
+      await app.container.read(voiceLanguageProvider.notifier).autoStart();
+      await app.settle(4);
+      expect(store.installs, 1, reason: 'stopped means stopped');
+    });
+    await shutDown(tester);
+  });
+
+  testWidgets('a download that broke off carries on the next time', (
+    tester,
+  ) async {
+    final store = _FakeStore();
+    final app = await openVoice(tester, store);
+    await qaGuard(app, () async {
+      store.work.completeError(
+        const VoiceLanguageException(VoiceLanguageProblem.network),
+      );
+      await app.settle(4);
+      expect(key('voice_language_line'), findsNothing);
+      await app.container.read(voiceLanguageProvider.notifier).autoStart();
+      await app.settle(4);
+      expect(store.installs, 2);
+    });
+    await shutDown(tester);
+  });
+
+  for (final (why, phone, wifi, installed) in [
+    ('on mobile data', _big, false, false),
+    ('on a phone with too little memory', _small, true, false),
+    ('when it is already there', _big, true, true),
+  ]) {
+    testWidgets('nothing starts by itself $why', (tester) async {
+      final store = _FakeStore()..installed = installed;
+      final app = await openVoice(tester, store, phone: phone, wifi: wifi);
+      await qaGuard(app, () async {
+        expect(store.installs, 0);
+        expect(key('voice_language_line'), findsNothing);
+      });
+      await shutDown(tester);
+    });
+  }
 }

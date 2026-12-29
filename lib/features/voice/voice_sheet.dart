@@ -32,6 +32,7 @@ import 'offline_voice_recognizer.dart';
 import 'voice_actions.dart';
 import 'voice_ask.dart';
 import 'voice_context.dart';
+import 'voice_language_providers.dart';
 import 'voice_language_section.dart';
 import 'voice_logger.dart';
 import 'voice_recognizer.dart';
@@ -161,6 +162,8 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
           voiceSentenceComplete(t, knownPeople: _ctx.people),
     );
     unawaited(_listen());
+    // Hindi and Hinglish: fetched the first time voice is used on Wi-Fi.
+    unawaited(_container.read(voiceLanguageProvider.notifier).autoStart());
   }
 
   @override
@@ -912,11 +915,17 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
     }
 
     final body = switch (_stage) {
-      _Stage.listening || _Stage.working || _Stage.saving => VoiceListeningView(
-        words: _words,
-        saving: _stage != _Stage.listening,
-        savingLabel: _stage == _Stage.saving ? 'Saving…' : 'One moment…',
-        onDone: () => _mic.stop(),
+      _Stage.listening || _Stage.working || _Stage.saving => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          VoiceListeningView(
+            words: _words,
+            saving: _stage != _Stage.listening,
+            savingLabel: _stage == _Stage.saving ? 'Saving…' : 'One moment…',
+            onDone: () => _mic.stop(),
+          ),
+          const VoiceLanguageProgressLine(),
+        ],
       ),
       _Stage.askCard => VoiceAskCardView(
         draft: _draft!,
