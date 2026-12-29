@@ -31,16 +31,24 @@ class OwnedCard {
   String get currency => cardBillingCurrency(catalog, account);
 }
 
-/// See [OwnedCard.currency].
-String cardBillingCurrency(CatalogCardRow catalog, AccountRow account) {
+/// The billing currency the catalog itself states for a card, or null when it
+/// says nothing (a UAE card).
+String? catalogCurrency(CatalogCardRow catalog) {
   for (final raw in [catalog.rewardStructure, catalog.perks]) {
     try {
       final c = (jsonDecode(raw) as Map)['currency'];
       if (c is String && c.trim().length == 3) return c.trim().toUpperCase();
     } on Object {
-      // Not JSON: fall through to the account.
+      // Not JSON: nothing stated.
     }
   }
+  return null;
+}
+
+/// See [OwnedCard.currency].
+String cardBillingCurrency(CatalogCardRow catalog, AccountRow account) {
+  final own = catalogCurrency(catalog);
+  if (own != null) return own;
   final a = account.currency.trim().toUpperCase();
   return a.length == 3 ? a : 'AED';
 }

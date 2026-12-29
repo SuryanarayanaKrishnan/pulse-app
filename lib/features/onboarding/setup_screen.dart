@@ -13,6 +13,7 @@ import '../capture/capture_setup_sheet.dart';
 import '../statements/statement_actions.dart';
 import '../../data/providers.dart' show emailConnectionsProvider;
 import 'everything_found_screen.dart' show EverythingFoundLink;
+import 'setup_country_screen.dart';
 import 'setup_steps.dart';
 
 /// The first thing a new person sees after the intro (or after leaving the
@@ -46,6 +47,11 @@ class SetupScreen extends ConsumerWidget {
     final progress = ref.watch(setupProgressProvider).value;
     final next = progress?.next;
     final firstRun = !ref.watch(sessionProvider).connected;
+    // Which country's banks first (#725): it sets the currency everything
+    // after it is typed in. Only a new person is asked.
+    if (firstRun && ref.watch(askCountryProvider)) {
+      return SetupCountryScreen(onLater: () => _finish(context, ref));
+    }
     return Scaffold(
       // The button bar is the Scaffold's own, so a note (a statement just
       // read, with "Start fresh") floats above it instead of covering the
@@ -185,6 +191,7 @@ class SetupProgressBar extends StatelessWidget {
                     color: switch (progress.items[i].state) {
                       SetupState.done => c.accent,
                       SetupState.skipped => c.textTertiary,
+                      SetupState.waiting => c.warning,
                       SetupState.todo => c.border,
                     },
                     borderRadius: BorderRadius.circular(2),
@@ -222,8 +229,11 @@ class _StepRow extends ConsumerWidget {
     final c = context.pc;
     final done = item.state == SetupState.done;
     final skipped = item.state == SetupState.skipped;
+    final waiting = item.state == SetupState.waiting;
     final Widget leading = done
         ? Icon(Icons.check_circle_rounded, color: c.positive, size: 28)
+        : waiting
+        ? Icon(Icons.hourglass_top_rounded, color: c.warning, size: 24)
         : Container(
             width: 28,
             height: 28,
@@ -254,7 +264,7 @@ class _StepRow extends ConsumerWidget {
           ? 'Done'
           : skipped
           ? 'Skipped. Tap to do it now.'
-          : item.step.why,
+          : item.note ?? item.step.why,
       chevron: true,
       onTap: () => openSetupStep(context, ref, item.step),
     );
@@ -523,6 +533,7 @@ class SetupHomePreview extends ConsumerWidget {
                       what: what,
                       step: step,
                       done: progress.stateOf(step) == SetupState.done,
+                      waiting: progress.stateOf(step) == SetupState.waiting,
                     ),
               ],
             ),
@@ -541,12 +552,14 @@ class _PreviewRow extends ConsumerWidget {
     required this.what,
     required this.step,
     required this.done,
+    this.waiting = false,
   });
   final IconData icon;
   final String title;
   final String what;
   final SetupStep step;
   final bool done;
+  final bool waiting;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -556,9 +569,13 @@ class _PreviewRow extends ConsumerWidget {
       title: title,
       subtitle: done
           ? '$what. Ready.'
+          : waiting
+          ? '$what. Waiting for the first bank text.'
           : '$what. Needs ${step.title.toLowerCase()}.',
       trailing: done
           ? Icon(Icons.check_circle_rounded, color: c.positive)
+          : waiting
+          ? Icon(Icons.hourglass_top_rounded, color: c.warning)
           : Icon(Icons.chevron_right_rounded, color: c.textTertiary),
       onTap: done ? null : () => openSetupStep(context, ref, step),
     );
