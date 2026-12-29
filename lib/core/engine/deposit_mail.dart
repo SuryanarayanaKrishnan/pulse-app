@@ -1461,7 +1461,12 @@ final _upcomingRe = _ci(
   r'\bupcoming\b|\breminder\b|\bintimation\b|'
   r'maturity (intimation|reminder|notice)|'
   r'\b(will|shall) (be )?(auto(matically)?[ \-]?)?'
-  r'(renewed|rolled over|roll ?over)\b|no action (is )?(needed|required)',
+  r'(renewed|rolled over|roll ?over)\b|no action (is )?(needed|required)|'
+  // A fintech app's activity card (#758): "Set to auto renew · Suryoday
+  // Small Finance Bank Term Deposit ...", the status at the head of the
+  // line: nothing has renewed yet.
+  r'(?:^|\n)\s*(is )?(set|scheduled) to (be )?(auto(matically)?[ \-]?)?'
+  r'(renew|roll ?over)\s*[·•|]',
 );
 
 /// "Advance maturity intimation": the bank's notice that a deposit is about
@@ -1841,6 +1846,16 @@ final _openedRe = _ci(
   r'\b(FD|TD|e-?TDR|S?TDR|FDR|deposit)\b(?:[^\n.]|\.(?=[.\d])){0,40}'
   r'(?<!\bbe )(?<!\bto )'
   r'(?<!\bget )(?<!\bcan )(?<!\bbeen )\b(opened|booked) (for|with|on|at|from)\b|'
+  // "Fixed Deposit A/c 102482586111 opened @4.25% p.a. on 2027-05-18"
+  // (#758): the rate right after the verb.
+  r'\b(FD|TD|e-?TDR|S?TDR|FDR|deposit)\b(?:[^\n.]|\.(?=[.\d])){0,40}'
+  r'(?<!\bbe )(?<!\bto )(?<!\bget )(?<!\bcan )(?<!\bbeen )'
+  r'\b(opened|booked) ?@ ?\d|'
+  // A fintech app's activity card (#758): "Booked · Federal Bank Term
+  // Deposit 67952401034341: Amount INR 150,000.00, ...", a status word
+  // and its mark at the head of the line, then the deposit it is about.
+  r'(?:^|\n)\s*(booked|opened|created|placed)\s*[·•|]\s*'
+  r'[^\n]{0,60}?\b((fixed|term|time) deposit|FD|TD)\b|'
   // A public sector bank's one-line alert (#696): "FD of Rs.1,30,000.00
   // booked in A/c No. XXXX2483 on 02-12-26", "TDR A/c XXXX2657 credited
   // with INR 5,40,000.00 on 13-12-2026" (the deposit itself credited,
@@ -3158,6 +3173,164 @@ int? _proseRate(String l) {
   return null;
 }
 
+// ---- text messages read by label position (#758) -------------------------
+
+/// A text message's short words, written out once, so every rule after
+/// reads one spelling: "Amt" is "Amount", "Dt" "Date", "Mat dt" "Maturity
+/// Date", "Prin" "Principal", "ROI" "Rate", "Int rate" "Interest rate",
+/// "A/c" "Account", "w.e.f." "with effect from", "MD" "Maturity Date",
+/// "TD" and "FD" the deposit's own words.
+final _smsShortWords = <(RegExp, String)>[
+  (_ci(r'\bw\.\s?e\.\s?f\b\.?'), 'with effect from'),
+  (_ci(r'\bmat(?:urity)?\.?\s+val(?:ue)?\b\.?'), 'Maturity Value'),
+  (_ci(r'\bmat\b\.?(?=\s*(?:dt|date|amt|amount|val|value|on)\b)'), 'Maturity'),
+  (_ci(r'\bamt\b\.?'), 'Amount'),
+  (_ci(r'\bdt\b\.?'), 'Date'),
+  (_ci(r'\bprin\b\.?'), 'Principal'),
+  (_ci(r'\broi\b\.?'), 'Rate'),
+  (_ci(r'\bint\b\.?(?=\s*(?:rate|amount|@|payout)\b|\s*@)'), 'Interest'),
+  (_ci(r'\ba/c\b\.?|\bacct?\b\.?(?=\s*(?:no\b|[Xx*•.]|\d))'), 'Account'),
+  (RegExp(r'\bMD\b\.?'), 'Maturity Date'),
+  (RegExp(r'\b(?:TD|TDR)\b'), 'term deposit'),
+  (RegExp(r'\b(?:FD|FDR)\b'), 'fixed deposit'),
+];
+
+String _smsWords(String s) {
+  var t = s.replaceAll(RegExp(r'\s+'), ' ').trim();
+  for (final (re, w) in _smsShortWords) {
+    t = t.replaceAll(re, w);
+  }
+  return t;
+}
+
+/// The field labels' short words only ("Amt", "Mat dt", "Prin", "ROI",
+/// "w.e.f.", "MD"), written out in a text message's own lines before the
+/// reader reads it, so the label rules see one spelling. The deposit's
+/// own words ("FD", "TD", "A/c") stay: every rule knows them.
+String _smsLabelWords(String s) {
+  var t = s;
+  for (final (re, w) in _smsShortWords.take(10)) {
+    if (w == 'Account') continue;
+    t = t.replaceAll(re, w);
+  }
+  return t;
+}
+
+/// Whether [body] is a text message's shape: one or two short lines.
+bool _smsShaped(String body) {
+  final t = body.trim();
+  if (t.isEmpty || t.length > 640) return false;
+  return t.split('\n').where((l) => l.trim().isNotEmpty).length <= 2;
+}
+
+class _SmsFields {
+  _Money? principal, matAmount;
+  CalDate? start, maturity;
+}
+
+/// The money right after [at] in [t], with nothing but a colon, dash or
+/// "of"/"is" between: "Amount AED 10,375", "for Rs 2,50,000".
+_Money? _moneyAt(String t, int at, List<_Money> monies) {
+  for (final m in monies) {
+    if (m.start < at) continue;
+    final gap = t.substring(at, m.start);
+    return RegExp(
+          r'^\s*(?:(?:of|is)\s+)?[:\-]?\s*$',
+          caseSensitive: false,
+        ).hasMatch(gap)
+        ? m
+        : null;
+  }
+  return null;
+}
+
+/// A text message's fields by where their labels stand (#758). The short
+/// words are written out first ([_smsWords]), then:
+///
+/// * "Maturity Date X. Amount Y": a bare amount right after the maturity
+///   date is the amount due (or paid) at maturity, never the principal;
+/// * "renewed for US$25,000.00", "matured for Rs 25,000", "opened for
+///   AED 100,000.00": the amount after the event's own verb is the amount
+///   placed;
+/// * "opened @4.25% p.a. on 2027-05-18", "renewed for AED 10,000.00 @3.75%
+///   p.a. on 23/05/2027": the day after the opening or renewal verb, in
+///   the same sentence, is the new term's start;
+/// * "Maturity Date Sun, 2 May 2027": a weekday before the date is fine.
+///
+/// A field whose label stands nowhere it can be bound stays empty.
+_SmsFields _smsFields(String body, DepositAdviceKind kind) {
+  final t = _smsWords(body);
+  final f = _SmsFields();
+  final monies = _monies(t);
+  // The maturity date, and where it ends.
+  var matEnd = -1;
+  for (final m in _ci(
+    // Never "closed before maturity on 01-12-2026" (the day it closed).
+    r'(?<!\b(?:before|prior to|ahead of|premature|early|original) )'
+    r'(?:\bmaturity date\b\s*(?:is|of|on)?\s*[:\-]?\s*|'
+    r'\bmatur(?:es|ing|ity) on\s+|\bdue date\b\s*[:\-]?\s*)',
+  ).allMatches(t)) {
+    final rest = t.substring(m.end);
+    final hit = _dateAt(rest);
+    if (hit == null) continue;
+    final gap = rest.substring(0, hit.$2);
+    if (hit.$2 > 3 && !RegExp(r'^\s*[A-Za-z]{3,9},?\s*$').hasMatch(gap)) {
+      continue;
+    }
+    f.maturity ??= hit.$1;
+    // The date's own end.
+    var end = hit.$2;
+    for (final (re, read) in _dateFinders) {
+      final dm = re.matchAsPrefix(rest, hit.$2);
+      if (dm != null && read(dm) != null && dm.end > end) end = dm.end;
+    }
+    matEnd = m.end + end;
+    break;
+  }
+  // "Maturity Date X. Amount Y" / "Maturity Date X, Amount Y".
+  if (matEnd >= 0) {
+    final a = _ci(r'^[\s.,;]*\bamount\b\s*').firstMatch(t.substring(matEnd));
+    if (a != null) f.matAmount = _moneyAt(t, matEnd + a.end, monies);
+  }
+  // "renewed for US$25,000.00": the amount placed.
+  for (final m in _ci(
+    r'\b(?:opened|renewed|rolled over|matured|booked|placed|created)\s+'
+    r'(?:for|of|with)\s+',
+  ).allMatches(t)) {
+    final got = _moneyAt(t, m.end, monies);
+    if (got != null && got != f.matAmount) {
+      f.principal = got;
+      break;
+    }
+  }
+  // The new term's first day: "opened ... on <date>", in one sentence.
+  if (kind == DepositAdviceKind.opened || kind == DepositAdviceKind.renewed) {
+    for (final m in _ci(
+      r'\b(?:opened|renewed|rolled over|booked|placed|created)\b',
+    ).allMatches(t)) {
+      var w = t.substring(m.end, (m.end + 90).clamp(0, t.length));
+      // Dots that end no sentence: "p.a.", "Rs.", "No.", a decimal point.
+      w = w.replaceAllMapped(
+        _ci(
+          r'(?<=\bp)\.(?=\s?a\b)|(?<=\bp\.\s?a)\.|'
+          r'(?<=\b(?:rs|dhs?|inr|aed|usd|no|account|mr|ms))\.|\.(?=\d)',
+        ),
+        (_) => '\u00b7',
+      );
+      final end = RegExp(r'[.;!](?:\s|$)').firstMatch(w);
+      if (end != null) w = w.substring(0, end.start);
+      final stop = _ci(r'\b(matur|due|till|until|up ?to)').firstMatch(w);
+      if (stop != null) w = w.substring(0, stop.start);
+      final d = _dateAfter(w, _ci(r'(?:^|\s)(?:on|from|with effect from)\s+'));
+      if (d != null) {
+        f.start = d;
+        break;
+      }
+    }
+  }
+  return f;
+}
+
 /// The detector. Null for anything that is not a fixed deposit advice.
 DepositAdvice? detectDepositAdvice({
   required String from,
@@ -3166,10 +3339,12 @@ DepositAdvice? detectDepositAdvice({
 }) {
   // A no-break space is a space, in the forwarded headers too.
   final nb = RegExp('[\u00a0\u2007\u202f]');
+  // A text message's short label words are written out once (#758).
+  final body1 = plainChatText(body.replaceAll(nb, ' '));
   final mail = _unwrap(
     from.replaceAll(nb, ' '),
     plainChatText(subject.replaceAll(nb, ' ')),
-    plainChatText(body.replaceAll(nb, ' ')),
+    _smsShaped(body1) ? _smsLabelWords(body1) : body1,
   );
   final subj = mail.subject.replaceAll(_ci(r'^\s*(fwd?|fw|re)\s*:\s*'), '');
   final (ownBody, extraLines) = _extraSources(mail.body);
@@ -3460,6 +3635,21 @@ DepositAdvice? detectDepositAdvice({
       }
     }
   }
+  // A text message read by where its labels stand (#758): "Maturity dt
+  // 13.06.2028. Amt Rs. 2,69,151.83" is the maturity amount, never the
+  // principal; "renewed for Rs 2,50,000" is the amount placed.
+  final sms = _smsShaped(ownBody) ? _smsFields(ownBody, kind) : null;
+  var smsMatBound = false;
+  if (sms != null) {
+    final sm = sms.matAmount;
+    if (sm != null) {
+      if (principal != null && principal.minor == sm.minor) principal = null;
+      if (matAmount == null || matAmount.minor != sm.minor) matAmount = sm;
+      smsMatBound = true;
+    }
+    final sp = sms.principal;
+    if (sp != null && principal == null) principal = sp;
+  }
   // No principal: a maturity or closure notice that shows only the payout
   // ("the maturity proceeds of AED 535,000.00 have been credited"), or a
   // one-line advice that shows no money at all ("the advice for deposit
@@ -3507,7 +3697,25 @@ DepositAdvice? detectDepositAdvice({
     // Rs.4,85,633.00 and will be auto renewed"): read for its dates and
     // number; it changes no holding (see mail_wealth.dart).
     final noticeOnly = notice && matAmount != null;
-    if (!payoutOnly && !noMoney && !noticeOnly) return null;
+    // An opening advice whose field block prints the amount due at
+    // maturity but not the amount placed (#758): "Account Number /
+    // Rate of Interest / Tenure / Maturity Amount" under "Your Fixed
+    // Deposit has been created". Still an opening, its amount left empty
+    // (it can't add a holding by itself). A text message whose maturity
+    // amount was bound by its label (see [_smsFields]) counts too.
+    final openingNoAmount =
+        !paidOut &&
+        matAmount != null &&
+        !uncertain &&
+        (kind == DepositAdviceKind.opened ||
+            kind == DepositAdviceKind.renewed) &&
+        (smsMatBound ||
+            (kind == DepositAdviceKind.opened &&
+                p[_F.matAmount] != null &&
+                p.length >= 4));
+    if (!payoutOnly && !noMoney && !noticeOnly && !openingNoAmount) {
+      return null;
+    }
   }
 
   // Rate: the labelled one, else in the advice's own sentences. A deposit
@@ -3667,6 +3875,12 @@ DepositAdvice? detectDepositAdvice({
       final r = _proseRate(subj);
       if (r != null && r >= 10 && r <= 2000) rate = r;
     }
+  }
+
+  // A text message's dates by where their labels stand (#758).
+  if (sms != null) {
+    start ??= sms.start;
+    maturity ??= sms.maturity;
   }
 
   // An opening advice's field table with a bare "Date : 22/12/2026" next to

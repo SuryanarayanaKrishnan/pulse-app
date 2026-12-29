@@ -73,7 +73,7 @@ const _notPlainTags = {
 
 void main() {
   test('plain text FD positives read the same in HTML, WhatsApp and SMS', () {
-    final renders = <String, Rendered Function(Map<String, dynamic>)>{
+    final renders = <String, Rendered? Function(Map<String, dynamic>)>{
       'email_html_table': (c) => toHtmlTable(
         c['from'] as String,
         c['subject'] as String,
@@ -91,6 +91,14 @@ void main() {
         brand: (c['expect'] as Map)['bank'] as String?,
       ),
       'sms': (c) => toSms(
+        c['from'] as String,
+        c['subject'] as String,
+        c['body'] as String,
+        brand: (c['expect'] as Map)['bank'] as String?,
+      ),
+      // The same advice as a terse text message in the bank's short words
+      // (#758): "A/c ... Prin ... ROI ... w.e.f. ... Mat dt ... Mat amt".
+      'sms_short': (c) => toShortSms(
         c['from'] as String,
         c['subject'] as String,
         c['body'] as String,
@@ -137,6 +145,7 @@ void main() {
         for (final ch in renders.entries) {
           if (ch.key == 'sms' && !smsShaped(body)) continue;
           final r = ch.value(c);
+          if (r == null) continue;
           final got = _fields(
             detectDepositAdvice(from: r.from, subject: r.subject, body: r.body),
             e,
@@ -180,6 +189,7 @@ void main() {
       'email_html_dl': 99.0,
       'whatsapp': 99.5,
       'sms': 97.5,
+      'sms_short': 0.0,
     };
     for (final k in renders.keys) {
       final it = items[k]!;
