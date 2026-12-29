@@ -53,6 +53,20 @@
 // is not labelled was not printed in the mail and is not scored.
 // policy_kind_alt and kind_alt are accepted as right. sumInsuredCurrency is
 // not scored. Label rules are in the generator's docstring.
+//
+// Label audit after the first run (Dec 29 2026): every miss (281 rows on 76
+// items: 28 insurance mails, 11 FD advices, 37 CAS holdings or statements)
+// was checked by hand against its mail or statement text. No label was
+// wrong, so no label changed. Close calls kept as they are (labels still
+// supported by the text): a policy number printed inline without a "Policy
+// No" caption ("term life insurance AE-L-3931782") still sets
+// policy_last4; "family takaful plan / protection" is life_term (alt
+// life_savings); a premature closure's "original maturity" date is its
+// matures_on; an FD advance notice is matured (alt renewed). Known corpus
+// blemishes that do not touch any label: a few SMS and WhatsApp cases carry
+// a language or tpa tag although their short text has no such line; one
+// FCNR EUR SMS from an Indian bank uses European grouping (fd-046); one
+// comma separated CAS row prints units with a thousands comma (cas-07).
 
 import 'dart:convert';
 import 'dart:io';
