@@ -3585,6 +3585,34 @@ class _Reader {
         if (a.id != cash) from ??= a.id;
       }
     }
+    // "Bank transfer to India", "transferred 500 to my brother": the money
+    // left, it did not move to another account of yours. It is saved as money
+    // sent, and never finished with the one account left to choose.
+    if (to == null && m != null && _sentAway()) {
+      final d = parseVoiceEntry(
+        s.text,
+        knownPeople: ctx.people,
+        homeCurrency: ctx.homeCurrency,
+        spoken: true,
+      );
+      return VoiceCommand(
+        intent: VoiceIntent.log,
+        transcript: s.text,
+        confidence: p,
+        drafts: [
+          VoiceDraft(
+            transcript: d.transcript,
+            amount: m.value,
+            currency: m.currency ?? ctx.homeCurrency,
+            homeCurrency: ctx.homeCurrency,
+            merchant: 'Transfer',
+            categoryId: 'transfer',
+            daysAgo: d.daysAgo,
+            cardId: from,
+          ),
+        ],
+      );
+    }
     final ask = m == null
         ? VoiceAsk.amount
         : to == null
@@ -3603,6 +3631,42 @@ class _Reader {
       fromAccountId: from,
       toAccountId: to,
     );
+  }
+
+  /// Whether "to" is followed by someone or somewhere that is not an account,
+  /// a card or cash of yours.
+  bool _sentAway() {
+    for (var i = 0; i + 1 < units.length; i++) {
+      if (units[i].text != 'to') continue;
+      var j = i + 1;
+      while (j + 1 < units.length &&
+          const {'my', 'the', 'our', 'his', 'her'}.contains(units[j].text)) {
+        j++;
+      }
+      final own = [
+        for (var k = j; k < units.length && k < j + 3; k++)
+          for (final kind in const [
+            VoiceUnitKind.account,
+            VoiceUnitKind.bank,
+            VoiceUnitKind.accountKind,
+            VoiceUnitKind.accountWord,
+            VoiceUnitKind.card,
+            VoiceUnitKind.cardWord,
+            VoiceUnitKind.cardName,
+            VoiceUnitKind.cash,
+            VoiceUnitKind.goal,
+          ])
+            if (units[k].has(kind) && !(k > j && units[k - 1].text == 'from'))
+              kind,
+      ];
+      final n = units[j];
+      if (own.isEmpty &&
+          !n.has(VoiceUnitKind.number) &&
+          !n.has(VoiceUnitKind.currency)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   static final _withdrew = _words(

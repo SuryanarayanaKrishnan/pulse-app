@@ -177,6 +177,19 @@ void main() {
       expect(d.headline, contains('Mashreq Current to Wio Savings'));
     });
 
+    test('money sent away is never recorded as moved to Cash', () async {
+      final only = await f.repo.addBankAccount(
+        bank: 'Mashreq',
+        name: 'Current',
+        kind: BankAccountKind.current,
+        balance: 5000,
+      );
+      f.refresh();
+      final out = await run(move(only.id, null, amount: 500), asked: true);
+      expect(out, isA<VoiceNeeds>());
+      expect(await f.repo.transactions(), isEmpty);
+    });
+
     test('cash to an account needs no cash pot first', () async {
       final (a, _) = await accounts();
       final d = await did(move(a.id, cashAccountKey, amount: 500));

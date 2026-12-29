@@ -13,6 +13,14 @@ import 'voice_intent_score.dart';
 /// language, and what they ask instead of guessing. Today is Thursday
 /// 24 December 2026; the people, cards and accounts are in
 /// `intent/world.json`.
+/// Money sent to someone or somewhere is a payment out, not a move.
+const _sentAwayWords = [
+  '2100 bank transfer to India',
+  'transferred 500 to my brother',
+  'bank transfer of 900 to Rahul',
+  'transfer 700 to ravi from wio',
+];
+
 void main() {
   late VoiceIntentModel model;
   late VoiceContext ctx, fresh;
@@ -170,6 +178,17 @@ void main() {
     'मेरी सदस्यताएँ दिखाओ': 'open | subscriptions',
     'set a grocery budget of 1500': 'app_change | 1500 budget groceries',
     'never mind': 'cancel',
+  });
+
+  test('money sent away is saved as money sent, not moved', () {
+    for (final w in _sentAwayWords) {
+      final c = understandVoice(w, ctx, model: model);
+      expect(c.intent, VoiceIntent.log, reason: w);
+      expect(c.drafts.single.categoryId, 'transfer', reason: w);
+      expect(c.drafts.single.income, isFalse, reason: w);
+    }
+    final own = understandVoice('move 500 from wio to enbd', ctx, model: model);
+    expect(own.intent, VoiceIntent.transfer);
   });
 
   group('nothing is saved from', () {

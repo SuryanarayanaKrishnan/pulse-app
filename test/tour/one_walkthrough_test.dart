@@ -285,7 +285,10 @@ void main() {
         final v = await _visit(tester, t, seconds: 3);
         expect(v.walkthrough || v.tip, isFalse, reason: t.key);
       }
-      expect(sink.shown, isEmpty);
+      // Cars, deposits, bonds and insurance came after that build: their one
+      // card is new to this person, not a replay.
+      expect(sink.shown, everyElement('screen_card:wealth_kinds'));
+      expect(sink.shown.length, lessThanOrEqualTo(1));
     });
 
     testWidgets('a walkthrough seen before is offered again only as its tip, '

@@ -193,7 +193,12 @@ class VoiceActions {
         for (final a in context.accounts)
           if (a.id != other) a.id,
       ];
-      if (asked && other != null && left.length == 1) {
+      // Cash is never guessed as where money went: that has to be said.
+      final onlyCash =
+          to == null &&
+          left.length == 1 &&
+          _accountName(left.single)?.toLowerCase() == 'cash';
+      if (asked && other != null && left.length == 1 && !onlyCash) {
         from ??= left.single;
         to ??= left.single;
       } else {
