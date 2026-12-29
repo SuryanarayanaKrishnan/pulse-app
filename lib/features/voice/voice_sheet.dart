@@ -33,6 +33,7 @@ import 'offline_voice_recognizer.dart';
 import 'voice_actions.dart';
 import 'voice_ask.dart';
 import 'voice_context.dart';
+import 'voice_language_providers.dart';
 import 'voice_language_section.dart';
 import 'voice_logger.dart';
 import 'voice_recognizer.dart';
@@ -201,13 +202,20 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
     _listenWhenOpen = false;
     if (listen) {
       _stage = _Stage.listening;
-      unawaited(_listen());
+      _begin();
     }
   }
 
   /// Starts listening when the sheet is still waiting for the person.
   void _startFromReady() {
-    if (mounted && _stage == _Stage.ready) unawaited(_listen());
+    if (mounted && _stage == _Stage.ready) _begin();
+  }
+
+  /// The first listen of this sheet, always asked for by the person.
+  void _begin() {
+    unawaited(_listen());
+    // Hindi and Hinglish: fetched the first time voice is used on Wi-Fi.
+    unawaited(_container.read(voiceLanguageProvider.notifier).autoStart());
   }
 
   @override
@@ -966,11 +974,17 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
 
     final body = switch (_stage) {
       _Stage.ready => _Ready(onStart: _startFromReady),
-      _Stage.listening || _Stage.working || _Stage.saving => VoiceListeningView(
-        words: _words,
-        saving: _stage != _Stage.listening,
-        savingLabel: _stage == _Stage.saving ? 'Saving…' : 'One moment…',
-        onDone: () => _mic.stop(),
+      _Stage.listening || _Stage.working || _Stage.saving => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          VoiceListeningView(
+            words: _words,
+            saving: _stage != _Stage.listening,
+            savingLabel: _stage == _Stage.saving ? 'Saving…' : 'One moment…',
+            onDone: () => _mic.stop(),
+          ),
+          const VoiceLanguageProgressLine(),
+        ],
       ),
       _Stage.askCard => VoiceAskCardView(
         draft: _draft!,

@@ -205,6 +205,40 @@ class VoiceLanguageSection extends ConsumerWidget {
   }
 }
 
+/// In the voice sheet while it listens: how far the download is, and Stop.
+/// Nothing when there is no download going.
+class VoiceLanguageProgressLine extends ConsumerWidget {
+  const VoiceLanguageProgressLine({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(voiceLanguageProvider);
+    if (state is! VoiceLanguageBusy) return const SizedBox.shrink();
+    return Padding(
+      key: const Key('voice_language_line'),
+      padding: const EdgeInsets.only(top: Space.lg),
+      child: Column(
+        children: [
+          Text(
+            state.unpacking
+                ? 'Setting up $_title, ${state.percent}%'
+                : 'Downloading $_title, ${state.percent}% of '
+                      '${ref.watch(voiceLanguageStoreProvider).spec.archiveMb} '
+                      'MB. English works now.',
+            textAlign: TextAlign.center,
+            style: context.tt.bodySmall,
+          ),
+          TextButton(
+            key: const Key('voice_language_line_stop'),
+            onPressed: ref.read(voiceLanguageProvider.notifier).stop,
+            child: const Text('Stop download'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// In the voice sheet, when nothing could be done with what was said: one
 /// mention of the download, ever, on a phone that has Hindi in its languages.
 class VoiceLanguageOffer extends ConsumerStatefulWidget {

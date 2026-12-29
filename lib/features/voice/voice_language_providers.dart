@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +8,7 @@ import '../../bugreport/bug_log.dart';
 import '../../capture/providers.dart' show kvStoreProvider;
 import '../../core/ai/ai_providers.dart' show deviceProfileProvider;
 import 'offline_asr.dart';
+import 'offline_voice_recognizer.dart' show OfflineVoiceRecognizer;
 import 'voice_language_model.dart';
 
 final voiceLanguageStoreProvider = Provider<VoiceLanguageStore>(
@@ -69,7 +72,7 @@ class VoiceLanguageReady extends VoiceLanguageState {
   final bool gaveUp;
 }
 
-/// Downloads and removes it, only when told to.
+/// Downloads and removes it. Starts by itself only through [autoStart].
 class VoiceLanguageController extends Notifier<VoiceLanguageState> {
   VoiceLanguageCancel? _cancel;
 
@@ -124,11 +127,56 @@ class VoiceLanguageController extends Notifier<VoiceLanguageState> {
     if (ref.mounted) await _look(problem);
   }
 
-  void stop() => _cancel?.cancel();
+  static const _autoKey = 'voice.hindi_auto.v1';
+  bool _looking = false;
+
+  /// The first time voice is used on Wi-Fi, on a phone with the memory for
+  /// it, the download starts by itself; the voice sheet and Settings show it
+  /// going, with Stop. English voice works all the while. Left half done, it
+  /// carries on the next time. A person who stopped or removed it is never
+  /// started for again.
+  Future<void> autoStart() async {
+    if (kIsWeb || _cancel != null || _looking) return;
+    // Recorded sentences in the simulator test: no 475 MB download there.
+    // ignore: invalid_use_of_visible_for_testing_member
+    if (OfflineVoiceRecognizer.debugMic != null) return;
+    _looking = true;
+    try {
+      final kv = ref.read(kvStoreProvider);
+      final wifi = ref.read(voiceLanguageWifiProvider);
+      final store = _store;
+      final phone = await ref.read(deviceProfileProvider.future);
+      if (!voiceLanguageFits(phone)) return;
+      if (await kv.read(_autoKey) == 'no') return;
+      if (await store.installedDir() != null) return;
+      if (!await wifi() || !ref.mounted) return;
+      unawaited(download());
+    } on Object catch (e) {
+      debugPrint('Hindi voice not started: ${e.runtimeType}');
+    } finally {
+      _looking = false;
+    }
+  }
+
+  Future<void> _notAgain() async {
+    try {
+      await ref.read(kvStoreProvider).write(_autoKey, 'no');
+    } on Object catch (e) {
+      debugPrint('Hindi voice choice not kept: ${e.runtimeType}');
+    }
+  }
+
+  /// The person said stop: what arrived is kept, and it does not start by
+  /// itself again.
+  void stop() {
+    _cancel?.cancel();
+    unawaited(_notAgain());
+  }
 
   /// Removes the files, or what a stopped download left.
   Future<void> remove() async {
     if (_cancel != null) return;
+    await _notAgain();
     await OfflineAsrEngine.shared.freeLanguage();
     await _store.remove();
     if (ref.mounted) await _look();
@@ -149,12 +197,13 @@ final phoneLanguagesProvider = Provider<List<String>>(
 
 /// Whether the voice sheet mentions the download now: a phone that has Hindi
 /// in its languages and the memory for it, not downloaded, and never
-/// mentioned before. Once true it is marked as mentioned, whatever the
+/// mentioned before (on Wi-Fi it starts by itself instead). Once true it is marked as mentioned, whatever the
 /// person does with it.
 Future<bool> takeVoiceLanguageOffer(WidgetRef ref) async {
   const key = 'voice.hindi_offer.v1';
   try {
     if (!ref.read(phoneLanguagesProvider).contains('hi')) return false;
+    if (ref.read(voiceLanguageProvider) is VoiceLanguageBusy) return false;
     final kv = ref.read(kvStoreProvider);
     final store = ref.read(voiceLanguageStoreProvider);
     final phone = ref.read(deviceProfileProvider.future);
