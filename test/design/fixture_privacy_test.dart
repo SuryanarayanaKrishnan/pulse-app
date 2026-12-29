@@ -23,7 +23,8 @@ void main() {
       final text = f.readAsStringSync();
       for (final m in _cardLike.allMatches(text)) {
         final digits = m[0]!.replaceAll(RegExp('[ -]'), '');
-        if (_testCards.contains(digits) || !_luhn(digits)) continue;
+        if (_testCards.contains(digits) || _notCards.contains(digits)) continue;
+        if (!_luhn(digits)) continue;
         hits.add('${f.path}: ${digits.substring(0, 4)}...');
       }
     }
@@ -92,6 +93,18 @@ const _testCards = {
   '378282246310005',
   '371449635398431',
   '6011111111111117',
+};
+
+// Invented policy, deposit and mandate numbers in the mail fixtures that
+// happen to pass a card's check digit. None is a card number.
+const _notCards = {
+  '6363358356477752', // deposit account
+  '406178527359461', // deposit account
+  '6254662928845228', // the digits of a mandate reference
+  '3115561102724389', // policy
+  '3621099837046734', // policy
+  '3220709796404402', // policy
+  '660481220093317', // deposit
 };
 
 bool _luhn(String digits) {

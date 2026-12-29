@@ -179,7 +179,7 @@ void main() {
         location: '/settings/help',
       );
       await qaGuard(app, () async {
-        expect(find.byKey(const Key('settings_all_features')), findsOneWidget);
+        expect(find.byKey(const Key('settings_tour_disclosure')), findsOneWidget);
         expect(find.text('Beta tools'), findsNothing);
         expect(find.byKey(const Key('settings_shake_switch')), findsNothing);
         expect(find.byKey(const Key('settings_report_bug')), findsNothing);
