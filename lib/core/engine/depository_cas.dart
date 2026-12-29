@@ -444,6 +444,10 @@ _Col _colOf(String cell) {
   // "Rate" alone is CDSL's market rate of one unit.
   if (RegExp(r'^(market )?rate\b').hasMatch(c)) return _Col.price;
   if (RegExp(r'^(market |current )?value\b').hasMatch(c)) return _Col.value;
+  // "Amount (INR)", "Market Amount" (#760): a fixed-width table's value.
+  if (RegExp(r'^(market |closing |current |total )?amount\b').hasMatch(c)) {
+    return _Col.value;
+  }
   // "Face Value", "Face Val", "Face Val." (#696), "FV".
   if (RegExp(r'\bface val(ue|\.)?(?![a-z])|^fv\b').hasMatch(c)) {
     return _Col.face;
@@ -479,7 +483,9 @@ _Col _colOf(String cell) {
 List<_Col>? _gapCols(String raw) {
   final cells = [
     for (final c in raw.trim().split(RegExp(r'\t+| {2,}')))
-      if (c.trim().isNotEmpty) ..._splitBalanceHeads(c.trim()),
+      if (c.trim().isNotEmpty)
+        for (final b in _splitBalanceHeads(c.trim()))
+          for (final p in _splitPackedHead(b)) p.$2,
   ];
   // "ISIN / Security" (#752): one heading over the ISIN and the name that
   // follows it in each row.
@@ -516,7 +522,10 @@ List<(int, int)>? _headSpans(String raw, List<_Col> cols) {
         ..add((m.start, m.end));
       continue;
     }
-    out.add((m.start, m.end));
+    // "Qty Closing Price" (#760): two headings packed one space apart.
+    for (final (off, part) in _splitPackedHead(m[0]!)) {
+      out.add((m.start + off, m.start + off + part.length));
+    }
   }
   return out.length == cols.length ? out : null;
 }
@@ -599,6 +608,29 @@ _Parsed? _parseByPosition(String raw, String isin, _Header h) {
     maturityYear: matYear,
     perpetual: perp,
   );
+}
+
+/// Two headings a right-aligned fixed-width row packs one space apart
+/// ("Qty Closing Price", "Units Market Value", #760): a units heading next
+/// to a price, value or face value heading is two columns. Each part with
+/// its offset in [cell]. Any other cell stays whole.
+List<(int, String)> _splitPackedHead(String cell) {
+  final words = [for (final m in RegExp(r'\S+').allMatches(cell)) m];
+  final unitsRe = RegExp(
+    r'^(qty|quantity|units?|shares|bonds|balance|no\.? of \w+)$',
+    caseSensitive: false,
+  );
+  const figures = {_Col.price, _Col.value, _Col.face};
+  for (var i = 1; i < words.length; i++) {
+    final left = cell.substring(0, words[i - 1].end);
+    final right = cell.substring(words[i].start);
+    final lu = unitsRe.hasMatch(left), ru = unitsRe.hasMatch(right);
+    if ((lu && figures.contains(_colOf(right))) ||
+        (ru && figures.contains(_colOf(left)))) {
+      return [(0, left), (words[i].start, right)];
+    }
+  }
+  return [(0, cell)];
 }
 
 /// Two balance headings printed one space apart ("PLEDGE BAL LOCK IN BAL")
@@ -854,8 +886,29 @@ _Details? _detailLine(String line) {
 /// A line that can only be the wrapped end of the row above's security
 /// name: short, upper case like the names, no cells and no figures, and not
 /// a page or account header.
+/// The one cell with text in a pipe row whose other cells are all empty
+/// ("|              | NCD 22MAY29   |    |   |", #760); null otherwise.
+String? _soleCell(String line) {
+  if (!line.contains('|')) return null;
+  final cells = [
+    for (final c in line.split('|'))
+      if (c.trim().isNotEmpty) c.trim(),
+  ];
+  return cells.length == 1 ? cells.single : null;
+}
+
 bool _isNameTail(String line, [String? raw]) {
+  // A pipe table's name cell wrapped onto a row of its own, every other
+  // cell empty ("             | 2.50%", #760).
+  final sole = _soleCell(line);
+  if (sole != null) {
+    line = sole;
+    raw = null;
+  }
   if (line.contains('|') || line.length > 60) return false;
+  // A coupon wrapped alone onto the next line ("SOVEREIGN GOLD BOND 2021
+  // SERIES I" over "2.50%", #760).
+  if (RegExp(r'^\d{1,2}(?:\.\d{1,3})?\s*%$').hasMatch(line)) return true;
   // A fixed-width table's name column wrapped in mixed case ("Muthoot
   // Finance Ltd 10.25% Sec" over "ured NCD 16-Apr-2029", #752): the tail
   // sits indented under the name.
@@ -988,6 +1041,18 @@ int? _couponFromName(String name) {
         r'(\d{1,2}\.\d{1,3})\s+(?:19|20)\d\d\b',
         caseSensitive: false,
       ).firstMatch(name) ??
+      // A compact government name (#760): "7.54GS2063", "6.18GS2028", the
+      // coupon run into the kind and its maturity year.
+      RegExp(
+        r'(?<![\d.])(\d{1,2}\.\d{2})\s?(?:GS|GOI|SDL)\s?(?:19|20)\d\d\b',
+        caseSensitive: false,
+      ).firstMatch(name) ??
+      // A perpetual bond's coupon right before its kind (#760): "STATE BANK
+      // OF INDIA 8.00 PERP AT1 SR P", "8.99 AT1 PERP".
+      RegExp(
+        r'\b(\d{1,2}\.\d{1,3})\s+(?:PERP(?:ETUAL)?|AT-?1)\b',
+        caseSensitive: false,
+      ).firstMatch(name) ??
       // CDSL puts the coupon first, with no percent sign: "9.50 IIFL
       // FINANCE NCD 21NV28 FVRS1000", "9.75 INDIABULLS HOUSING NCD 30SP29".
       // Only a figure that opens the name, before a debt word.
@@ -1056,7 +1121,7 @@ int? _yearFromName(String name) {
 /// CORPORATION LTD 2033 BONDS", "... NCD 2031"): a year right before the
 /// bond word or at the very end, never an issue year ("2023-24") or a
 /// series ("2023 SR-IV").
-int? _bondYearFromName(String name) {
+int? _bondYearFromName(String name, [CalDate? asOf]) {
   // "... SEC NCD 2027 FV 1 LAKH": a face value after the year is no part
   // of the name's end.
   final core = name.trim().replaceFirst(
@@ -1068,7 +1133,32 @@ int? _bondYearFromName(String name) {
     r'(?=\s+(?:BONDS?|NCDS?|BD|DEB\w*|TAX FREE)\b|\s*$)',
     caseSensitive: false,
   ).firstMatch(core);
-  return m == null ? null : int.parse(m[1]!);
+  if (m != null) return int.parse(m[1]!);
+  // A month and a two-digit year at the name's end or before its bond
+  // word (#760): "NHAI 7.39 TF BOND OCT30", "PFC 7.00 TF BOND JAN36".
+  final my = RegExp(
+    r'\b(JAN|FEB|MAR|APR|MAY|JUNE?|JULY?|AUG|SEPT?|OCT|NOV|DEC)(\d{2})\b'
+    r'(?=\s+(?:BONDS?|NCDS?|BD|DEB\w*)\b|\s*$)',
+    caseSensitive: false,
+  ).firstMatch(core);
+  if (my != null) {
+    final y = 2000 + int.parse(my[2]!);
+    if (asOf == null || y >= asOf.year) return y;
+  }
+  // The year right after the bond word, then only its series (#760):
+  // "LEASING & FINANCE LTD 8.25 NCD 2030 SERIES VR". Only a year after
+  // the statement's: "9.75% NCD 2023 SR-IV" on a later statement is an
+  // issue year.
+  final ser = RegExp(
+    r'\b(?:NCDS?|BONDS?|BD|DEB\w*)\s+(20\d\d)\s+(?:SERIES|SER|SR)\b'
+    r'[\s\-.]*[A-Z0-9]{1,5}\s*$',
+    caseSensitive: false,
+  ).firstMatch(core);
+  if (ser != null && asOf != null) {
+    final y = int.parse(ser[1]!);
+    if (y > asOf.year) return y;
+  }
+  return null;
 }
 
 /// The maturity year printed right after a corporate bond's coupon, the
@@ -1133,6 +1223,55 @@ String _cleanName(String name) => name
   return (at, ['ISIN', ...cells.skip(at + 1), ...cells.take(at)].join('   '));
 }
 
+/// A fixed-width heading row that prints the security's name before its
+/// ISIN ("Security Description   ISIN   Face Val   Qty   Closing Price
+/// Amount (INR)", #760): where the ISIN heading starts. The columns are
+/// read from the heading's own character positions: one name heading
+/// before the ISIN, then figure columns with the units and the value.
+/// Null for any other line.
+int? _nameFirstHead(String raw) {
+  if (raw.contains('\t') || raw.contains('|')) return null;
+  final cells = [
+    for (final m in RegExp(r'\S+(?: \S+)*').allMatches(raw))
+      for (final (off, part) in _splitPackedHead(m[0]!)) (m.start + off, part),
+  ];
+  final at = cells.indexWhere((c) => c.$2.toUpperCase() == 'ISIN');
+  if (at < 1 || at + 2 >= cells.length) return null;
+  final before = [for (final c in cells.take(at)) _colOf(c.$2)];
+  if (before.length != 1 || before.first != _Col.name) return null;
+  final after = [for (final c in cells.skip(at + 1)) _colOf(c.$2)];
+  if (!after.contains(_Col.units) ||
+      !after.contains(_Col.value) ||
+      after.contains(_Col.name) ||
+      after.contains(_Col.isin)) {
+    return null;
+  }
+  return cells[at].$1;
+}
+
+/// A line of a name-first fixed-width table ([_nameFirstHead]) whose ISIN
+/// heading starts at [isinAt], rewritten ISIN first: the twelve characters
+/// of the ISIN column move to the front with a gap after them, then the
+/// name column, then the figures in their own places (each shifted by the
+/// same two characters as the heading, so they stay under their headings).
+/// A name wrapped onto a line of its own moves with the name column. Null
+/// for a line that is no part of the table (it ends there).
+String? _nameFirstRow(String raw, int isinAt) {
+  if (raw.trim().isEmpty) return null;
+  if (RegExp(r'^[\s\-=_~.]+$').hasMatch(raw)) return raw;
+  final padded = raw.length < isinAt + 12 ? raw.padRight(isinAt + 12) : raw;
+  final isinCell = padded.substring(isinAt, isinAt + 12);
+  final hasIsin = RegExp(r'^IN[A-Z0-9]{10}$').hasMatch(isinCell);
+  final namePart = padded.substring(0, isinAt);
+  final rest = padded.substring(isinAt + 12);
+  if (!hasIsin) {
+    // A wrapped name: text in the name column only.
+    if (isinCell.trim().isNotEmpty || rest.trim().isNotEmpty) return null;
+    if (!RegExp(r'^\s+\S').hasMatch(namePart)) return null;
+  }
+  return '${isinCell.padRight(14)}$namePart$rest'.trimRight();
+}
+
 /// A row of a value-first table ([_valueFirstHead]) with its [n] leading
 /// figures moved after the name: "545,000.00  5000  109.00  IN0020229954
 /// 6.97% GS 2063" becomes "IN0020229954  6.97% GS 2063   545,000.00  5000
@@ -1187,6 +1326,8 @@ DepositoryCas parseDepositoryCas(String text) {
   // Description", #745): each row's figures move after its name, so the
   // row starts with its ISIN like any other table.
   var valueFirst = 0;
+  // A name-first fixed-width table's ISIN column start, or -1 (#760).
+  var nameFirst = -1;
   // A no-break space from the PDF's text is a space: column gaps are read
   // from runs of spaces.
   for (var l in text.replaceAll('\u00a0', ' ').split(RegExp(r'\r?\n'))) {
@@ -1219,6 +1360,23 @@ DepositoryCas parseDepositoryCas(String text) {
       semicolons = false;
     }
     if (semicolons && semi) l = l.split(';').join(' | ');
+    // A fixed-width table with the name before the ISIN (#760): each line
+    // is rewritten ISIN first, its columns kept in place.
+    final nfHead = _nameFirstHead(l);
+    if (nfHead != null) {
+      nameFirst = nfHead;
+      l =
+          'ISIN'.padRight(14) +
+          l.substring(0, nfHead) +
+          (l.length > nfHead + 12 ? l.substring(nfHead + 12) : '');
+    } else if (nameFirst >= 0) {
+      final moved = _nameFirstRow(l, nameFirst);
+      if (moved != null) {
+        l = moved;
+      } else {
+        nameFirst = -1;
+      }
+    }
     final lead = _valueFirstHead(l);
     if (lead != null) {
       valueFirst = lead.$1;
@@ -1328,7 +1486,10 @@ DepositoryCas parseDepositoryCas(String text) {
     // holdings were valued, used when nothing else dates the statement.
     final valued = RegExp(
       // "Holdings as on: 30-Nov-2026" (#741): a colon after "as on".
-      r'\b(holdings?|value|valuation|portfolio|balances?)\b.{0,40}?'
+      // "the securities held in your CDSL demat account as on 12/12/2026"
+      // (#760): a sentence that dates what is held.
+      r'\b(holdings?|value|valuation|portfolio|balances?|held|securities)\b'
+      r'.{0,40}?'
       r'\bas (?:on|of|at)\s*:?\s*(.+)$',
       caseSensitive: false,
     ).firstMatch(l);
@@ -1338,6 +1499,19 @@ DepositoryCas parseDepositoryCas(String text) {
       caseSensitive: false,
     ).firstMatch(l);
     if (sd != null) stated ??= _dateIn(sd[1]!);
+    // "As on 30-09-2026", "As of 31 October 2026" on a line of their own
+    // under the statement's title (#760).
+    final bareAsOn = RegExp(
+      r'^as (?:on|of|at)\s*:?\s*(.+)$',
+      caseSensitive: false,
+    ).firstMatch(l);
+    if (bareAsOn != null) stated ??= _dateIn(bareAsOn[1]!);
+    // "Period ending 30 September 2026", "Period ended: 14/12/2026".
+    final periodEnding = RegExp(
+      r'\bperiod\s+end(?:ing|ed|s)?(?:\s+on)?\s*:?\s*(.+)$',
+      caseSensitive: false,
+    ).firstMatch(l);
+    if (periodEnding != null) periodEnd ??= _dateIn(periodEnding[1]!);
     final ended = RegExp(
       r'\b(?:half year|year|quarter|month|period) ended\s+(.+)$',
       caseSensitive: false,
@@ -1528,7 +1702,7 @@ DepositoryCas parseDepositoryCas(String text) {
     if (open != null &&
         open!.tails < 2 &&
         (dateTail || _isNameTail(line, rawLines[li]))) {
-      open!.tail = '${open!.tail} $line';
+      open!.tail = '${open!.tail} ${_soleCell(line) ?? line}';
       open!.tails++;
       continue;
     }
@@ -1664,7 +1838,10 @@ DepositoryCas parseDepositoryCas(String text) {
         !perpetual &&
         kind == DebtSecurity.corporateBond) {
       year =
-          _bondYearFromName(_afterCoupon(name)) ??
+          _bondYearFromName(
+            _afterCoupon(name),
+            asOn ?? stated ?? periodEnd ?? valuedOn,
+          ) ??
           _couponYearFromName(name, asOn ?? stated ?? periodEnd ?? valuedOn);
     }
     if (maturity == null && year == null && kind == DebtSecurity.goldBond) {
@@ -2042,7 +2219,20 @@ List<String>? _delimitedCells(String l) {
   }
 
   // A sentence or a labelled line around the ISIN.
-  final text = line
+  // A summary-first statement's holding (#760): its ISIN and name on one
+  // line, its figures on the next ("Units 434 @ 1,136.90 = 493,414.60").
+  // The figures' line goes with the holding above it.
+  var src = line;
+  if (i + 1 < lines.length &&
+      !_isinAnyRe.hasMatch(lines[i + 1]) &&
+      RegExp(
+        r'^(?:units?|qty|quantity|holding|balance|bonds held|units held)\b'
+        r'\s*[:\-]?\s*\d[\d,]*(?:\.\d+)?\s*(?:units?\s*)?@',
+        caseSensitive: false,
+      ).hasMatch(lines[i + 1])) {
+    src = '$line ${lines[i + 1]}';
+  }
+  final text = src
       .replaceAllMapped(
         RegExp(
           r'[(\[]\s*(?:isin(?:\s+(?:code|no\.?))?\s*[:\-]?\s*)?'
@@ -2068,8 +2258,11 @@ List<String>? _delimitedCells(String l) {
       RegExp(
         // "You hold 55 grams of SGB 2.50% 2030 SR-X" (#752): a gold bond
         // counts its units in grams.
-        '(?<![\\d.,])$n\\s+(?:units?|shares?|bonds?|debentures?|nos\\.?|'
-        'grams?|gms?)\\b',
+        // Never "... BONDS 2027 Units 434 @ ..." (#760): a word followed by
+        // its own figure is a label, and the year before it the name's.
+        // Nor the digit of a word ("AT1 BOND").
+        '(?<![\\w.,])$n\\s+(?:units?|shares?|bonds?|debentures?|nos\\.?|'
+        'grams?|gms?)\\b(?!\\s*[:\\-]?\\s*\\d)',
         caseSensitive: false,
       ).firstMatch(text) ??
       RegExp(
@@ -2077,14 +2270,31 @@ List<String>? _delimitedCells(String l) {
         '\\s*[:\\-]?\\s*$n',
         caseSensitive: false,
       ).firstMatch(text);
-  final value = RegExp(
-    r'\b(?:worth|valued at|valuation|market value|current value|value)'
-    r'(?:\s+(?:of|at|is))?\s*[:\-]?\s*(?:rs\.?|inr|₹)?\s*'
+  // The value by its own words (#760): "valued at", "worth", "market
+  // value" first; a bare "value" only where it is no face, nominal or par
+  // value ("face value ₹100.00, ..., valued at ₹2,00,436.39").
+  final value =
+      RegExp(
+        r'\b(?:worth|valued at|valuation|market value|current value|'
+        r'closing value)(?:\s+(?:of|at|is))?\s*[:\-]?\s*(?:rs\.?|inr|₹)?\s*'
+        '$n',
+        caseSensitive: false,
+      ).firstMatch(text) ??
+      RegExp(
+        r'(?<!\b(?:face|nominal|par|issue|maturity|redemption) )\bvalue'
+        r'(?:\s+(?:of|at|is))?\s*[:\-]?\s*(?:rs\.?|inr|₹)?\s*'
+        '$n',
+        caseSensitive: false,
+      ).firstMatch(text);
+  final faceValue = RegExp(
+    r'\b(?:face|nominal|par) value(?:\s+(?:of|is|per (?:unit|bond)))?\s*'
+    r'[:\-]?\s*(?:rs\.?|inr|₹)?\s*'
     '$n',
     caseSensitive: false,
   ).firstMatch(text);
   if (units != null) f['units'] = units[1]!;
   if (value != null) f['value'] = value[1]!;
+  if (faceValue != null) f.putIfAbsent('face', () => faceValue[1]!);
   // "Qty 294 @ 989.24 = 2,90,836.56" (#752): the price after "@", the value
   // after "=".
   final priced = RegExp(
@@ -2123,7 +2333,12 @@ List<String>? _delimitedCells(String l) {
     name = named[1]!;
   } else {
     // The words next to the ISIN, up to the first labelled figure.
-    final side = after.isNotEmpty && RegExp('[A-Za-z]{3}').hasMatch(after)
+    // A compact name with few letters ("6.90GS2041", #760) after an ISIN
+    // that opens the line is still the name.
+    final side =
+        after.isNotEmpty &&
+            (RegExp('[A-Za-z]{3}').hasMatch(after) ||
+                before.isEmpty && RegExp('[A-Za-z]{2}').hasMatch(after))
         ? text.substring(text.indexOf('@ISIN@') + 6)
         : text.substring(0, text.indexOf('@ISIN@'));
     name = side
@@ -2177,7 +2392,9 @@ String? _blockKey(String k) {
       )
       .trim();
   if (RegExp(
-    r'^(security|scheme|company|issuer|bond|scrip)?\s*(name|description)$|^security$',
+    r'^(security|scheme|company|issuer|bond|scrip)?\s*(name|description)$|^security$|'
+    // "Name of Security", "Name of the Scrip" (#760).
+    r'^(name|description) of (the )?(security|scrip|bond|instrument|company)$',
   ).hasMatch(k)) {
     return 'name';
   } else if (RegExp(r'^(security |instrument |asset )?(type|class|category)$')
