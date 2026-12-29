@@ -114,8 +114,46 @@ List<String> voiceTokens(String text) {
     }
   }
   _englishNumbers(joined);
-  return joined;
+  return joined.any((w) => w.startsWith('عال') || _dual.containsKey(w))
+      ? _apart(joined)
+      : joined;
 }
+
+/// "بدرهمين" is two dirhams, "عالمشرق" is "على المشرق".
+List<String> _apart(List<String> t) {
+  final out = <String>[];
+  for (final (i, w) in t.indexed) {
+    final two = _dual[w];
+    // "عشرين درهمين" is never said; "خمسين بدرهم" is.
+    if (two != null && !(i > 0 && _numWord(t[i - 1]) != null)) {
+      out.addAll(two);
+    } else if (w.length > 5 && w.startsWith('عال') && !_highWords.contains(w)) {
+      out
+        ..add('علا')
+        ..add(w.substring(1));
+    } else {
+      out.add(w);
+    }
+  }
+  return out;
+}
+
+const _dual = {
+  'درهمين': ['اثنين', 'درهم'],
+  'بدرهمين': ['باثنين', 'درهم'],
+  'بدرهم': ['بواحد', 'درهم'],
+  'ريالين': ['اثنين', 'ريال'],
+  'بريالين': ['باثنين', 'ريال'],
+  'بريال': ['بواحد', 'ريال'],
+  'دينارين': ['اثنين', 'دينار'],
+  'بدينارين': ['باثنين', 'دينار'],
+  'دولارين': ['اثنين', 'دولار'],
+  'بدولارين': ['باثنين', 'دولار'],
+};
+const _highWords = {
+  'عالميه', 'عالمنا', 'عالقه', 'عالقين', 'عالجت', 'عالجني', 'عالجنا', //
+  'عالمين', 'عالاقل', 'عالمكم', 'عالجته',
+};
 
 /// "ट्वेंटी फाइव" is "twenty five": some recognisers write English in Hindi
 /// letters. "टू" and "फॉर" are "to" and "for" unless a number is beside them.
@@ -461,7 +499,9 @@ double _round2(double v) => (v * 100).roundToDouble() / 100;
       case 'r':
         if (x.and && cur != null) {
           // "ثلاثة آلاف ونص" is 3500.
-          cur += total > 0 && cur == 0 ? v * 1000 : v;
+          cur += total > 0 && cur == 0 || cur >= 1000 && cur % 1000 == 0
+              ? v * 1000
+              : v;
           j++;
           simple = false;
         }

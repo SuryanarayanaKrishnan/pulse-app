@@ -498,9 +498,12 @@ VoiceCommand _filled(
       }
       out = _withAsk(
         c,
-        c.ask == VoiceAsk.person && who != null ? null : c.ask,
+        c.ask == VoiceAsk.person && who != null ||
+                c.ask == VoiceAsk.card && card != null
+            ? null
+            : c.ask,
         maybe: c.maybe,
-        options: c.options,
+        options: c.ask == VoiceAsk.card && card != null ? null : c.options,
         drafts: [
           _draft(
             d,
@@ -1186,8 +1189,11 @@ class _Reader {
           VoiceSense.correct,
           VoiceSense.expense,
         }.contains(top) &&
-        _forgot.hasMatch(_said) &&
+        (_forgot.hasMatch(_said) ||
+            _someMoney.hasMatch(_said) &&
+                (top != VoiceSense.ask || s.cue('log') || s.cue('spent'))) &&
         (s.cue('spent') ||
+            _someMoney.hasMatch(_said) && _handedOver.hasMatch(_said) ||
             s.cue('log') ||
             s.any(_ateOut) ||
             s.any(_gotDone) ||
@@ -1222,6 +1228,36 @@ class _Reader {
     if (saves || top == VoiceSense.change) {
       final t = _said;
       if (_mayI.hasMatch(t) || t.contains(' i swing ')) return VoiceSense.ask;
+    }
+    if (_smallTalk(top)) return null;
+    // "Put the maximum for shopping eight hundred".
+    if (const {
+          VoiceSense.expense,
+          VoiceSense.none,
+          VoiceSense.ask,
+          VoiceSense.correct,
+        }.contains(top) &&
+        _limit.hasMatch(_said) &&
+        !_spentIt.hasMatch(_said) &&
+        !_mayI.hasMatch(_said) &&
+        !s.cue('which') &&
+        moneyIn(units).isNotEmpty &&
+        units.any(
+          (u) =>
+              u.has(VoiceUnitKind.categoryName) || u.has(VoiceUnitKind.thing),
+        )) {
+      return VoiceSense.change;
+    }
+    // "Fatima has paid the ninety she was owing".
+    if (const {
+          VoiceSense.expense,
+          VoiceSense.none,
+          VoiceSense.settleOut,
+          VoiceSense.income,
+        }.contains(top) &&
+        _paidOwed.hasMatch(_said) &&
+        moneyIn(units).isNotEmpty) {
+      return VoiceSense.settleIn;
     }
     if (!saves) return top;
     if (_wasIt.hasMatch(_said)) return VoiceSense.ask;
@@ -1328,6 +1364,78 @@ class _Reader {
     return top;
   }
 
+  /// Talk with numbers that measure, date or count: "two hundred and ten
+  /// centimetres", "booked until the second", "the client approved the
+  /// budget", "two spoons of ghee".
+  bool _smallTalk(VoiceSense top) {
+    if (top == VoiceSense.none || top == VoiceSense.cancel) return false;
+    final t = _said;
+    if (s.cue('log') && top != VoiceSense.change) return false;
+    final numbers = s.of(VoiceUnitKind.number).isNotEmpty;
+    final cur = s.of(VoiceUnitKind.currency).isNotEmpty;
+    if (!numbers &&
+        const {
+          VoiceSense.change,
+          VoiceSense.ask,
+          VoiceSense.open,
+          VoiceSense.expense,
+        }.contains(top) &&
+        _workBudget.hasMatch(t)) {
+      return true;
+    }
+    if (cur || !numbers) return false;
+    if (top == VoiceSense.ask) return false;
+    if (_kitchen.hasMatch(t) || _booked.hasMatch(t)) return true;
+    if (top == VoiceSense.expense &&
+        !s.cue('spent') &&
+        !s.cue('i') &&
+        _rate.hasMatch(t)) {
+      return true;
+    }
+    return _measured.hasMatch(t) &&
+        moneyIn(units).isEmpty &&
+        !s.cue('goalw') &&
+        !s.cue('budgetw');
+  }
+
+  static final _workBudget = RegExp(
+    r' (budget|budgets|बजट|الميزانيه|ميزانيه|ميزانيتنا) .*(approved|approve|signed off|rejected|meeting|client|company|project|department|deck|over budget|मंजूर|पास हो|मीटिंग|कंपनी|साहब|وافق|الشركه|المشروع|المدير|اجتماع|للمدير|القسم)'
+    r'| (approved|signed off|rejected|client|company|project|department|manager|boss|कंपनी|साहब|بوس|المدير|الشركه|المشروع|اجتماع|تقرير|قسم|القسم) .*(budget|बजट|الميزانيه|ميزانيه) ',
+  );
+  static final _kitchen = RegExp(
+    r' (teaspoon|teaspoons|tablespoon|tablespoons|pinch of|cups of|chammach|चम्मच|ملعقه|ملعقتين|ملاعق|رشه) '
+    r'| (chop|boil|fry|peel|stir|preheat|whisk|knead|simmer) (the |some |a |an |one |two |three |four )'
+    r'| (kaat|kaato|kaatlo|ubaal|ubaalo|bhoono|bhoon|goondh|काट|काटो|उबाल|उबालो|भूनो|भून|गूंध|गूँध|फेंट|हिलाओ) (lo|le|ke|kar|lena|do|लो|के|कर|लेना|दो)? ?'
+    r'| (قطع|قطعي|قشر|قشري|اسلق|اسلقي|حط|حطي) (بصل|بصله|بصلتين|شويه ملح|رشه|ملح|حبه|بيضه|بيضتين|ملعقه|ملعقتين|شوي ملح) ',
+  );
+  static final _booked = RegExp(
+    r' (booked|reserved|full|closed|open|valid|off school|on leave|away|busy) (till|until|til) '
+    r'| (moved|pushed|postponed|shifted|rescheduled) to (the )?(first|second|third|\w+th|\w+st|\d+) ',
+  );
+  static final _rate = RegExp(
+    r' (a|per) (day|year|week|hour) (?!(and|i|we) (paid|gave))',
+  );
+  static final _measured = RegExp(
+    r' (pixels?|px|points?|pt|inch|inches|cm|centimet(re|er)s?|met(re|er)s?|mm|feet|foot|steps|floors|bpm|calories|pages|degrees?|seconds?|kilos?|kg|percent|minutes?|hours?|years?|runs|wickets|people|days?|weeks?|months?'
+    r'|पिक्सल|डिग्री|सेंटीमीटर|मीटर|मंजिल|कदम|सीटी|मिनट|घंटे|साल|दिन|रन|लोग|manzil|kadam|seeti|minute|ghante|saal|din|run|log'
+    r'|بكسل|سنتي|سنتيمتر|متر|درجه|خطوه|طابق|طوابق|دقايق|دقيقه|ساعات|ساعتين|سنه|سنين|ايام|حبات|كيلو|بالميه) ',
+  );
+  static final _limit = RegExp(
+    r' (maximum|max|limit|cap|ceiling|at most|(no|not) more than|not above|stay (under|below)|to (under|below)|stop me at|dont let me (spend|go))'
+    r'|( (keep|cap) (my |the )?.* (to|at|under|below) )|( (dont|do not) want to (spend|go) (more|over|above))'
+    r'| (zyada se zyada|jyada se jyada|se (zyada|jyada|upar) (nahi|nahin|na)) | (ज्यादा से ज्यादा|से (ज्यादा|ऊपर) (नहीं|नही|ना)|लिमिट|हद) '
+    r'| (اقصي (شي|حد)|الحد الاقصي|سقف|حد (لل|ال)?[^ ]*|لا يزيد|ما (ابي|ابغي|بدي|اريد|عايز|ودي) (اصرف|اتجاوز) (اكثر|اكتر)?) ',
+  );
+  static final _spentIt = RegExp(
+    r' (spent|spend so far|paid|bought|cost|costs|was|were|kharch (kiya|kiye|hua|ho gaya)|lag gaye|diye|दिए|खर्च (किया|किए|हुआ|हो गया)|صرفت|دفعت|اشتريت) ',
+  );
+  static final _paidOwed = RegExp(
+    r'^ (?!i |we |ive )[^ ]+ (has |have |had |just |finally )*(paid|given|gave|returned|sent|settled|cleared|repaid|transferred|bed)( me)?( back)? .*(he|she|they) (still )?(owed|owes|was owing|were owing|had owed|has owed|borrowed|was own) ?',
+  );
+  static final _oweMe = RegExp(
+    r' (he|she|they|hes|shes|theyre) (still |also )?(owes?|owing) me ',
+  );
+
   static final _gotDone = _words(
     'karaya karayi karwaya karwayi karwai karai कराई कराया करवाई करवाया '
     'صلحت غيرت حلقت غسلت',
@@ -1339,6 +1447,19 @@ class _Reader {
     r'| (कितना|कितने|कितनी) .*(याद नहीं|ध्यान नहीं|भूल|मैसेज|पता नहीं)| (याद नहीं|भूल गया|भूल गई|पता नहीं) .*(कितना|कितने|कितनी)'
     r'| و?(نسيت|ناسي|ناسيه|ما ادري|مدري|ما اعرف|مش عارف|مش عارفه|مش فاكر|مش فاكره|ما اذكر|ما اتذكر|مش متذكر|مش متاكد|مو متاكد|مش متاكده) .*(كم|كام|بكم|بكام|قديش|المبلغ|السعر|شقد)| (كم|كام|بكم|بكام|المبلغ) .*(مش فاكر|مش فاكره|ما اذكر|ما اتذكر|مش متاكد|مو متاكد|نسيت|ناسي) ',
   );
+
+  /// "Some amount", "the usual", "baad mein dekhta hoon", "بشوف بعدين".
+  static final _someMoney = RegExp(
+    r' (some|a bit of|a little|certain|small) (money|amount|cash) | (the|my) usual( amount| thing)? (?!(spend|spending))'
+    r'|( (check|look|tell|see|confirm|find) .*later )|( later .*(check|look|tell|see|confirm) )'
+    r'| (kuch|kuchh|thode|thoda|thodi) (paise|paisa|amount|rakam) | (amount|kitne|kitna|rakam|hisaab|hisab) .*(baad mein|baad me|batayega|batayegi|bataunga|bataungi|batata|batati|dekhta|dekhti|dekh ke) '
+    r'| (कुछ|थोड़े|थोड़ा|थोडे|थोडा) (पैसे|पैसा|रकम) | (रकम|कितना|कितने|हिसाब|अमाउंट) .*(बाद में|बताएगा|बताएगी|बताऊंगा|बताऊँगा|बताता|बताती|देखता|देखूंगा|देखूँगा|देख कर|देखकर) '
+    r'| (شويه|شوي|بعض) (فلوس|مصاري) | (المبلغ|كم|بكم|كام|قديش) .*(بعدين|الرساله|الايميل|الواتساب|الفاتوره عندي) | بعدين .*(المبلغ|كم|بكم) | المبلغ (المعتاد|العادي) |( (شحن|سجل|سجلي|سجله|سجلها|دفعت|دفعته) .*(المبلغ|بعدين) )',
+  );
+  static final _handedOver = RegExp(
+    r' (gave|paid|sent|put|stick|log|add|note|write|give|got|bheje|bheja|bhej|diye|diya|di|likh|likho|भेजे|भेजा|दिए|दिया|दी|लिख|लिखो|عطيت|اعطيت|اديت|دفعت|دفعته|حولت|سجل|سجله|سجلها|سجلي|حطيت) ',
+  );
+
   static final _cardFilled = RegExp(
     r' (bhara|bhar|bharaya|bhari|bhardiya|chukaya|chuka|भरा|भर|भराया|भरवाया|भरी|चुकाया|चुका) ',
   );
@@ -1580,6 +1701,15 @@ class _Reader {
           continue;
         }
       }
+      // "Three dirhams and a half", "بدرهم ونص".
+      if (cur != null &&
+          value < 1000 &&
+          end < us.length &&
+          us[end].text == 'ونص' &&
+          (end + 1 == us.length || us[end + 1].kind != VoiceUnitKind.person)) {
+        value += .5;
+        end++;
+      }
       // "45 dirhams 50 fils", "233 and 50 fils".
       if (value == value.roundToDouble() && end + 1 < us.length) {
         var k = end;
@@ -1617,6 +1747,10 @@ class _Reader {
         i + 1 < us.length && us[i + 1].kind == VoiceUnitKind.currency ||
         i > 0 && us[i - 1].kind == VoiceUnitKind.currency;
     if (t == 'one' && !unit && us.length > 1) return true;
+    // "लिख दो, बीस था": "do" is "please", not two.
+    if (const {'do', 'दो'}.contains(t) && _please.contains(at(i - 1))) {
+      return true;
+    }
     // "الساعة خمسة": five o'clock.
     if (!unit && at(i - 1) == 'الساعه') return true;
     // "Room 204", "gate B12", "chair two"; but "hotel room, 400".
@@ -1665,7 +1799,17 @@ class _Reader {
     return !_pausedAfter(us[i - 1]);
   }
 
+  static final _please = _words(
+    'likh bana kar daal laga bata jod hata rakh de kara karwa bhej dikha '
+    'लिख बना कर डाल लगा बता जोड़ हटा रख दे करा करवा भेज दिखा नोट सेव',
+  );
   static final _countOf = _words(
+    'pixel pixels px points pt inch inches cm centimetre centimetres '
+    'centimeter centimeters metre metres meter meters mm feet foot kph steps '
+    'floors bpm calories pages degree minutes seconds second पिक्सल डिग्री '
+    'सेंटीमीटर मीटर मंज़िल मंजिल क़दम कदम सीटी chammach चम्मच manzil kadam '
+    'seeti pixel degree بكسل سنتي سنتيمتر متر درجه خطوه طابق طوابق ثانيه '
+    'ثواني ملعقه ملاعق حبات بالميه '
     'percent points نقطه نقاط अंक mg ml tablets pills runs wickets overs '
     'degrees people days day weeks week months years km kilometers '
     'kilometres metres minutes hours times persons log logon din '
@@ -1720,6 +1864,8 @@ class _Reader {
         ];
       }
     }
+    final last = _final(all);
+    if (last != null) return [last];
     final out = <_Money>[all.first];
     for (final m in all.skip(1)) {
       final from = units[out.last.end - 1].end, to = units[m.at].start;
@@ -1738,7 +1884,10 @@ class _Reader {
               between.first == 'sorry' ||
               between.first == 'wait');
       final bare =
-          between.length <= (sharp ? 9 : 5) &&
+          between.length <=
+              (sharp || ' ${between.join(' ')} '.contains(' make it ')
+                  ? 9
+                  : 5) &&
           !between.any(const {'or', 'ya', 'या', 'او', 'ولا'}.contains);
       if (fixed && bare) {
         out.last = m.currency == null && out.last.currency != null
@@ -1759,6 +1908,53 @@ class _Reader {
     }
     return out;
   }
+
+  /// "Insurance took 240, so sixty from me", "I gave one fifty so make it
+  /// one fifty": what was paid in the end, when that is said.
+  _Money? _final(List<_Money> all) {
+    if (s.cue('split')) return null;
+    final m = all.last, prev = all[all.length - 2];
+    final at = units[m.at].start;
+    final before = s.tokens.sublist(math.max(0, at - 4), at);
+    final since = s.tokens.sublist(units[prev.end - 1].end, at);
+    final cur = m.currency ?? all.map((x) => x.currency).nonNulls.firstOrNull;
+    final it = (value: m.value, currency: cur, at: m.at, end: m.end);
+    final glued = units[m.at].text;
+    // Said once more to be written down.
+    final again = all.take(all.length - 1).any((x) => x.value == m.value);
+    final tail = [...since, ...s.tokens.skip(units[m.end - 1].end)];
+    if (again &&
+        all.first.value != m.value &&
+        since.length < 7 &&
+        !units
+            .sublist(prev.end, m.at)
+            .any(
+              (u) => u.has(VoiceUnitKind.thing) || u.has(VoiceUnitKind.shop),
+            ) &&
+        (tail.any(_writeIt.contains) ||
+            ' ${since.join(' ')} '.contains(' make it '))) {
+      return it;
+    }
+    if (_lessened.hasMatch(_said) &&
+        m.value < all.first.value &&
+        (before.any(_inTheEnd.contains) || glued.startsWith('ف'))) {
+      return it;
+    }
+    return null;
+  }
+
+  static final _lessened = RegExp(
+    r' (discount|off|coupon|voucher|insurance|covered|covers|reimbursed|डिस्काउंट|छूट|बीमा|इंश्योरेंस|chhoot|chhut|التامين|خصم|الخصم|تخفيض) ',
+  );
+  static final _inTheEnd = _words(
+    'paid pay so me only finally final ended came total diye diya diye to toh maine '
+    'दिए दिया तो मैंने دفعت فدفعت ودفعت يعني علي عليي طلع طلعت صار صارت '
+    'فطلع وعلي',
+  );
+  static final _writeIt = _words(
+    'likho likh likhna likhlo put write log record note add लिखो लिख लिखना '
+    'سجل سجلها اكتب اكتبها حط حطها',
+  );
 
   static const _remade = [
     ' make that ', ' make it ', ' scratch that ', ' or rather ', ' i mean ', //
@@ -1804,14 +2000,47 @@ class _Reader {
   /// "fifteen or fifty": they do not know either.
   bool _eitherAmount(List<_Money> m) {
     if (m.length < 2) return false;
-    final from = units[m[0].end - 1].end, to = units[m[1].at].start;
-    if (to < from) return false;
-    final between = s.tokens.sublist(from, to);
-    const or = {'or', 'ya', 'या', 'او', 'ولا', 'maybe'};
-    return between.any(or.contains) &&
-        (between.length <= 2 ||
-            between.length <= 6 && between.every(_doubt.contains));
+    if (_notSure.hasMatch(_said)) return true;
+    for (var i = 1; i < m.length; i++) {
+      final from = units[m[i - 1].end - 1].end, to = units[m[i].at].start;
+      if (to < from) continue;
+      final between = s.tokens.sublist(from, to);
+      final near =
+          m[i].value > m[i - 1].value && m[i].value <= m[i - 1].value * 2 ||
+          m[i - 1].value < 100 && m[i].value % 100 == 0;
+      // "Between sixty and seventy", "shayad sattar assi".
+      if (near &&
+          (between.isEmpty && s.any(_perhaps) ||
+              between.length == 1 &&
+                  _and.contains(between.first) &&
+                  s.any(const {'between', 'بين'}))) {
+        return true;
+      }
+      if (between.any(_either.contains) &&
+          (between.length <= 2 ||
+              between.length <= 6 && between.every(_doubt.contains))) {
+        return true;
+      }
+    }
+    return false;
   }
+
+  static const _either = {
+    'or', 'ya', 'या', 'او', 'ولا', 'maybe', 'ki', 'कि', 'يمكن', 'perhaps', //
+  };
+  static final _perhaps = _words(
+    'shayad maybe perhaps around about like roughly shayed शायद करीब लगभग '
+    'kareeb lagbhag يمكن تقريبا حوالي شي',
+  );
+
+  /// "I forget", "yaad nahi", "مش فاكر": how much it was, unless it is the
+  /// card, the place or the day that is forgotten.
+  static final _notSure = RegExp(
+    r' (not (really |quite |too |so )?sure|(dont|do not|cant|cannot) (really |exactly |quite )?(remember|recall)|i forget|i forgot|have to count|need to count|not counted( yet)?|will check|ill check)(?! (which|where|who|when|the (card|shop|place|name|day)|to |if ))( (exactly|now|how much|what it was|the amount|later|honestly))? $'
+    r'| (yaad|dhyan|dhyaan|pakka|theek se yaad|pata) (nahi|nahin)( (hai|hain|aa raha|ab|kitna|kitne|exactly))* $'
+    r'| (याद|ध्यान|पक्का|पता) (नहीं|नही)( (है|हैं|आ रहा|अब|कितना|कितने))* $'
+    r'| (ما ادري|مدري|مش فاكر|مش فاكره|مش متاكد|مش متاكده|مو متاكد|مو متاكده|نسيت|ناسي|ما اذكر|ما اتذكر|مش عارف|مش عارفه|بعدها|لازم اعدهم)( (بالضبط|كم|بالزبط|كام|والله))* $',
+  );
 
   // ---- when ----
 
@@ -1966,6 +2195,133 @@ class _Reader {
       hint: hint,
       at: at,
     );
+  }
+
+  /// The card named beside the word "card" when no name is known as it was
+  /// written: the own card that sounds like it, or an empty id when none
+  /// does. Null when no name was said ("my card", "the credit card").
+  ({String id, int at})? _cardSaid(List<VoiceUnit> us) {
+    if (ctx.cards.isEmpty) return null;
+    for (var i = 0; i < us.length; i++) {
+      if (!us[i].has(VoiceUnitKind.cardWord)) continue;
+      final w = <String>[];
+      var at = i;
+      var marked = false;
+      bool plain(VoiceUnit u) =>
+          u.number == null &&
+          const {
+            VoiceUnitKind.word,
+            VoiceUnitKind.maybeShop,
+            VoiceUnitKind.shop,
+            VoiceUnitKind.person,
+            VoiceUnitKind.currency,
+          }.contains(u.kind);
+      if (s.arabic) {
+        // "بطاقة المشرك".
+        for (var j = i + 1; j < us.length && w.length < 3; j++) {
+          if (!plain(us[j]) || _stop.contains(us[j].text)) break;
+          w.add(us[j].text);
+          marked = true;
+        }
+      } else {
+        for (var j = i - 1; j >= 0 && w.length < 4; j--) {
+          final t = us[j].text;
+          if (_beforeCard.contains(t)) {
+            marked = true;
+            // "On my a dc b card": the letters go on; "with the".
+            break;
+          }
+          if (!plain(us[j])) {
+            marked = us[j].number != null;
+            break;
+          }
+          w.insert(0, t);
+          at = j;
+        }
+        if (at == 0) marked = true;
+      }
+      if (!marked || w.isEmpty || w.every(_anyCard.contains)) continue;
+      final heard = w.where((x) => !_anyCard.contains(x)).join();
+      String? best;
+      var gap = .36, second = 9.0;
+      for (final c in ctx.cards) {
+        var g = 9.0;
+        for (final name in _cardNames(c)) {
+          g = math.min(g, _cardGap(heard, name));
+        }
+        if (g < gap) {
+          second = gap;
+          (best, gap) = (c.id, g);
+        } else {
+          second = math.min(second, g);
+        }
+      }
+      if (best != null && second - gap > .04) return (id: best, at: at);
+      // One stray word that no card is called by is no name to ask about
+      // when it is an everyday one ("birthday card").
+      if (w.any((x) => _stop.contains(x) || s.common(x) && x.length > 3)) {
+        continue;
+      }
+      return (id: '', at: at);
+    }
+    return null;
+  }
+
+  static const _beforeCard = {
+    'on', 'with', 'my', 'the', 'using', 'by', 'via', 'from', 'mere', 'meri', //
+    'mera', 'apne', 'apni', 'मेरे', 'अपने', 'to', 'for', 'se', 'से', 'aur',
+    'और', 'and',
+  };
+  static final _anyCard = _words(
+    'credit debit new same other old bank gift metro nol sim id black gold '
+    'visa master mastercard amex company office work his her their this that '
+    'which or cash birthday greeting business one a red green blue second '
+    'first main own travel prepaid smart sd memory business visiting library '
+    'silver platinum red green blue kisi koi naya naye purana '
+    'क्रेडिट डेबिट नए नया पुराने दूसरे بنكيه ائتمان الائتمان البنك ثانيه '
+    'جديده شحن',
+  );
+
+  Iterable<String> _cardNames(VoiceCardOption c) sync* {
+    for (final n in [c.issuer, c.name, c.name.split(' ').first]) {
+      yield voiceKey(n).replaceAll(' ', '');
+    }
+    final first = voiceKey(c.issuer).split(' ').first;
+    if (first.length > 5) yield first;
+    for (final e in vxBanks.entries) {
+      if (_k(e.key) != _k(c.issuer)) continue;
+      for (final w in e.value.split('|')) {
+        yield voiceKey(w).replaceAll(' ', '');
+      }
+    }
+  }
+
+  /// How far [heard] is from a card's [name]: letters for initials ("ad",
+  /// "adb"), the sound for a word ("masha").
+  static double _cardGap(String heard, String name) {
+    if (name.length < 3) return 9;
+    if (heard == name) return 0;
+    final initials =
+        RegExp(r'^[a-z]{3,5}$').hasMatch(name) &&
+        (!RegExp('[aeiou]').hasMatch(name.substring(1)) ||
+            voiceEdits(name, 'adcb') == 0);
+    if (initials) {
+      if (heard.length > 1 &&
+          name.startsWith(heard) &&
+          heard.length * 2 >= name.length) {
+        return .2;
+      }
+      return heard.length > 2 && voiceEdits(name, heard) <= 1 ? .15 : 9;
+    }
+    if (heard.length < 4) return 9;
+    final a = voiceSound(heard), b = voiceSound(name);
+    var g = voiceSoundGap(a, b);
+    // "Masha" for Mashreq: the end is swallowed.
+    if (a.length > 3 && b.length > a.length) {
+      g = math.min(g, voiceSoundGap(a, b.substring(0, a.length)) + .1);
+      g = math.min(g, voiceSoundGap(a, b.substring(0, a.length - 1)) + .1);
+    }
+    return g;
   }
 
   /// Accounts said, in order, each with the marker that gives its side:
@@ -2171,6 +2527,7 @@ class _Reader {
       // "علي الحلاقة": "on", written like the name; "وعلى راهول" too.
       final next = us.indexOf(u) + 1;
       if (u.text == 'وعلي' &&
+          !_pausedAfter(u) &&
           next < us.length &&
           !us[next].text.startsWith('و')) {
         continue;
@@ -2500,10 +2857,111 @@ class _Reader {
           return null;
         }
       }
-      if (k.split(' ').every(_plainThing.contains)) return null;
+      if (k.split(' ').every(_plainThing.contains) || _noShop(k, us)) {
+        return _heardShop(us);
+      }
     }
-    return p;
+    // "At the Irish Village".
+    return p.startsWith('The ') &&
+            p.length > 7 &&
+            _hears(['at ${voiceKey(p)}', 'from ${voiceKey(p)}'])
+        ? p.substring(4)
+        : p;
   }
+
+  /// Whether the unknown name [k] is only what was done, bought or said:
+  /// "stitching", "bought panset and lumpier", "chechi's birthday cake",
+  /// "Abu Dhabi bus", "الأوضة" after the rent.
+  bool _noShop(String k, List<VoiceUnit> us) {
+    final w = k.split(' ');
+    final i = us.indexWhere((u) => u.text.split(' ').first == w.first);
+    if (i < 0) return false;
+    final placed = _placed(us, i);
+    if (w.every((x) => _trip.contains(x) || _city.contains(x))) return true;
+    if (w.every(_message.contains)) return true;
+    if (w.last.length > 5 &&
+        w.last.endsWith('ing') &&
+        !placed &&
+        w.length < 3) {
+      return true;
+    }
+    final before = i > 0 ? us[i - 1] : null;
+    final end = i + w.length;
+    final next = end < us.length ? us[end] : null;
+    // "Print outs", "हॉल का किराया".
+    if (w.length == 1 && _leftover.contains(k)) return true;
+    if (s.arabic &&
+        before != null &&
+        _roomOf.contains(before.text) &&
+        (k.startsWith('ال') || _city.contains(k))) {
+      return true;
+    }
+    if (placed || s.after || s.arabic) return false;
+    // "Chechi's birthday cake", "my sister's gift".
+    if (w.length == 1 &&
+        k.endsWith('s') &&
+        next != null &&
+        (_occasion.contains(next.text.split(' ').first) ||
+            RegExp(
+                  "${k.substring(0, k.length - 1)}['’]s",
+                  caseSensitive: false,
+                ).hasMatch(s.text) &&
+                next.has(VoiceUnitKind.thing))) {
+      return true;
+    }
+    // "Two things, daw haircut".
+    if (w.length == 1 &&
+        k.length < 4 &&
+        next != null &&
+        next.number == null &&
+        i > 0) {
+      return true;
+    }
+    // "Bought pancit and lumpia for the party".
+    var j = i - 1;
+    while (j >= 0 &&
+        j > i - 5 &&
+        (us[j].kind == VoiceUnitKind.word || us[j].has(VoiceUnitKind.thing)) &&
+        !_bought.contains(us[j].text) &&
+        !_shopBefore.contains(us[j].text)) {
+      j--;
+    }
+    return j >= 0 && _bought.contains(us[j].text);
+  }
+
+  static final _trip = _words(
+    'bus metro train taxi cab tram ferry flight abra boat airport station '
+    'ride trip باص مترو تاكسي قطار',
+  );
+  static final _city = _words(
+    'dubai sharjah ajman abu dhabi al ain fujairah rak khaimah ras quwain '
+    'umm deira marina barsha mumbai delhi bangalore chennai riyadh jeddah '
+    'doha muscat دبي الشارقه عجمان ابوظبي العين الرياض جده الدوحه مسقط '
+    'الدمام مكه المدينه القاهره عمان بيروت دुबई शारजाह दिल्ली मुंबई',
+  );
+  static final _message = _words(
+    'message email mail sms whatsapp screenshot receipt invoice الرساله رساله '
+    'الايميل الواتساب الفاتوره الوصل मैसेज रसीद',
+  );
+  static final _leftover = _words(
+    'outs out uniform stitching alteration alterations tailoring haircut '
+    'आउट्स आउट आउटस सिलाई stamp mending',
+  );
+  static final _roomOf = _words(
+    'ايجار اجار فندق رسوم الايجار تصليح صيانه تنظيف',
+  );
+  static const _occasion = {
+    'birthday',
+    'wedding',
+    'party',
+    'anniversary',
+    'gift',
+    'school',
+    'farewell', //
+  };
+  static const _bought = {
+    'bought', 'bore', 'brought', 'ate', 'had', 'made', 'cooked', 'grabbed', //
+  };
 
   static final _plainThing = _words(
     'insurance renewal rent bill fees ticket tickets service repair recharge '
@@ -3044,6 +3502,8 @@ class _Reader {
   String? _thing(List<VoiceUnit> us, {bool weak = true}) {
     for (final (i, u) in us.indexed) {
       if (!weak && _weakThing.contains(u.text)) continue;
+      // "Tees dirham" is thirty, not T-shirts.
+      if (u.number != null) continue;
       // "Daal diye" is "put in", not lentils.
       if (u.text == 'daal' &&
           i + 1 < us.length &&
@@ -3175,7 +3635,7 @@ class _Reader {
   VoiceCommand _expense(double p) {
     final all = _inCurrency(_settled(moneyIn(units)));
     final days = daysIn(units);
-    final later = _collect.hasMatch(_said);
+    final later = _collect.hasMatch(_said) || _oweMe.hasMatch(_said);
     final split =
         later ||
         s.cue('split') ||
@@ -3184,6 +3644,15 @@ class _Reader {
       for (final n in people(units, shared: split))
         if (split || _takesPart(n)) n,
     ];
+    // "In Zara with my wife": nothing is shared, she was only there.
+    if (!split) {
+      names.removeWhere(
+        (n) =>
+            voiceKey(n)
+                .split(' ')
+                .every((w) => _relation.contains(w) || _ownWord.contains(w)),
+      );
+    }
     // "A gift for Fatima, me and Omar are doing it together".
     if (names.length > 1 && s.english) {
       names.removeWhere(
@@ -3249,6 +3718,9 @@ class _Reader {
             s.any(_withThem) ||
             _theirHalf())) {
       ask = VoiceAsk.person;
+    } else if (d.cardId == null && d.cardCandidates.isEmpty) {
+      // "With the masha card": a card was said and none of theirs fits.
+      if (_cardSaid(units)?.id == '') ask = VoiceAsk.card;
     }
     return VoiceCommand(
       intent: VoiceIntent.log,
@@ -3258,10 +3730,17 @@ class _Reader {
       options: [
         if (unsure)
           for (final x in all.take(2)) _num(x.value),
+        if (ask == VoiceAsk.card)
+          for (final c in ctx.cards) c.id,
       ],
       drafts: [d],
     );
   }
+
+  static const _ownWord = {
+    'my', 'our', 'the', 'mere', 'mera', 'meri', 'apni', 'apne', 'मेरे', //
+    'मेरी', 'मेरा', 'अपनी', 'अपने',
+  };
 
   /// "Baad mein lena hai unse", "I'll get it back from them".
   static final _collect = RegExp(
@@ -3524,6 +4003,8 @@ class _Reader {
         thing ??
         (old != null && !old.income ? old.categoryId : null) ??
         (whole ? scores?.likelyCategory(.5) : null);
+    // "شحنت الموبايل": credit for the phone, not a new one.
+    if (cat == 'shopping' && _credit.hasMatch(_said)) cat = 'telecom';
     // Fish they ate is a meal, not shopping for the kitchen.
     if (cat == 'groceries' && sold == null && s.any(_ateOut)) cat = 'dining';
     final card = cardIn([
@@ -3531,6 +4012,9 @@ class _Reader {
         // "The ADCB card, not the noon one".
         if (s.after || !_isNegated(units.indexOf(u))) u,
     ]);
+    final sounded = card.fits.isEmpty && card.hint == null
+        ? _cardSaid(us)
+        : null;
     final carded =
         _paidWithCard(us, card.at) ||
         // "Zepto order, 340, HDFC Regalia": a bank beside a whole payment.
@@ -3566,7 +4050,7 @@ class _Reader {
       amount: m?.value,
       currency:
           m?.currency ??
-          (_indian(merchant, carded ? card.id : null)
+          (_indian(merchant, carded ? card.id : _named(sounded))
               ? 'INR'
               : ctx.homeCurrency),
       homeCurrency: ctx.homeCurrency,
@@ -3577,7 +4061,7 @@ class _Reader {
       splitWith: who,
       paidBy: payer,
       cardHint: carded ? card.hint : null,
-      cardId: carded ? card.id : null,
+      cardId: carded ? card.id : _named(sounded),
       cardCandidates: carded && card.id == null ? card.fits : const [],
       paidCash: us.any((u) => u.has(VoiceUnitKind.cash)),
       shares: shares,
@@ -3588,6 +4072,12 @@ class _Reader {
       ],
     );
   }
+
+  static final _credit = RegExp(
+    r' (recharged?|topped up|top up|recharge) (my |the )?(phone|mobile|sim)|(phone|mobile|mobail|sim) (ka |mein |me )?(recharge|top up)|(मोबाइल|फोन) (का |में )?(रिचार्ज|रीचार्ज)| (شحنت|شحن|عبيت|رصيد) (ال)?(موبايل|جوال|تلفون|رصيد|خط) ',
+  );
+  static String? _named(({String id, int at})? c) =>
+      c == null || c.id.isEmpty ? null : c.id;
 
   static final _ateOut = _words(
     'ate khaya khaye khayi खाया खाए खाई اكلت اكلنا كليت كلينا تغديت تغدينا '
@@ -3764,7 +4254,10 @@ class _Reader {
     }
     if (who.length == 1) {
       final said = ' ${us.map((u) => u.text).join(' ')} ';
-      if (_theyPaid.any((w) => said.contains(' $w '))) return who.first;
+      if (_theyPaid.any((w) => said.contains(' $w ')) ||
+          _theirCard.hasMatch(said)) {
+        return who.first;
+      }
     }
     return null;
   }
@@ -3776,6 +4269,10 @@ class _Reader {
     'us ne diye', 'us ne diya', 'usi ne diye', 'usi ne diya', 'unhone diye',
     'उसी ने दिए', 'उस ने दिए', 'उन्होंने दिए', 'وهو اللي دفع', 'وهي اللي دفعت',
   ];
+  static final _theirCard = RegExp(
+    r' (he|she) (put|paid|got|covered|charged) .*(on|with|by) (his|her) (own )?card | (went|goes|was) on (his|her) card '
+    r'| (apne|uske|unke|अपने|उसके) (card|कार्ड) (se|से|pe|पे) .*(diye|diya|kiya|दिए|दिया|किया) | (ببطاقته|ببطاقتها|علا بطاقته|علا بطاقتها) ',
+  );
   static const _iDidPay = [
     'paise maine diye', 'paise maine diya', 'paise main ne diye', //
     'maine pay kiya', 'maine hi diye', 'पैसे मैंने दिए', 'पैसे मैंने दिया',
@@ -3786,11 +4283,12 @@ class _Reader {
     'cashback': 'cashback|cash back|कैशबैक|कैश बैक|كاش باك|كاشباك',
     'allowance': 'allowance|allowances|per diem|अलाउंस|भत्ता|بدل',
     'pension': 'pension|पेंशन|تقاعد',
-    'tips': 'tip|tips|baksheesh|bakshish|बख्शीश|बख़्शीश|بقشيش|اكراميه',
+    'tips': 'tip|tips|tipped|baksheesh|bakshish|बख्शीश|बख़्शीश|टिप|بقشيش|البقشيش|اكراميه',
     'incentive': 'incentive|incentives|इंसेंटिव',
     'sale': 'sold|bikri|vikri|dukaan ki sale|galla|galle|مبيعات|المبيعات|بعنا|सेल|गल्ला|गल्ले|takings|बिक्री|selling|sale|offloaded|becha|bech|bechi|bechke|bik|bika|biki|बेचा|बेच|बेची|बेचके|बिक|بعت|بيع|بعته|بعتها',
     'overtime': 'overtime|over time|ओवरटाइम|اوفرتايم',
     'expenses': 'expenses|reimbursement|reimbursed|reimburse|تعويض',
+    'freelance': 'freelance|freelancing|logo|website|design|small job|design job|logo job|gig|tutored|repaired|التصميم|تصميم|اللوجو|لوجو|شعار|डिज़ाइन|लोगो|client|gig|project|consulting|side|फ्रीलांस|क्लाइंट|प्रोजेक्ट|العميل|عميل|فريلانس|مشروع|حر|tutoring|tuition',
     'commission': 'commission|कमीशन|عموله|كوميشن',
     'customer': 'customer|ग्राहक|grahak|زبون|الزبون',
     'landlord': 'landlord|makaan malik|मकान मालिक',
@@ -3798,7 +4296,6 @@ class _Reader {
     'bonus': 'bonus|बोनस|بونص|بونس|مكافاه',
     'dividend': 'dividend|dividends|डिविडेंड|ارباح',
     'interest': 'interest|byaaj|byaj|biyaj|byaz|profit|ब्याज|फायदा|فايده|فوائد',
-    'freelance': 'freelance|freelancing|client|gig|project|consulting|side|फ्रीलांस|क्लाइंट|प्रोजेक्ट|العميل|عميل|فريلانس|مشروع|حر|tutoring|tuition',
     'gift': 'gift|gifted|rakhi|राखी|bhaiya|भैया|shohar|husband|birthday|eidi|shagun|pocket|lifafa|dad|father|mom|mum|mother|uncle|aunt|grandma|papa|mummy|mama|nani|dadi|chacha|गिफ्ट|ईदी|शगुन|पापा|मम्मी|नानी|दादी|चाचा|मामा|हदيه|هديه|عيديه|ابوي|امي|جدي|جدتي|عمي|خالي',
     'rent': 'rent|tenant|rental|kiraya|kirayedar|किराया|किरायेदार|ايجار|الايجار|المستاجر|مستاجر',
     'salary': 'salary|paycheck|pay|payday|wages|paid|stipend|tankhwah|tankha|pagaar|सैलरी|सेलरी|तनख्वाह|पगार|वेतन|راتب|الراتب|راتبي|معاش|المعاش|معاشي|مرتب|المرتب|مرتبي|sweldo|sahod|shambalam|celery',
@@ -3881,7 +4378,9 @@ class _Reader {
 
   VoiceCommand _settle(double p, {required bool incoming}) {
     final all = _settled(moneyIn(units));
-    final m = all.length == 1 && _vague(all.first) ? null : _price(all);
+    final m = _eitherAmount(all) || all.length == 1 && _vague(all.first)
+        ? null
+        : _price(all);
     var who = people(units, shared: true);
     if (who.isEmpty) {
       // "Zora", "Zara" for Sara: nobody else could be meant.
@@ -4025,7 +4524,8 @@ class _Reader {
   static const _paidMe = {'paid', 'sent', 'gave', 'returned', 'transferred'};
 
   VoiceCommand _transfer(double p) {
-    final m = _large(_price(_inCurrency(_settled(moneyIn(units)))));
+    final all = _inCurrency(_settled(moneyIn(units)));
+    final m = _eitherAmount(all) ? null : _large(_price(all));
     final l = accountsIn(units);
     String? from, to;
     for (final a in l) {
@@ -4053,6 +4553,7 @@ class _Reader {
         cash != null &&
         (s.any(_atm) ||
             _hears(const ['took out', 'taken out', 'a t m']) ||
+            s.any(_withdrew) && l.any((a) => a.id == cash) ||
             to == null ||
             from == null)) {
       if (from == cash) from = null;
@@ -4102,7 +4603,7 @@ class _Reader {
     r' (usme|usmein|us mein|us me|uss mein|usi mein|उसमें|उस में|उसी में) (se|से) | (منه|منها) ',
   );
   static final _withdrew = _words(
-    'withdrew withdraw withdrawn withdrawal nikaale nikale nikala nikaal निकाले निकाला सحبت سحبت',
+    'withdrew withdraw withdrawn withdrawal nikaale nikale nikala nikaal निकाले निकाला سحبت وسحبت',
   );
 
   VoiceCommand _bill(double p) {
@@ -4123,7 +4624,10 @@ class _Reader {
       }
     }
     final c = cardIn(us, bare: true);
-    final id = c.id ?? (ctx.cards.length == 1 ? ctx.cards.single.id : null);
+    final id =
+        c.id ??
+        (c.fits.isEmpty && c.hint == null ? _named(_cardSaid(us)) : null) ??
+        (ctx.cards.length == 1 ? ctx.cards.single.id : null);
     final part = m == null && s.any(_partOfIt);
     final full = m == null && !part && (s.cue('full') || s.any(_allOfIt));
     return VoiceCommand(
@@ -4526,6 +5030,9 @@ class _Reader {
       }
     }
     if (merchant == null) category = _thing(units);
+    final owned = cardIn(units);
+    final card =
+        owned.id ?? (owned.fits.isEmpty ? _named(_cardSaid(units)) : null);
     return VoiceCommand(
       intent: VoiceIntent.ask,
       transcript: s.text,
@@ -4534,15 +5041,21 @@ class _Reader {
           ? 'afford'
           : _leftToSpend
           ? 'budget'
+          : card != null && _dueOn.hasMatch(_said)
+          ? 'bill_due'
           : scores?.bestTopic ?? 'other',
       merchant: merchant,
       categoryId: category,
       period: period,
       amount: _price(moneyIn(units))?.value,
       person: s.of(VoiceUnitKind.person).firstOrNull?.str(VoiceUnitKind.person),
-      cardId: cardIn(units).id,
+      cardId: card,
     );
   }
+
+  static final _dueOn = RegExp(
+    r' (due|dues|(have|need|got) to pay|must pay|should (i )?pay|to pay (on|for)|i owe|pending|bharna|dena hai|dena|deni|भरना|देना|ادفع|ادفعه|المطلوب|مستحق|علي في|علي علا|سداد) ',
+  );
 
   VoiceCommand _open(double p) {
     String? screen;
@@ -4680,7 +5193,7 @@ class _Reader {
   static final _nameStop = {
     ..._stop,
     ..._words(
-      'goal goals target savings called named create make add start set fund put '
+      'goal goals target savings bachat बचत ki का की गोल called named create make add start set fund put '
       'for towards want need would like help trying create category banao bana '
       'banado naam naam naya nayi lakshya target ke liye ka ki को गोल लक्ष्य '
       'बनाओ बना नाम नया नई के लिए टारगेट '
@@ -4729,7 +5242,8 @@ class _Reader {
           units[at].kind == VoiceUnitKind.currency ||
           const {
             'please', 'with', 'at', 'of', 'by', 'thanks', 'target', 'in', //
-            'would', 'to', 'i', 'me', 'expenses',
+            'would', 'to', 'i', 'me', 'expenses', 'maybe', 'start', //
+            'starting', 'yes', 'so', 'around', 'about', 'and',
           }.contains(t[at])) {
         break;
       }
@@ -4738,6 +5252,8 @@ class _Reader {
     if (out.isEmpty || out.length > 4) return null;
     return _show(out.join(' '));
   }
+
+  static final _ownL = _words('لندن لابتوب لبنان لوحه لعبه لعب ليله لباس');
 
   /// The longest run of words that are not the asking or the amount.
   String? _madeUpName(Set<String> beside) {
@@ -4778,8 +5294,18 @@ class _Reader {
     if (best.isEmpty) return null;
     final name = _show(best.join(' '));
     // "للعربية", for the car: the goal is "العربية".
-    return name.length > 4 && name.startsWith('لل')
-        ? 'ال${name.substring(2)}'
+    if (name.length > 4 && name.startsWith('لل')) {
+      return 'ال${name.substring(2)}';
+    }
+    // "أحوش لموبايل جديد".
+    final first = voiceKey(name).split(' ').first;
+    return s.arabic &&
+            name.length > 4 &&
+            name.startsWith('ل') &&
+            !_ownL.contains(first) &&
+            (voiceKnownThing(first.substring(1)) != null ||
+                s.common(first.substring(1)))
+        ? name.substring(1)
         : name;
   }
 }
