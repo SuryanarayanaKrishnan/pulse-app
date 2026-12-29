@@ -3202,10 +3202,33 @@ def render_cas(layout, c):
 
 # ---------------------------------------------------------------------------
 
+# Label audit after the first measurement (Dec 29 2026): labels the mail
+# text does not support, removed (not scored). Never changed to match a
+# reader's output.
+LABEL_FIXES = {
+    # SMS "matured @4.650 % on 24.10.2026. Maturity dt 22.04.2027": the
+    # 'on' date reads as the maturity date and contradicts the printed
+    # maturity date, so neither the start nor the maturity date is clear.
+    'fd17_050': ['start_on', 'matures_on'],
+    # SMS "renewed @4.80% p.a. on 27/06/2027. Amt AED 548,131.51" with no
+    # principal and no maturity date: "Amt" may be the renewed amount as
+    # well as the maturity amount.
+    'fd17_072': ['maturity_amount_minor', 'currency'],
+}
+
+
+def apply_label_fixes(cases):
+    for c in cases:
+        for k in LABEL_FIXES.get(c['id'], []):
+            c['expect'].pop(k, None)
+            c.get('evidence', {}).pop(k, None)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     ins = gen_insurance() + gen_insurance_negatives()
     dep = gen_deposits() + gen_deposit_negatives()
+    apply_label_fixes(dep)
     cas = gen_cas(OUT)
     meta = {'seed': SEED, 'generator': 'tool/gen_fresh_heldout_17.py'}
     with open(os.path.join(OUT, 'insurance.json'), 'w', encoding='utf-8') as f:

@@ -1766,16 +1766,12 @@
     "last4": "9334",
     "country": "AE",
     "rate_bps": 465,
-    "start_on": "2026-10-24",
-    "matures_on": "2027-04-22",
     "maturity_amount_minor": 25573288,
     "currency": "AED"
    },
    "evidence": {
     "last4": "7341247069334",
     "rate_bps": "4.650 %",
-    "start_on": "24.10.2026",
-    "matures_on": "22.04.2027",
     "maturity_amount_minor": "Dhs. 255,732.88"
    }
   },
@@ -2554,15 +2550,12 @@
     "last4": "6127",
     "country": "AE",
     "rate_bps": 480,
-    "start_on": "2027-06-27",
-    "maturity_amount_minor": 54813151,
-    "currency": "AED"
+    "start_on": "2027-06-27"
    },
    "evidence": {
     "last4": "XXXXXXXX6127",
     "rate_bps": "4.80% p.a.",
-    "start_on": "27/06/2027",
-    "maturity_amount_minor": "AED 548,131.51"
+    "start_on": "27/06/2027"
    }
   },
   {
