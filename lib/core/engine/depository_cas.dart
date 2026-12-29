@@ -444,6 +444,10 @@ _Col _colOf(String cell) {
   // "Rate" alone is CDSL's market rate of one unit.
   if (RegExp(r'^(market )?rate\b').hasMatch(c)) return _Col.price;
   if (RegExp(r'^(market |current )?value\b').hasMatch(c)) return _Col.value;
+  // "Amount (INR)", "Market Amount" (#760): a fixed-width table's value.
+  if (RegExp(r'^(market |closing |current |total )?amount\b').hasMatch(c)) {
+    return _Col.value;
+  }
   // "Face Value", "Face Val", "Face Val." (#696), "FV".
   if (RegExp(r'\bface val(ue|\.)?(?![a-z])|^fv\b').hasMatch(c)) {
     return _Col.face;
@@ -479,7 +483,9 @@ _Col _colOf(String cell) {
 List<_Col>? _gapCols(String raw) {
   final cells = [
     for (final c in raw.trim().split(RegExp(r'\t+| {2,}')))
-      if (c.trim().isNotEmpty) ..._splitBalanceHeads(c.trim()),
+      if (c.trim().isNotEmpty)
+        for (final b in _splitBalanceHeads(c.trim()))
+          for (final p in _splitPackedHead(b)) p.$2,
   ];
   // "ISIN / Security" (#752): one heading over the ISIN and the name that
   // follows it in each row.
@@ -516,7 +522,10 @@ List<(int, int)>? _headSpans(String raw, List<_Col> cols) {
         ..add((m.start, m.end));
       continue;
     }
-    out.add((m.start, m.end));
+    // "Qty Closing Price" (#760): two headings packed one space apart.
+    for (final (off, part) in _splitPackedHead(m[0]!)) {
+      out.add((m.start + off, m.start + off + part.length));
+    }
   }
   return out.length == cols.length ? out : null;
 }
@@ -599,6 +608,29 @@ _Parsed? _parseByPosition(String raw, String isin, _Header h) {
     maturityYear: matYear,
     perpetual: perp,
   );
+}
+
+/// Two headings a right-aligned fixed-width row packs one space apart
+/// ("Qty Closing Price", "Units Market Value", #760): a units heading next
+/// to a price, value or face value heading is two columns. Each part with
+/// its offset in [cell]. Any other cell stays whole.
+List<(int, String)> _splitPackedHead(String cell) {
+  final words = [for (final m in RegExp(r'\S+').allMatches(cell)) m];
+  final unitsRe = RegExp(
+    r'^(qty|quantity|units?|shares|bonds|balance|no\.? of \w+)$',
+    caseSensitive: false,
+  );
+  const figures = {_Col.price, _Col.value, _Col.face};
+  for (var i = 1; i < words.length; i++) {
+    final left = cell.substring(0, words[i - 1].end);
+    final right = cell.substring(words[i].start);
+    final lu = unitsRe.hasMatch(left), ru = unitsRe.hasMatch(right);
+    if ((lu && figures.contains(_colOf(right))) ||
+        (ru && figures.contains(_colOf(left)))) {
+      return [(0, left), (words[i].start, right)];
+    }
+  }
+  return [(0, cell)];
 }
 
 /// Two balance headings printed one space apart ("PLEDGE BAL LOCK IN BAL")
@@ -855,7 +887,17 @@ _Details? _detailLine(String line) {
 /// name: short, upper case like the names, no cells and no figures, and not
 /// a page or account header.
 bool _isNameTail(String line, [String? raw]) {
+  // A pipe table's name cell wrapped onto a row of its own, every other
+  // cell empty ("             | 2.50%", #760).
+  final piped = RegExp(r'^\|\s*([^|]*?)\s*(?:\|[\s|]*)?$').firstMatch(line);
+  if (piped != null && piped[1]!.isNotEmpty) {
+    line = piped[1]!;
+    raw = null;
+  }
   if (line.contains('|') || line.length > 60) return false;
+  // A coupon wrapped alone onto the next line ("SOVEREIGN GOLD BOND 2021
+  // SERIES I" over "2.50%", #760).
+  if (RegExp(r'^\d{1,2}(?:\.\d{1,3})?\s*%$').hasMatch(line)) return true;
   // A fixed-width table's name column wrapped in mixed case ("Muthoot
   // Finance Ltd 10.25% Sec" over "ured NCD 16-Apr-2029", #752): the tail
   // sits indented under the name.
@@ -1133,6 +1175,55 @@ String _cleanName(String name) => name
   return (at, ['ISIN', ...cells.skip(at + 1), ...cells.take(at)].join('   '));
 }
 
+/// A fixed-width heading row that prints the security's name before its
+/// ISIN ("Security Description   ISIN   Face Val   Qty   Closing Price
+/// Amount (INR)", #760): where the ISIN heading starts. The columns are
+/// read from the heading's own character positions: one name heading
+/// before the ISIN, then figure columns with the units and the value.
+/// Null for any other line.
+int? _nameFirstHead(String raw) {
+  if (raw.contains('\t') || raw.contains('|')) return null;
+  final cells = [
+    for (final m in RegExp(r'\S+(?: \S+)*').allMatches(raw))
+      for (final (off, part) in _splitPackedHead(m[0]!)) (m.start + off, part),
+  ];
+  final at = cells.indexWhere((c) => c.$2.toUpperCase() == 'ISIN');
+  if (at < 1 || at + 2 >= cells.length) return null;
+  final before = [for (final c in cells.take(at)) _colOf(c.$2)];
+  if (before.length != 1 || before.first != _Col.name) return null;
+  final after = [for (final c in cells.skip(at + 1)) _colOf(c.$2)];
+  if (!after.contains(_Col.units) ||
+      !after.contains(_Col.value) ||
+      after.contains(_Col.name) ||
+      after.contains(_Col.isin)) {
+    return null;
+  }
+  return cells[at].$1;
+}
+
+/// A line of a name-first fixed-width table ([_nameFirstHead]) whose ISIN
+/// heading starts at [isinAt], rewritten ISIN first: the twelve characters
+/// of the ISIN column move to the front with a gap after them, then the
+/// name column, then the figures in their own places (each shifted by the
+/// same two characters as the heading, so they stay under their headings).
+/// A name wrapped onto a line of its own moves with the name column. Null
+/// for a line that is no part of the table (it ends there).
+String? _nameFirstRow(String raw, int isinAt) {
+  if (raw.trim().isEmpty) return null;
+  if (RegExp(r'^[\s\-=_~.]+$').hasMatch(raw)) return raw;
+  final padded = raw.length < isinAt + 12 ? raw.padRight(isinAt + 12) : raw;
+  final isinCell = padded.substring(isinAt, isinAt + 12);
+  final hasIsin = RegExp(r'^IN[A-Z0-9]{10}$').hasMatch(isinCell);
+  final namePart = padded.substring(0, isinAt);
+  final rest = padded.substring(isinAt + 12);
+  if (!hasIsin) {
+    // A wrapped name: text in the name column only.
+    if (isinCell.trim().isNotEmpty || rest.trim().isNotEmpty) return null;
+    if (!RegExp(r'^\s+\S').hasMatch(namePart)) return null;
+  }
+  return '${isinCell.padRight(14)}$namePart$rest'.trimRight();
+}
+
 /// A row of a value-first table ([_valueFirstHead]) with its [n] leading
 /// figures moved after the name: "545,000.00  5000  109.00  IN0020229954
 /// 6.97% GS 2063" becomes "IN0020229954  6.97% GS 2063   545,000.00  5000
@@ -1187,6 +1278,8 @@ DepositoryCas parseDepositoryCas(String text) {
   // Description", #745): each row's figures move after its name, so the
   // row starts with its ISIN like any other table.
   var valueFirst = 0;
+  // A name-first fixed-width table's ISIN column start, or -1 (#760).
+  var nameFirst = -1;
   // A no-break space from the PDF's text is a space: column gaps are read
   // from runs of spaces.
   for (var l in text.replaceAll('\u00a0', ' ').split(RegExp(r'\r?\n'))) {
@@ -1219,6 +1312,23 @@ DepositoryCas parseDepositoryCas(String text) {
       semicolons = false;
     }
     if (semicolons && semi) l = l.split(';').join(' | ');
+    // A fixed-width table with the name before the ISIN (#760): each line
+    // is rewritten ISIN first, its columns kept in place.
+    final nfHead = _nameFirstHead(l);
+    if (nfHead != null) {
+      nameFirst = nfHead;
+      l =
+          'ISIN'.padRight(14) +
+          l.substring(0, nfHead) +
+          (l.length > nfHead + 12 ? l.substring(nfHead + 12) : '');
+    } else if (nameFirst >= 0) {
+      final moved = _nameFirstRow(l, nameFirst);
+      if (moved != null) {
+        l = moved;
+      } else {
+        nameFirst = -1;
+      }
+    }
     final lead = _valueFirstHead(l);
     if (lead != null) {
       valueFirst = lead.$1;
@@ -1528,7 +1638,8 @@ DepositoryCas parseDepositoryCas(String text) {
     if (open != null &&
         open!.tails < 2 &&
         (dateTail || _isNameTail(line, rawLines[li]))) {
-      open!.tail = '${open!.tail} $line';
+      open!.tail =
+          '${open!.tail} ${line.replaceAll(RegExp(r'^\|\s*|[\s|]+$'), '')}';
       open!.tails++;
       continue;
     }
