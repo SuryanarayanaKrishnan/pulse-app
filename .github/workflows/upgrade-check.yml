@@ -29,6 +29,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  signin:
+    name: Live sign-in service
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      # Reads public settings only: no account is used and no email is sent.
+      - name: The sign-in service answers this app
+        run: |
+          URL=$(jq -r .SUPABASE_URL deploy/app.defines.json)
+          KEY=$(jq -r .SUPABASE_ANON_KEY deploy/app.defines.json)
+          API=$(jq -r .API_BASE_URL deploy/app.defines.json)
+          curl -fsS --retry 3 -m 20 -H "apikey: $KEY" "$URL/auth/v1/health"; echo
+          curl -fsS --retry 3 -m 20 -H "apikey: $KEY" "$URL/auth/v1/settings" > s.json
+          jq '{email: .external.email, disable_signup, mailer_autoconfirm}' s.json
+          jq -e '.external.email == true' s.json
+          curl -fsS --retry 3 -m 20 "$API/health"; echo
+
   android:
     name: Android upgrade
     runs-on: ubuntu-latest
