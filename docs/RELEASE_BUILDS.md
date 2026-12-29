@@ -8,11 +8,13 @@ debug build, and how a store build differs from a tester build.
 All app logging goes through Flutter's `debugPrint`. In a release build
 `main()` calls `quietConsoleInRelease()` (`lib/core/log/release_logging.dart`),
 which replaces `debugPrint` with a function that prints nothing, so the
-device log of a shipped build shows nothing from the app. Debug and profile
-builds print as before.
+device log of a shipped build shows nothing from the app. The background
+task (backup and mail refresh) runs in its own isolate and does the same
+first thing. Debug and profile builds print as before.
 
-The voice recogniser logs only how long a recording was, whether there was
-sound and how many readings came back, never the words, in every build.
+The voice recogniser logs how long a recording was, whether there was sound
+and how many readings came back. The words it heard are printed in debug
+builds only (`kDebugMode`), never in profile or release builds.
 
 Bug reports are unaffected: their activity log (`lib/bugreport/bug_log.dart`)
 is separate and redacted.
@@ -67,8 +69,10 @@ does this.
 Android log and keeps line numbers in stack traces. It is off unless the
 Gradle property `pulseStrictR8` is `true`
 (`ORG_GRADLE_PROJECT_pulseStrictR8=true`, `-PpulseStrictR8=true`, or a line in
-`~/.gradle/gradle.properties`). Try it on a device before a store release:
-it has not been run on a device yet.
+`~/.gradle/gradle.properties`). It has not been through a release APK build
+with all plugins or a run on a device yet, so it stays off by default: build
+a release APK with it, install it and log a payment by voice, SMS and mail
+before turning it on for a store build.
 
 `--obfuscate` renames Dart classes, so code must never decide anything from
 `runtimeType.toString()`. Offline errors are recognised by
@@ -90,3 +94,17 @@ A store workflow can call `tool/release/build_store.sh android|ios`, then
 upload `build/symbols` and the mapping file somewhere private (not
 `actions/upload-artifact` on this public repo). Android store builds also
 need the Play upload key; the beta key is for friends-and-family builds only.
+
+## Bug report redaction and test data
+
+Bug report logs and notes go through `Redactor` (`lib/bugreport/redactor.dart`):
+besides amounts, contacts and digits it removes the values of camelCase and
+snake_case fields (`merchantRaw`, `payee_name`), mail and policy fields
+(`sender`, `subject`, `from`, `bank`, `policy`, `folio`), references that mix
+letters and digits (including a PAN), and shop names written in capitals.
+
+Fixtures under `test/` and `integration_test/` are invented.
+`test/design/fixture_privacy_test.dart` fails on a full card number (other
+than published test numbers) or the repository owner's full name; set
+`PULSE_FIXTURE_PRIVATE_NAMES` (comma-separated) to check more names on a
+local run, and never commit that list.
