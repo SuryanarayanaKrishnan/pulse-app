@@ -6,7 +6,7 @@ library;
 
 /// name|category|spoken forms
 const vxShops = <String>[
-  "Carrefour|groceries|carrefour,carrefore,care four,carry four,car four,carfour,carefour,carrfour,कैरेफोर,कारफोर,कारेफोर,कैरफोर,كارفور,कारफ़ोर,कार्फोर",
+  "Carrefour|groceries|carrefour,carrefore,care four,carry four,car four,carfour,carefour,carrfour,gerefur,geirafur,guarrafur,carafur,karafur,कैरेफोर,कारफोर,कारेफोर,कैरफोर,كارفور,कारफ़ोर,कार्फोर",
   "Lulu|groceries|lulu,lulu hypermarket,loulou,lu lu,लुलु,लूलू,لولو,लुलो,लूलु",
   "Spinneys|groceries|spinneys,spinney,spinnies,spinnys,स्पिनीज,سبينس,سبينيس",
   "Waitrose|groceries|waitrose,wait rose,weight rose,ويتروز",

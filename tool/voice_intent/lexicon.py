@@ -2,7 +2,7 @@
 """Word lists. Exported to lexicon.json (the asset the Dart port reads). Surfaces are normalised on export."""
 # ---- shops: canonical | category | aliases (Latin, Hindi, Arabic, sound-alikes)
 SHOPS_RAW = """
-Carrefour|groceries|carrefour,carrefore,care four,carry four,car four,carfour,carefour,carrfour,कैरेफोर,कारफोर,कारेफोर,कैरफोर,كارفور
+Carrefour|groceries|carrefour,carrefore,care four,carry four,car four,carfour,carefour,carrfour,gerefur,geirafur,guarrafur,carafur,karafur,कैरेफोर,कारफोर,कारेफोर,कैरफोर,كارفور
 Lulu|groceries|lulu,lulu hypermarket,loulou,lu lu,लुलु,लूलू,لولو
 Spinneys|groceries|spinneys,spinney,spinnies,spinnys,स्पिनीज,سبينس,سبينيس
 Waitrose|groceries|waitrose,wait rose,weight rose,ويتروز
