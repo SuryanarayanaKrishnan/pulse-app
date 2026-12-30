@@ -41,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Reads public settings only: no account is used and no email is sent.
       - name: The sign-in service answers this app
         run: |
@@ -64,10 +64,10 @@ jobs:
         from: ${{ fromJSON(inputs.from && format('["{0}"]', inputs.from) || '["05e610ba9283f5e1f146add11b5ae8c56481238d","4c9b43d699a7be9490e71c6dea42d80a7d762c8a"]') }}
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check out the build testers have now
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ matrix.from }}
           path: old
@@ -163,10 +163,10 @@ jobs:
         from: ${{ fromJSON(inputs.from && format('["{0}"]', inputs.from) || '["05e610ba9283f5e1f146add11b5ae8c56481238d","4c9b43d699a7be9490e71c6dea42d80a7d762c8a"]') }}
     timeout-minutes: 75
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check out the build testers have now
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ matrix.from }}
           path: old
