@@ -111,12 +111,12 @@ Future<void> _file(
   final paths = (jsonDecode(row.read<String>('f')) as List).cast<String>();
   final bytes = paths.isEmpty ? null : await files.read(paths.single);
   _check('$table file opens', bytes != null && utf8.decode(bytes) == text);
+  // Asked the way the app asks: an iPhone moves the app's folder on every
+  // install, so a saved path can name the folder the last build had.
+  final onDisk = paths.isEmpty ? null : await files.locate(paths.single);
   final sealed =
-      paths.isNotEmpty &&
-      File(paths.single).existsSync() &&
-      EncryptedAttachmentStorage.isEncrypted(
-        File(paths.single).readAsBytesSync(),
-      );
+      onDisk != null &&
+      EncryptedAttachmentStorage.isEncrypted(onDisk.readAsBytesSync());
   _check('$table file is sealed on disk', sealed);
 }
 
