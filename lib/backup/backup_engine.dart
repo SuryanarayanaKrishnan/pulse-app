@@ -165,23 +165,27 @@ class BackupEngine {
     var done = 0;
     for (final path in paths) {
       final f = File(path);
-      if (!await f.exists()) {
-        skipped++;
-        continue;
-      }
+      final here = await f.exists();
       final ids = <String>[];
       var size = 0;
       // Encrypted files are opened so the snapshot holds their content. One
       // that cannot be opened here is kept exactly as it is on disk, so a
       // restore can still try the keys it has.
-      final sealed = EncryptedAttachmentStorage.isEncrypted(await _head(f));
+      final sealed =
+          here && EncryptedAttachmentStorage.isEncrypted(await _head(f));
       Uint8List? content;
-      if (sealed && readFile != null) {
+      // A saved path can name a folder that is gone: an iPhone gives the app
+      // a new one on every update. [readFile] then finds the file by name.
+      if ((sealed || !here) && readFile != null) {
         try {
           content = await readFile(path);
         } on Object {
           content = null;
         }
+      }
+      if (!here && content == null) {
+        skipped++;
+        continue;
       }
       if (content != null) {
         for (var i = 0; i < content.length; i += chunkSize) {
