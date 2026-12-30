@@ -311,10 +311,10 @@ class _PulseAppState extends ConsumerState<PulseApp>
     }
   }
 
-  /// New bank emails since the last read, and the first fill right after
-  /// Gmail was connected in the browser. Never throws.
   Future<void> _mailArrived() => _gmailFill(alert: true);
 
+  /// New bank emails since the last read, and the first fill right after
+  /// Gmail was connected in the browser. Never throws.
   Future<void> _gmailFill({bool alert = false}) async {
     try {
       final fill = ref.read(gmailFillProvider.notifier);
