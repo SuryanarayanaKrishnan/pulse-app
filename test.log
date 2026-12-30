@@ -1,0 +1,271 @@
+00:00 +0: loading /Users/runner/work/pulse-app/pulse-app/integration_test/journeys_test.dart
+Xcode is fetching Swift Package Manager dependencies. This may take several minutes...
+  Fetching from https://github.com/PostHog/posthog-ios...       
+  Fetching from https://github.com/mattgallagher/CwlCatchException.git...     
+  Fetching from https://github.com/d-date/google-mlkit-swiftpm...     
+  Fetching from https://github.com/google/gtm-session-fetcher.git...     
+  Fetching from https://github.com/firebase/nanopb.git...       
+  Fetching from https://github.com/google/GoogleUtilities.git...     
+  Fetching from https://github.com/google/GoogleDataTransport.git...     
+  Fetching from https://github.com/google/promises.git...       
+The following plugins do not support Swift Package Manager for ios:
+  - flutter_edge_ai_mediapipe
+This will become an error in a future version of Flutter. Please contact the plugin maintainers to request Swift Package Manager adoption.
+Running pod install...                                             41.4s
+Running Xcode build...                                          
+Xcode build done.                                           460.0s
+00:00 +0: release QA: every core journey
+QA_START setup
+supabase.supabase_flutter: INFO: ***** Supabase init completed ***** 
+WARNING (drift): It looks like you've created the database class PulseDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new _$PulseDatabase (package:pulse/data/local/database.g.dart:28269:38)
+#4      new PulseDatabase (package:pulse/data/local/database.dart)
+#5      openInMemoryDatabase (package:pulse/data/local/open_native.dart:80:41)
+#6      openDemoHousehold (package:pulse/data/demo_seed.dart:31:44)
+#7      main (package:pulse/main.dart:253:22)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+supabase.auth: INFO: Refresh session 
+supabase.auth: WARNING: Can't refresh session, no refresh token found. 
+supabase.auth: INFO: Refresh session 
+supabase.auth: WARNING: Can't refresh session, no refresh token found. 
+Vault check-in skipped: DioException [bad response]: This exception was thrown because the response has a status code of 401 and RequestOptions.validateStatus was configured to throw for this status code.
+The status code of 401 has the following meaning: "Client error - the request contains bad syntax or cannot be fulfilled"
+Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+
+supabase.auth: INFO: Refresh session 
+supabase.auth: WARNING: Can't refresh session, no refresh token found. 
+supabase.auth: INFO: Refresh session 
+supabase.auth: WARNING: Can't refresh session, no refresh token found. 
+supabase.auth: INFO: Refresh session 
+supabase.auth: WARNING: Can't refresh session, no refresh token found. 
+QA_NOTE setup answered prompt: card due days, Skip for now
+QA_NOTE setup answered prompt: card due reminders, Not now
+QA_NOTE setup cards after setup: Darna Infinite Privilege
+QA_RESULT setup PASS
+QA_START cards_accounts
+QA_RESULT cards_accounts PASS
+QA_START manual_add
+QA_RESULT manual_add PASS
+QA_START capture_dedupe
+supabase.auth: INFO: Refresh session 
+supabase.auth: WARNING: Can't refresh session, no refresh token found. 
+supabase.auth: INFO: Refresh session 
+supabase.auth: WARNING: Can't refresh session, no refresh token found. 
+Vault check-in skipped: DioException [bad response]: This exception was thrown because the response has a status code of 401 and RequestOptions.validateStatus was configured to throw for this status code.
+The status code of 401 has the following meaning: "Client error - the request contains bad syntax or cannot be fulfilled"
+Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+
+supabase.auth: INFO: Refresh session 
+supabase.auth: WARNING: Can't refresh session, no refresh token found. 
+supabase.auth: INFO: Refresh session 
+supabase.auth: WARNING: Can't refresh session, no refresh token found. 
+supabase.auth: INFO: Refresh session 
+supabase.auth: WARNING: Can't refresh session, no refresh token found. 
+Vault check-in skipped: DioException [bad response]: This exception was thrown because the response has a status code of 401 and RequestOptions.validateStatus was configured to throw for this status code.
+The status code of 401 has the following meaning: "Client error - the request contains bad syntax or cannot be fulfilled"
+Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+
+supabase.auth: INFO: Refresh session 
+supabase.auth: WARNING: Can't refresh session, no refresh token found. 
+QA_NOTE capture_dedupe added: Zxq Trading Llc 33.0, Noon 120.0
+QA_RESULT capture_dedupe PASS
+QA_START review_home
+QA_NOTE review_home answered 1 transfer question(s)
+QA_RESULT review_home PASS
+QA_START statement
+QA_RESULT statement PASS
+QA_START gmail_fill
+QA_NOTE gmail_fill fill: GmailFillPhase.done read=3 added=2
+QA_NOTE gmail_fill added: ENOC 64.25, IKEA 210.0
+QA_RESULT gmail_fill PASS
+QA_START voice
+Voice: own model, 7.2 s of audio, sound=true, main reading, 2 other readings
+Voice (debug build only): heard "FIFTY AED IN CAREFOR AND", also read "FIFTY AED IN KARAFOR AND", "FIFTY AED IN CARAFOR AND"
+QA_NOTE voice carrefour heard="" saved="AED 50.00 · Carrefour" split=""
+Voice: own model, 6.3 s of audio, sound=true, main reading, 0 other readings
+Voice (debug build only): heard "ONE HUNDRED AED ADVANCE SPLIT WITH KP EQUALLY"
+QA_NOTE voice vox-split-kp heard="" saved="AED 100.00 · VOX Cinemas" split="Your share AED 50.00 · KP owes you AED 50.00"
+Voice: own model, 4.1 s of audio, sound=true, main reading, 2 other readings
+Voice (debug build only): heard "ONE HUNDRED AD SET AL SHAM AND", also read "ONE HUNDRED ATSET AL-SHEM AND", "ONE HUNDRED AD SET AL SHAM"
+QA_NOTE voice set-al-sham heard="" saved="AED 100.00 · Set Al Sham" split=""
+QA_NOTE voice added: Set Al Sham 100.0 dining mine=100.0, VOX Cinemas 100.0 entertainment mine=50.0, Carrefour 50.0 groceries mine=50.0
+QA_RESULT voice PASS
+QA_START splits
+QA_NOTE splits balances: {Sara: 87.92, Ali: 86.67, KP: 50.0}
+QA_RESULT splits PASS
+QA_START budget
+QA_NOTE budget Build my budget is not in reach on Budget once there is spending; found it by scrolling
+QA_NOTE budget budget planned=6200.0 spent=470.17
+QA_RESULT budget PASS
+QA_START wealth_car
+QA_RESULT wealth_car PASS
+QA_START wealth_fd
+QA_RESULT wealth_fd PASS
+QA_START wealth_bond
+QA_RESULT wealth_bond PASS
+QA_START wealth_ppf
+QA_RESULT wealth_ppf PASS
+QA_START wealth_gratuity
+QA_RESULT wealth_gratuity PASS
+QA_START health_claim
+QA_RESULT health_claim PASS
+QA_START home_currency_inr
+supabase.auth: INFO: Refresh session 
+supabase.auth: WARNING: Can't refresh session, no refresh token found. 
+supabase.auth: INFO: Refresh session 
+supabase.auth: WARNING: Can't refresh session, no refresh token found. 
+QA_RESULT home_currency_inr PASS
+QA_START wealth_delete_all
+QA_RESULT wealth_delete_all PASS
+QA_START ask_pulse
+UnifiedModelManager initialized
+📲 SmartDownloader: AUTO foreground — leaving the app-wide runInForeground config untouched
+🔵 _downloadWithSmartRetry called - attempt 1/10
+🔵 URL: https://huggingface.co/litert-community/Qwen2.5-1.5B-Instruct/resolve/main/Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv1280.task
+🔵 Target: /Users/runner/Library/Developer/CoreSimulator/Devices/FAEF6A23-0D55-4EAC-ACE3-5FE0CA27273A/data/Containers/Data/Application/CBCFD603-005B-4767-B701-A5F60539F57C/Documents/Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv1280.task
+🔵 TaskId: c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1
+🔵 allowPause: false (HuggingFace: true)
+🔵 Enqueueing task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1...
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskStatusUpdate
+📡 TaskStatusUpdate: TaskStatus.enqueued, HTTP: null
+🔵 Enqueue result: true
+🔵 Waiting for download completion...
+supabase.auth: INFO: Refresh session 
+supabase.auth: WARNING: Can't refresh session, no refresh token found. 
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskStatusUpdate
+📡 TaskStatusUpdate: TaskStatus.running, HTTP: null
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 0%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 0%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 2%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 4%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 6%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 8%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 10%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 12%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 14%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 16%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 18%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 20%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 22%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 24%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 26%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 28%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 30%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 32%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 34%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 36%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 38%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 40%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 42%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 44%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 46%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 48%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 50%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 52%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 54%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 56%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 58%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 61%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 63%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 65%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 67%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 69%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 71%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 73%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 75%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 77%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 79%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 81%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 83%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 85%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 87%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 89%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 91%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 93%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 95%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 97%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 99%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskProgressUpdate
+📊 Progress: 100%
+📡 Received update for task c1913901bfaf9df125983fe090152dfcbfc28608a59c337897ecfcbf4a3b76a1: TaskStatusUpdate
+📡 TaskStatusUpdate: TaskStatus.complete, HTTP: 200
+🔵 Download completed!
+✅ Set active inference model: Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv1280
+✅ Inference model installed and set as active: Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv1280
+QA_NOTE ask_pulse Q1 "hi" -> "Hi! You can ask me things like "how much did I spend on food this month", "move my last Starbucks payment to Eating out", "which card should I use at Carrefour" or "open Budget". I check with you before I change anything." (0s, at /home, proposals=0)
+QA_NOTE ask_pulse Q2 "how much did I spend on groceries this month" -> "You spent AED 92.50 on Groceries (budget AED 125.00) this month." (0s, at /home, proposals=0)
+QA_NOTE ask_pulse Q3 "how much did I spend at Spinneys" -> "You spent AED 42.50 at Spinneys this month (1 payment)." (0s, at /home, proposals=0)
+QA_NOTE ask_pulse Q4 "show me my budget" -> "Opening Budget." (0s, at /budget, proposals=0)
+QA_NOTE ask_pulse Q5 "open my cards" -> "Opening Cards." (0s, at /cards, proposals=0)
+QA_NOTE ask_pulse Q6 "what was my biggest expense this month" -> "This month you have spent AED 470.17 of AED 6,200. Most went to Dining & Delivery AED 135.00 (over its AED 90.00 budget), Shopping AED 120.00 of AED 130.00, Transport & Fuel AED 64.25 of AED 225.00. Biggest payment: Noon AED 120.00 on 30 Dec." (0s, at /home, proposals=0)
+QA_NOTE ask_pulse Q7 "add 25 aed coffee at starbucks" -> "Here is the change. Confirm to apply it." (0s, at /home, proposals=1)
+QA_NOTE ask_pulse Q8 "how much is left in my budget" -> "You can spend about AED 927.41 today. AED 1,855 is free until month end, 2 days away, after bills and card dues." (0s, at /home, proposals=0)
+QA_NOTE ask_pulse Q9 "who owes me money" -> "Sara owes you AED 87.92; Ali owes you AED 86.67; KP owes you AED 50.00." (0s, at /home, proposals=0)
+QA_NOTE ask_pulse Q10 "which card should I use at carrefour" -> "Use Mashreq 24X7 Cashback for groceries: about 2.0% back. Next best: Emirates NBD Darna Infinite Privilege, 0.4%." (0s, at /home, proposals=0)
+QA_RESULT ask_pulse PASS
+QA_START sheets_scroll
+QA_NOTE sheets_scroll screen 375x667 pt
+QA_RESULT sheets_scroll PASS
+QA_SUMMARY 20/20 journeys passed
+19:54 +1: (tearDownAll)
+19:57 +1: All tests passed!
