@@ -3,13 +3,14 @@ name: Upgrade over the last build
 # Installs the build testers have now, fills it with a long-time user's data
 # (synthetic), installs this build over it without uninstalling, and checks
 # that every record, file, password and the sign-in is still there. Runs on
-# a real Android emulator and iPhone simulator. tool/upgrade has the parts.
+# a real Android emulator and iPhone simulator, once from each build a tester
+# may still have. tool/upgrade has the parts.
 
 on:
   workflow_dispatch:
     inputs:
       from:
-        description: Commit of the build testers have now
+        description: Check only this one commit as the build testers have now
         required: false
   pull_request:
     branches: [main]
@@ -54,8 +55,13 @@ jobs:
           curl -fsS --retry 3 -m 20 "$API/health"; echo
 
   android:
-    name: Android upgrade
+    name: Android upgrade from ${{ matrix.from }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The last two tester builds: Dec 30 and Dec 19, 2026.
+        from: ${{ fromJSON(inputs.from && format('["{0}"]', inputs.from) || '["05e610ba9283f5e1f146add11b5ae8c56481238d","4c9b43d699a7be9490e71c6dea42d80a7d762c8a"]') }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -63,7 +69,7 @@ jobs:
       - name: Check out the build testers have now
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.from || '4c9b43d699a7be9490e71c6dea42d80a7d762c8a' }}
+          ref: ${{ matrix.from }}
           path: old
 
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
@@ -143,13 +149,18 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: upgrade-android
+          name: upgrade-android-${{ matrix.from }}
           path: upgrade-out
           retention-days: 14
 
   ios:
-    name: iPhone upgrade
+    name: iPhone upgrade from ${{ matrix.from }}
     runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The last two tester builds: Dec 30 and Dec 19, 2026.
+        from: ${{ fromJSON(inputs.from && format('["{0}"]', inputs.from) || '["05e610ba9283f5e1f146add11b5ae8c56481238d","4c9b43d699a7be9490e71c6dea42d80a7d762c8a"]') }}
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
@@ -157,7 +168,7 @@ jobs:
       - name: Check out the build testers have now
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.from || '4c9b43d699a7be9490e71c6dea42d80a7d762c8a' }}
+          ref: ${{ matrix.from }}
           path: old
 
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
@@ -207,6 +218,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: upgrade-ios
+          name: upgrade-ios-${{ matrix.from }}
           path: upgrade-out
           retention-days: 14
