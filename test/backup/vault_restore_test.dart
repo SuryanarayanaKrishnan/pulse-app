@@ -116,6 +116,29 @@ void main() {
       return stored;
     }
 
+    test('after an app update moved its folder, the papers are still in the '
+        'backup (#773)', () async {
+      final keys = MemoryKeyStore('k');
+      final paper1 = paper('KEPT AFTER UPDATE');
+      final saved = await storageAt(
+        'before',
+        keys,
+      ).store(paper1, extension: '.pdf');
+      await addVaultEntry(db, 'v1', [saved]);
+      await addVaultEntry(db, 'v2', ['${tmp.path}/before/really-gone.pdf.enc']);
+      // What an iPhone does on an update: same files, another folder.
+      await Directory('${tmp.path}/before').rename('${tmp.path}/after');
+      final now = storageAt('after', keys);
+
+      final stats = await engine().backup(db: db, readFile: now.read);
+      expect(stats.attachments, 1);
+      expect(stats.skippedAttachments, 1, reason: 'one file is really gone');
+      final m = await engine().readManifest(stats.manifestName);
+      expect(m.attachments.single.origPath, saved);
+      expect(m.attachments.single.plain, isTrue);
+      expect(m.attachments.single.size, paper1.length);
+    });
+
     test(
       'a paper survives backup and restore under a fresh key store',
       () async {

@@ -1,6 +1,7 @@
 package com.pulse.pulse
 
 import com.pulse.pulse.capture.CapturePlugin
+import com.pulse.pulse.capture.MailAlerts
 import com.pulse.pulse.privacy.PrivacyChannel
 import com.pulse.pulse.widget.HomeWidgetChannel
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -16,6 +17,17 @@ class MainActivity : FlutterFragmentActivity() {
         capture = CapturePlugin(this, flutterEngine.dartExecutor.binaryMessenger).also { it.attach() }
         widget = HomeWidgetChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger).also { it.attach() }
         privacy = PrivacyChannel(this, flutterEngine.dartExecutor.binaryMessenger).also { it.attach() }
+        MailAlerts.attach(this, flutterEngine.dartExecutor.binaryMessenger)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        MailAlerts.onScreen = true
+    }
+
+    override fun onPause() {
+        MailAlerts.onScreen = false
+        super.onPause()
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -25,6 +37,7 @@ class MainActivity : FlutterFragmentActivity() {
         widget = null
         privacy?.detach()
         privacy = null
+        MailAlerts.detach()
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

@@ -68,6 +68,8 @@ jobs:
           done
           sqlite3 "$DB" "SELECT service, client, auth_value FROM access WHERE service LIKE '%Speech%';" || true
 
+      # Signed to run locally, as `flutter run` does: an unsigned app has no
+      # Keychain, so the test host stopped at "could not start" (#756).
       - name: Run the intent tests
         run: |
           set -o pipefail
@@ -78,7 +80,7 @@ jobs:
             -only-testing:RunnerTests \
             -parallel-testing-enabled NO \
             -resultBundlePath intents.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee intents.log
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= 2>&1 | tee intents.log
           echo "---- proof lines ----"
           grep -E "PROOF|Test .*(passed|failed)|✔|✘" intents.log || true
 

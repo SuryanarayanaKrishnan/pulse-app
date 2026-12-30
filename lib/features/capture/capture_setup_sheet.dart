@@ -27,7 +27,7 @@ class _CaptureSetupSheetState extends ConsumerState<CaptureSetupSheet> {
   Widget build(BuildContext context) => SheetScaffold(
     title: 'Capture automatically',
     subtitle:
-        '${Env.appName} reads only bank and wallet alerts. Nothing else on your phone is touched.',
+        '${Env.appName} reads only bank and wallet alerts. Nothing else on your phone is read.',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -205,7 +205,9 @@ class _CapturePermissionListState extends ConsumerState<CapturePermissionList>
           why:
               'Picks up tap-to-pay alerts from Google Wallet, Google Pay, Samsung Wallet and '
               'bank apps, from now on: past taps cannot be read back, so fill past months '
-              'with a statement or Gmail. Android asks you to switch this on in system settings.',
+              'with a statement or Gmail. With Gmail connected, a mail app\'s alert also tells '
+              '${Env.appName} to look for a new payment email; what the alert says is not read. '
+              'Android asks you to switch this on in system settings.',
           statusLabel: s.notificationAccess ? 'On' : 'Off',
           granted: s.notificationAccess,
           actionLabel: s.notificationAccess ? 'Manage' : 'Open settings',

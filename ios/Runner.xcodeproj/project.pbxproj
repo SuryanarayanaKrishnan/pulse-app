@@ -21,6 +21,7 @@
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		9FBDFE5B8F13EB9477A2607A /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D40BA55149CBAC2F3F940162 /* Foundation.framework */; };
 		A1B2C3D41F00000100AAAA01 /* ShortcutCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41F00000100AAAA02 /* ShortcutCapture.swift */; };
+		A1B2C3D41F00000100AAAC01 /* MailCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41F00000100AAAC02 /* MailCheck.swift */; };
 		D504563B150D8BBA73B89A60 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D4280A791EABA574D47B67BD /* SwiftUI.framework */; };
 		D5A8B114964BFF97BBD9EABD /* PulseWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15623E30C767C50F0A85A057 /* PulseWidget.swift */; };
 /* End PBXBuildFile section */
@@ -92,6 +93,7 @@
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A1ADBB6E8E7FD753B3CE7F45 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/WidgetKit.framework; sourceTree = DEVELOPER_DIR; };
 		A1B2C3D41F00000100AAAA02 /* ShortcutCapture.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShortcutCapture.swift; sourceTree = "<group>"; };
+		A1B2C3D41F00000100AAAC02 /* MailCheck.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MailCheck.swift; sourceTree = "<group>"; };
 		D40BA55149CBAC2F3F940162 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		D4280A791EABA574D47B67BD /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/SwiftUI.framework; sourceTree = DEVELOPER_DIR; };
 		F510E260855220B133A13423 /* HomeWidgetPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeWidgetPlugin.swift; sourceTree = "<group>"; };
@@ -190,6 +192,7 @@
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				A1B2C3D41F00000100AAAA02 /* ShortcutCapture.swift */,
+				A1B2C3D41F00000100AAAC02 /* MailCheck.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				F510E260855220B133A13423 /* HomeWidgetPlugin.swift */,
@@ -400,6 +403,7 @@
 			files = (
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				A1B2C3D41F00000100AAAA01 /* ShortcutCapture.swift in Sources */,
+				A1B2C3D41F00000100AAAC01 /* MailCheck.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				4A5FC412C2E14D779049F0A3 /* HomeWidgetPlugin.swift in Sources */,

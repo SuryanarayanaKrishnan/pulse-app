@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
@@ -19,7 +20,9 @@ import '../core/privacy/secure_session_storage.dart';
 import '../core/privacy/secure_storage.dart';
 import '../core/remote_config/remote_config.dart';
 import 'gmail_fill_providers.dart';
+import 'local/database.dart' show PulseDatabase;
 import 'local/open.dart';
+import 'mail_trigger.dart';
 import 'providers.dart';
 
 /// The OS task that reads connected mailboxes while Pulse is closed (#428).
@@ -27,16 +30,24 @@ import 'providers.dart';
 /// and registered in `AppDelegate.swift`.
 const mailRefreshTaskId = 'pulse.mail.refresh';
 
-/// How often the OS is asked to run it. Each run is the same incremental
-/// read as an app open (only mail since the last read, and the mailbox
-/// throttle in [gmailRefillEvery] still applies), so a missed run costs
-/// nothing: the next one or the next app open catches up.
-const mailRefreshEvery = Duration(hours: 6);
+/// One check asked for by a mail alert while Pulse is not on screen (#755;
+/// `MailAlerts.kt`).
+const mailCheckTaskId = 'pulse.mail.check';
+
+/// How often the OS is asked to run it. Each run is the same quick check as
+/// an app open (one small call when nothing is new, #753; the full read
+/// keeps its own pace, [gmailRefillEvery]), so a missed run costs nothing:
+/// the next one or the next app open catches up.
+const mailRefreshEvery = Duration(minutes: 30);
 
 /// '1' while at least one mailbox is connected: the background run checks
 /// it before opening anything, and the schedule is only touched when it
 /// changes.
 const mailBackgroundKey = 'mail.background';
+
+/// The minutes the OS schedule was last set to, so an update that changes
+/// [mailRefreshEvery] reaches phones that already had a schedule.
+const mailScheduleKey = 'mail.background.minutes';
 
 bool get mailBackgroundSupported =>
     !kIsWeb && !Env.demoData && (Platform.isAndroid || Platform.isIOS);
@@ -78,16 +89,25 @@ Future<void> syncMailBackground(
   required bool connected,
   MailRefreshScheduler? scheduler,
   bool? supported,
+  MailTriggerPlatform? trigger,
 }) async {
+  // Whether a mail alert should start a check at all; the phone keeps it.
+  // Not waited for: reading mail never depends on it.
+  unawaited((trigger ?? const MailTriggerPlatform()).setConnected(connected));
   try {
     final was = await kv.read(mailBackgroundKey) == '1';
-    if (was == connected) return;
+    final every = '${mailRefreshEvery.inMinutes}';
+    if (was == connected &&
+        (!connected || await kv.read(mailScheduleKey) == every)) {
+      return;
+    }
     if (supported ?? mailBackgroundSupported) {
       final s = scheduler ?? const WorkmanagerMailScheduler();
       connected ? await s.schedule() : await s.cancel();
     }
     // Written after the OS took it, so a failed attempt is tried again.
     await kv.write(mailBackgroundKey, connected ? '1' : '0');
+    if (connected) await kv.write(mailScheduleKey, every);
   } on Object catch (e) {
     debugPrint('Background mail read not scheduled: $e');
   }
@@ -95,7 +115,13 @@ Future<void> syncMailBackground(
 
 /// One unattended mail read, in the OS's background isolate (the app may
 /// not be running). Returns false only when a retry makes sense.
-Future<bool> runBackgroundMailRefresh() async {
+///
+/// [check] says what woke it. [overrides] is for the emulator test, which
+/// has no real mailbox.
+Future<bool> runBackgroundMailRefresh({
+  MailCheck check = MailCheck.background,
+  List<Override> Function(PulseDatabase db)? overrides,
+}) async {
   WidgetsFlutterBinding.ensureInitialized();
   final kv = SharedPrefsKvStore();
   // Cheap exit before opening anything: is a mailbox even connected?
@@ -139,7 +165,8 @@ Future<bool> runBackgroundMailRefresh() async {
       databaseHolderProvider.overrideWith(() => DatabaseHolder(db)),
       globalMerchantMapProvider.overrideWithValue(map),
       merchantMemoryProvider.overrideWithValue(memory),
-    ]);
+      ...?overrides?.call(db),
+    ], check: check);
   } finally {
     await db.close();
   }
@@ -148,10 +175,13 @@ Future<bool> runBackgroundMailRefresh() async {
 /// The read itself, on the same code as an app open: every connected
 /// mailbox that is due, then the receipts from the same mailboxes.
 /// Separate from the OS plumbing so tests can run it.
-Future<bool> refreshMailIn(List<Override> overrides) async {
+Future<bool> refreshMailIn(
+  List<Override> overrides, {
+  MailCheck check = MailCheck.background,
+}) async {
   final c = ProviderContainer(overrides: overrides);
   try {
-    await c.read(gmailFillProvider.notifier).start();
+    await c.read(gmailFillProvider.notifier).check(check, headless: true);
     return true;
   } on Object catch (e) {
     debugPrint('Background mail read failed: $e');

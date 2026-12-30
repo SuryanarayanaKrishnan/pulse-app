@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' show min;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -28,9 +29,31 @@ abstract class GmailReader {
   Future<Map<String, Object?>> message(String id);
 }
 
+/// What was added to a mailbox since a history mark.
+class GmailHistory {
+  const GmailHistory({required this.added, required this.mark});
+
+  /// Ids of messages added since the mark. Ids only: no sender, no subject.
+  final Set<String> added;
+
+  /// Gmail's history id now: the next mark once these messages were read.
+  final String mark;
+}
+
+/// Gmail's change list (#753): "what was added since last time?" in one
+/// small call, instead of a search and a read of every recent bank email.
+abstract class GmailHistoryReader {
+  /// The mailbox's history id right now.
+  Future<String?> historyId();
+
+  /// Messages added since [mark], or null when Gmail no longer keeps the
+  /// history that far back (or there is too much of it): read the normal way.
+  Future<GmailHistory?> addedSince(String mark);
+}
+
 /// Gmail's REST API with an access token from [GmailAccess]. The token is
 /// fetched again once if Google says it expired.
-class HttpGmailReader implements GmailReader {
+class HttpGmailReader implements GmailReader, GmailHistoryReader {
   HttpGmailReader(this._token, {Dio? dio})
     : _dio =
           dio ??
@@ -79,6 +102,94 @@ class HttpGmailReader implements GmailReader {
   @override
   Future<Map<String, Object?>> message(String id) async =>
       (await _get('/messages/$id', {'format': 'full'})).data ?? const {};
+
+  /// Pages of changes one check reads. More than this since the last check
+  /// is not "a few new emails": the normal fill reads it.
+  static const maxHistoryPages = 5;
+
+  @override
+  Future<String?> historyId() async {
+    final v = (await _get('/profile', const {})).data?['historyId'];
+    return v == null ? null : '$v';
+  }
+
+  @override
+  Future<GmailHistory?> addedSince(String mark) async {
+    final added = <String>{};
+    var now = mark;
+    String? page;
+    var pages = 0;
+    do {
+      if (pages++ == maxHistoryPages) return null;
+      final Map<String, Object?> j;
+      try {
+        j =
+            (await _get('/history', {
+              'startHistoryId': mark,
+              'historyTypes': 'messageAdded',
+              'maxResults': 500,
+              'pageToken': ?page,
+            })).data ??
+            const {};
+      } on DioException catch (e) {
+        // Gmail answers 404 for a mark it no longer keeps.
+        if (e.response?.statusCode == 404) return null;
+        rethrow;
+      }
+      for (final h in (j['history'] as List?) ?? const []) {
+        if (h is! Map) continue;
+        for (final a in (h['messagesAdded'] as List?) ?? const []) {
+          final m = a is Map ? a['message'] : null;
+          final id = m is Map ? m['id'] : null;
+          if (id is String) added.add(id);
+        }
+      }
+      if (j['historyId'] != null) now = '${j['historyId']}';
+      page = j['nextPageToken'] as String?;
+    } while (page != null);
+    return GmailHistory(added: added, mark: now);
+  }
+}
+
+/// What a quick check found (see [GmailFillService.quickCheck]).
+@immutable
+class QuickMailCheck {
+  const QuickMailCheck({
+    this.usable = true,
+    this.needsSignIn = false,
+    this.newIds = const {},
+    this.unread = const {},
+    this.changed = 0,
+    this.newest,
+    this.complete = true,
+    this.mark,
+  });
+
+  /// There is no usable mark: this mailbox has to be read the normal way.
+  static const needsFill = QuickMailCheck(usable: false, complete: false);
+
+  /// Offline or Google did not answer: the old mark stays, the next check
+  /// asks again.
+  static const failed = QuickMailCheck(complete: false);
+
+  final bool usable;
+  final bool needsSignIn;
+
+  /// Every message to look at in this check, whoever sent it. Ids only.
+  final Set<String> newIds;
+
+  /// Those of [newIds] the bank search did not find.
+  final Set<String> unread;
+
+  /// Payments added, or confirmed by the email.
+  final int changed;
+
+  /// When Gmail got the newest bank email this check read.
+  final DateTime? newest;
+
+  /// Every message this check wanted was read.
+  final bool complete;
+  final String? mark;
 }
 
 enum GmailFillPhase {
@@ -278,6 +389,16 @@ class GmailFillService {
       return;
     }
     final reader = _readerFor(token);
+    // Taken before the search: anything that arrives while this fill reads
+    // is "new" to the next quick check, never lost between the two (#753).
+    String? historyMark;
+    if (reader is GmailHistoryReader) {
+      try {
+        historyMark = await (reader as GmailHistoryReader).historyId();
+      } on Object {
+        // Without a mark the next open simply reads the normal way.
+      }
+    }
     final last = await lastFilled(conn.email);
     final firstDays = plan.fullHistory
         ? gmailFirstFillDays
@@ -443,6 +564,9 @@ class GmailFillService {
         syncedKey(conn.email),
         started.toUtc().toIso8601String(),
       );
+      if (historyMark != null) {
+        await saveMark(conn.email, historyMark, const {});
+      }
     }
     if (failures == 0 && freeMark != null && !p.truncated) {
       await lookback.mark(conn.email, freeMark);
@@ -458,6 +582,184 @@ class GmailFillService {
     }
     await pipeline.reprocessPending();
     emit(p.copyWith(phase: GmailFillPhase.done));
+  }
+
+  // ---- the quick check between fills (#753) ---------------------------------
+
+  static String historyKey(String email) =>
+      'gmail.history.${email.toLowerCase()}';
+
+  /// New messages no search has found yet: Gmail's search can trail its own
+  /// change list by a few seconds, so they are looked for once more.
+  static String waitingKey(String email) =>
+      'gmail.waiting.${email.toLowerCase()}';
+
+  /// How long a new message no search finds is looked for again. After that
+  /// it is not payment mail; the normal fill still covers it.
+  static const waitingFor = Duration(minutes: 10);
+
+  final _tokens = <String, GmailAccess>{};
+
+  Future<String> _cachedToken(String connId, {bool fresh = false}) async {
+    final c = _tokens[connId];
+    if (!fresh && c != null && c.expiresAt.isAfter(AppClock.now())) {
+      return c.token;
+    }
+    final next = await access(connId);
+    if (next == null) throw StateError('Gmail is not available');
+    _tokens[connId] = next;
+    return next.token;
+  }
+
+  Future<Map<String, DateTime>> _waiting(String email) async {
+    final raw = await db.setting(waitingKey(email));
+    if (raw == null) return {};
+    try {
+      final oldest = AppClock.now().subtract(waitingFor);
+      return {
+        for (final e in (jsonDecode(raw) as Map).entries)
+          if (DateTime.tryParse('${e.value}') case final DateTime at
+              when at.isAfter(oldest))
+            '${e.key}': at,
+      };
+    } on Object {
+      return {};
+    }
+  }
+
+  /// Moves [email]'s mark to [mark]. [waiting] are new messages no search
+  /// found yet; each is looked for again until [waitingFor] has passed.
+  Future<void> saveMark(String email, String mark, Set<String> waiting) async {
+    final before = await _waiting(email);
+    final now = AppClock.now().toUtc();
+    await db.transaction(() async {
+      await db.putMark(historyKey(email), mark);
+      await db.putMark(
+        waitingKey(email),
+        jsonEncode({
+          for (final id in waiting) id: (before[id] ?? now).toIso8601String(),
+        }),
+      );
+    });
+  }
+
+  /// Reads only the bank emails that arrived since the last read (#753).
+  ///
+  /// Gmail is asked which messages were added since the saved mark. None:
+  /// done, nothing is searched or read. Some: the same bank search as a fill
+  /// runs, and only emails that are both new and found by it are read, so no
+  /// other mail is ever opened. The caller moves the mark ([saveMark]) once
+  /// receipts from the same new mail are in too.
+  ///
+  /// [retries] is for a check started by a mail alert: something did arrive,
+  /// so if Gmail does not show it yet it is asked again after each wait.
+  Future<QuickMailCheck> quickCheck(
+    EmailConnection conn, {
+    List<Duration> retries = const [],
+  }) async {
+    final mark = await db.setting(historyKey(conn.email));
+    final last = await lastFilled(conn.email);
+    final reader = _readerFor(
+      ({bool fresh = false}) => _cachedToken(conn.id, fresh: fresh),
+    );
+    // A reader that cannot tell what is new waits for the next fill.
+    if (reader is! GmailHistoryReader) return QuickMailCheck.failed;
+    if (mark == null || last == null) return QuickMailCheck.needsFill;
+    try {
+      final waiting = (await _waiting(conn.email)).keys.toSet();
+      var attempt = 0;
+      var ids = <String>{};
+      var bank = <String>[];
+      String now;
+      while (true) {
+        final h = await (reader as GmailHistoryReader).addedSince(mark);
+        if (h == null) return QuickMailCheck.needsFill;
+        now = h.mark;
+        ids = {...h.added, ...waiting};
+        if (ids.isNotEmpty) {
+          bank = [
+            for (final id in await _bankIds(reader, last))
+              if (ids.contains(id)) id,
+          ];
+        }
+        // Something new that the bank search does not find is almost always
+        // other mail: one more look is enough.
+        final most = ids.isEmpty ? retries.length : min(1, retries.length);
+        if (bank.isNotEmpty || attempt >= most) break;
+        await Future<void>.delayed(retries[attempt++]);
+      }
+      if (ids.isEmpty) return QuickMailCheck(mark: now);
+
+      final elsewhere = bank.isEmpty
+          ? _SeenElsewhere()
+          : await _otherMailboxes(
+              bank.toSet(),
+              last.subtract(const Duration(days: gmailOverlapDays)),
+            );
+      final mails = <BankEmail>[];
+      var complete = true;
+      for (final id in bank) {
+        try {
+          final m = bankEmailFromGmail(await reader.message(id));
+          if (m != null) mails.add(m);
+        } on Object catch (e) {
+          debugPrint('Gmail message $id failed: ${e.runtimeType}');
+          complete = false;
+        }
+      }
+      mails.sort((a, b) => a.receivedAt.compareTo(b.receivedAt));
+      var changed = 0;
+      for (final m in mails) {
+        if (elsewhere.has(m)) continue;
+        final o = await pipeline.ingest(
+          IngestInput(
+            channel: TxnSource.email,
+            rawText: m.alertText,
+            sender: m.from,
+            receivedAt: m.receivedAt,
+            externalId: 'gmail:${m.id}',
+            // Mail moved in or restored late is history, not a new payment.
+            historic:
+                AppClock.now().difference(m.receivedAt) >
+                const Duration(days: 1),
+          ),
+        );
+        if (o.status == IngestStatus.stored ||
+            o.status == IngestStatus.merged) {
+          changed++;
+        }
+      }
+      if (mails.isNotEmpty) await pipeline.reprocessPending();
+      return QuickMailCheck(
+        newIds: ids,
+        unread: ids.difference(bank.toSet()),
+        changed: changed,
+        newest: mails.isEmpty ? null : mails.last.receivedAt,
+        complete: complete,
+        mark: now,
+      );
+    } on Object catch (e) {
+      debugPrint('Gmail check failed: ${e.runtimeType}');
+      return _phaseFor(e) == GmailFillPhase.needsSignIn
+          ? const QuickMailCheck(needsSignIn: true, complete: false)
+          : QuickMailCheck.failed;
+    }
+  }
+
+  /// The ids a fill would read right now, newest first.
+  Future<List<String>> _bankIds(GmailReader reader, DateTime last) async {
+    final after = last.subtract(const Duration(days: gmailOverlapDays));
+    final ids = <String>[];
+    String? page;
+    do {
+      final r = await reader.search(
+        bankAlertQuery(toDubaiDate(after).toUtcMidnight()),
+        pageToken: page,
+      );
+      ids.addAll(r.ids);
+      page = r.next;
+    } while (page != null && ids.length < maxMessages);
+    return ids;
   }
 
   GmailFillPhase _phaseFor(Object e) {

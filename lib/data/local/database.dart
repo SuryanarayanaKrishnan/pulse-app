@@ -326,6 +326,49 @@ WHERE emoji = '🙂'
     return row?.value;
   }
 
+  /// [putSetting] for a bookkeeping mark of this phone's own reading: it is
+  /// not a change of the person's data, so it starts no backup or sync.
+  Future<void> putMark(String key, String value) => customUpdate(
+    'INSERT INTO app_settings ("key", "value") VALUES (?1, ?2) '
+    'ON CONFLICT ("key") DO UPDATE SET "value" = excluded."value"',
+    variables: [Variable(key), Variable(value)],
+  );
+
+  /// Takes the lock [key] for [hold], unless another holder's has not run
+  /// out: the app and a background task are separate programs on one
+  /// database. One statement, so two of them can never both get it.
+  Future<bool> takeLease(
+    String key,
+    String holder, {
+    required Duration hold,
+    required DateTime now,
+  }) async {
+    final t = now.millisecondsSinceEpoch;
+    final n = await customUpdate(
+      'INSERT INTO app_settings ("key", "value") VALUES (?1, ?2) '
+      'ON CONFLICT ("key") DO UPDATE SET "value" = excluded."value" '
+      'WHERE CAST("value" AS INTEGER) <= ?3 '
+      "OR substr(\"value\", instr(\"value\", '|') + 1) = ?4 "
+      // A clock set back must not lock mail reading out for long.
+      'OR CAST("value" AS INTEGER) > ?5',
+      variables: [
+        Variable(key),
+        Variable('${t + hold.inMilliseconds}|$holder'),
+        Variable(t),
+        Variable(holder),
+        Variable(t + const Duration(minutes: 10).inMilliseconds),
+      ],
+    );
+    return n > 0;
+  }
+
+  /// Gives [key] back, if [holder] still has it.
+  Future<void> dropLease(String key, String holder) => customUpdate(
+    'DELETE FROM app_settings WHERE "key" = ?1 '
+    "AND substr(\"value\", instr(\"value\", '|') + 1) = ?2",
+    variables: [Variable(key), Variable(holder)],
+  );
+
   Future<void> putSetting(String key, String value) => into(
     appSettings,
   ).insertOnConflictUpdate(AppSettingsCompanion.insert(key: key, value: value));
