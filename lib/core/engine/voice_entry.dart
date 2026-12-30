@@ -2412,6 +2412,9 @@ const _spokenAnywhere = <String, List<String>>{
     'carafur',
     'carafor',
     'carefur',
+    'gerefur',
+    'geirafur',
+    'guarrafur',
   ],
   // "at" run into the next word.
   'at carrefour': ['akara for', 'akarafur', 'akafor', 'atkarpur', 'atkarafor'],

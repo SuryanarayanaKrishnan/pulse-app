@@ -157,6 +157,37 @@ void main() {
     await shutDown(tester);
   });
 
+  testWidgets('the first split ever, from a payment: asks who with', (
+    tester,
+  ) async {
+    final prev = AppClock.source;
+    AppClock.source = () => dubai(2026, 12, 5, 9);
+    addTearDown(() => AppClock.source = prev);
+    final app = await launchApp(tester, data: QaData.empty, location: '/home');
+    await qaGuard(app, () async {
+      final repo = app.container.read(repositoryProvider);
+      await app.real(() async {
+        await repo.addManualTransaction(
+          merchant: 'Dinner',
+          amount: 120,
+          category: SpendCategory.dining,
+          date: dubai(2026, 12, 4, 20),
+        );
+      });
+      invalidateLedgerIn(app.container);
+      await app.settle();
+      await app.go('/activity');
+      await tester.tap(find.text('Dinner').first);
+      await app.settle(8);
+      final split = find.byKey(const Key('split-with-new'));
+      await tester.ensureVisible(split);
+      await tester.tap(split);
+      await app.settle(6);
+      expect(find.byKey(const Key('group-person')), findsOneWidget);
+    });
+    await shutDown(tester);
+  });
+
   testWidgets('split with several people from different groups, by amount, '
       'then fix the shares', (tester) async {
     final (app, _, _) = await open(tester);

@@ -154,6 +154,14 @@ VoiceCommand bestVoiceReading(
         .03 * i;
     if (score > top) (best, top) = (x, score);
   }
+  // "100 at Vox split with KP" next to "100 at Vox": the second only stopped
+  // early, and a name the phone has not met must not cost the split.
+  for (final x in all) {
+    if (_cutShort(best.c, x.c)) {
+      best = x;
+      break;
+    }
+  }
   final peers = [
     for (final x in all)
       if (x.c.intent == best.c.intent &&
@@ -206,6 +214,22 @@ double _realWords(String t, VoiceNames names, VoiceIntentModel? model) {
 bool _alike(String a, String b) {
   final x = voiceTokens(a).toSet(), y = voiceTokens(b).toSet();
   return x.intersection(y).length >= .6 * math.max(x.length, y.length);
+}
+
+/// Whether [short] is [full] with its end missing, and with it who the
+/// payment was split with.
+bool _cutShort(VoiceCommand short, VoiceCommand full) {
+  if (full.intent != short.intent) return false;
+  if (short.drafts.length != 1 || full.drafts.length != 1) return false;
+  final a = short.drafts.first, b = full.drafts.first;
+  if (a.splitWith.isNotEmpty || b.splitWith.isEmpty) return false;
+  if (a.amount != b.amount) return false;
+  final x = voiceTokens(short.transcript), y = voiceTokens(full.transcript);
+  if (x.length >= y.length) return false;
+  for (var i = 0; i < x.length; i++) {
+    if (x[i] != y[i]) return false;
+  }
+  return true;
 }
 
 double? _amountOf(VoiceCommand c) => c.drafts.length == 1
@@ -1000,7 +1024,11 @@ class _Reader {
 
   /// What [top] becomes when plain words speak against it; null when the
   /// sentence is not for the app at all.
-  VoiceSense? meant(VoiceSense top) {
+  VoiceSense? meant(VoiceSense heard) {
+    // "Paid 89 on my Mashreq card at noon": the card paid the shop.
+    final top = heard == VoiceSense.bill && _cardAtShop()
+        ? VoiceSense.expense
+        : heard;
     final saves = _money.contains(top);
     if (!saves &&
         const {VoiceSense.correct, VoiceSense.ask}.contains(top) &&
@@ -1109,6 +1137,31 @@ class _Reader {
 
   static final _mayI = RegExp(
     r' (can|could|should) (i|we) (?!(please )?(log|add|record|note|put|set|have|tell|say|split|pay ))',
+  );
+
+  /// An amount, "on my … card" and then "at" a shop, with no word of a bill.
+  bool _cardAtShop() {
+    if (s.of(VoiceUnitKind.number).isEmpty || _billWord.hasMatch(_said)) {
+      return false;
+    }
+    final card = units.lastIndexWhere(
+      (u) => u.has(VoiceUnitKind.cardWord) || u.has(VoiceUnitKind.card),
+    );
+    if (card < 0) return false;
+    final by = units
+        .sublist(card > 4 ? card - 4 : 0, card)
+        .any((u) => const {'on', 'with', 'using', 'by'}.contains(u.text));
+    if (!by) return false;
+    for (var i = card + 1; i + 1 < units.length; i++) {
+      if (units[i].text == 'at' && units[i + 1].has(VoiceUnitKind.shop)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  static final _billWord = RegExp(
+    r' (bills?|dues?|statements?|outstanding|balance|minimum|debt|loan|emi|off|full) ',
   );
   static final _cardPaid = RegExp(
     r' card (is |was |has been |bill |ka bill )?(fully )?(paid|settled|cleared) ',
