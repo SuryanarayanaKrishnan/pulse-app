@@ -7,7 +7,7 @@ allprojects {
     // fetch Maven Central's version list on every cold build. When that list fails to
     // load the release build fails. One exact version needs no list.
     configurations.all {
-        resolutionStrategy.force("com.posthog:posthog-android:3.77.1")
+        resolutionStrategy.force("com.posthog:posthog-android:4.7.0")
     }
 }
 
