@@ -69,17 +69,21 @@ final class MailCheck: NSObject {
   }
 
   private func once() async -> Bool {
+    // One time limit for both ways together: iOS counts from the start.
+    let end = Date().addingTimeInterval(Self.limit)
     if let live, let ok = await checkInApp(live) { return ok }
-    return await checkHeadless()
+    return await checkHeadless(limit: max(1, end.timeIntervalSinceNow))
   }
 
-  /// Nil when Flutter is not listening (the app was started only for this
-  /// action, so its screens and code are not up).
+  /// Nil when the app cannot check: it is still starting, could not start, or
+  /// was started only for this action, so its screens and code are not up.
   private func checkInApp(_ channel: FlutterMethodChannel) async -> Bool? {
     await withCheckedContinuation { (cont: CheckedContinuation<Bool?, Never>) in
       let once = Once<Bool?>(cont)
       channel.invokeMethod("check", arguments: nil) { answer in
         if let o = answer as? NSObject, o === FlutterMethodNotImplemented {
+          once.resume(nil)
+        } else if let checked = answer as? Bool, !checked {
           once.resume(nil)
         } else {
           once.resume(!(answer is FlutterError))
@@ -92,6 +96,7 @@ final class MailCheck: NSObject {
   /// Also what the simulator test runs. [register] is replaced there to show
   /// what happens to an engine without its plugins (#756).
   func checkHeadless(
+    limit: TimeInterval = MailCheck.limit,
     register: (FlutterEngine) -> Void = { GeneratedPluginRegistrant.register(with: $0) }
   ) async -> Bool {
     let engine = FlutterEngine(name: "pulse.mail.check", project: nil, allowHeadlessExecution: true)
@@ -105,7 +110,7 @@ final class MailCheck: NSObject {
         result(nil)
         if call.method == "done" { once.resume(call.arguments as? Bool ?? false) }
       }
-      DispatchQueue.main.asyncAfter(deadline: .now() + Self.limit) { once.resume(false) }
+      DispatchQueue.main.asyncAfter(deadline: .now() + limit) { once.resume(false) }
     }
     channel.setMethodCallHandler(nil)
     engine.destroyContext()

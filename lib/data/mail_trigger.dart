@@ -30,13 +30,32 @@ class MailTriggerPlatform {
     }
   }
 
+  /// What the open app runs on a signal. Null while Pulse is starting, and
+  /// on the screen shown when it could not start.
+  static Future<void> Function()? _onCheck;
+
+  /// Called first thing in `main`: a signal that comes before the app is up
+  /// is answered at once with false ("not me"). Without a listener Flutter
+  /// keeps the signal and answers nobody, so the iPhone action would wait
+  /// until its time ran out.
+  void start() => _channel.setMethodCallHandler((call) async {
+    if (call.method != 'check') return null;
+    final check = _onCheck;
+    if (check == null) return false;
+    await check();
+    return true;
+  });
+
   /// [onCheck] runs when the phone signals new mail while Pulse is running;
   /// the phone is answered once it is done.
   void listen(Future<void> Function() onCheck) {
-    _channel.setMethodCallHandler((call) async {
-      if (call.method == 'check') await onCheck();
-      return null;
-    });
+    _onCheck = onCheck;
+    start();
+  }
+
+  /// The app that called [listen] is gone (erased, or starting again).
+  void stop(Future<void> Function() onCheck) {
+    if (_onCheck == onCheck) _onCheck = null;
   }
 }
 

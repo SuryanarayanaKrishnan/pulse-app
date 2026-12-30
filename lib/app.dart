@@ -117,7 +117,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
     _vaultCheckIn();
     unawaited(_gmailFill());
     // An email just arrived (a mail app's alert, or the iPhone automation).
-    const MailTriggerPlatform().listen(() => _gmailFill(alert: true));
+    const MailTriggerPlatform().listen(_mailArrived);
     _ensureBackupOn();
     _router = buildRouter(
       session: ref.read(sessionProvider),
@@ -313,6 +313,8 @@ class _PulseAppState extends ConsumerState<PulseApp>
 
   /// New bank emails since the last read, and the first fill right after
   /// Gmail was connected in the browser. Never throws.
+  Future<void> _mailArrived() => _gmailFill(alert: true);
+
   Future<void> _gmailFill({bool alert = false}) async {
     try {
       final fill = ref.read(gmailFillProvider.notifier);
@@ -421,6 +423,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
 
   @override
   void dispose() {
+    const MailTriggerPlatform().stop(_mailArrived);
     _confirmSub?.cancel();
     _dueSub?.cancel();
     _dueNoticeSub?.cancel();

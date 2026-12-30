@@ -43,6 +43,7 @@ import 'data/local/db_key.dart';
 import 'data/local/encrypted_attachments.dart';
 import 'data/local/protected_files.dart';
 import 'data/local/protected_files_migration.dart';
+import 'data/mail_trigger.dart';
 import 'data/providers.dart';
 import 'features/auth/session.dart';
 import 'features/discover/feature_news.dart' show stampFeatureRelease;
@@ -70,6 +71,8 @@ Future<void> main() async {
     // The app icon's "Log by voice" and the iPhone action: registered before
     // anything slow, so they work even while the rest is still starting.
     unawaited(VoiceLaunch.start());
+    // Answers "an email just arrived" from the first moment, too.
+    const MailTriggerPlatform().start();
   }
   appRestartHook = main;
   appQuiesceHook = () async {

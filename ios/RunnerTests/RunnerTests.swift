@@ -248,26 +248,36 @@ struct CaptureIntentTests {
     print("PROOF mail_check_no_mailbox")
   }
 
+  /// What a phone with a connected mailbox has saved. Without it a check ends
+  /// before it opens anything, and proves nothing.
+  @MainActor
+  private func withMailbox(_ body: @MainActor () async -> Bool) async -> Bool {
+    let key = "flutter.pulse.mail.background"
+    UserDefaults.standard.set("1", forKey: key)
+    defer { UserDefaults.standard.removeObject(forKey: key) }
+    return await body()
+  }
+
   /// With Pulse closed the action starts Flutter without a screen. "Done:
-  /// true" needs preferences to be readable there, so it also proves the
-  /// plugins are registered on such an engine.
+  /// true" needs the key from the Keychain and the encrypted ledger to open
+  /// there, so it also proves the plugins are registered on such an engine.
   @MainActor
   @Test func mailCheckRunsWithoutAScreen() async throws {
     let t = Date()
-    let ok = await MailCheck.shared.checkHeadless()
+    let ok = await withMailbox { await MailCheck.shared.checkHeadless() }
     let s = Date().timeIntervalSince(t)
     #expect(ok)
     #expect(s < MailCheck.limit)
-    print("PROOF mail_check_headless seconds=\(String(format: "%.1f", s))")
+    print("PROOF mail_check_headless ok=\(ok) seconds=\(String(format: "%.1f", s))")
   }
 
-  /// What background tasks did before #756: no plugins, so nothing could be
-  /// read and the run failed.
+  /// What background tasks did before #756: no plugins, so the ledger's key
+  /// could not be read and the run failed.
   @MainActor
   @Test func anEngineWithoutPluginsCannotCheckMail() async throws {
-    let ok = await MailCheck.shared.checkHeadless(register: { _ in })
+    let ok = await withMailbox { await MailCheck.shared.checkHeadless(register: { _ in }) }
     #expect(ok == false)
-    print("PROOF mail_check_no_plugins_fails")
+    print("PROOF mail_check_no_plugins ok=\(ok)")
   }
 
   /// With Pulse running (the test host is the real app) the app itself
@@ -281,6 +291,6 @@ struct CaptureIntentTests {
     let ok = await MailCheck.shared.run()
     #expect(ok)
     #expect(Date().timeIntervalSince(t) < MailCheck.limit)
-    print("PROOF mail_check_running_app")
+    print("PROOF mail_check_running_app ok=\(ok) seconds=\(String(format: "%.1f", Date().timeIntervalSince(t)))")
   }
 }
