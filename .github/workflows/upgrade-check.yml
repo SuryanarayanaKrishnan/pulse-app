@@ -94,7 +94,7 @@ jobs:
           mkdir -p old/tool/upgrade
           cp tool/upgrade/*.dart old/tool/upgrade/
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
