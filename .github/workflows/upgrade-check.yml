@@ -146,7 +146,7 @@ jobs:
           disable-animations: true
           script: bash tool/upgrade/android.sh
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: upgrade-android-${{ matrix.from }}
@@ -215,7 +215,7 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           bash tool/upgrade/ios.sh "$UDID"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: upgrade-ios-${{ matrix.from }}
